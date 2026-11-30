@@ -1,0 +1,634 @@
+.advit-portal {
+	--portal-navy: #0a1f44;
+	--portal-accent: #d99a22;
+	max-width: 1180px;
+	margin: 48px auto;
+	padding: 0 20px;
+	color: #15243b;
+	font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.advit-portal-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	margin-bottom: 28px;
+	padding: 28px;
+	color: #fff;
+	background: linear-gradient(120deg, #071832, #10386b 65%, #17517f);
+	border-radius: 20px;
+	box-shadow: 0 22px 55px rgba(10, 31, 68, .2);
+}
+
+.advit-portal-head h1,
+.advit-portal-head p {
+	color: #fff;
+	margin: 4px 0;
+}
+
+.advit-portal-head a {
+	color: #fff;
+	font-weight: 700;
+}
+
+.advit-portal-profile {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	margin: -10px 0 24px;
+	padding: 18px 22px;
+	border: 1px solid #e3e9f2;
+	border-radius: 16px;
+	background: #fff;
+	box-shadow: 0 8px 26px rgba(10, 31, 68, .06);
+}
+
+.advit-portal-avatar {
+	display: grid;
+	width: 76px;
+	height: 76px;
+	flex: 0 0 76px;
+	overflow: hidden;
+	place-items: center;
+	border-radius: 50%;
+	background: #e8eff8;
+	color: #0a1f44;
+	font-size: 1.6rem;
+	font-weight: 800;
+}
+
+.advit-portal-avatar img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.advit-portal-profile > div:last-child {
+	display: grid;
+	gap: 8px;
+}
+
+.advit-profile-photo-form {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.advit-profile-file-label {
+	position: relative;
+	display: inline-flex;
+	min-height: 42px;
+	align-items: center;
+	padding: 8px 12px;
+	border: 1px solid #d7dfeb;
+	border-radius: 9px;
+	color: #15243b;
+	font-size: .9rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.advit-profile-file-label input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.advit-portal-toast {
+	position: fixed;
+	right: 24px;
+	bottom: 24px;
+	z-index: 9999;
+	max-width: min(440px, calc(100vw - 32px));
+	padding: 14px 20px;
+	border: 1px solid #b6e4cc;
+	border-radius: 12px;
+	background: #ecfdf3;
+	box-shadow: 0 14px 36px rgba(10, 31, 68, .2);
+	color: #14532d;
+	font-weight: 750;
+	transition: opacity .25s ease, transform .25s ease;
+}
+
+.advit-portal-toast.is-dismissed {
+	opacity: 0;
+	transform: translateY(12px);
+}
+
+.advit-target-card {
+	border-color: rgba(217, 154, 34, .35);
+	background: linear-gradient(120deg, #fff 0%, #fff9ec 100%);
+}
+
+.advit-target-card h2 {
+	margin-top: 6px;
+}
+
+.advit-target-score {
+	margin: 8px 0;
+	color: #0a1f44;
+	font-size: clamp(1.7rem, 4vw, 2.4rem);
+	font-weight: 900;
+	line-height: 1.15;
+}
+
+.advit-student-detail {
+	padding: 16px;
+	border-radius: 12px;
+	background: #f5f8fc;
+}
+
+.advit-student-detail h3 {
+	margin: 0 0 8px;
+}
+
+.advit-student-detail h3 small {
+	color: #65728a;
+	font-size: .8rem;
+}
+
+.advit-portal-eyebrow {
+	color: #f5bf51;
+	font-size: .75rem;
+	font-weight: 800;
+	letter-spacing: .16em;
+}
+
+.advit-role-login {
+	max-width: 520px;
+	margin: 48px auto;
+	padding: clamp(24px, 4vw, 36px);
+	border: 1px solid #d6dfec;
+	border-top: 4px solid #d99a22;
+	border-radius: 20px;
+	background: linear-gradient(155deg, #fff 0%, #fbfcff 100%);
+	box-shadow: 0 22px 54px rgba(10, 31, 68, .14);
+	color: #15243b;
+	font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.advit-role-login h2 {
+	margin: 8px 0;
+	color: var(--portal-navy);
+	font-size: 1.7rem;
+}
+
+.advit-role-login > p {
+	color: #65728a;
+}
+
+.advit-role-login-icon {
+	display: grid;
+	width: 58px;
+	height: 58px;
+	margin-bottom: 16px;
+	place-items: center;
+	border-radius: 16px;
+	background: rgba(217, 154, 34, .13);
+	color: var(--portal-navy);
+}
+
+.advit-role-login-icon svg {
+	width: 32px;
+	height: 32px;
+}
+
+.advit-role-login .advit-portal-form {
+	grid-template-columns: 1fr;
+	margin-top: 22px;
+}
+
+.advit-role-login .advit-role-login-remember {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.advit-role-login .advit-role-login-remember input {
+	width: auto;
+	min-height: auto;
+}
+
+.advit-role-login-submit {
+	display: inline-flex;
+	min-height: 46px;
+	align-items: center;
+	justify-content: center;
+	padding: 10px 18px;
+	border: 0;
+	border-radius: 10px;
+	background: linear-gradient(120deg, #956b00, #c99a32);
+	color: #fff;
+	font: inherit;
+	font-weight: 800;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.advit-role-login-error {
+	margin: 14px 0;
+	padding: 12px 14px;
+	border: 1px solid #f1b6b9;
+	border-radius: 10px;
+	background: #fff4f4;
+	color: #8d1c26;
+}
+
+.advit-role-login-back {
+	display: inline-block;
+	margin-top: 16px;
+	color: var(--portal-navy);
+	font-weight: 700;
+}
+
+.advit-portal-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 16px;
+	margin-bottom: 18px;
+}
+
+.advit-portal-kpi,
+.advit-portal-card {
+	background: #fff;
+	border: 1px solid #e3e9f2;
+	border-radius: 16px;
+	box-shadow: 0 8px 26px rgba(10, 31, 68, .06);
+}
+
+.advit-portal-kpi {
+	padding: 20px;
+	transform: perspective(900px) translateZ(0);
+	transition: transform .24s ease, box-shadow .24s ease;
+}
+
+.advit-portal-kpi:hover {
+	transform: perspective(900px) rotateX(2deg) rotateY(-2deg) translateY(-4px);
+	box-shadow: 0 18px 34px rgba(10, 31, 68, .13);
+}
+
+.advit-portal-kpi span {
+	display: block;
+	color: #65728a;
+	font-size: .84rem;
+}
+
+.advit-portal-kpi strong {
+	display: block;
+	margin-top: 7px;
+	color: var(--portal-navy);
+	font-size: clamp(1.25rem, 3vw, 1.8rem);
+	overflow-wrap: anywhere;
+}
+
+.advit-portal-card {
+	margin: 18px 0;
+	padding: clamp(18px, 3vw, 28px);
+}
+
+.advit-portal-card h2 {
+	margin: 0 0 14px;
+	color: var(--portal-navy);
+	font-size: 1.25rem;
+}
+
+.advit-payment-lock-card {
+	border-color: #e7c56e;
+	background: linear-gradient(135deg, #fffdf6, #fff);
+}
+
+.advit-payment-lock-card .advit-portal-eyebrow {
+	color: #8a6200;
+}
+
+.advit-payment-lock-card .advit-portal-button {
+	display: inline-flex;
+	text-decoration: none;
+}
+
+.advit-chart {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 12px;
+	min-height: 210px;
+	padding: 16px 8px 0;
+	border-bottom: 1px solid #dfe6ef;
+}
+
+.advit-chart-month {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	color: #65728a;
+	font-size: .8rem;
+}
+
+.advit-chart-bars {
+	display: flex;
+	width: min(52px, 100%);
+	height: 170px;
+	align-items: flex-end;
+	justify-content: center;
+	gap: 5px;
+}
+
+.advit-chart-bars i {
+	width: 45%;
+	height: var(--height);
+	min-height: 2px;
+	border-radius: 7px 7px 0 0;
+	transform-origin: bottom;
+	animation: advit-bar-rise .75s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.advit-income-bar {
+	background: linear-gradient(180deg, #f3c45f, #d99a22);
+}
+
+.advit-expense-bar {
+	background: linear-gradient(180deg, #4a83c1, #123869);
+	animation-delay: .08s !important;
+}
+
+.advit-chart-legend {
+	display: flex;
+	gap: 20px;
+	color: #65728a;
+	font-size: .82rem;
+}
+
+.advit-chart-legend span::before {
+	display: inline-block;
+	width: 9px;
+	height: 9px;
+	margin-right: 7px;
+	border-radius: 3px;
+	background: #d99a22;
+	content: "";
+}
+
+.advit-chart-legend span + span::before {
+	background: #123869;
+}
+
+.advit-portal-form {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.advit-portal-form label {
+	display: grid;
+	gap: 6px;
+	color: #46546c;
+	font-size: .9rem;
+	font-weight: 600;
+}
+
+.advit-portal-form input,
+.advit-portal-form select {
+	width: 100%;
+	min-height: 44px;
+	padding: 9px 11px;
+	border: 1px solid #d7dfeb;
+	border-radius: 9px;
+	background: #fff;
+	color: #15243b;
+	font: inherit;
+}
+
+.advit-portal-button {
+	align-self: end;
+	justify-self: start;
+	padding: 11px 18px;
+	border: 0;
+	border-radius: 9px;
+	background: linear-gradient(120deg, #d99a22, #f0b93f);
+	color: #10233f;
+	font: inherit;
+	font-weight: 800;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.advit-portal-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.advit-portal-links a {
+	padding: 10px 14px;
+	border: 1px solid #dce4ef;
+	border-radius: 9px;
+	text-decoration: none;
+	font-weight: 700;
+}
+
+.advit-portal-table-wrap {
+	overflow-x: auto;
+}
+
+.advit-portal-table {
+	width: 100%;
+}
+
+.advit-learning-progress {
+	display: grid;
+	gap: 16px;
+}
+
+.advit-learning-module > div,
+.advit-learning-materials li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.advit-learning-module > div span,
+.advit-learning-materials li span {
+	color: #64748b;
+	font-size: 0.88rem;
+}
+
+.advit-learning-module progress {
+	display: block;
+	width: 100%;
+	height: 10px;
+	margin-top: 6px;
+	accent-color: #1d5b9e;
+}
+
+.advit-learning-materials {
+	display: grid;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.advit-learning-materials li {
+	padding: 12px 0;
+	border-bottom: 1px solid #e6ebf2;
+}
+
+.advit-learning-materials li div {
+	display: grid;
+	gap: 3px;
+	border-collapse: collapse;
+}
+
+.advit-lesson-template-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+	gap: 16px;
+}
+
+.advit-lesson-template-card {
+	overflow: hidden;
+	border: 1px solid #e3e9f2;
+	border-radius: 16px;
+	background: linear-gradient(160deg, #fff 60%, #f5f8fc);
+	box-shadow: 0 8px 22px rgba(10, 31, 68, .06);
+	transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.advit-lesson-template-card:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 14px 28px rgba(10, 31, 68, .12);
+}
+
+.advit-lesson-template-image {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	min-height: 150px;
+	background: linear-gradient(135deg, #10275a, #267cb3);
+}
+
+.advit-lesson-template-image img {
+	display: block;
+	width: 100%;
+	height: 170px;
+	object-fit: cover;
+}
+
+.advit-lesson-template-placeholder span {
+	color: #fff;
+	font-size: 2rem;
+	font-weight: 800;
+	letter-spacing: .08em;
+}
+
+.advit-lesson-template-content {
+	display: grid;
+	gap: 8px;
+	padding: 16px;
+}
+
+.advit-lesson-template-content h3,
+.advit-lesson-template-content p {
+	margin: 0;
+}
+
+.advit-lesson-template-content h3 {
+	color: var(--portal-navy);
+	font-size: 1.05rem;
+}
+
+.advit-lesson-template-content p,
+.advit-lesson-template-course {
+	color: #64748b;
+	font-size: .88rem;
+}
+
+.advit-lesson-template-tag {
+	width: fit-content;
+	border-radius: 999px;
+	padding: 4px 9px;
+	background: #fff3d3;
+	color: #785500;
+	font-size: .74rem;
+	font-weight: 800;
+}
+
+.advit-lesson-template-preview summary {
+	color: var(--portal-navy);
+	cursor: pointer;
+	font-weight: 700;
+}
+
+.advit-lesson-template-preview > div {
+	padding: 8px 0;
+	font-size: .9rem;
+}
+
+.advit-lesson-template-preview .advit-portal-button {
+	display: inline-flex;
+	margin-top: 6px;
+	text-decoration: none;
+}
+
+.advit-portal-table th,
+.advit-portal-table td {
+	padding: 11px;
+	border-bottom: 1px solid #e4e9f1;
+	text-align: left;
+	white-space: nowrap;
+}
+
+@keyframes advit-bar-rise {
+	from { transform: scaleY(.04); opacity: .45; }
+	to { transform: scaleY(1); opacity: 1; }
+}
+
+@media (max-width: 640px) {
+	.advit-portal {
+		margin: 24px auto;
+		padding: 0 14px;
+	}
+
+	.advit-portal-head {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+	.advit-portal-profile {
+		align-items: flex-start;
+	}
+	.advit-profile-photo-form {
+		align-items: stretch;
+		flex-direction: column;
+		padding: 22px;
+	}
+
+	.advit-portal-form {
+		grid-template-columns: 1fr;
+	}
+
+	.advit-role-login {
+		margin: 24px 14px;
+		padding: 24px;
+	}
+
+	.advit-chart {
+		gap: 5px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.advit-portal-kpi,
+	.advit-chart-bars i {
+		animation: none !important;
+		transition: none !important;
+	}
+}

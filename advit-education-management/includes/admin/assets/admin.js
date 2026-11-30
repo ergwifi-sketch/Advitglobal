@@ -1,0 +1,173 @@
+(function () {
+	'use strict';
+
+	let isDirty = false;
+	const trackedForm = document.querySelector('form[data-track-dirty="1"]');
+
+	if (trackedForm) {
+		trackedForm.addEventListener('input', function () {
+			isDirty = true;
+		});
+		trackedForm.addEventListener('change', function () {
+			isDirty = true;
+		});
+		trackedForm.addEventListener('submit', function () {
+			isDirty = false;
+		});
+		window.addEventListener('beforeunload', function (e) {
+			if (isDirty) {
+				e.preventDefault();
+				e.returnValue = (window.advitEmsAdmin && window.advitEmsAdmin.unsavedPrompt) || 'Unsaved changes';
+			}
+		});
+	}
+
+	// Repeater add/remove.
+	document.addEventListener('click', function (e) {
+		const addBtn = e.target.closest('.advit-add-row');
+		if (addBtn) {
+			const target = document.querySelector(addBtn.getAttribute('data-target'));
+			const tpl = document.querySelector(addBtn.getAttribute('data-template'));
+			if (target && tpl) {
+				const idx = Date.now() + Math.floor(Math.random() * 100);
+				const html = tpl.innerHTML.replace(/__INDEX__/g, String(idx));
+				const empty = target.querySelector('.advit-empty-state');
+				if (empty) {
+					empty.remove();
+				}
+				target.insertAdjacentHTML('beforeend', html);
+				isDirty = true;
+			}
+			return;
+		}
+
+		const removeBtn = e.target.closest('.advit-remove-row');
+		if (removeBtn) {
+			const row = removeBtn.closest('.advit-repeater-row');
+			if (row) {
+				row.remove();
+				isDirty = true;
+			}
+			return;
+		}
+
+		// Home section order move up/down.
+		const upBtn = e.target.closest('.advit-move-up');
+		const downBtn = e.target.closest('.advit-move-down');
+		if (upBtn || downBtn) {
+			const card = e.target.closest('.advit-sortable-card');
+			const list = document.getElementById('advit-home-sections-list');
+			if (card && list) {
+				if (upBtn && card.previousElementSibling) {
+					list.insertBefore(card, card.previousElementSibling);
+				} else if (downBtn && card.nextElementSibling) {
+					list.insertBefore(card.nextElementSibling, card);
+				}
+				const cards = list.querySelectorAll('.advit-sortable-card');
+				cards.forEach(function (c, i) {
+					const input = c.querySelector('.advit-order-input');
+					if (input) {
+						input.value = String(i + 1);
+					}
+				});
+				isDirty = true;
+			}
+		}
+	});
+
+	// Country preset destination insertion.
+	const addPresetBtn = document.getElementById('advit-add-dest-preset');
+	if (addPresetBtn) {
+		addPresetBtn.addEventListener('click', function () {
+			const select = document.getElementById('advit-dest-preset-select');
+			const target = document.getElementById('advit-destinations-repeater');
+			const tpl = document.getElementById('advit-tpl-destination');
+			if (!select || !select.value || !target || !tpl) {
+				return;
+			}
+			try {
+				const preset = JSON.parse(select.value);
+				const idx = Date.now() + Math.floor(Math.random() * 100);
+				const wrapper = document.createElement('div');
+				wrapper.innerHTML = tpl.innerHTML.replace(/__INDEX__/g, String(idx));
+				const row = wrapper.firstElementChild;
+				if (row) {
+					const countryInput = row.querySelector('.advit-dest-country');
+					const captionInput = row.querySelector('.advit-dest-caption');
+					const latInput = row.querySelector('.advit-dest-lat');
+					const lngInput = row.querySelector('.advit-dest-lng');
+					if (countryInput) countryInput.value = preset.country || '';
+					if (captionInput) captionInput.value = preset.caption || '';
+					if (latInput) latInput.value = String(preset.lat || 0);
+					if (lngInput) lngInput.value = String(preset.lng || 0);
+					target.appendChild(row);
+					isDirty = true;
+				}
+			} catch (err) {
+				// Ignore invalid JSON preset.
+			}
+		});
+	}
+
+	// WordPress Media uploader restricted to raster images.
+	document.addEventListener('click', function (e) {
+		const selectBtn = e.target.closest('.advit-media-select');
+		if (selectBtn && window.wp && window.wp.media) {
+			const picker = selectBtn.closest('.advit-media-picker');
+			const idInput = picker.querySelector('.advit-media-id');
+			const preview = picker.querySelector('.advit-media-preview');
+
+			const frame = window.wp.media({
+				title: (window.advitEmsAdmin && window.advitEmsAdmin.mediaTitle) || 'Select Image',
+				button: { text: (window.advitEmsAdmin && window.advitEmsAdmin.mediaButton) || 'Use Image' },
+				library: { type: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] },
+				multiple: false
+			});
+
+			frame.on('select', function () {
+				const attachment = frame.state().get('selection').first().toJSON();
+				if (attachment && attachment.mime && attachment.mime.indexOf('svg') !== -1) {
+					return;
+				}
+				idInput.value = String(attachment.id || 0);
+				const imgUrl = (attachment.sizes && attachment.sizes.thumbnail && attachment.sizes.thumbnail.url) || attachment.url;
+				preview.innerHTML = '';
+				const img = document.createElement('img');
+				img.src = imgUrl;
+				img.alt = '';
+				img.style.maxHeight = '60px';
+				img.style.borderRadius = '4px';
+				preview.appendChild(img);
+				isDirty = true;
+			});
+
+			frame.open();
+			return;
+		}
+
+		const clearBtn = e.target.closest('.advit-media-clear');
+		if (clearBtn) {
+			const picker = clearBtn.closest('.advit-media-picker');
+			picker.querySelector('.advit-media-id').value = '0';
+			picker.querySelector('.advit-media-preview').innerHTML = '<span class="advit-media-placeholder">No image selected</span>';
+			isDirty = true;
+		}
+	});
+
+	// EMS Overview Dark Mode toggle.
+	const themeToggle = document.getElementById('advit-theme-toggle');
+	const dashWrap = document.getElementById('advit-ems-dashboard');
+	if (themeToggle && dashWrap) {
+		try {
+			if (localStorage.getItem('advit_ems_dark') === '1') {
+				dashWrap.classList.add('advit-dark');
+			}
+		} catch (err) {}
+		themeToggle.addEventListener('click', function () {
+			const active = dashWrap.classList.toggle('advit-dark');
+			try {
+				localStorage.setItem('advit_ems_dark', active ? '1' : '0');
+			} catch (err) {}
+		});
+	}
+})();

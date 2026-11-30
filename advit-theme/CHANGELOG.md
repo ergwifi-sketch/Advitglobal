@@ -1,0 +1,65 @@
+# Changelog — ADVIT Global Education Theme
+
+## [1.8.5]
+### Changed
+- The realistic hero globe is smaller and raised, with a larger plane following a visible route across the center of the Earth.
+- Program cards use a responsive two-column content layout on desktop and stack on mobile.
+- Hero destination chips are hidden by default and can be enabled in the Website Manager.
+- Header labels now use “Courses” and “Blog”, with About Us immediately before Contact Us.
+
+## [1.8.4]
+### Changed
+- Replaced the realistic hero's basic globe overlay with a dimensional Earth treatment, glowing city lights, animated flight routes, and a detailed moving airplane.
+
+## [1.8.3]
+### Changed
+- The ADVIT Portals navigation link now uses the same accent-colored button treatment as Sign up.
+
+## [1.8.2]
+### Added
+- Photo-led homepage hero with subtle animated globe/routes and pointer parallax; `?advit_hero=classic` previews the original illustrated hero.
+- Package inquiry links open in a new tab so visitors can return to the course page.
+
+## [1.8.1]
+### Added
+- Package inquiry buttons now open WhatsApp with the package name and can be customized per package in WordPress.
+- Package button label, URL, and color are editable in the course package settings.
+### Fixed
+- The floating WhatsApp action is icon-only, sits higher above the footer, and no longer overlaps footer text.
+
+## [1.8.0]
+### Added
+- A separate ADVIT Portals menu link opens the portal directory, while one account button shows Sign up or Log in according to the active session.
+- The full Home/About/Courses/Programs/Teachers/Tools/Blog/Contact navigation, with compact responsive spacing and single dropdown arrows.
+- Premium bordered sign-in and account-creation panels.
+
+## [1.5.0]
+### Added
+- Dedicated Australia and Canada permanent-residency guidance pages and standalone IELTS score-estimator and IELTS-to-PTE calculator pages.
+- Homepage blog cards, ADVIT message and global-program links; configurable promotional image and responsive hero-card placement.
+- More compact responsive footer spacing.
+
+## [1.4.0]
+### Changed
+- Replaced unsupported success claims in the default homepage hero and uses the requested global-journey headline.
+- Added premium portal and learning-dashboard styling, course imagery, contact repeaters, and accessible password visibility controls.
+- Updated demo refresh behavior to remove stale sample testimonial copy without overwriting custom settings.
+
+## [1.2.1] - 2026-11-30
+### Changed
+- Updated the homepage hero for ADVIT's PTE-focused classes, with the requested Nepal's Best PTE Classes headline and IELTS/Duolingo preparation messaging.
+- Matched hero, calls-to-action, and course/portal cards to the navy-and-gold brand palette; enlarged the header logo and added PTE skills and responsive package styling.
+
+## [1.2.0] - 2026-11-30
+### Added
+- ADVIT logo and responsive portal/dashboard presentation support.
+- Versioned theme assets and refreshed contact defaults for Sahkhamul, Kathmandu.
+
+## [1.0.0] - 2026-11-30
+### Added
+- Complete custom WordPress theme (`advit-theme`) with mobile-first responsive CSS design system (`assets/css/main.css`).
+- Self-hosted Three.js `0.170.0` ES module (`assets/vendor/three/`) and deferred 3D flight globe (`assets/js/hero-globe.js`) with Kathmandu takeoff, curved arcs, dashed trail, pulsing pins, DPR cap at 2, viewport/tab visibility pause, and static SVG fallback (`template-parts/hero-globe-fallback.php`).
+- Server-rendered rotating Announcement Strip (`template-parts/announcement-strip.php`) with `localStorage` per-version dismissal.
+- Dynamic ordered Homepage sections (`front-page.php`) including IELTS Band Estimator, Course Cards, Classroom/Online Modes, Testimonials (`advit_testimonial`), FAQ Accordion, and Final CTA.
+- All 16 public page templates (`templates/*`), reusable inquiry/admission/portal forms (`template-parts/form.php`, `inc/forms.php`), and Student Login / Registration page.
+- Legacy Customizer compatibility notice (`inc/customizer.php`) pointing to canonical **ADVIT EMS → Website**.

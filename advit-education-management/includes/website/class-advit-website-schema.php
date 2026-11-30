@@ -1,0 +1,1190 @@
+<?php
+/**
+ * Versioned Website Content Manager Schema, Defaults, and Typed Sanitisers.
+ *
+ * @package Advit_EMS
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Defines all Website Content Manager tabs, fields, presets, and sanitisers.
+ */
+class Advit_Website_Schema {
+
+	/**
+	 * Current schema version for safe future migrations.
+	 */
+	public const SCHEMA_VERSION = 6;
+
+	/**
+	 * Allowed rich-text HTML tags for wp_kses.
+	 *
+	 * @return array<string, array<string, bool>>
+	 */
+	public static function get_allowed_html(): array {
+		return array(
+			'p'      => array(),
+			'br'     => array(),
+			'strong' => array(),
+			'b'      => array(),
+			'em'     => array(),
+			'i'      => array(),
+			'ul'     => array(),
+			'ol'     => array(),
+			'li'     => array(),
+			'h3'     => array(),
+			'h4'     => array(),
+			'a'      => array(
+				'href'   => true,
+				'title'  => true,
+				'target' => true,
+				'rel'    => true,
+			),
+		);
+	}
+
+	/**
+	 * Ready-made study destination coordinate presets so admins can pick a country without knowing lat/lng.
+	 *
+	 * @return array<string, array{country:string,caption:string,lat:float,lng:float}>
+	 */
+	public static function get_destination_presets(): array {
+		return array(
+			'australia'      => array(
+				'country' => 'Australia',
+				'caption' => 'IELTS & PTE accepted nationwide',
+				'lat'     => -25.2744,
+				'lng'     => 133.7751,
+			),
+			'canada'         => array(
+				'country' => 'Canada',
+				'caption' => 'University & SDS pathways',
+				'lat'     => 56.1304,
+				'lng'     => -106.3468,
+			),
+			'united_kingdom' => array(
+				'country' => 'United Kingdom',
+				'caption' => 'Russell Group & UKVI prep',
+				'lat'     => 55.3781,
+				'lng'     => -3.4360,
+			),
+			'united_states'  => array(
+				'country' => 'United States',
+				'caption' => 'Undergraduate & graduate admissions',
+				'lat'     => 37.0902,
+				'lng'     => -95.7129,
+			),
+			'new_zealand'    => array(
+				'country' => 'New Zealand',
+				'caption' => 'Level 7–9 study pathways',
+				'lat'     => -40.9006,
+				'lng'     => 174.8860,
+			),
+			'ireland'        => array(
+				'country' => 'Ireland',
+				'caption' => 'Tech & business degree hubs',
+				'lat'     => 53.1424,
+				'lng'     => -7.6921,
+			),
+			'germany'        => array(
+				'country' => 'Germany',
+				'caption' => 'English-taught degree programs',
+				'lat'     => 51.1657,
+				'lng'     => 10.4515,
+			),
+			'japan'          => array(
+				'country' => 'Japan',
+				'caption' => 'International university tracks',
+				'lat'     => 36.2048,
+				'lng'     => 138.2529,
+			),
+			'south_korea'    => array(
+				'country' => 'South Korea',
+				'caption' => 'Global scholarship & university track',
+				'lat'     => 35.9078,
+				'lng'     => 127.7669,
+			),
+		);
+	}
+
+	/**
+	 * Origin city presets.
+	 *
+	 * @return array<string, array{name:string,lat:float,lng:float}>
+	 */
+	public static function get_origin_presets(): array {
+		return array(
+			'Kathmandu' => array(
+				'name' => 'Kathmandu',
+				'lat'  => 27.7172,
+				'lng'  => 85.3240,
+			),
+			'Pokhara'   => array(
+				'name' => 'Pokhara',
+				'lat'  => 28.2096,
+				'lng'  => 83.9856,
+			),
+			'Chitwan'   => array(
+				'name' => 'Chitwan',
+				'lat'  => 27.5291,
+				'lng'  => 84.3542,
+			),
+			'Butwal'    => array(
+				'name' => 'Butwal',
+				'lat'  => 27.7006,
+				'lng'  => 83.4484,
+			),
+			'Biratnagar' => array(
+				'name' => 'Biratnagar',
+				'lat'  => 26.4525,
+				'lng'  => 87.2718,
+			),
+		);
+	}
+
+	/**
+	 * Public pages editable in Tab 4.
+	 *
+	 * @return array<string, array{label:string,slug:string,template:string,default_title:string,default_intro:string}>
+	 */
+	public static function get_page_definitions(): array {
+		return array(
+			'about'             => array(
+				'label'         => 'About Us',
+				'slug'          => 'about-us',
+				'template'      => 'templates/template-about.php',
+				'default_title' => 'About ADVIT Global Education',
+				'default_intro' => 'Dedicated IELTS, PTE, and English communication coaching in Nepal focused on clarity, structured feedback, and measurable progress.',
+			),
+			'ielts'             => array(
+				'label'         => 'IELTS Preparation',
+				'slug'          => 'ielts-preparation',
+				'template'      => 'templates/template-course-ielts.php',
+				'default_title' => 'IELTS Preparation (Academic & General)',
+				'default_intro' => 'Small-batch training across Listening, Reading, Writing Tasks 1 & 2, and Speaking with weekly full-length mock evaluations.',
+			),
+			'pte'               => array(
+				'label'         => 'PTE Preparation',
+				'slug'          => 'pte-preparation',
+				'template'      => 'templates/template-course-pte.php',
+				'default_title' => 'PTE Academic Preparation',
+				'default_intro' => 'ADVIT specializes in focused PTE Academic coaching with strategies and practice across Speaking, Writing, Reading, and Listening.',
+			),
+			'duolingo'          => array(
+				'label'         => 'Duolingo English Test',
+				'slug'          => 'duolingo-preparation',
+				'template'      => 'templates/template-course-duolingo.php',
+				'default_title' => 'Duolingo English Test Preparation',
+				'default_intro' => 'Build familiarity with the Duolingo English Test format through guided practice, feedback, and study planning. Confirm current test requirements with your institution.',
+			),
+			'education_consulting' => array(
+				'label'         => 'Education Consulting',
+				'slug'          => 'education-consulting',
+				'template'      => 'templates/template-about.php',
+				'default_title' => 'Education Consulting & Study-Abroad Guidance',
+				'default_intro' => 'Personalized education consulting to help you explore study destinations, understand application steps, and plan your next move.',
+			),
+			'spoken_english'    => array(
+				'label'         => 'Spoken English',
+				'slug'          => 'spoken-english',
+				'template'      => 'templates/template-course-spoken.php',
+				'default_title' => 'Spoken English & Fluency Lab',
+				'default_intro' => 'Practical fluency, pronunciation clarity, interview readiness, and everyday academic confidence.',
+			),
+			'other_courses'     => array(
+				'label'         => 'Other Courses',
+				'slug'          => 'other-courses',
+				'template'      => 'templates/template-course-other.php',
+				'default_title' => 'Foundation & Specialized Programs',
+				'default_intro' => 'Grammar foundations, academic writing workshops, and university interview preparation batches.',
+			),
+			'australia_pr'      => array(
+				'label'         => 'Australia Permanent Residency Guidance',
+				'slug'          => 'australia-pr-guidance',
+				'template'      => 'templates/template-australia-pr.php',
+				'default_title' => 'Australia PR Skills Assessment Guidance',
+				'default_intro' => 'Guidance on skills assessment pathways, including VETASSESS and Engineers Australia (EA), plus application preparation support.',
+			),
+			'canada_pr'         => array(
+				'label'         => 'Canada Permanent Residency Guidance',
+				'slug'          => 'canada-pr-guidance',
+				'template'      => 'templates/template-canada-pr.php',
+				'default_title' => 'Canada Permanent Residency Guidance',
+				'default_intro' => 'Explore Canada permanent-residency pathways and understand document and application preparation steps with our team.',
+			),
+			'courses'           => array(
+				'label'         => 'Courses & Packages',
+				'slug'          => 'courses',
+				'template'      => 'templates/template-course-packages.php',
+				'default_title' => 'Courses & Coaching Packages',
+				'default_intro' => 'Compare current course packages, durations, focus areas, fees, and upcoming sessions. All package details are managed by ADVIT staff.',
+			),
+			'teachers'          => array(
+				'label'         => 'Our Teachers',
+				'slug'          => 'our-teachers',
+				'template'      => 'templates/template-teachers.php',
+				'default_title' => 'Meet Our Trainers & Mentors',
+				'default_intro' => 'Experienced instructors committed to individual score diagnostics and practical exam strategies.',
+			),
+			'success_stories'   => array(
+				'label'         => 'Success Stories',
+				'slug'          => 'success-stories',
+				'template'      => 'templates/template-success-stories.php',
+				'default_title' => 'Student Success Stories',
+				'default_intro' => 'Verified journeys of learners preparing from Nepal for universities and institutions worldwide.',
+			),
+			'testimonials'      => array(
+				'label'         => 'Testimonials',
+				'slug'          => 'testimonials',
+				'template'      => 'templates/template-testimonials.php',
+				'default_title' => 'Student Testimonials',
+				'default_intro' => 'Feedback shared by our IELTS, PTE, and Spoken English classroom and online learners.',
+			),
+			'mock_tests'        => array(
+				'label'         => 'Free Mock Tests',
+				'slug'          => 'free-mock-tests',
+				'template'      => 'templates/template-mock-tests.php',
+				'default_title' => 'Free Practice Mock Tests',
+				'default_intro' => 'Practice your skills and ask our team about a supervised diagnostic test.',
+			),
+			'ielts_band_estimator' => array(
+				'label'         => 'IELTS Band Estimator',
+				'slug'          => 'ielts-band-estimator',
+				'template'      => 'templates/template-ielts-band-estimator.php',
+				'default_title' => 'IELTS Band Score Estimator',
+				'default_intro' => 'Estimate a practice overall IELTS band from your four module scores. This is not an official exam result.',
+			),
+			'ielts_pte_calculator' => array(
+				'label'         => 'IELTS to PTE Calculator',
+				'slug'          => 'ielts-to-pte-calculator',
+				'template'      => 'templates/template-ielts-pte-calculator.php',
+				'default_title' => 'IELTS to PTE Score Calculator',
+				'default_intro' => 'View an indicative IELTS-to-PTE Academic score range and confirm requirements with the receiving institution.',
+			),
+			'blog'              => array(
+				'label'         => 'Blog & News',
+				'slug'          => 'blog-news',
+				'template'      => 'home.php',
+				'default_title' => 'Study Guides, Exam Updates & News',
+				'default_intro' => 'Tips, exam format guidance, and announcements from our academic team.',
+			),
+			'contact'           => array(
+				'label'         => 'Contact Us',
+				'slug'          => 'contact-us',
+				'template'      => 'templates/template-contact.php',
+				'default_title' => 'Contact ADVIT Global Education',
+				'default_intro' => 'Visit our Kathmandu center, message us on WhatsApp, or book an academic counseling session.',
+			),
+			'online_admission'  => array(
+				'label'         => 'Online Admission',
+				'slug'          => 'online-admission',
+				'template'      => 'templates/template-online-admission.php',
+				'default_title' => 'Online Admission Application',
+				'default_intro' => 'Reserve your seat in our upcoming morning, day, evening, or online IELTS/PTE batch.',
+			),
+			'booking'           => array(
+				'label'         => 'Book a Consultation',
+				'slug'          => 'book-consultation',
+				'template'      => 'templates/template-booking.php',
+				'default_title' => 'Book a Consultation or Exam Slot',
+				'default_intro' => 'Send a booking request for an education consultation or exam support. Staff will confirm availability before it is final.',
+			),
+			'student_login'     => array(
+				'label'         => 'Student Login',
+				'slug'          => 'student-login',
+				'template'      => 'templates/template-student-login.php',
+				'default_title' => 'Student & Staff Portal Login',
+				'default_intro' => 'Sign in to view your attendance, study materials, mock test feedback, and payment receipts.',
+			),
+			'portal_access'     => array(
+				'label'         => 'Portal Access Request',
+				'slug'          => 'portal-access-request',
+				'template'      => 'templates/template-portal-access.php',
+				'default_title' => 'Request Student Portal Access',
+				'default_intro' => 'Already enrolled at ADVIT? Request portal credentials linked to your Student ID.',
+			),
+			'portals'           => array(
+				'label'         => 'ADVIT Portals',
+				'slug'          => 'portals',
+				'template'      => 'templates/template-portals.php',
+				'default_title' => 'Choose Your ADVIT Portal',
+				'default_intro' => 'Open the secure workspace for students, staff, reception, accounts, or administrators.',
+			),
+			'admin_login'       => array(
+				'label'         => 'Admin Login',
+				'slug'          => 'admin-login',
+				'template'      => '',
+				'default_title' => 'Admin Dashboard Login',
+				'default_intro' => 'Secure sign in for ADVIT administrators and finance managers.',
+			),
+			'staff_login'       => array(
+				'label'         => 'Staff Login',
+				'slug'          => 'staff-login',
+				'template'      => '',
+				'default_title' => 'Staff Dashboard Login',
+				'default_intro' => 'Sign in for ADVIT staff and teaching team members.',
+			),
+			'privacy_policy'    => array(
+				'label'         => 'Privacy Policy',
+				'slug'          => 'privacy-policy',
+				'template'      => 'templates/template-legal.php',
+				'default_title' => 'Privacy Policy',
+				'default_intro' => 'How ADVIT Global Education collects, protects, and uses student and inquiry information.',
+			),
+			'terms_conditions'  => array(
+				'label'         => 'Terms & Conditions',
+				'slug'          => 'terms-and-conditions',
+				'template'      => 'templates/template-legal.php',
+				'default_title' => 'Terms & Conditions',
+				'default_intro' => 'Enrollment guidelines, batch policies, and platform terms of use.',
+			),
+		);
+	}
+
+	/**
+	 * Complete default website settings structure across all tabs.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function get_defaults(): array {
+		$destinations = array();
+		$order        = 1;
+		foreach ( array( 'australia', 'canada', 'united_kingdom', 'united_states', 'new_zealand', 'ireland' ) as $key ) {
+			$preset         = self::get_destination_presets()[ $key ];
+			$destinations[] = array(
+				'country' => $preset['country'],
+				'caption' => $preset['caption'],
+				'lat'     => $preset['lat'],
+				'lng'     => $preset['lng'],
+				'order'   => $order++,
+				'enabled' => true,
+			);
+		}
+
+		$homepage_programs = array( 'pte', 'ielts', 'duolingo', 'education_consulting', 'spoken_english', 'other_courses', 'australia_pr', 'canada_pr' );
+		$program_icons     = array(
+			'pte'                  => 'book',
+			'ielts'                => 'language',
+			'duolingo'             => 'language',
+			'education_consulting' => 'compass',
+			'spoken_english'       => 'headphones',
+			'other_courses'        => 'lightbulb',
+			'australia_pr'         => 'plane',
+			'canada_pr'            => 'compass',
+		);
+		$pages = array();
+		foreach ( self::get_page_definitions() as $key => $def ) {
+			$pages[ $key ] = array(
+				'title'           => $def['default_title'],
+				'intro'           => $def['default_intro'],
+				'banner_id'       => 0,
+				'show_on_home'    => in_array( $key, $homepage_programs, true ),
+				'home_card_icon'  => $program_icons[ $key ] ?? 'book',
+				'blocks'          => array(),
+				'seo_title'       => $def['default_title'] . ' | ADVIT Global Education',
+				'seo_description' => $def['default_intro'],
+			);
+		}
+
+		return array(
+			'schema_version' => self::SCHEMA_VERSION,
+			'announcements'  => array(
+				array(
+					'id'         => 'ann-default-1',
+					'message'    => 'PTE-focused classes, IELTS & Duolingo test preparation, and education consulting in Kathmandu.',
+					'link_label' => 'Explore Programs',
+					'link_url'   => '/pte-preparation/',
+					'icon'       => 'megaphone',
+					'color'      => 'orange',
+					'background_color' => '#765200',
+					'text_color' => '#ffffff',
+					'start_at'   => '',
+					'end_at'     => '',
+					'order'      => 1,
+					'enabled'    => true,
+				),
+			),
+			'hero'           => array(
+				'badge'           => 'PTE PREPARATION · IELTS & DUOLINGO TEST PREP',
+				'headline'        => 'Your Global Journey Starts Here.',
+				'paragraph'       => 'ADVIT is a PTE-focused education consultancy in Sahkhamul, Kathmandu. Get expert PTE Academic preparation, IELTS Academic and General coaching, Duolingo English Test practice, and personal guidance for your study-abroad plans.',
+				'primary_label'   => 'Explore PTE Packages',
+				'primary_url'     => '/#pte-packages',
+				'secondary_label' => 'Talk to an Education Consultant',
+				'secondary_url'   => '/contact-us/',
+				'origin_city'     => 'Kathmandu',
+				'origin_lat'      => 27.7172,
+				'origin_lng'      => 85.3240,
+				'enable_3d'       => true,
+				'animation_speed' => 'normal',
+				'show_trail'      => true,
+				'show_destination_chips' => false,
+				'skill_card_desktop_enabled'  => true,
+				'skill_card_mobile_enabled'   => true,
+				'skill_card_desktop_position' => 'top-left',
+				'skill_card_mobile_position'  => 'top-left',
+				'ad_enabled'      => false,
+				'ad_image_id'     => 0,
+				'ad_label'        => '',
+				'ad_url'          => '',
+				'destinations'    => $destinations,
+			),
+			'home_sections'  => array(
+				'course_cards'     => array(
+					'enabled'      => true,
+					'order'        => 1,
+					'title'        => 'PTE, IELTS & Duolingo Test Preparation',
+					'body'         => 'PTE-focused coaching, IELTS Academic/General preparation, and Duolingo English Test practice—all tailored to your study goals.',
+					'button_label' => 'Explore All Courses',
+					'button_url'   => '/ielts-preparation/',
+					'card_count'   => 8,
+					'columns'      => 3,
+					'card_style'   => 'compact',
+				),
+				'classroom_online' => array(
+					'enabled'      => true,
+					'order'        => 2,
+					'title'        => 'Classroom & Live Online Flexibility',
+					'body'         => 'Choose in-person or online preparation. Confirm the current schedule and learning resources with ADVIT before enrolling.',
+					'button_label' => 'Compare Batch Modes',
+					'button_url'   => '/online-admission/',
+				),
+				'testimonials'     => array(
+					'enabled'      => true,
+					'order'        => 3,
+					'title'        => 'Voices of Our Learners',
+					'body'         => 'Read verified student feedback, published only with permission.',
+					'button_label' => 'View All Testimonials',
+					'button_url'   => '/testimonials/',
+					'card_count'   => 6,
+					'columns'      => 3,
+					'card_style'   => 'featured',
+				),
+				'advit_message'    => array(
+					'enabled'      => true,
+					'order'        => 4,
+					'title'        => 'A message from ADVIT Global',
+					'body'         => 'Every learner has a different destination. We are here to help you prepare with clarity, build confidence, and choose your next step with care.',
+					'button_label' => 'Talk to our team',
+					'button_url'   => '/contact-us/',
+				),
+				'blog_posts'       => array(
+					'enabled'      => true,
+					'order'        => 5,
+					'title'        => 'Latest from ADVIT',
+					'body'         => 'Read practical exam-preparation guidance, study-abroad updates, and news from our team.',
+					'button_label' => 'Read all articles',
+					'button_url'   => '/blog-news/',
+					'card_count'   => 3,
+					'columns'      => 3,
+					'card_style'   => 'standard',
+				),
+				'final_cta'        => array(
+					'enabled'      => true,
+					'order'        => 6,
+					'title'        => 'Ready to Start Your Preparation?',
+					'body'         => 'Speak with an academic counselor or submit your online admission inquiry today.',
+					'button_label' => 'Start Online Admission',
+					'button_url'   => '/online-admission/',
+				),
+			),
+			'pages'          => $pages,
+			'contact'        => array(
+				'phone'         => '9849027548',
+				'phone_numbers' => array( '9849027548' ),
+				'email'         => '',
+				'address'       => 'Sahkhamul, Kathmandu, Nepal',
+				'whatsapp'      => '+9779849027548',
+				'whatsapp_numbers' => array( '+9779849027548' ),
+				'facebook'      => '',
+				'instagram'     => '',
+				'youtube'       => '',
+				'tiktok'        => '',
+				'maps_url'      => '',
+				'opening_hours' => '',
+			),
+			'brand'          => array(
+				'logo_id'       => 0,
+				'favicon_id'    => 0,
+				'header_tagline'=> 'Learn with confidence. Go global.',
+				'google_client_id' => '',
+				'design_credit' => 'Website designed and developed by Ghanshyam Dhakal.',
+				'navy_color'    => '#0a1f44',
+				'accent_color'  => '#956b00',
+				'heading_font'  => 'system-sans',
+				'body_font'     => 'system-sans',
+				'button_style'  => 'rounded',
+				'header_style'  => 'sticky',
+				'footer_text'   => 'ADVIT Global Education — IELTS & PTE Preparation Institute in Nepal.',
+				'footer_links'  => array(
+					array(
+						'label' => 'Privacy Policy',
+						'url'   => '/privacy-policy/',
+					),
+					array(
+						'label' => 'Terms & Conditions',
+						'url'   => '/terms-and-conditions/',
+					),
+					array(
+						'label' => 'Student Login',
+						'url'   => '/student-login/',
+					),
+				),
+			),
+			'menus_footer'   => array(
+				'columns' => array(
+					array(
+						'title' => 'Programs',
+						'links' => array(
+							array(
+								'label' => 'IELTS Preparation',
+								'url'   => '/ielts-preparation/',
+							),
+							array(
+								'label' => 'PTE Preparation',
+								'url'   => '/pte-preparation/',
+							),
+							array(
+								'label' => 'Spoken English',
+								'url'   => '/spoken-english/',
+							),
+							array(
+								'label' => 'Other Courses',
+								'url'   => '/other-courses/',
+							),
+						),
+					),
+					array(
+						'title' => 'Institute',
+						'links' => array(
+							array(
+								'label' => 'About Us',
+								'url'   => '/about-us/',
+							),
+							array(
+								'label' => 'Our Teachers',
+								'url'   => '/our-teachers/',
+							),
+							array(
+								'label' => 'Success Stories',
+								'url'   => '/success-stories/',
+							),
+							array(
+								'label' => 'Free Mock Tests',
+								'url'   => '/free-mock-tests/',
+							),
+						),
+					),
+					array(
+						'title' => 'Admissions & Portal',
+						'links' => array(
+							array(
+								'label' => 'Online Admission',
+								'url'   => '/online-admission/',
+							),
+							array(
+								'label' => 'Student Login',
+								'url'   => '/student-login/',
+							),
+							array(
+								'label' => 'Portal Access Request',
+								'url'   => '/portal-access-request/',
+							),
+							array(
+								'label' => 'Contact Us',
+								'url'   => '/contact-us/',
+							),
+						),
+					),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Validate and sanitize a single typed value.
+	 *
+	 * @param mixed                $value Raw input value.
+	 * @param string               $type  Sanitiser type.
+	 * @param array<string, mixed> $args  Extra constraints (min, max, choices, default).
+	 * @return mixed
+	 */
+	public static function sanitize_field( mixed $value, string $type, array $args = array() ): mixed {
+		switch ( $type ) {
+			case 'text':
+				$max = isset( $args['max_len'] ) ? (int) $args['max_len'] : 240;
+				return mb_substr( sanitize_text_field( (string) $value ), 0, $max );
+
+			case 'textarea':
+				$max = isset( $args['max_len'] ) ? (int) $args['max_len'] : 2000;
+				return mb_substr( sanitize_textarea_field( (string) $value ), 0, $max );
+
+			case 'rich_text':
+				$max = isset( $args['max_len'] ) ? (int) $args['max_len'] : 10000;
+				return mb_substr( wp_kses( (string) $value, self::get_allowed_html() ), 0, $max );
+
+			case 'url':
+				$raw = trim( (string) $value );
+				if ( '' === $raw ) {
+					return '';
+				}
+				// Allow clean relative site paths starting with '/'.
+				if ( str_starts_with( $raw, '/' ) && ! str_starts_with( $raw, '//' ) ) {
+					$sanitized = sanitize_text_field( $raw );
+					return preg_replace( '/[\x00-\x1F\x7F"\'<>]/', '', $sanitized );
+				}
+				$clean = esc_url_raw( $raw, array( 'http', 'https' ) );
+				return is_string( $clean ) ? $clean : '';
+
+			case 'email':
+				$email = sanitize_email( (string) $value );
+				return is_email( $email ) ? $email : '';
+
+			case 'phone':
+				$clean = preg_replace( '/[^0-9+\-\s()]/', '', (string) $value );
+				return mb_substr( trim( (string) $clean ), 0, 35 );
+
+			case 'hex_color':
+				$color = sanitize_hex_color( (string) $value );
+				return $color ? $color : (string) ( $args['default'] ?? '#0a1f44' );
+
+			case 'int_range':
+				$min = (int) ( $args['min'] ?? 0 );
+				$max = (int) ( $args['max'] ?? 1000 );
+				$int = (int) $value;
+				return max( $min, min( $max, $int ) );
+
+			case 'float_range':
+				$min   = (float) ( $args['min'] ?? -180.0 );
+				$max   = (float) ( $args['max'] ?? 180.0 );
+				$float = (float) $value;
+				return round( max( $min, min( $max, $float ) ), 4 );
+
+			case 'datetime':
+				return self::sanitize_kathmandu_datetime( (string) $value );
+
+			case 'boolean':
+				return (bool) filter_var( $value, FILTER_VALIDATE_BOOLEAN );
+
+			case 'enum':
+				$choices = (array) ( $args['choices'] ?? array() );
+				$val     = sanitize_key( (string) $value );
+				return in_array( $val, $choices, true ) ? $val : (string) ( $args['default'] ?? ( $choices[0] ?? '' ) );
+
+			case 'attachment_id':
+				return self::sanitize_image_attachment_id( (int) $value );
+
+			default:
+				return sanitize_text_field( (string) $value );
+		}
+	}
+
+	/**
+	 * Validate datetime string in Asia/Kathmandu timezone and normalize to 'Y-m-d\TH:i'.
+	 *
+	 * @param string $raw Input datetime string.
+	 * @return string Normalized datetime or empty string if invalid/empty.
+	 */
+	public static function sanitize_kathmandu_datetime( string $raw ): string {
+		$raw = trim( $raw );
+		if ( '' === $raw ) {
+			return '';
+		}
+		$tz = new DateTimeZone( 'Asia/Kathmandu' );
+		foreach ( array( 'Y-m-d\TH:i', 'Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d' ) as $fmt ) {
+			$dt = DateTimeImmutable::createFromFormat( $fmt, $raw, $tz );
+			if ( $dt instanceof DateTimeImmutable ) {
+				$errors = DateTimeImmutable::getLastErrors();
+				if ( false === $errors || ( 0 === $errors['warning_count'] && 0 === $errors['error_count'] ) ) {
+					return $dt->format( 'Y-m-d\TH:i' );
+				}
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Validate attachment ID is an actual raster image (explicitly rejects SVG and non-images).
+	 *
+	 * @param int $attachment_id Attachment post ID.
+	 * @return int Validated ID or 0.
+	 */
+	public static function sanitize_image_attachment_id( int $attachment_id ): int {
+		if ( $attachment_id <= 0 ) {
+			return 0;
+		}
+		if ( ! function_exists( 'get_post_mime_type' ) ) {
+			return 0;
+		}
+		$post = get_post( $attachment_id );
+		if ( ! ( $post instanceof WP_Post ) || 'attachment' !== $post->post_type ) {
+			return 0;
+		}
+		$mime          = strtolower( (string) get_post_mime_type( $attachment_id ) );
+		$allowed_mimes = array( 'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/x-icon', 'image/vnd.microsoft.icon' );
+		if ( ! in_array( $mime, $allowed_mimes, true ) ) {
+			return 0;
+		}
+		return $attachment_id;
+	}
+
+	/**
+	 * Sanitize the entire announcements list and reject invalid end-before-start windows.
+	 *
+	 * @param array<int, mixed> $raw_items Raw announcement rows.
+	 * @param array<int, string> $errors   Optional error collector passed by reference.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function sanitize_announcements( array $raw_items, array &$errors = array() ): array {
+		$clean = array();
+		$idx   = 0;
+		foreach ( $raw_items as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			++$idx;
+			$message = self::sanitize_field( $item['message'] ?? '', 'text', array( 'max_len' => 280 ) );
+			if ( '' === $message ) {
+				continue;
+			}
+			$start_at = self::sanitize_field( $item['start_at'] ?? '', 'datetime' );
+			$end_at   = self::sanitize_field( $item['end_at'] ?? '', 'datetime' );
+
+			if ( '' !== $start_at && '' !== $end_at && $end_at < $start_at ) {
+				$errors[] = sprintf(
+					/* translators: %d: announcement row number */
+					__( 'Announcement #%d end date/time cannot be earlier than start date/time. End date was cleared.', 'advit-ems' ),
+					$idx
+				);
+				$end_at = '';
+			}
+
+			$id_raw = isset( $item['id'] ) ? sanitize_key( (string) $item['id'] ) : '';
+			if ( '' === $id_raw ) {
+				$id_raw = 'ann-' . substr( md5( $message . '|' . $idx ), 0, 8 );
+			}
+
+			$clean[] = array(
+				'id'         => $id_raw,
+				'message'    => $message,
+				'link_label' => self::sanitize_field( $item['link_label'] ?? '', 'text', array( 'max_len' => 60 ) ),
+				'link_url'   => self::sanitize_field( $item['link_url'] ?? '', 'url' ),
+				'icon'       => self::sanitize_field( $item['icon'] ?? 'megaphone', 'enum', array( 'choices' => array( 'megaphone', 'calendar', 'award', 'info', 'none' ), 'default' => 'megaphone' ) ),
+				'color'      => self::sanitize_field( $item['color'] ?? 'orange', 'enum', array( 'choices' => array( 'navy', 'orange', 'green', 'red' ), 'default' => 'orange' ) ),
+				'background_color' => self::sanitize_field( $item['background_color'] ?? '#765200', 'hex_color', array( 'default' => '#765200' ) ),
+				'text_color' => self::sanitize_field( $item['text_color'] ?? '#ffffff', 'hex_color', array( 'default' => '#ffffff' ) ),
+				'start_at'   => $start_at,
+				'end_at'     => $end_at,
+				'order'      => self::sanitize_field( $item['order'] ?? $idx, 'int_range', array( 'min' => 1, 'max' => 999 ) ),
+				'enabled'    => self::sanitize_field( $item['enabled'] ?? false, 'boolean' ),
+			);
+		}
+
+		usort(
+			$clean,
+			static function ( array $a, array $b ): int {
+				return (int) $a['order'] <=> (int) $b['order'];
+			}
+		);
+
+		return array_slice( $clean, 0, 25 );
+	}
+
+	/**
+	 * Sanitize hero and destinations settings.
+	 *
+	 * @param array<string, mixed> $raw Raw input.
+	 * @return array<string, mixed>
+	 */
+	public static function sanitize_hero( array $raw ): array {
+		$defaults    = self::get_defaults()['hero'];
+		$origin_city = self::sanitize_field( $raw['origin_city'] ?? $defaults['origin_city'], 'text', array( 'max_len' => 80 ) );
+		$presets     = self::get_origin_presets();
+		$origin_lat  = isset( $presets[ $origin_city ] ) ? $presets[ $origin_city ]['lat'] : self::sanitize_field( $raw['origin_lat'] ?? $defaults['origin_lat'], 'float_range', array( 'min' => -90, 'max' => 90 ) );
+		$origin_lng  = isset( $presets[ $origin_city ] ) ? $presets[ $origin_city ]['lng'] : self::sanitize_field( $raw['origin_lng'] ?? $defaults['origin_lng'], 'float_range', array( 'min' => -180, 'max' => 180 ) );
+
+		$destinations = array();
+		if ( isset( $raw['destinations'] ) && is_array( $raw['destinations'] ) ) {
+			$idx = 0;
+			foreach ( $raw['destinations'] as $dest ) {
+				if ( ! is_array( $dest ) ) {
+					continue;
+				}
+				++$idx;
+				$country = self::sanitize_field( $dest['country'] ?? '', 'text', array( 'max_len' => 80 ) );
+				if ( '' === $country ) {
+					continue;
+				}
+				$destinations[] = array(
+					'country' => $country,
+					'caption' => self::sanitize_field( $dest['caption'] ?? '', 'text', array( 'max_len' => 140 ) ),
+					'lat'     => self::sanitize_field( $dest['lat'] ?? 0, 'float_range', array( 'min' => -90, 'max' => 90 ) ),
+					'lng'     => self::sanitize_field( $dest['lng'] ?? 0, 'float_range', array( 'min' => -180, 'max' => 180 ) ),
+					'order'   => self::sanitize_field( $dest['order'] ?? $idx, 'int_range', array( 'min' => 1, 'max' => 100 ) ),
+					'enabled' => self::sanitize_field( $dest['enabled'] ?? false, 'boolean' ),
+				);
+			}
+		}
+
+		usort(
+			$destinations,
+			static function ( array $a, array $b ): int {
+				return (int) $a['order'] <=> (int) $b['order'];
+			}
+		);
+
+		if ( empty( $destinations ) ) {
+			$destinations = $defaults['destinations'];
+		}
+
+		return array(
+			'badge'           => self::sanitize_field( $raw['badge'] ?? $defaults['badge'], 'text', array( 'max_len' => 120 ) ),
+			'headline'        => self::sanitize_field( $raw['headline'] ?? $defaults['headline'], 'text', array( 'max_len' => 180 ) ),
+			'paragraph'       => self::sanitize_field( $raw['paragraph'] ?? $defaults['paragraph'], 'textarea', array( 'max_len' => 500 ) ),
+			'primary_label'   => self::sanitize_field( $raw['primary_label'] ?? $defaults['primary_label'], 'text', array( 'max_len' => 60 ) ),
+			'primary_url'     => self::sanitize_field( $raw['primary_url'] ?? $defaults['primary_url'], 'url' ),
+			'secondary_label' => self::sanitize_field( $raw['secondary_label'] ?? $defaults['secondary_label'], 'text', array( 'max_len' => 60 ) ),
+			'secondary_url'   => self::sanitize_field( $raw['secondary_url'] ?? $defaults['secondary_url'], 'url' ),
+			'ad_enabled'      => self::sanitize_field( $raw['ad_enabled'] ?? false, 'boolean' ),
+			'ad_image_id'     => self::sanitize_image_attachment_id( (int) ( $raw['ad_image_id'] ?? 0 ) ),
+			'ad_label'        => self::sanitize_field( $raw['ad_label'] ?? '', 'text', array( 'max_len' => 120 ) ),
+			'ad_url'          => self::sanitize_field( $raw['ad_url'] ?? '', 'url' ),
+			'origin_city'     => '' !== $origin_city ? $origin_city : 'Kathmandu',
+			'origin_lat'      => $origin_lat,
+			'origin_lng'      => $origin_lng,
+			'enable_3d'       => self::sanitize_field( $raw['enable_3d'] ?? false, 'boolean' ),
+			'animation_speed' => self::sanitize_field( $raw['animation_speed'] ?? 'normal', 'enum', array( 'choices' => array( 'slow', 'normal' ), 'default' => 'normal' ) ),
+			'show_trail'      => self::sanitize_field( $raw['show_trail'] ?? false, 'boolean' ),
+			'show_destination_chips' => self::sanitize_field( $raw['show_destination_chips'] ?? false, 'boolean' ),
+			'skill_card_desktop_enabled'  => self::sanitize_field( $raw['skill_card_desktop_enabled'] ?? false, 'boolean' ),
+			'skill_card_mobile_enabled'   => self::sanitize_field( $raw['skill_card_mobile_enabled'] ?? false, 'boolean' ),
+			'skill_card_desktop_position' => self::sanitize_field( $raw['skill_card_desktop_position'] ?? $defaults['skill_card_desktop_position'], 'enum', array( 'choices' => array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), 'default' => 'top-left' ) ),
+			'skill_card_mobile_position'  => self::sanitize_field( $raw['skill_card_mobile_position'] ?? $defaults['skill_card_mobile_position'], 'enum', array( 'choices' => array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), 'default' => 'top-left' ) ),
+			'destinations'    => array_slice( $destinations, 0, 20 ),
+		);
+	}
+
+	/**
+	 * Sanitize homepage sections settings.
+	 *
+	 * @param array<string, mixed> $raw Raw input.
+	 * @return array<string, mixed>
+	 */
+	public static function sanitize_home_sections( array $raw ): array {
+		$defaults = self::get_defaults()['home_sections'];
+		$clean    = array();
+
+		foreach ( $defaults as $key => $def ) {
+			$src = isset( $raw[ $key ] ) && is_array( $raw[ $key ] ) ? $raw[ $key ] : array();
+			$row = array(
+				'enabled'      => self::sanitize_field( $src['enabled'] ?? false, 'boolean' ),
+				'order'        => self::sanitize_field( $src['order'] ?? $def['order'], 'int_range', array( 'min' => 1, 'max' => 20 ) ),
+				'title'        => self::sanitize_field( $src['title'] ?? $def['title'], 'text', array( 'max_len' => 160 ) ),
+				'body'         => self::sanitize_field( $src['body'] ?? $def['body'], 'textarea', array( 'max_len' => 1000 ) ),
+				'button_label' => self::sanitize_field( $src['button_label'] ?? $def['button_label'], 'text', array( 'max_len' => 60 ) ),
+				'button_url'   => self::sanitize_field( $src['button_url'] ?? $def['button_url'], 'url' ),
+			);
+			if ( isset( $def['card_count'] ) ) {
+				$row['card_count'] = self::sanitize_field( $src['card_count'] ?? $def['card_count'], 'int_range', array( 'min' => 1, 'max' => 12 ) );
+				$row['columns'] = self::sanitize_field( $src['columns'] ?? $def['columns'], 'int_range', array( 'min' => 1, 'max' => 4 ) );
+				$row['card_style'] = self::sanitize_field(
+					$src['card_style'] ?? $def['card_style'],
+					'enum',
+					array(
+						'choices' => array( 'standard', 'compact', 'featured' ),
+						'default' => $def['card_style'],
+					)
+				);
+			}
+
+			$clean[ $key ] = $row;
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * Sanitize a single public page entry or full pages map.
+	 *
+	 * @param array<string, mixed> $raw Raw input keyed by page key.
+	 * @return array<string, mixed>
+	 */
+	public static function sanitize_pages( array $raw ): array {
+		$defaults = self::get_defaults()['pages'];
+		$clean    = array();
+
+		foreach ( $defaults as $page_key => $def ) {
+			$src    = isset( $raw[ $page_key ] ) && is_array( $raw[ $page_key ] ) ? $raw[ $page_key ] : $def;
+			$blocks = array();
+
+			if ( isset( $src['blocks'] ) && is_array( $src['blocks'] ) ) {
+				foreach ( $src['blocks'] as $block ) {
+					if ( ! is_array( $block ) ) {
+						continue;
+					}
+					$heading = self::sanitize_field( $block['heading'] ?? '', 'text', array( 'max_len' => 160 ) );
+					$content = self::sanitize_field( $block['content'] ?? '', 'rich_text', array( 'max_len' => 6000 ) );
+					if ( '' === $heading && '' === $content ) {
+						continue;
+					}
+					$blocks[] = array(
+						'heading'      => $heading,
+						'content'      => $content,
+						'image_id'     => self::sanitize_field( $block['image_id'] ?? 0, 'attachment_id' ),
+						'button_label' => self::sanitize_field( $block['button_label'] ?? '', 'text', array( 'max_len' => 60 ) ),
+						'button_url'   => self::sanitize_field( $block['button_url'] ?? '', 'url' ),
+					);
+				}
+			}
+
+			$clean[ $page_key ] = array(
+				'title'           => self::sanitize_field( $src['title'] ?? $def['title'], 'text', array( 'max_len' => 160 ) ),
+				'intro'           => self::sanitize_field( $src['intro'] ?? $def['intro'], 'textarea', array( 'max_len' => 600 ) ),
+				'banner_id'       => self::sanitize_field( $src['banner_id'] ?? 0, 'attachment_id' ),
+				'show_on_home'    => self::sanitize_field( $src['show_on_home'] ?? false, 'boolean' ),
+				'home_card_icon'  => self::sanitize_field(
+					$src['home_card_icon'] ?? 'book',
+					'enum',
+					array(
+						'choices' => array( 'book', 'language', 'globe', 'compass', 'headphones', 'lightbulb' ),
+						'default' => 'book',
+					)
+				),
+				'blocks'          => array_slice( $blocks, 0, 20 ),
+				'seo_title'       => self::sanitize_field( $src['seo_title'] ?? $def['seo_title'], 'text', array( 'max_len' => 160 ) ),
+				'seo_description' => self::sanitize_field( $src['seo_description'] ?? $def['seo_description'], 'textarea', array( 'max_len' => 320 ) ),
+			);
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * Sanitize Contact & Social settings.
+	 *
+	 * @param array<string, mixed> $raw Raw input.
+	 * @return array<string, mixed>
+	 */
+	public static function sanitize_contact( array $raw ): array {
+		$defaults = self::get_defaults()['contact'];
+		$phones = self::sanitize_number_list( $raw['phone_numbers'] ?? array( $raw['phone'] ?? $defaults['phone'] ) );
+		$whatsapp_numbers = self::sanitize_number_list( $raw['whatsapp_numbers'] ?? array( $raw['whatsapp'] ?? $defaults['whatsapp'] ) );
+		return array(
+			'phone'         => $phones[0] ?? '',
+			'phone_numbers' => $phones,
+			'email'         => self::sanitize_field( $raw['email'] ?? $defaults['email'], 'email' ),
+			'address'       => self::sanitize_field( $raw['address'] ?? $defaults['address'], 'text', array( 'max_len' => 240 ) ),
+			'whatsapp'      => $whatsapp_numbers[0] ?? '',
+			'whatsapp_numbers' => $whatsapp_numbers,
+			'facebook'      => self::sanitize_field( $raw['facebook'] ?? '', 'url' ),
+			'instagram'     => self::sanitize_field( $raw['instagram'] ?? '', 'url' ),
+			'youtube'       => self::sanitize_field( $raw['youtube'] ?? '', 'url' ),
+			'tiktok'        => self::sanitize_field( $raw['tiktok'] ?? '', 'url' ),
+			'maps_url'      => self::sanitize_field( $raw['maps_url'] ?? '', 'url' ),
+			'opening_hours' => self::sanitize_field( $raw['opening_hours'] ?? $defaults['opening_hours'], 'text', array( 'max_len' => 180 ) ),
+		);
+	}
+
+	/**
+	 * Sanitize a repeatable list of contact numbers.
+	 *
+	 * @param mixed $raw Raw list of phone values.
+	 * @return array<int, string>
+	 */
+	private static function sanitize_number_list( $raw ): array {
+		if ( ! is_array( $raw ) ) {
+			$raw = array( $raw );
+		}
+		$numbers = array();
+		foreach ( array_slice( $raw, 0, 10 ) as $number ) {
+			$clean = self::sanitize_field( $number, 'phone' );
+			if ( '' !== $clean && ! in_array( $clean, $numbers, true ) ) {
+				$numbers[] = $clean;
+			}
+		}
+		return $numbers;
+	}
+
+	/**
+	 * Sanitize Brand & Design settings.
+	 *
+	 * @param array<string, mixed> $raw Raw input.
+	 * @return array<string, mixed>
+	 */
+	public static function sanitize_brand( array $raw ): array {
+		$defaults     = self::get_defaults()['brand'];
+		$font_choices = array( 'system-sans', 'geometric-sans', 'classic-serif' );
+		$footer_links = array();
+
+		if ( isset( $raw['footer_links'] ) && is_array( $raw['footer_links'] ) ) {
+			foreach ( $raw['footer_links'] as $link ) {
+				if ( ! is_array( $link ) ) {
+					continue;
+				}
+				$label = self::sanitize_field( $link['label'] ?? '', 'text', array( 'max_len' => 60 ) );
+				$url   = self::sanitize_field( $link['url'] ?? '', 'url' );
+				if ( '' !== $label && '' !== $url ) {
+					$footer_links[] = array(
+						'label' => $label,
+						'url'   => $url,
+					);
+				}
+			}
+		}
+
+		return array(
+			'logo_id'      => self::sanitize_field( $raw['logo_id'] ?? 0, 'attachment_id' ),
+			'favicon_id'   => self::sanitize_field( $raw['favicon_id'] ?? 0, 'attachment_id' ),
+			'header_tagline' => self::sanitize_field( $raw['header_tagline'] ?? $defaults['header_tagline'], 'text', array( 'max_len' => 100 ) ),
+			'google_client_id' => self::sanitize_field( $raw['google_client_id'] ?? $defaults['google_client_id'], 'text', array( 'max_len' => 255 ) ),
+			'design_credit' => self::sanitize_field( $raw['design_credit'] ?? $defaults['design_credit'], 'text', array( 'max_len' => 160 ) ),
+			'navy_color'   => self::sanitize_field( $raw['navy_color'] ?? $defaults['navy_color'], 'hex_color', array( 'default' => '#0a1f44' ) ),
+			'accent_color' => self::sanitize_field( $raw['accent_color'] ?? $defaults['accent_color'], 'hex_color', array( 'default' => '#956b00' ) ),
+			'heading_font' => self::sanitize_field( $raw['heading_font'] ?? $defaults['heading_font'], 'enum', array( 'choices' => $font_choices, 'default' => 'system-sans' ) ),
+			'body_font'    => self::sanitize_field( $raw['body_font'] ?? $defaults['body_font'], 'enum', array( 'choices' => $font_choices, 'default' => 'system-sans' ) ),
+			'button_style' => self::sanitize_field( $raw['button_style'] ?? $defaults['button_style'], 'enum', array( 'choices' => array( 'rounded', 'pill', 'square' ), 'default' => 'rounded' ) ),
+			'header_style' => self::sanitize_field( $raw['header_style'] ?? $defaults['header_style'], 'enum', array( 'choices' => array( 'sticky', 'static' ), 'default' => 'sticky' ) ),
+			'footer_text'  => self::sanitize_field( $raw['footer_text'] ?? $defaults['footer_text'], 'text', array( 'max_len' => 260 ) ),
+			'footer_links' => array_slice( $footer_links, 0, 12 ),
+		);
+	}
+
+	/**
+	 * Sanitize Menus & Footer columns.
+	 *
+	 * @param array<string, mixed> $raw Raw input.
+	 * @return array<string, mixed>
+	 */
+	public static function sanitize_menus_footer( array $raw ): array {
+		$columns = array();
+		if ( isset( $raw['columns'] ) && is_array( $raw['columns'] ) ) {
+			foreach ( $raw['columns'] as $col ) {
+				if ( ! is_array( $col ) ) {
+					continue;
+				}
+				$title = self::sanitize_field( $col['title'] ?? '', 'text', array( 'max_len' => 60 ) );
+				$links = array();
+				if ( isset( $col['links'] ) && is_array( $col['links'] ) ) {
+					foreach ( $col['links'] as $lnk ) {
+						if ( ! is_array( $lnk ) ) {
+							continue;
+						}
+						$label = self::sanitize_field( $lnk['label'] ?? '', 'text', array( 'max_len' => 60 ) );
+						$url   = self::sanitize_field( $lnk['url'] ?? '', 'url' );
+						if ( '' !== $label && '' !== $url ) {
+							$links[] = array(
+								'label' => $label,
+								'url'   => $url,
+							);
+						}
+					}
+				}
+				if ( '' !== $title || ! empty( $links ) ) {
+					$columns[] = array(
+						'title' => $title,
+						'links' => array_slice( $links, 0, 10 ),
+					);
+				}
+			}
+		}
+
+		return array(
+			'columns' => array_slice( $columns, 0, 4 ),
+		);
+	}
+
+	/**
+	 * Validate an imported JSON payload strictly against the schema (rejects unknown top-level keys).
+	 *
+	 * @param string $json_string Raw JSON string.
+	 * @return array<string, mixed>|WP_Error Sanitized settings or WP_Error on invalid structure/keys.
+	 */
+	public static function validate_import_json( string $json_string ): array|WP_Error {
+		$decoded = json_decode( $json_string, true );
+		if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $decoded ) ) {
+			return new WP_Error( 'advit_invalid_json', __( 'The uploaded JSON file could not be parsed.', 'advit-ems' ) );
+		}
+
+		$defaults     = self::get_defaults();
+		$allowed_keys = array_keys( $defaults );
+		foreach ( array_keys( $decoded ) as $top_key ) {
+			if ( ! in_array( $top_key, $allowed_keys, true ) ) {
+				return new WP_Error(
+					'advit_unknown_key',
+					sprintf(
+						/* translators: %s: unknown key name */
+						__( 'Import rejected: unknown schema key "%s".', 'advit-ems' ),
+						sanitize_text_field( (string) $top_key )
+					)
+				);
+			}
+		}
+
+		$errors = array();
+		$result = $defaults;
+
+		if ( isset( $decoded['announcements'] ) && is_array( $decoded['announcements'] ) ) {
+			$result['announcements'] = self::sanitize_announcements( $decoded['announcements'], $errors );
+		}
+		if ( isset( $decoded['hero'] ) && is_array( $decoded['hero'] ) ) {
+			$allowed_hero = array_keys( $defaults['hero'] );
+			foreach ( array_keys( $decoded['hero'] ) as $hk ) {
+				if ( ! in_array( $hk, $allowed_hero, true ) ) {
+					return new WP_Error( 'advit_unknown_key', sprintf( __( 'Import rejected: unknown hero key "%s".', 'advit-ems' ), sanitize_text_field( (string) $hk ) ) );
+				}
+			}
+			$result['hero'] = self::sanitize_hero( $decoded['hero'] );
+		}
+		if ( isset( $decoded['home_sections'] ) && is_array( $decoded['home_sections'] ) ) {
+			$allowed_sec = array_keys( $defaults['home_sections'] );
+			foreach ( array_keys( $decoded['home_sections'] ) as $sk ) {
+				if ( ! in_array( $sk, $allowed_sec, true ) ) {
+					return new WP_Error( 'advit_unknown_key', sprintf( __( 'Import rejected: unknown home section "%s".', 'advit-ems' ), sanitize_text_field( (string) $sk ) ) );
+				}
+			}
+			$result['home_sections'] = self::sanitize_home_sections( $decoded['home_sections'] );
+		}
+		if ( isset( $decoded['pages'] ) && is_array( $decoded['pages'] ) ) {
+			$allowed_pages = array_keys( $defaults['pages'] );
+			foreach ( array_keys( $decoded['pages'] ) as $pk ) {
+				if ( ! in_array( $pk, $allowed_pages, true ) ) {
+					return new WP_Error( 'advit_unknown_key', sprintf( __( 'Import rejected: unknown page key "%s".', 'advit-ems' ), sanitize_text_field( (string) $pk ) ) );
+				}
+			}
+			$result['pages'] = self::sanitize_pages( $decoded['pages'] );
+		}
+		if ( isset( $decoded['contact'] ) && is_array( $decoded['contact'] ) ) {
+			$allowed_contact = array_keys( $defaults['contact'] );
+			foreach ( array_keys( $decoded['contact'] ) as $ck ) {
+				if ( ! in_array( $ck, $allowed_contact, true ) ) {
+					return new WP_Error( 'advit_unknown_key', sprintf( __( 'Import rejected: unknown contact key "%s".', 'advit-ems' ), sanitize_text_field( (string) $ck ) ) );
+				}
+			}
+			$result['contact'] = self::sanitize_contact( $decoded['contact'] );
+		}
+		if ( isset( $decoded['brand'] ) && is_array( $decoded['brand'] ) ) {
+			$allowed_brand = array_keys( $defaults['brand'] );
+			foreach ( array_keys( $decoded['brand'] ) as $bk ) {
+				if ( ! in_array( $bk, $allowed_brand, true ) ) {
+					return new WP_Error( 'advit_unknown_key', sprintf( __( 'Import rejected: unknown brand key "%s".', 'advit-ems' ), sanitize_text_field( (string) $bk ) ) );
+				}
+			}
+			$result['brand'] = self::sanitize_brand( $decoded['brand'] );
+		}
+		if ( isset( $decoded['menus_footer'] ) && is_array( $decoded['menus_footer'] ) ) {
+			$allowed_mf = array_keys( $defaults['menus_footer'] );
+			foreach ( array_keys( $decoded['menus_footer'] ) as $mk ) {
+				if ( ! in_array( $mk, $allowed_mf, true ) ) {
+					return new WP_Error( 'advit_unknown_key', sprintf( __( 'Import rejected: unknown menus_footer key "%s".', 'advit-ems' ), sanitize_text_field( (string) $mk ) ) );
+				}
+			}
+			$result['menus_footer'] = self::sanitize_menus_footer( $decoded['menus_footer'] );
+		}
+
+		$result['schema_version'] = self::SCHEMA_VERSION;
+		return $result;
+	}
+}

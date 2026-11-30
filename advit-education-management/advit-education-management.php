@@ -1,0 +1,83 @@
+<?php
+/**
+ * Plugin Name:       ADVIT Education Management
+ * Plugin URI:        https://www.advitglobaleducation.com
+ * Description:       Complete Education Management System (EMS), RBAC permission matrix, hash-chained audit logs, CPTs, inquiries, and Website Content Manager for ADVIT Global Education.
+ * Version:           1.8.2
+ * Requires at least: 6.4
+ * Requires PHP:      8.2
+ * Author:            ADVIT Global Education
+ * License:           GPL-2.0-or-later
+ * Text Domain:       advit-ems
+ * Domain Path:       /languages
+ *
+ * @package Advit_EMS
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'ADVIT_EMS_VERSION', '1.8.2' );
+define( 'ADVIT_EMS_DB_VERSION', '1.8.0' );
+define( 'ADVIT_EMS_FILE', __FILE__ );
+define( 'ADVIT_EMS_DIR', plugin_dir_path( __FILE__ ) );
+define( 'ADVIT_EMS_URL', plugin_dir_url( __FILE__ ) );
+
+require_once ADVIT_EMS_DIR . 'includes/class-advit-roles.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-audit.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-install.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-cpt.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-inquiries.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-demo-importer.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-student-approvals.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-testimonials.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-bookings.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-vouchers.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-portals.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-learning.php';
+require_once ADVIT_EMS_DIR . 'includes/students/class-advit-students.php';
+require_once ADVIT_EMS_DIR . 'includes/payments/class-advit-payments.php';
+require_once ADVIT_EMS_DIR . 'includes/payments/class-advit-student-payments.php';
+require_once ADVIT_EMS_DIR . 'includes/attendance/class-advit-attendance.php';
+require_once ADVIT_EMS_DIR . 'includes/tests/class-advit-tests.php';
+require_once ADVIT_EMS_DIR . 'includes/website/class-advit-website-schema.php';
+require_once ADVIT_EMS_DIR . 'includes/website/class-advit-website-store.php';
+require_once ADVIT_EMS_DIR . 'includes/website/class-advit-website-admin.php';
+require_once ADVIT_EMS_DIR . 'includes/admin/class-advit-admin.php';
+
+register_activation_hook( __FILE__, array( 'Advit_Install', 'activate' ) );
+register_deactivation_hook( __FILE__, array( 'Advit_Install', 'deactivate' ) );
+
+/**
+ * Bootstraps ADVIT Education Management plugin modules.
+ *
+ * @return void
+ */
+function advit_ems_bootstrap(): void {
+	load_plugin_textdomain( 'advit-ems', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+
+	if ( version_compare( (string) get_option( 'advit_ems_db_version', '0' ), ADVIT_EMS_DB_VERSION, '<' ) ) {
+		Advit_Install::create_tables();
+		update_option( 'advit_ems_db_version', ADVIT_EMS_DB_VERSION, false );
+	}
+
+	Advit_Roles::init();
+	Advit_CPT::init();
+	Advit_Inquiries::init();
+	Advit_Website_Store::init();
+	Advit_Demo_Importer::init();
+	Advit_Student_Approvals::init();
+	Advit_Testimonials::init();
+	Advit_Bookings::init();
+	Advit_Vouchers::init();
+	Advit_Portals::init();
+	Advit_Student_Payments::init();
+	Advit_Learning::init();
+
+	if ( is_admin() ) {
+		Advit_Admin::init();
+		Advit_Website_Admin::init();
+	}
+}
+add_action( 'plugins_loaded', 'advit_ems_bootstrap' );

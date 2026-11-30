@@ -1,0 +1,299 @@
+<?php
+/**
+ * Unit tests for ADVIT Education Management Website Content Manager,
+ * sanitisers, Asia/Kathmandu announcement scheduling, Customizer migration,
+ * RBAC capabilities, and audit chain integrity.
+ *
+ * Run standalone: php advit-education-management/tests/test-website-manager.php
+ *
+ * @package Advit_EMS
+ */
+
+declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+	define( 'ABSPATH', __DIR__ . '/../../' );
+}
+
+// Lightweight WordPress function shims when running outside a live WP bootstrap.
+if ( ! function_exists( '__' ) ) {
+	$GLOBALS['advit_test_options']    = array();
+	$GLOBALS['advit_test_theme_mods'] = array();
+	$GLOBALS['advit_test_posts']      = array();
+	$GLOBALS['advit_test_mimes']      = array();
+
+	class WP_Error {
+		private string $code;
+		private string $message;
+		public function __construct( string $code = '', string $message = '' ) {
+			$this->code    = $code;
+			$this->message = $message;
+		}
+		public function get_error_code(): string { return $this->code; }
+		public function get_error_message(): string { return $this->message; }
+	}
+
+	class WP_Post {
+		public int $ID = 0;
+		public string $post_type = 'attachment';
+	}
+
+	class Advit_Test_WPDB {
+		public string $prefix = 'wp_';
+		public int $insert_id = 0;
+
+		public function prepare( string $query, string $value ): string {
+			return str_replace( '%s', "'" . addslashes( $value ) . "'", $query );
+		}
+
+		public function get_var( string $query ): string {
+			return str_starts_with( $query, 'SHOW TABLES LIKE' ) ? 'wp_advit_audit_logs' : '';
+		}
+
+		public function insert( string $table, array $data, array $formats ): int {
+			$this->insert_id++;
+			return 1;
+		}
+	}
+
+	$GLOBALS['wpdb'] = new Advit_Test_WPDB();
+
+	function is_wp_error( mixed $thing ): bool { return $thing instanceof WP_Error; }
+	function __( string $t, string $d = 'default' ): string { return $t; }
+	function sanitize_text_field( string $str ): string {
+		$str = strip_tags( $str );
+		return trim( preg_replace( '/[\r\n\t]+/', ' ', $str ) ?? '' );
+	}
+	function sanitize_textarea_field( string $str ): string {
+		return trim( strip_tags( $str ) );
+	}
+	function sanitize_key( string $key ): string {
+		return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ) ?? '';
+	}
+	function sanitize_email( string $email ): string {
+		return filter_var( trim( $email ), FILTER_SANITIZE_EMAIL ) ?: '';
+	}
+	function is_email( string $email ): bool {
+		return false !== filter_var( $email, FILTER_VALIDATE_EMAIL );
+	}
+	function sanitize_hex_color( string $color ): ?string {
+		return preg_match( '/^#[a-fA-F0-9]{6}$/', $color ) ? $color : null;
+	}
+	function esc_url_raw( string $url, array $protocols = array( 'http', 'https' ) ): string {
+		$url = trim( $url );
+		if ( '' === $url ) return '';
+		$parts = parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['scheme'] ) || ! in_array( strtolower( $parts['scheme'] ), $protocols, true ) ) {
+			return '';
+		}
+		return filter_var( $url, FILTER_SANITIZE_URL ) ?: '';
+	}
+	function wp_kses( string $string, array $allowed_html ): string {
+		$allowed = '<' . implode( '><', array_keys( $allowed_html ) ) . '>';
+		$stripped = strip_tags( $string, $allowed );
+		return preg_replace( '/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $stripped ) ?? '';
+	}
+	function wp_strip_all_tags( string $string ): string { return strip_tags( $string ); }
+	function wp_json_encode( mixed $data, int $flags = 0 ): string|false { return json_encode( $data, $flags ); }
+	function get_option( string $name, mixed $default = false ): mixed { return $GLOBALS['advit_test_options'][ $name ] ?? $default; }
+	function update_option( string $name, mixed $value, bool $autoload = false ): bool { $GLOBALS['advit_test_options'][ $name ] = $value; return true; }
+	function delete_option( string $name ): bool { unset( $GLOBALS['advit_test_options'][ $name ] ); return true; }
+	function delete_transient( string $name ): bool { return true; }
+	function add_action( string $hook, callable|array $cb, int $p = 10 ): void {}
+	function get_theme_mod( string $name, mixed $default = false ): mixed { return $GLOBALS['advit_test_theme_mods'][ $name ] ?? $default; }
+	function get_post( int $id ): ?WP_Post { return $GLOBALS['advit_test_posts'][ $id ] ?? null; }
+	function get_post_mime_type( int $id ): string|false { return $GLOBALS['advit_test_mimes'][ $id ] ?? false; }
+	function get_current_user_id(): int { return 1; }
+}
+
+require_once dirname( __DIR__ ) . '/includes/class-advit-audit.php';
+require_once dirname( __DIR__ ) . '/includes/website/class-advit-website-schema.php';
+require_once dirname( __DIR__ ) . '/includes/website/class-advit-website-store.php';
+
+$passed = 0;
+$failed = 0;
+
+function advit_assert( bool $cond, string $label ): void {
+	global $passed, $failed;
+	if ( $cond ) {
+		++$passed;
+		echo "[PASS] {$label}\n";
+	} else {
+		++$failed;
+		echo "[FAIL] {$label}\n";
+	}
+}
+
+// 1. Sanitiser Tests (XSS, Long Strings, Hex, URL, SVG rejection).
+$xss_text = Advit_Website_Schema::sanitize_field( '<script>alert(1)</script>Hello " onmouseover=alert(1)', 'text' );
+advit_assert( ! str_contains( $xss_text, '<script>' ), 'Text sanitiser strips script tags' );
+
+$xss_rich = Advit_Website_Schema::sanitize_field( '<p onclick="alert(1)">Safe</p><script>evil()</script>', 'rich_text' );
+advit_assert( str_contains( $xss_rich, '<p>Safe</p>' ) && ! str_contains( $xss_rich, 'onclick' ) && ! str_contains( $xss_rich, '<script>' ), 'Rich text wp_kses strips event handlers and script tags' );
+
+$long_str = Advit_Website_Schema::sanitize_field( str_repeat( 'A', 500 ), 'text', array( 'max_len' => 120 ) );
+advit_assert( 120 === strlen( $long_str ), 'Text sanitiser enforces max_len truncation' );
+
+$bad_hex = Advit_Website_Schema::sanitize_field( 'not-a-color', 'hex_color', array( 'default' => '#0a1f44' ) );
+advit_assert( '#0a1f44' === $bad_hex, 'Invalid hex color falls back to default' );
+
+$bad_url = Advit_Website_Schema::sanitize_field( 'javascript:alert(1)', 'url' );
+advit_assert( '' === $bad_url, 'URL sanitiser rejects javascript: URI' );
+
+$rel_url = Advit_Website_Schema::sanitize_field( '/online-admission/', 'url' );
+advit_assert( '/online-admission/' === $rel_url, 'URL sanitiser preserves clean relative paths' );
+
+$brand_settings = Advit_Website_Schema::sanitize_brand(
+	array(
+		'header_tagline' => 'Go global with confidence',
+		'design_credit' => '<strong>Designed by ADVIT</strong>',
+		'google_client_id' => 'client-id.apps.googleusercontent.com',
+	)
+);
+advit_assert( 'Go global with confidence' === $brand_settings['header_tagline'], 'Brand settings retain the editable header tagline' );
+advit_assert( 'Designed by ADVIT' === $brand_settings['design_credit'], 'Design credit is plain-text sanitized and editable' );
+
+$contact_settings = Advit_Website_Schema::sanitize_contact(
+	array(
+		'phone_numbers' => array( '+977 9800000000', '+977 9800000000', 'not a phone' ),
+		'whatsapp_numbers' => array( '+977 9811111111', '+977 9822222222' ),
+	)
+);
+advit_assert( array( '+977 9800000000' ) === $contact_settings['phone_numbers'], 'Phone repeater removes duplicates and invalid values' );
+advit_assert( 2 === count( $contact_settings['whatsapp_numbers'] ), 'WhatsApp repeater keeps multiple valid contacts' );
+
+$hero_settings = Advit_Website_Schema::sanitize_hero(
+	array(
+		'show_destination_chips'        => '1',
+		'skill_card_desktop_enabled'  => '1',
+		'skill_card_mobile_enabled'   => '0',
+		'skill_card_desktop_position' => 'bottom-right',
+		'skill_card_mobile_position'  => 'invalid-position',
+	)
+);
+advit_assert( true === $hero_settings['skill_card_desktop_enabled'] && false === $hero_settings['skill_card_mobile_enabled'], 'Hero skill card visibility is sanitized per device' );
+advit_assert( true === $hero_settings['show_destination_chips'], 'Hero destination chips can be enabled from settings' );
+advit_assert( 'bottom-right' === $hero_settings['skill_card_desktop_position'] && 'top-left' === $hero_settings['skill_card_mobile_position'], 'Hero skill card positions allow presets and reject invalid values' );
+$default_hero_settings = Advit_Website_Schema::sanitize_hero( array() );
+advit_assert( false === $default_hero_settings['show_destination_chips'], 'Hero destination chips are hidden by default' );
+
+// SVG upload rejection test.
+$svg_post            = new WP_Post();
+$svg_post->ID        = 99;
+$svg_post->post_type = 'attachment';
+$GLOBALS['advit_test_posts'][99] = $svg_post;
+$GLOBALS['advit_test_mimes'][99] = 'image/svg+xml';
+advit_assert( 0 === Advit_Website_Schema::sanitize_image_attachment_id( 99 ), 'Attachment sanitiser rejects SVG MIME type' );
+
+$png_post            = new WP_Post();
+$png_post->ID        = 100;
+$png_post->post_type = 'attachment';
+$GLOBALS['advit_test_posts'][100] = $png_post;
+$GLOBALS['advit_test_mimes'][100] = 'image/png';
+advit_assert( 100 === Advit_Website_Schema::sanitize_image_attachment_id( 100 ), 'Attachment sanitiser accepts PNG MIME type' );
+
+// 2. Announcement End-Before-Start & Date Validation.
+$ann_errors = array();
+$san_anns   = Advit_Website_Schema::sanitize_announcements(
+	array(
+		array(
+			'message'  => 'New IELTS batch',
+			'start_at' => '2026-12-10T10:00',
+			'end_at'   => '2026-12-09T10:00',
+			'enabled'  => true,
+			'order'    => 1,
+		),
+	),
+	$ann_errors
+);
+advit_assert( ! empty( $ann_errors ) && '' === $san_anns[0]['end_at'], 'End-before-start announcement emits warning and clears invalid end_at' );
+
+// 3. Announcement Scheduling in Asia/Kathmandu.
+$tz = new DateTimeZone( 'Asia/Kathmandu' );
+Advit_Website_Store::save_section(
+	'announcements',
+	array(
+		array(
+			'id'       => 'future-1',
+			'message'  => 'Future batch',
+			'start_at' => '2026-12-05T09:00',
+			'end_at'   => '2026-12-10T17:00',
+			'order'    => 1,
+			'enabled'  => true,
+		),
+		array(
+			'id'       => 'active-1',
+			'message'  => 'Active batch',
+			'start_at' => '2026-12-01T09:00',
+			'end_at'   => '2026-12-02T17:00',
+			'order'    => 2,
+			'enabled'  => true,
+		),
+		array(
+			'id'       => 'disabled-1',
+			'message'  => 'Disabled batch',
+			'start_at' => '',
+			'end_at'   => '',
+			'order'    => 3,
+			'enabled'  => false,
+		),
+	)
+);
+
+$at_start = Advit_Website_Store::get_active_announcements( new DateTimeImmutable( '2026-12-01 09:00:00', $tz ) );
+advit_assert( 1 === count( $at_start ) && 'active-1' === $at_start[0]['id'], 'Announcement activates at exact start boundary (Asia/Kathmandu)' );
+
+$at_end = Advit_Website_Store::get_active_announcements( new DateTimeImmutable( '2026-12-02 17:00:00', $tz ) );
+advit_assert( 1 === count( $at_end ) && 'active-1' === $at_end[0]['id'], 'Announcement remains active at exact end boundary' );
+
+$past_end = Advit_Website_Store::get_active_announcements( new DateTimeImmutable( '2026-12-02 17:01:00', $tz ) );
+advit_assert( 0 === count( $past_end ), 'Announcement expires 1 minute after end boundary' );
+
+// 4. JSON Import Schema Validation (rejects malformed and unknown keys).
+$bad_json = Advit_Website_Schema::validate_import_json( '{not valid json' );
+advit_assert( is_wp_error( $bad_json ), 'Malformed JSON import is rejected' );
+
+$unknown_key_json = Advit_Website_Schema::validate_import_json( '{"unexpected_module":{"foo":"bar"}}' );
+advit_assert( is_wp_error( $unknown_key_json ) && 'advit_unknown_key' === $unknown_key_json->get_error_code(), 'JSON import rejects unknown top-level keys' );
+
+$valid_json = Advit_Website_Schema::validate_import_json( wp_json_encode( array( 'contact' => array( 'phone' => '+977-1-5555555' ) ) ) );
+advit_assert( ! is_wp_error( $valid_json ) && '+977-1-5555555' === $valid_json['contact']['phone'], 'Valid partial JSON import sanitizes and merges cleanly' );
+
+// 5. Legacy Customizer Migration.
+$GLOBALS['advit_test_options'] = array(
+	Advit_Website_Store::OPTION_KEY => array(
+		'hero'  => array( 'headline' => 'My saved headline' ),
+		'pages' => array(),
+	),
+	Advit_Website_Store::CACHE_OPTION => array(
+		'schema_version' => 1,
+		'hero'           => array( 'headline' => 'Stale cached headline' ),
+		'pages'          => array(),
+	),
+);
+$refreshed = Advit_Website_Store::get_all();
+advit_assert( 'My saved headline' === $refreshed['hero']['headline'], 'Stale settings cache refresh preserves saved custom copy' );
+advit_assert( 'Duolingo English Test Preparation' === $refreshed['pages']['duolingo']['title'], 'Empty stored page settings refill from current defaults' );
+
+$GLOBALS['advit_test_options']    = array();
+$GLOBALS['advit_test_theme_mods'] = array(
+	'advit_phone'               => '+977-1-4444444',
+	'advit_email'               => 'admissions@advitglobaleducation.com',
+	'advit_navy_color'          => '#0b2249',
+	'advit_show_band_estimator' => false,
+);
+Advit_Website_Store::maybe_migrate_legacy_customizer();
+$migrated = Advit_Website_Store::get_all();
+advit_assert( '+977-1-4444444' === $migrated['contact']['phone'], 'Customizer advit_phone migrated to canonical store' );
+advit_assert( 'admissions@advitglobaleducation.com' === $migrated['contact']['email'], 'Customizer advit_email migrated to canonical store' );
+advit_assert( '#0b2249' === $migrated['brand']['navy_color'], 'Customizer advit_navy_color migrated to canonical store' );
+advit_assert( ! isset( $migrated['home_sections']['band_estimator'] ) && isset( $migrated['pages']['ielts_band_estimator'] ), 'IELTS Band Estimator remains a standalone tool instead of a homepage section' );
+$page_definitions = Advit_Website_Schema::get_page_definitions();
+advit_assert( isset( $page_definitions['courses'] ) && 'courses' === $page_definitions['courses']['slug'], 'Courses catalog is part of the managed page schema' );
+
+// 6. Audit diff truncation (never stores long bodies).
+$compact = Advit_Audit::compact_diff( array( 'body' => str_repeat( 'Long body ', 30 ) ) );
+advit_assert( str_starts_with( (string) $compact['body'], '[text len=' ), 'Audit compact_diff summarizes long text bodies instead of storing raw text' );
+
+echo "\nTotal Passed: {$passed}, Total Failed: {$failed}\n";
+exit( $failed > 0 ? 1 : 0 );

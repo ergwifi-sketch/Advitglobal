@@ -1,0 +1,1330 @@
+<?php
+/**
+ * 8-Tab Website Content Manager Admin Interface under ADVIT EMS > Website.
+ *
+ * @package Advit_EMS
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Renders and handles saving/resetting/exporting/importing Website Content Manager tabs.
+ */
+class Advit_Website_Admin {
+
+	/**
+	 * Tab keys and labels.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function get_tabs(): array {
+		return array(
+			'announcements' => __( '1. Announcements', 'advit-ems' ),
+			'hero'          => __( '2. Hero & Destinations', 'advit-ems' ),
+			'home_sections' => __( '3. Homepage Sections', 'advit-ems' ),
+			'pages'         => __( '4. Pages', 'advit-ems' ),
+			'contact'       => __( '5. Contact & Social', 'advit-ems' ),
+			'brand'         => __( '6. Brand & Design', 'advit-ems' ),
+			'menus_footer'  => __( '7. Menus & Footer', 'advit-ems' ),
+			'cpts'          => __( '8. Testimonials, Teachers & Stories', 'advit-ems' ),
+		);
+	}
+
+	/**
+	 * Register admin-post handlers.
+	 *
+	 * @return void
+	 */
+	public static function init(): void {
+		add_action( 'admin_post_advit_save_website_tab', array( __CLASS__, 'handle_save_tab' ) );
+		add_action( 'admin_post_advit_reset_website_tab', array( __CLASS__, 'handle_reset_tab' ) );
+		add_action( 'admin_post_advit_export_website_json', array( __CLASS__, 'handle_export_json' ) );
+		add_action( 'admin_post_advit_import_website_json', array( __CLASS__, 'handle_import_json' ) );
+	}
+
+	/**
+	 * Render ADVIT EMS > Website page.
+	 *
+	 * @return void
+	 */
+	public static function render_page(): void {
+		Advit_Roles::require_capability( 'website', 'view' );
+
+		$tabs       = self::get_tabs();
+		$active_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'announcements';
+		if ( ! array_key_exists( $active_tab, $tabs ) ) {
+			$active_tab = 'announcements';
+		}
+
+		$can_edit  = advit_user_can( 'website', 'edit' );
+		$settings  = Advit_Website_Store::get_all();
+		$page_defs = Advit_Website_Schema::get_page_definitions();
+		$active_pg = isset( $_GET['subpage'] ) ? sanitize_key( wp_unslash( $_GET['subpage'] ) ) : 'about';
+		if ( ! array_key_exists( $active_pg, $page_defs ) ) {
+			$active_pg = 'about';
+		}
+
+		$view_url = self::get_view_page_url( $active_tab, $active_pg, $page_defs );
+		?>
+		<div class="wrap advit-ems-wrap">
+			<div class="advit-ems-header">
+				<div>
+					<h1><?php esc_html_e( 'Website Content Manager', 'advit-ems' ); ?></h1>
+					<p class="description">
+						<?php esc_html_e( 'Edit every public announcement, 3D hero destination, homepage section, page, contact detail, brand colour, and footer link without touching code.', 'advit-ems' ); ?>
+					</p>
+				</div>
+				<div class="advit-ems-header-actions">
+					<a href="<?php echo esc_url( $view_url ); ?>" class="button button-secondary" target="_blank" rel="noopener noreferrer">
+						<?php esc_html_e( 'View Page', 'advit-ems' ); ?> ↗
+					</a>
+					<?php if ( $can_edit ) : ?>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;">
+							<?php wp_nonce_field( 'advit_export_website_json' ); ?>
+							<input type="hidden" name="action" value="advit_export_website_json" />
+							<button type="submit" class="button"><?php esc_html_e( 'Export JSON', 'advit-ems' ); ?></button>
+						</form>
+					<?php endif; ?>
+				</div>
+			</div>
+
+			<?php self::render_notices(); ?>
+
+			<?php if ( ! $can_edit ) : ?>
+				<div class="notice notice-info inline">
+					<p><?php esc_html_e( 'You have view-only access (advit_website_view). Editing and importing require advit_website_edit.', 'advit-ems' ); ?></p>
+				</div>
+			<?php endif; ?>
+
+			<nav class="nav-tab-wrapper advit-nav-tabs" aria-label="<?php esc_attr_e( 'Website Manager Tabs', 'advit-ems' ); ?>">
+				<?php foreach ( $tabs as $key => $label ) : ?>
+					<?php
+					$url   = add_query_arg( array( 'page' => 'advit-ems-website', 'tab' => $key ), admin_url( 'admin.php' ) );
+					$class = $active_tab === $key ? 'nav-tab nav-tab-active' : 'nav-tab';
+					?>
+					<a href="<?php echo esc_url( $url ); ?>" class="<?php echo esc_attr( $class ); ?>"><?php echo esc_html( $label ); ?></a>
+				<?php endforeach; ?>
+			</nav>
+
+			<div class="advit-ems-card">
+				<?php if ( 'cpts' === $active_tab ) : ?>
+					<?php self::render_cpts_tab(); ?>
+				<?php else : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-website-form" data-track-dirty="1">
+						<?php wp_nonce_field( 'advit_save_website_tab_' . $active_tab ); ?>
+						<input type="hidden" name="action" value="advit_save_website_tab" />
+						<input type="hidden" name="tab" value="<?php echo esc_attr( $active_tab ); ?>" />
+						<?php if ( 'pages' === $active_tab ) : ?>
+							<input type="hidden" name="subpage" value="<?php echo esc_attr( $active_pg ); ?>" />
+						<?php endif; ?>
+
+						<?php
+						switch ( $active_tab ) {
+							case 'announcements':
+								self::render_announcements_tab( $settings['announcements'] ?? array(), $can_edit );
+								break;
+							case 'hero':
+								self::render_hero_tab( $settings['hero'] ?? array(), $can_edit );
+								break;
+							case 'home_sections':
+								self::render_home_sections_tab( $settings['home_sections'] ?? array(), $can_edit );
+								break;
+							case 'pages':
+								self::render_pages_tab( $settings['pages'] ?? array(), $page_defs, $active_pg, $can_edit );
+								break;
+							case 'contact':
+								self::render_contact_tab( $settings['contact'] ?? array(), $can_edit );
+								break;
+							case 'brand':
+								self::render_brand_tab( $settings['brand'] ?? array(), $can_edit );
+								break;
+							case 'menus_footer':
+								self::render_menus_footer_tab( $settings['menus_footer'] ?? array(), $can_edit );
+								break;
+						}
+						?>
+
+						<?php if ( $can_edit ) : ?>
+							<div class="advit-form-footer">
+								<button type="submit" class="button button-primary button-large"><?php esc_html_e( 'Save Changes', 'advit-ems' ); ?></button>
+							</div>
+						<?php endif; ?>
+					</form>
+
+					<?php if ( $can_edit ) : ?>
+						<div class="advit-tools-bar">
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Reset this section back to defaults?', 'advit-ems' ) ); ?>');">
+								<?php wp_nonce_field( 'advit_reset_website_tab_' . $active_tab ); ?>
+								<input type="hidden" name="action" value="advit_reset_website_tab" />
+								<input type="hidden" name="tab" value="<?php echo esc_attr( $active_tab ); ?>" />
+								<button type="submit" class="button button-link-delete"><?php esc_html_e( 'Reset Section to Default', 'advit-ems' ); ?></button>
+							</form>
+
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="advit-import-form">
+								<?php wp_nonce_field( 'advit_import_website_json' ); ?>
+								<input type="hidden" name="action" value="advit_import_website_json" />
+								<label for="advit_import_file"><strong><?php esc_html_e( 'Import Settings JSON:', 'advit-ems' ); ?></strong></label>
+								<input type="file" id="advit_import_file" name="advit_import_file" accept="application/json,.json" required />
+								<button type="submit" class="button"><?php esc_html_e( 'Import JSON', 'advit-ems' ); ?></button>
+							</form>
+						</div>
+					<?php endif; ?>
+				<?php endif; ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render Tab 1: Announcements.
+	 *
+	 * @param array<int, array<string, mixed>> $items    Current announcements.
+	 * @param bool                             $can_edit Edit permission flag.
+	 * @return void
+	 */
+	private static function render_announcements_tab( array $items, bool $can_edit ): void {
+		?>
+		<div class="advit-section-intro">
+			<h2><?php esc_html_e( 'Announcement Strip (Above Header)', 'advit-ems' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Schedule notices in Asia/Kathmandu time. Multiple active announcements rotate automatically and can be dismissed by visitors.', 'advit-ems' ); ?></p>
+		</div>
+		<div id="advit-announcements-repeater" class="advit-repeater">
+			<?php if ( empty( $items ) ) : ?>
+				<p class="advit-empty-state"><?php esc_html_e( 'No announcements yet. Click "Add Announcement" to create one.', 'advit-ems' ); ?></p>
+			<?php else : ?>
+				<?php foreach ( $items as $i => $item ) : ?>
+					<?php self::render_announcement_row( (int) $i, $item, $can_edit ); ?>
+				<?php endforeach; ?>
+			<?php endif; ?>
+		</div>
+		<?php if ( $can_edit ) : ?>
+			<p><button type="button" class="button advit-add-row" data-target="#advit-announcements-repeater" data-template="#advit-tpl-announcement"><?php esc_html_e( '+ Add Announcement', 'advit-ems' ); ?></button></p>
+			<script type="text/html" id="advit-tpl-announcement">
+				<?php
+				self::render_announcement_row(
+					'__INDEX__',
+					array(
+						'id'         => '',
+						'message'    => '',
+						'link_label' => '',
+						'link_url'   => '',
+						'icon'       => 'megaphone',
+						'color'      => 'orange',
+						'background_color' => '#765200',
+						'text_color' => '#ffffff',
+						'start_at'   => '',
+						'end_at'     => '',
+						'order'      => 1,
+						'enabled'    => true,
+					),
+					true
+				);
+				?>
+			</script>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Render a single announcement repeater card.
+	 *
+	 * @param int|string           $index    Row index.
+	 * @param array<string, mixed> $item     Row values.
+	 * @param bool                 $can_edit Edit flag.
+	 * @return void
+	 */
+	private static function render_announcement_row( int|string $index, array $item, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		$prefix   = 'announcements[' . $index . ']';
+		?>
+		<div class="advit-repeater-row">
+			<div class="advit-repeater-head">
+				<strong><?php esc_html_e( 'Announcement', 'advit-ems' ); ?></strong>
+				<div>
+					<label><input type="checkbox" name="<?php echo esc_attr( $prefix ); ?>[enabled]" value="1" <?php checked( ! empty( $item['enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Active', 'advit-ems' ); ?></label>
+					<?php if ( $can_edit ) : ?>
+						<button type="button" class="button-link advit-remove-row"><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
+					<?php endif; ?>
+				</div>
+			</div>
+			<input type="hidden" name="<?php echo esc_attr( $prefix ); ?>[id]" value="<?php echo esc_attr( (string) ( $item['id'] ?? '' ) ); ?>" />
+			<div class="advit-grid-2">
+				<p class="advit-col-span-2">
+					<label><?php esc_html_e( 'Message Text', 'advit-ems' ); ?></label>
+					<input type="text" class="widefat" name="<?php echo esc_attr( $prefix ); ?>[message]" value="<?php echo esc_attr( (string) ( $item['message'] ?? '' ) ); ?>" maxlength="280" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Optional Link Label', 'advit-ems' ); ?></label>
+					<input type="text" class="widefat" name="<?php echo esc_attr( $prefix ); ?>[link_label]" value="<?php echo esc_attr( (string) ( $item['link_label'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Optional Link URL', 'advit-ems' ); ?></label>
+					<input type="text" class="widefat" name="<?php echo esc_attr( $prefix ); ?>[link_url]" value="<?php echo esc_attr( (string) ( $item['link_url'] ?? '' ) ); ?>" placeholder="/online-admission/" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Icon', 'advit-ems' ); ?></label>
+					<select name="<?php echo esc_attr( $prefix ); ?>[icon]" <?php echo esc_attr( $disabled ); ?>>
+						<?php foreach ( array( 'megaphone' => 'Megaphone', 'calendar' => 'Calendar', 'award' => 'Award', 'info' => 'Info', 'none' => 'None' ) as $k => $lbl ) : ?>
+							<option value="<?php echo esc_attr( $k ); ?>" <?php selected( (string) ( $item['icon'] ?? 'megaphone' ), $k ); ?>><?php echo esc_html( $lbl ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Background Preset', 'advit-ems' ); ?></label>
+					<select name="<?php echo esc_attr( $prefix ); ?>[color]" <?php echo esc_attr( $disabled ); ?>>
+						<?php foreach ( array( 'navy' => 'Navy', 'orange' => 'Orange / Gold', 'green' => 'Green', 'red' => 'Red' ) as $k => $lbl ) : ?>
+							<option value="<?php echo esc_attr( $k ); ?>" <?php selected( (string) ( $item['color'] ?? 'orange' ), $k ); ?>><?php echo esc_html( $lbl ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Custom Background Color', 'advit-ems' ); ?></label>
+					<input type="color" name="<?php echo esc_attr( $prefix ); ?>[background_color]" value="<?php echo esc_attr( (string) ( $item['background_color'] ?? '#765200' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Text and Icon Color', 'advit-ems' ); ?></label>
+					<input type="color" name="<?php echo esc_attr( $prefix ); ?>[text_color]" value="<?php echo esc_attr( (string) ( $item['text_color'] ?? '#ffffff' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Start Date/Time (Asia/Kathmandu)', 'advit-ems' ); ?></label>
+					<input type="datetime-local" name="<?php echo esc_attr( $prefix ); ?>[start_at]" value="<?php echo esc_attr( (string) ( $item['start_at'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p>
+					<label><?php esc_html_e( 'End Date/Time (Asia/Kathmandu)', 'advit-ems' ); ?></label>
+					<input type="datetime-local" name="<?php echo esc_attr( $prefix ); ?>[end_at]" value="<?php echo esc_attr( (string) ( $item['end_at'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Display Order', 'advit-ems' ); ?></label>
+					<input type="number" min="1" max="999" name="<?php echo esc_attr( $prefix ); ?>[order]" value="<?php echo esc_attr( (string) ( $item['order'] ?? 1 ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render Tab 2: Hero & Destinations.
+	 *
+	 * @param array<string, mixed> $hero     Hero settings.
+	 * @param bool                 $can_edit Edit flag.
+	 * @return void
+	 */
+	private static function render_hero_tab( array $hero, bool $can_edit ): void {
+		$disabled       = $can_edit ? '' : 'disabled';
+		$presets        = Advit_Website_Schema::get_destination_presets();
+		$origin_presets = Advit_Website_Schema::get_origin_presets();
+		$destinations   = isset( $hero['destinations'] ) && is_array( $hero['destinations'] ) ? $hero['destinations'] : array();
+		?>
+		<h2><?php esc_html_e( 'Hero Copy & 3D Flight Globe Controls', 'advit-ems' ); ?></h2>
+		<table class="form-table">
+			<tr>
+				<th><label for="hero_badge"><?php esc_html_e( 'Top Eyebrow Badge', 'advit-ems' ); ?></label></th>
+				<td><input type="text" id="hero_badge" name="hero[badge]" class="regular-text" value="<?php echo esc_attr( (string) ( $hero['badge'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+			<tr>
+				<th><label for="hero_headline"><?php esc_html_e( 'Headline', 'advit-ems' ); ?></label></th>
+				<td><input type="text" id="hero_headline" name="hero[headline]" class="large-text" value="<?php echo esc_attr( (string) ( $hero['headline'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+			<tr>
+				<th><label for="hero_paragraph"><?php esc_html_e( 'Intro Paragraph', 'advit-ems' ); ?></label></th>
+				<td><textarea id="hero_paragraph" name="hero[paragraph]" rows="3" class="large-text" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $hero['paragraph'] ?? '' ) ); ?></textarea></td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Primary CTA Button', 'advit-ems' ); ?></th>
+				<td>
+					<input type="text" name="hero[primary_label]" value="<?php echo esc_attr( (string) ( $hero['primary_label'] ?? '' ) ); ?>" placeholder="Label" <?php echo esc_attr( $disabled ); ?> />
+					<input type="text" name="hero[primary_url]" value="<?php echo esc_attr( (string) ( $hero['primary_url'] ?? '' ) ); ?>" placeholder="/online-admission/" class="regular-text" <?php echo esc_attr( $disabled ); ?> />
+				</td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Secondary CTA Button', 'advit-ems' ); ?></th>
+				<td>
+					<input type="text" name="hero[secondary_label]" value="<?php echo esc_attr( (string) ( $hero['secondary_label'] ?? '' ) ); ?>" placeholder="Label" <?php echo esc_attr( $disabled ); ?> />
+					<input type="text" name="hero[secondary_url]" value="<?php echo esc_attr( (string) ( $hero['secondary_url'] ?? '' ) ); ?>" placeholder="/free-mock-tests/" class="regular-text" <?php echo esc_attr( $disabled ); ?> />
+				</td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Study Destination Chips', 'advit-ems' ); ?></th>
+				<td>
+					<label>
+						<input type="checkbox" name="hero[show_destination_chips]" value="1" <?php checked( ! empty( $hero['show_destination_chips'] ) ); ?> <?php echo esc_attr( $disabled ); ?> />
+						<?php esc_html_e( 'Show destination badges below the hero buttons', 'advit-ems' ); ?>
+					</label>
+					<p class="description"><?php esc_html_e( 'Turn this off to keep the hero shorter. Your saved destinations remain available below.', 'advit-ems' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th><label for="hero_origin_city"><?php esc_html_e( 'Origin City', 'advit-ems' ); ?></label></th>
+				<td>
+					<input type="text" id="hero_origin_city" name="hero[origin_city]" list="advit-origin-presets" value="<?php echo esc_attr( (string) ( $hero['origin_city'] ?? 'Kathmandu' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+					<datalist id="advit-origin-presets">
+						<?php foreach ( $origin_presets as $op ) : ?>
+							<option value="<?php echo esc_attr( $op['name'] ); ?>"></option>
+						<?php endforeach; ?>
+					</datalist>
+					<input type="number" step="0.0001" name="hero[origin_lat]" value="<?php echo esc_attr( (string) ( $hero['origin_lat'] ?? 27.7172 ) ); ?>" style="width:110px" <?php echo esc_attr( $disabled ); ?> />
+					<input type="number" step="0.0001" name="hero[origin_lng]" value="<?php echo esc_attr( (string) ( $hero['origin_lng'] ?? 85.3240 ) ); ?>" style="width:110px" <?php echo esc_attr( $disabled ); ?> />
+				</td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( '3D Flight Scene Options', 'advit-ems' ); ?></th>
+				<td>
+					<label><input type="checkbox" name="hero[enable_3d]" value="1" <?php checked( ! empty( $hero['enable_3d'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Enable 3D Three.js Globe (shows SVG fallback when disabled)', 'advit-ems' ); ?></label><br />
+					<label><input type="checkbox" name="hero[show_trail]" value="1" <?php checked( ! empty( $hero['show_trail'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Show Animated Flight Trail', 'advit-ems' ); ?></label><br />
+					<label>
+						<?php esc_html_e( 'Animation Speed:', 'advit-ems' ); ?>
+						<select name="hero[animation_speed]" <?php echo esc_attr( $disabled ); ?>>
+							<option value="slow" <?php selected( (string) ( $hero['animation_speed'] ?? 'normal' ), 'slow' ); ?>><?php esc_html_e( 'Slow (Calm)', 'advit-ems' ); ?></option>
+							<option value="normal" <?php selected( (string) ( $hero['animation_speed'] ?? 'normal' ), 'normal' ); ?>><?php esc_html_e( 'Normal', 'advit-ems' ); ?></option>
+						</select>
+					</label>
+				</td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Hero Skill Card Visibility & Position', 'advit-ems' ); ?></th>
+				<td>
+					<label>
+						<input type="checkbox" name="hero[skill_card_desktop_enabled]" value="1" <?php checked( ! empty( $hero['skill_card_desktop_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> />
+						<?php esc_html_e( 'Show on desktop and tablet', 'advit-ems' ); ?>
+					</label>
+					<label style="margin-left:16px">
+						<input type="checkbox" name="hero[skill_card_mobile_enabled]" value="1" <?php checked( ! empty( $hero['skill_card_mobile_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> />
+						<?php esc_html_e( 'Show on mobile', 'advit-ems' ); ?>
+					</label>
+					<p>
+						<label>
+							<?php esc_html_e( 'Desktop position:', 'advit-ems' ); ?>
+							<select name="hero[skill_card_desktop_position]" <?php echo esc_attr( $disabled ); ?>>
+								<?php foreach ( array( 'top-left' => __( 'Top left', 'advit-ems' ), 'top-right' => __( 'Top right', 'advit-ems' ), 'bottom-left' => __( 'Bottom left', 'advit-ems' ), 'bottom-right' => __( 'Bottom right', 'advit-ems' ) ) as $position => $label ) : ?>
+									<option value="<?php echo esc_attr( $position ); ?>" <?php selected( (string) ( $hero['skill_card_desktop_position'] ?? 'top-left' ), $position ); ?>><?php echo esc_html( $label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</label>
+						<label style="margin-left:16px">
+							<?php esc_html_e( 'Mobile position:', 'advit-ems' ); ?>
+							<select name="hero[skill_card_mobile_position]" <?php echo esc_attr( $disabled ); ?>>
+								<?php foreach ( array( 'top-left' => __( 'Top left', 'advit-ems' ), 'top-right' => __( 'Top right', 'advit-ems' ), 'bottom-left' => __( 'Bottom left', 'advit-ems' ), 'bottom-right' => __( 'Bottom right', 'advit-ems' ) ) as $position => $label ) : ?>
+									<option value="<?php echo esc_attr( $position ); ?>" <?php selected( (string) ( $hero['skill_card_mobile_position'] ?? 'top-left' ), $position ); ?>><?php echo esc_html( $label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</label>
+					</p>
+				</td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Homepage Hero Advertisement', 'advit-ems' ); ?></th>
+				<td>
+					<label>
+						<input type="checkbox" name="hero[ad_enabled]" value="1" <?php checked( ! empty( $hero['ad_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> />
+						<?php esc_html_e( 'Show this advertisement on the homepage', 'advit-ems' ); ?>
+					</label>
+					<p><?php self::render_media_picker( 'hero[ad_image_id]', (int) ( $hero['ad_image_id'] ?? 0 ), $can_edit ); ?></p>
+					<p>
+						<label>
+							<?php esc_html_e( 'Label:', 'advit-ems' ); ?>
+							<input type="text" name="hero[ad_label]" value="<?php echo esc_attr( (string) ( $hero['ad_label'] ?? '' ) ); ?>" maxlength="120" class="regular-text" <?php echo esc_attr( $disabled ); ?> />
+						</label>
+						<label style="margin-left:16px">
+							<?php esc_html_e( 'Link URL:', 'advit-ems' ); ?>
+							<input type="url" name="hero[ad_url]" value="<?php echo esc_attr( (string) ( $hero['ad_url'] ?? '' ) ); ?>" class="regular-text" <?php echo esc_attr( $disabled ); ?> />
+						</label>
+					</p>
+				</td>
+			</tr>
+		</table>
+
+		<hr />
+		<h3><?php esc_html_e( 'Flight Destinations', 'advit-ems' ); ?></h3>
+		<p class="description"><?php esc_html_e( 'Pick a country preset to auto-fill coordinates, or enter custom coordinates.', 'advit-ems' ); ?></p>
+
+		<?php if ( $can_edit ) : ?>
+			<div class="advit-preset-bar">
+				<label for="advit-dest-preset-select"><strong><?php esc_html_e( 'Add from Country Preset:', 'advit-ems' ); ?></strong></label>
+				<select id="advit-dest-preset-select">
+					<option value=""><?php esc_html_e( '— Select a country —', 'advit-ems' ); ?></option>
+					<?php foreach ( $presets as $p_key => $p ) : ?>
+						<option value="<?php echo esc_attr( wp_json_encode( $p ) ); ?>"><?php echo esc_html( $p['country'] ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<button type="button" id="advit-add-dest-preset" class="button"><?php esc_html_e( '+ Add Destination', 'advit-ems' ); ?></button>
+			</div>
+		<?php endif; ?>
+
+		<div id="advit-destinations-repeater" class="advit-repeater">
+			<?php foreach ( $destinations as $i => $dest ) : ?>
+				<?php self::render_destination_row( (int) $i, $dest, $can_edit ); ?>
+			<?php endforeach; ?>
+		</div>
+
+		<?php if ( $can_edit ) : ?>
+			<script type="text/html" id="advit-tpl-destination">
+				<?php
+				self::render_destination_row(
+					'__INDEX__',
+					array(
+						'country' => '',
+						'caption' => '',
+						'lat'     => 0,
+						'lng'     => 0,
+						'order'   => 1,
+						'enabled' => true,
+					),
+					true
+				);
+				?>
+			</script>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Render a single destination repeater row.
+	 *
+	 * @param int|string           $index    Row index.
+	 * @param array<string, mixed> $dest     Row values.
+	 * @param bool                 $can_edit Edit permission.
+	 * @return void
+	 */
+	private static function render_destination_row( int|string $index, array $dest, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		$prefix   = 'hero[destinations][' . $index . ']';
+		?>
+		<div class="advit-repeater-row">
+			<div class="advit-repeater-head">
+				<strong><?php echo esc_html( ! empty( $dest['country'] ) ? (string) $dest['country'] : __( 'Destination', 'advit-ems' ) ); ?></strong>
+				<div>
+					<label><input type="checkbox" name="<?php echo esc_attr( $prefix ); ?>[enabled]" value="1" <?php checked( ! empty( $dest['enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Enabled', 'advit-ems' ); ?></label>
+					<?php if ( $can_edit ) : ?>
+						<button type="button" class="button-link advit-remove-row"><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
+					<?php endif; ?>
+				</div>
+			</div>
+			<div class="advit-grid-4">
+				<p>
+					<label><?php esc_html_e( 'Country Name', 'advit-ems' ); ?></label>
+					<input type="text" class="widefat advit-dest-country" name="<?php echo esc_attr( $prefix ); ?>[country]" value="<?php echo esc_attr( (string) ( $dest['country'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Short Caption', 'advit-ems' ); ?></label>
+					<input type="text" class="widefat advit-dest-caption" name="<?php echo esc_attr( $prefix ); ?>[caption]" value="<?php echo esc_attr( (string) ( $dest['caption'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Latitude / Longitude', 'advit-ems' ); ?></label>
+					<span style="display:flex;gap:6px;">
+						<input type="number" step="0.0001" class="advit-dest-lat" name="<?php echo esc_attr( $prefix ); ?>[lat]" value="<?php echo esc_attr( (string) ( $dest['lat'] ?? 0 ) ); ?>" style="width:50%;" <?php echo esc_attr( $disabled ); ?> />
+						<input type="number" step="0.0001" class="advit-dest-lng" name="<?php echo esc_attr( $prefix ); ?>[lng]" value="<?php echo esc_attr( (string) ( $dest['lng'] ?? 0 ) ); ?>" style="width:50%;" <?php echo esc_attr( $disabled ); ?> />
+					</span>
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Order', 'advit-ems' ); ?></label>
+					<input type="number" min="1" max="100" name="<?php echo esc_attr( $prefix ); ?>[order]" value="<?php echo esc_attr( (string) ( $dest['order'] ?? 1 ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render Tab 3: Homepage Sections + FAQ Repeater.
+	 *
+	 * @param array<string, mixed> $sections Homepage sections.
+	 * @param bool                 $can_edit Edit flag.
+	 * @return void
+	 */
+	private static function render_home_sections_tab( array $sections, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		$labels   = array(
+			'band_estimator'   => __( 'IELTS Band Score Estimator', 'advit-ems' ),
+			'course_cards'     => __( 'Course Cards', 'advit-ems' ),
+			'classroom_online' => __( 'Classroom & Online Modes', 'advit-ems' ),
+			'testimonials'     => __( 'Testimonials Carousel', 'advit-ems' ),
+			'advit_message'    => __( 'Message from ADVIT', 'advit-ems' ),
+			'blog_posts'       => __( 'Latest Blog Posts', 'advit-ems' ),
+			'final_cta'        => __( 'Final Call to Action', 'advit-ems' ),
+		);
+
+		uasort(
+			$sections,
+			static function ( array $a, array $b ): int {
+				return (int) ( $a['order'] ?? 99 ) <=> (int) ( $b['order'] ?? 99 );
+			}
+		);
+		?>
+		<h2><?php esc_html_e( 'Homepage Sections Order & Content', 'advit-ems' ); ?></h2>
+		<div id="advit-home-sections-list" class="advit-repeater">
+			<?php foreach ( $sections as $key => $sec ) : ?>
+				<?php $pfx = 'home_sections[' . $key . ']'; ?>
+				<div class="advit-repeater-row advit-sortable-card">
+					<div class="advit-repeater-head">
+						<strong><?php echo esc_html( $labels[ $key ] ?? $key ); ?></strong>
+						<div class="advit-order-controls">
+							<?php if ( $can_edit ) : ?>
+								<button type="button" class="button button-small advit-move-up" title="<?php esc_attr_e( 'Move up', 'advit-ems' ); ?>">↑</button>
+								<button type="button" class="button button-small advit-move-down" title="<?php esc_attr_e( 'Move down', 'advit-ems' ); ?>">↓</button>
+							<?php endif; ?>
+							<label><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[enabled]" value="1" <?php checked( ! empty( $sec['enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Show Section', 'advit-ems' ); ?></label>
+						</div>
+					</div>
+					<input type="hidden" class="advit-order-input" name="<?php echo esc_attr( $pfx ); ?>[order]" value="<?php echo esc_attr( (string) ( $sec['order'] ?? 1 ) ); ?>" />
+					<div class="advit-grid-2">
+						<p>
+							<label><?php esc_html_e( 'Section Title', 'advit-ems' ); ?></label>
+							<input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[title]" value="<?php echo esc_attr( (string) ( $sec['title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+						</p>
+						<p>
+							<label><?php esc_html_e( 'Button Label & URL', 'advit-ems' ); ?></label>
+							<span style="display:flex;gap:6px;">
+								<input type="text" name="<?php echo esc_attr( $pfx ); ?>[button_label]" value="<?php echo esc_attr( (string) ( $sec['button_label'] ?? '' ) ); ?>" style="width:45%;" <?php echo esc_attr( $disabled ); ?> />
+								<input type="text" name="<?php echo esc_attr( $pfx ); ?>[button_url]" value="<?php echo esc_attr( (string) ( $sec['button_url'] ?? '' ) ); ?>" style="width:55%;" <?php echo esc_attr( $disabled ); ?> />
+							</span>
+						</p>
+						<p class="advit-col-span-2">
+							<label><?php esc_html_e( 'Section Body', 'advit-ems' ); ?></label>
+							<textarea rows="2" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[body]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $sec['body'] ?? '' ) ); ?></textarea>
+						</p>
+						<?php if ( isset( $sec['card_count'] ) ) : ?>
+							<p>
+								<label><?php esc_html_e( 'Maximum cards to show', 'advit-ems' ); ?></label>
+								<input type="number" min="1" max="12" name="<?php echo esc_attr( $pfx ); ?>[card_count]" value="<?php echo esc_attr( (string) $sec['card_count'] ); ?>" <?php echo esc_attr( $disabled ); ?> />
+							</p>
+							<p>
+								<label><?php esc_html_e( 'Desktop columns', 'advit-ems' ); ?></label>
+								<select name="<?php echo esc_attr( $pfx ); ?>[columns]" <?php echo esc_attr( $disabled ); ?>>
+									<?php for ( $columns = 1; $columns <= 4; ++$columns ) : ?>
+										<option value="<?php echo esc_attr( (string) $columns ); ?>" <?php selected( (int) ( $sec['columns'] ?? 3 ), $columns ); ?>><?php echo esc_html( (string) $columns ); ?></option>
+									<?php endfor; ?>
+								</select>
+							</p>
+							<p>
+								<label><?php esc_html_e( 'Card design', 'advit-ems' ); ?></label>
+								<select name="<?php echo esc_attr( $pfx ); ?>[card_style]" <?php echo esc_attr( $disabled ); ?>>
+									<option value="standard" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'standard' ); ?>><?php esc_html_e( 'Standard', 'advit-ems' ); ?></option>
+									<option value="compact" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'compact' ); ?>><?php esc_html_e( 'Compact', 'advit-ems' ); ?></option>
+									<option value="featured" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'featured' ); ?>><?php esc_html_e( 'Featured', 'advit-ems' ); ?></option>
+								</select>
+							</p>
+						<?php endif; ?>
+					</div>
+
+					<?php if ( 'faq' === $key ) : ?>
+						<h4><?php esc_html_e( 'FAQ Items', 'advit-ems' ); ?></h4>
+						<div id="advit-faq-repeater" class="advit-repeater">
+							<?php
+							$faqs = isset( $sec['items'] ) && is_array( $sec['items'] ) ? $sec['items'] : array();
+							foreach ( $faqs as $fi => $faq ) {
+								self::render_faq_row( (int) $fi, $faq, $can_edit );
+							}
+							?>
+						</div>
+						<?php if ( $can_edit ) : ?>
+							<p><button type="button" class="button advit-add-row" data-target="#advit-faq-repeater" data-template="#advit-tpl-faq"><?php esc_html_e( '+ Add FAQ Item', 'advit-ems' ); ?></button></p>
+							<script type="text/html" id="advit-tpl-faq">
+								<?php self::render_faq_row( '__INDEX__', array( 'question' => '', 'answer' => '', 'order' => 1 ), true ); ?>
+							</script>
+						<?php endif; ?>
+					<?php endif; ?>
+				</div>
+			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render a single FAQ repeater item.
+	 *
+	 * @param int|string           $index    Row index.
+	 * @param array<string, mixed> $faq      FAQ data.
+	 * @param bool                 $can_edit Edit flag.
+	 * @return void
+	 */
+	private static function render_faq_row( int|string $index, array $faq, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		$prefix   = 'home_sections[faq][items][' . $index . ']';
+		?>
+		<div class="advit-repeater-row advit-sub-row">
+			<div class="advit-repeater-head">
+				<span><?php esc_html_e( 'FAQ Item', 'advit-ems' ); ?></span>
+				<?php if ( $can_edit ) : ?>
+					<button type="button" class="button-link advit-remove-row"><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
+				<?php endif; ?>
+			</div>
+			<div class="advit-grid-2">
+				<p>
+					<label><?php esc_html_e( 'Question', 'advit-ems' ); ?></label>
+					<input type="text" class="widefat" name="<?php echo esc_attr( $prefix ); ?>[question]" value="<?php echo esc_attr( (string) ( $faq['question'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Order', 'advit-ems' ); ?></label>
+					<input type="number" min="1" max="100" name="<?php echo esc_attr( $prefix ); ?>[order]" value="<?php echo esc_attr( (string) ( $faq['order'] ?? 1 ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p class="advit-col-span-2">
+					<label><?php esc_html_e( 'Answer', 'advit-ems' ); ?></label>
+					<textarea rows="2" class="widefat" name="<?php echo esc_attr( $prefix ); ?>[answer]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $faq['answer'] ?? '' ) ); ?></textarea>
+				</p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render Tab 4: Pages sub-forms.
+	 *
+	 * @param array<string, mixed> $pages     Stored pages content.
+	 * @param array<string, mixed> $page_defs Page definitions.
+	 * @param string               $active_pg Active page key.
+	 * @param bool                 $can_edit  Edit flag.
+	 * @return void
+	 */
+	private static function render_pages_tab( array $pages, array $page_defs, string $active_pg, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		$pg       = isset( $pages[ $active_pg ] ) && is_array( $pages[ $active_pg ] ) ? $pages[ $active_pg ] : array();
+		$pfx      = 'pages[' . $active_pg . ']';
+		?>
+		<div class="advit-subpage-pills">
+			<?php foreach ( $page_defs as $key => $def ) : ?>
+				<?php
+				$url   = add_query_arg( array( 'page' => 'advit-ems-website', 'tab' => 'pages', 'subpage' => $key ), admin_url( 'admin.php' ) );
+				$class = $active_pg === $key ? 'button button-primary' : 'button';
+				?>
+				<a href="<?php echo esc_url( $url ); ?>" class="<?php echo esc_attr( $class ); ?>"><?php echo esc_html( $def['label'] ); ?></a>
+			<?php endforeach; ?>
+		</div>
+
+		<h2><?php echo esc_html( $page_defs[ $active_pg ]['label'] ); ?></h2>
+		<p class="description"><?php esc_html_e( 'WordPress standard editor content on this page continues to work; these structured fields enhance the banner, intro, blocks, and SEO.', 'advit-ems' ); ?></p>
+
+		<table class="form-table">
+			<tr>
+				<th><label><?php esc_html_e( 'Page Title', 'advit-ems' ); ?></label></th>
+				<td><input type="text" class="large-text" name="<?php echo esc_attr( $pfx ); ?>[title]" value="<?php echo esc_attr( (string) ( $pg['title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+			<tr>
+				<th><label><?php esc_html_e( 'Intro Text', 'advit-ems' ); ?></label></th>
+				<td><textarea rows="3" class="large-text" name="<?php echo esc_attr( $pfx ); ?>[intro]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $pg['intro'] ?? '' ) ); ?></textarea></td>
+			</tr>
+			<tr>
+				<th><label><?php esc_html_e( 'Banner Image', 'advit-ems' ); ?></label></th>
+				<td>
+					<?php self::render_media_picker( $pfx . '[banner_id]', (int) ( $pg['banner_id'] ?? 0 ), $can_edit ); ?>
+				</td>
+			</tr>
+			<?php if ( in_array( $active_pg, array( 'pte', 'ielts', 'duolingo', 'education_consulting', 'spoken_english', 'other_courses' ), true ) ) : ?>
+				<tr>
+					<th><label for="advit-home-card-icon"><?php esc_html_e( 'Homepage Program Card', 'advit-ems' ); ?></label></th>
+					<td>
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[show_on_home]" value="1" <?php checked( ! empty( $pg['show_on_home'] ) ); ?> <?php echo esc_attr( $disabled ); ?> />
+							<?php esc_html_e( 'Show this program on the homepage', 'advit-ems' ); ?>
+						</label>
+						<p>
+							<label for="advit-home-card-icon"><?php esc_html_e( 'Card symbol', 'advit-ems' ); ?></label>
+							<select id="advit-home-card-icon" name="<?php echo esc_attr( $pfx ); ?>[home_card_icon]" <?php echo esc_attr( $disabled ); ?>>
+								<?php
+								$home_icons = array(
+									'book'       => __( 'Book', 'advit-ems' ),
+									'language'   => __( 'Language', 'advit-ems' ),
+									'globe'      => __( 'Globe', 'advit-ems' ),
+									'compass'    => __( 'Compass', 'advit-ems' ),
+									'headphones' => __( 'Headphones', 'advit-ems' ),
+									'lightbulb'  => __( 'Lightbulb', 'advit-ems' ),
+								);
+								foreach ( $home_icons as $icon_key => $icon_label ) :
+									?>
+									<option value="<?php echo esc_attr( $icon_key ); ?>" <?php selected( (string) ( $pg['home_card_icon'] ?? 'book' ), $icon_key ); ?>><?php echo esc_html( $icon_label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</p>
+						<p class="description"><?php esc_html_e( 'The card uses this page’s title, intro and banner image. Only enabled programs appear.', 'advit-ems' ); ?></p>
+					</td>
+				</tr>
+			<?php endif; ?>
+			<tr>
+				<th><label><?php esc_html_e( 'SEO Title', 'advit-ems' ); ?></label></th>
+				<td><input type="text" class="large-text" name="<?php echo esc_attr( $pfx ); ?>[seo_title]" value="<?php echo esc_attr( (string) ( $pg['seo_title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+			<tr>
+				<th><label><?php esc_html_e( 'SEO Meta Description', 'advit-ems' ); ?></label></th>
+				<td><textarea rows="2" class="large-text" name="<?php echo esc_attr( $pfx ); ?>[seo_description]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $pg['seo_description'] ?? '' ) ); ?></textarea></td>
+			</tr>
+		</table>
+
+		<h3><?php esc_html_e( 'Content Blocks', 'advit-ems' ); ?></h3>
+		<div id="advit-page-blocks-repeater" class="advit-repeater">
+			<?php
+			$blocks = isset( $pg['blocks'] ) && is_array( $pg['blocks'] ) ? $pg['blocks'] : array();
+			if ( empty( $blocks ) ) :
+				?>
+				<p class="advit-empty-state"><?php esc_html_e( 'No custom blocks added for this page yet. Click "+ Add Content Block" to insert one.', 'advit-ems' ); ?></p>
+				<?php
+			else :
+				foreach ( $blocks as $bi => $block ) {
+					self::render_page_block_row( $active_pg, (int) $bi, $block, $can_edit );
+				}
+			endif;
+			?>
+		</div>
+		<?php if ( $can_edit ) : ?>
+			<p><button type="button" class="button advit-add-row" data-target="#advit-page-blocks-repeater" data-template="#advit-tpl-page-block"><?php esc_html_e( '+ Add Content Block', 'advit-ems' ); ?></button></p>
+			<script type="text/html" id="advit-tpl-page-block">
+				<?php self::render_page_block_row( $active_pg, '__INDEX__', array( 'heading' => '', 'content' => '', 'image_id' => 0, 'button_label' => '', 'button_url' => '' ), true ); ?>
+			</script>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Render a single page content block row.
+	 *
+	 * @param string               $page_key Page key.
+	 * @param int|string           $index    Block index.
+	 * @param array<string, mixed> $block    Block values.
+	 * @param bool                 $can_edit Edit flag.
+	 * @return void
+	 */
+	private static function render_page_block_row( string $page_key, int|string $index, array $block, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		$pfx      = 'pages[' . $page_key . '][blocks][' . $index . ']';
+		?>
+		<div class="advit-repeater-row">
+			<div class="advit-repeater-head">
+				<strong><?php esc_html_e( 'Content Block', 'advit-ems' ); ?></strong>
+				<?php if ( $can_edit ) : ?>
+					<button type="button" class="button-link advit-remove-row"><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
+				<?php endif; ?>
+			</div>
+			<div class="advit-grid-2">
+				<p class="advit-col-span-2">
+					<label><?php esc_html_e( 'Heading', 'advit-ems' ); ?></label>
+					<input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[heading]" value="<?php echo esc_attr( (string) ( $block['heading'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+				</p>
+				<p class="advit-col-span-2">
+					<label><?php esc_html_e( 'Rich Text Content (safe HTML allowed: p, strong, em, ul, ol, li, a)', 'advit-ems' ); ?></label>
+					<textarea rows="4" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[content]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $block['content'] ?? '' ) ); ?></textarea>
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Optional Image', 'advit-ems' ); ?></label>
+					<?php self::render_media_picker( $pfx . '[image_id]', (int) ( $block['image_id'] ?? 0 ), $can_edit ); ?>
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Optional Button (Label & URL)', 'advit-ems' ); ?></label>
+					<span style="display:flex;gap:6px;">
+						<input type="text" name="<?php echo esc_attr( $pfx ); ?>[button_label]" value="<?php echo esc_attr( (string) ( $block['button_label'] ?? '' ) ); ?>" placeholder="Label" style="width:45%;" <?php echo esc_attr( $disabled ); ?> />
+						<input type="text" name="<?php echo esc_attr( $pfx ); ?>[button_url]" value="<?php echo esc_attr( (string) ( $block['button_url'] ?? '' ) ); ?>" placeholder="/contact-us/" style="width:55%;" <?php echo esc_attr( $disabled ); ?> />
+					</span>
+				</p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render Tab 5: Contact & Social.
+	 *
+	 * @param array<string, mixed> $contact  Contact settings.
+	 * @param bool                 $can_edit Edit flag.
+	 * @return void
+	 */
+	private static function render_contact_tab( array $contact, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		$phones = isset( $contact['phone_numbers'] ) && is_array( $contact['phone_numbers'] ) ? $contact['phone_numbers'] : array( (string) ( $contact['phone'] ?? '' ) );
+		$whatsapp_numbers = isset( $contact['whatsapp_numbers'] ) && is_array( $contact['whatsapp_numbers'] ) ? $contact['whatsapp_numbers'] : array( (string) ( $contact['whatsapp'] ?? '' ) );
+		$fields   = array(
+			'email'         => array( __( 'Email Address', 'advit-ems' ), 'email' ),
+			'address'       => array( __( 'Office Address', 'advit-ems' ), 'text' ),
+			'opening_hours' => array( __( 'Opening Hours', 'advit-ems' ), 'text' ),
+			'facebook'      => array( __( 'Facebook URL', 'advit-ems' ), 'url' ),
+			'instagram'     => array( __( 'Instagram URL', 'advit-ems' ), 'url' ),
+			'youtube'       => array( __( 'YouTube URL', 'advit-ems' ), 'url' ),
+			'tiktok'        => array( __( 'TikTok URL', 'advit-ems' ), 'url' ),
+			'maps_url'      => array( __( 'Google Maps Embed URL', 'advit-ems' ), 'url' ),
+		);
+		?>
+		<h2><?php esc_html_e( 'Contact, Social Media & Map Settings', 'advit-ems' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Legacy Customizer contact values are migrated here automatically on first run.', 'advit-ems' ); ?></p>
+		<h3><?php esc_html_e( 'Phone numbers', 'advit-ems' ); ?></h3>
+		<div id="advit-contact-phones" class="advit-repeater">
+			<?php foreach ( $phones as $index => $number ) : ?>
+				<?php self::render_contact_number_row( 'phone_numbers', (string) $index, (string) $number, $can_edit ); ?>
+			<?php endforeach; ?>
+		</div>
+		<?php if ( $can_edit ) : ?>
+			<p><button type="button" class="button advit-add-row" data-target="#advit-contact-phones" data-template="#advit-tpl-contact-phone"><?php esc_html_e( '+ Add Phone Number', 'advit-ems' ); ?></button></p>
+			<script type="text/html" id="advit-tpl-contact-phone"><?php self::render_contact_number_row( 'phone_numbers', '__INDEX__', '', true ); ?></script>
+		<?php endif; ?>
+		<h3><?php esc_html_e( 'WhatsApp numbers', 'advit-ems' ); ?></h3>
+		<div id="advit-contact-whatsapp" class="advit-repeater">
+			<?php foreach ( $whatsapp_numbers as $index => $number ) : ?>
+				<?php self::render_contact_number_row( 'whatsapp_numbers', (string) $index, (string) $number, $can_edit ); ?>
+			<?php endforeach; ?>
+		</div>
+		<?php if ( $can_edit ) : ?>
+			<p><button type="button" class="button advit-add-row" data-target="#advit-contact-whatsapp" data-template="#advit-tpl-contact-whatsapp"><?php esc_html_e( '+ Add WhatsApp Number', 'advit-ems' ); ?></button></p>
+			<script type="text/html" id="advit-tpl-contact-whatsapp"><?php self::render_contact_number_row( 'whatsapp_numbers', '__INDEX__', '', true ); ?></script>
+		<?php endif; ?>
+		<table class="form-table">
+			<?php foreach ( $fields as $key => $meta ) : ?>
+				<tr>
+					<th><label for="contact_<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $meta[0] ); ?></label></th>
+					<td><input type="<?php echo esc_attr( $meta[1] ); ?>" id="contact_<?php echo esc_attr( $key ); ?>" name="contact[<?php echo esc_attr( $key ); ?>]" class="regular-text" value="<?php echo esc_attr( (string) ( $contact[ $key ] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+				</tr>
+			<?php endforeach; ?>
+		</table>
+		<?php
+	}
+
+	private static function render_contact_number_row( string $field, string $index, string $number, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		?>
+		<div class="advit-repeater-row">
+			<input type="tel" name="contact[<?php echo esc_attr( $field ); ?>][<?php echo esc_attr( $index ); ?>]" value="<?php echo esc_attr( $number ); ?>" class="regular-text" placeholder="<?php esc_attr_e( '+977 98XXXXXXXX', 'advit-ems' ); ?>" <?php echo esc_attr( $disabled ); ?> />
+			<?php if ( $can_edit ) : ?><button type="button" class="button-link-delete advit-remove-row"><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button><?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render Tab 6: Brand & Design.
+	 *
+	 * @param array<string, mixed> $brand    Brand settings.
+	 * @param bool                 $can_edit Edit flag.
+	 * @return void
+	 */
+	private static function render_brand_tab( array $brand, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		$fonts    = array(
+			'system-sans'    => __( 'System Sans (Fastest, Zero Download)', 'advit-ems' ),
+			'geometric-sans' => __( 'Geometric Sans Stack', 'advit-ems' ),
+			'classic-serif'  => __( 'Editorial Serif Stack', 'advit-ems' ),
+		);
+		$links    = isset( $brand['footer_links'] ) && is_array( $brand['footer_links'] ) ? $brand['footer_links'] : array();
+		?>
+		<h2><?php esc_html_e( 'Brand Identity, Colours & Typography', 'advit-ems' ); ?></h2>
+		<table class="form-table">
+			<tr>
+				<th><?php esc_html_e( 'Site Logo', 'advit-ems' ); ?></th>
+				<td><?php self::render_media_picker( 'brand[logo_id]', (int) ( $brand['logo_id'] ?? 0 ), $can_edit ); ?></td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Favicon', 'advit-ems' ); ?></th>
+				<td><?php self::render_media_picker( 'brand[favicon_id]', (int) ( $brand['favicon_id'] ?? 0 ), $can_edit ); ?></td>
+			</tr>
+			<tr>
+				<th><label for="brand_header_tagline"><?php esc_html_e( 'Header Tagline', 'advit-ems' ); ?></label></th>
+				<td><input type="text" id="brand_header_tagline" name="brand[header_tagline]" class="regular-text" maxlength="100" value="<?php echo esc_attr( (string) ( $brand['header_tagline'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /><p class="description"><?php esc_html_e( 'Shown beside the logo. Change it anytime in ADVIT EMS → Website → Brand & Design.', 'advit-ems' ); ?></p></td>
+			</tr>
+			<tr>
+				<th><label for="brand_google_client_id"><?php esc_html_e( 'Google Sign-in Client ID', 'advit-ems' ); ?></label></th>
+				<td><input type="text" id="brand_google_client_id" name="brand[google_client_id]" class="large-text" value="<?php echo esc_attr( (string) ( $brand['google_client_id'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /><p class="description"><?php esc_html_e( 'Optional. Add a Google Identity Services OAuth Web Client ID and allow this site origin in Google Cloud Console. ID tokens are verified server-side; no client secret is stored in WordPress.', 'advit-ems' ); ?></p></td>
+			</tr>
+			<tr>
+				<th><label for="brand_design_credit"><?php esc_html_e( 'Website Design Credit', 'advit-ems' ); ?></label></th>
+				<td><input type="text" id="brand_design_credit" name="brand[design_credit]" class="large-text" maxlength="160" value="<?php echo esc_attr( (string) ( $brand['design_credit'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /><p class="description"><?php esc_html_e( 'Shown in the footer as plain text; no external developer link is added.', 'advit-ems' ); ?></p></td>
+			</tr>
+			<tr>
+				<th><label for="brand_navy"><?php esc_html_e( 'Navy Brand Colour', 'advit-ems' ); ?></label></th>
+				<td><input type="color" id="brand_navy" name="brand[navy_color]" value="<?php echo esc_attr( (string) ( $brand['navy_color'] ?? '#0a1f44' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+			<tr>
+				<th><label for="brand_accent"><?php esc_html_e( 'Accent Orange/Gold Colour', 'advit-ems' ); ?></label></th>
+				<td><input type="color" id="brand_accent" name="brand[accent_color]" value="<?php echo esc_attr( (string) ( $brand['accent_color'] ?? '#956b00' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+			<tr>
+				<th><label for="brand_heading_font"><?php esc_html_e( 'Heading Font', 'advit-ems' ); ?></label></th>
+				<td>
+					<select id="brand_heading_font" name="brand[heading_font]" <?php echo esc_attr( $disabled ); ?>>
+						<?php foreach ( $fonts as $fk => $fl ) : ?>
+							<option value="<?php echo esc_attr( $fk ); ?>" <?php selected( (string) ( $brand['heading_font'] ?? 'system-sans' ), $fk ); ?>><?php echo esc_html( $fl ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</td>
+			</tr>
+			<tr>
+				<th><label for="brand_body_font"><?php esc_html_e( 'Body Font', 'advit-ems' ); ?></label></th>
+				<td>
+					<select id="brand_body_font" name="brand[body_font]" <?php echo esc_attr( $disabled ); ?>>
+						<?php foreach ( $fonts as $fk => $fl ) : ?>
+							<option value="<?php echo esc_attr( $fk ); ?>" <?php selected( (string) ( $brand['body_font'] ?? 'system-sans' ), $fk ); ?>><?php echo esc_html( $fl ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</td>
+			</tr>
+			<tr>
+				<th><label for="brand_button_style"><?php esc_html_e( 'Button Style', 'advit-ems' ); ?></label></th>
+				<td>
+					<select id="brand_button_style" name="brand[button_style]" <?php echo esc_attr( $disabled ); ?>>
+						<option value="rounded" <?php selected( (string) ( $brand['button_style'] ?? 'rounded' ), 'rounded' ); ?>><?php esc_html_e( 'Rounded', 'advit-ems' ); ?></option>
+						<option value="pill" <?php selected( (string) ( $brand['button_style'] ?? 'rounded' ), 'pill' ); ?>><?php esc_html_e( 'Pill', 'advit-ems' ); ?></option>
+						<option value="square" <?php selected( (string) ( $brand['button_style'] ?? 'rounded' ), 'square' ); ?>><?php esc_html_e( 'Crisp Square', 'advit-ems' ); ?></option>
+					</select>
+				</td>
+			</tr>
+			<tr>
+				<th><label for="brand_header_style"><?php esc_html_e( 'Header Style', 'advit-ems' ); ?></label></th>
+				<td>
+					<select id="brand_header_style" name="brand[header_style]" <?php echo esc_attr( $disabled ); ?>>
+						<option value="sticky" <?php selected( (string) ( $brand['header_style'] ?? 'sticky' ), 'sticky' ); ?>><?php esc_html_e( 'Sticky Header', 'advit-ems' ); ?></option>
+						<option value="static" <?php selected( (string) ( $brand['header_style'] ?? 'sticky' ), 'static' ); ?>><?php esc_html_e( 'Static Header', 'advit-ems' ); ?></option>
+					</select>
+				</td>
+			</tr>
+			<tr>
+				<th><label for="brand_footer_text"><?php esc_html_e( 'Footer Text', 'advit-ems' ); ?></label></th>
+				<td><input type="text" id="brand_footer_text" name="brand[footer_text]" class="large-text" value="<?php echo esc_attr( (string) ( $brand['footer_text'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+		</table>
+
+		<h3><?php esc_html_e( 'Bottom Footer Bar Links', 'advit-ems' ); ?></h3>
+		<div id="advit-footer-links-repeater" class="advit-repeater">
+			<?php foreach ( $links as $li => $lnk ) : ?>
+				<?php self::render_link_row( 'brand[footer_links]', (int) $li, $lnk, $can_edit ); ?>
+			<?php endforeach; ?>
+		</div>
+		<?php if ( $can_edit ) : ?>
+			<p><button type="button" class="button advit-add-row" data-target="#advit-footer-links-repeater" data-template="#advit-tpl-footer-link"><?php esc_html_e( '+ Add Footer Link', 'advit-ems' ); ?></button></p>
+			<script type="text/html" id="advit-tpl-footer-link">
+				<?php self::render_link_row( 'brand[footer_links]', '__INDEX__', array( 'label' => '', 'url' => '' ), true ); ?>
+			</script>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Render Tab 7: Menus & Footer Columns.
+	 *
+	 * @param array<string, mixed> $menus_footer Columns data.
+	 * @param bool                 $can_edit     Edit flag.
+	 * @return void
+	 */
+	private static function render_menus_footer_tab( array $menus_footer, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		$columns  = isset( $menus_footer['columns'] ) && is_array( $menus_footer['columns'] ) ? $menus_footer['columns'] : array();
+		?>
+		<h2><?php esc_html_e( 'Navigation Menus & Footer Columns', 'advit-ems' ); ?></h2>
+		<p>
+			<a href="<?php echo esc_url( admin_url( 'nav-menus.php' ) ); ?>" class="button button-secondary">
+				<?php esc_html_e( 'Open Appearance → Menus', 'advit-ems' ); ?> ↗
+			</a>
+		</p>
+		<div class="advit-grid-3">
+			<?php for ( $c = 0; $c < 3; $c++ ) : ?>
+				<?php
+				$col   = $columns[ $c ] ?? array( 'title' => '', 'links' => array() );
+				$links = isset( $col['links'] ) && is_array( $col['links'] ) ? $col['links'] : array();
+				?>
+				<div class="advit-repeater-row">
+					<h4>
+						<?php
+						/* translators: %d: column number */
+						echo esc_html( sprintf( __( 'Footer Column %d', 'advit-ems' ), $c + 1 ) );
+						?>
+					</h4>
+					<p>
+						<label><?php esc_html_e( 'Column Title', 'advit-ems' ); ?></label>
+						<input type="text" class="widefat" name="menus_footer[columns][<?php echo esc_attr( (string) $c ); ?>][title]" value="<?php echo esc_attr( (string) ( $col['title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+					</p>
+					<?php for ( $l = 0; $l < 5; $l++ ) : ?>
+						<?php $lnk = $links[ $l ] ?? array( 'label' => '', 'url' => '' ); ?>
+						<p style="display:flex;gap:6px;">
+							<input type="text" placeholder="Label" name="menus_footer[columns][<?php echo esc_attr( (string) $c ); ?>][links][<?php echo esc_attr( (string) $l ); ?>][label]" value="<?php echo esc_attr( (string) ( $lnk['label'] ?? '' ) ); ?>" style="width:45%;" <?php echo esc_attr( $disabled ); ?> />
+							<input type="text" placeholder="/path/" name="menus_footer[columns][<?php echo esc_attr( (string) $c ); ?>][links][<?php echo esc_attr( (string) $l ); ?>][url]" value="<?php echo esc_attr( (string) ( $lnk['url'] ?? '' ) ); ?>" style="width:55%;" <?php echo esc_attr( $disabled ); ?> />
+						</p>
+					<?php endfor; ?>
+				</div>
+			<?php endfor; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render Tab 8: Testimonials, Teachers & Success Stories CPTs.
+	 *
+	 * @return void
+	 */
+	private static function render_cpts_tab(): void {
+		$cpts = array(
+			'advit_teacher'     => array(
+				'title' => __( 'Teachers', 'advit-ems' ),
+				'desc'  => __( 'Manage trainer profiles, photos, experience, and subject specialties.', 'advit-ems' ),
+			),
+			'advit_testimonial' => array(
+				'title' => __( 'Student Testimonials', 'advit-ems' ),
+				'desc'  => __( 'Manage student reviews, achieved scores, ratings, and destination countries.', 'advit-ems' ),
+			),
+			'advit_story'       => array(
+				'title' => __( 'Success Stories', 'advit-ems' ),
+				'desc'  => __( 'Manage detailed student success stories, scores, and study destinations.', 'advit-ems' ),
+			),
+		);
+		?>
+		<h2><?php esc_html_e( 'Testimonials, Teachers & Success Stories', 'advit-ems' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'These custom post types are registered in the ADVIT Education Management plugin so your records remain safe across theme updates.', 'advit-ems' ); ?></p>
+		<div class="advit-grid-3">
+			<?php foreach ( $cpts as $slug => $meta ) : ?>
+				<?php $counts = wp_count_posts( $slug ); ?>
+				<div class="advit-repeater-row">
+					<h3><?php echo esc_html( $meta['title'] ); ?></h3>
+					<p><?php echo esc_html( $meta['desc'] ); ?></p>
+					<p><strong><?php esc_html_e( 'Published:', 'advit-ems' ); ?></strong> <?php echo esc_html( (string) ( $counts->publish ?? 0 ) ); ?></p>
+					<p>
+						<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . $slug ) ); ?>" class="button button-primary"><?php esc_html_e( 'Manage All', 'advit-ems' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=' . $slug ) ); ?>" class="button"><?php esc_html_e( 'Add New', 'advit-ems' ); ?></a>
+					</p>
+				</div>
+			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render reusable wp.media attachment picker.
+	 *
+	 * @param string $input_name    Field name.
+	 * @param int    $attachment_id Current attachment ID.
+	 * @param bool   $can_edit      Edit permission.
+	 * @return void
+	 */
+	private static function render_media_picker( string $input_name, int $attachment_id, bool $can_edit ): void {
+		$thumb_url = $attachment_id > 0 ? wp_get_attachment_image_url( $attachment_id, 'thumbnail' ) : '';
+		?>
+		<div class="advit-media-picker">
+			<input type="hidden" class="advit-media-id" name="<?php echo esc_attr( $input_name ); ?>" value="<?php echo esc_attr( (string) $attachment_id ); ?>" />
+			<div class="advit-media-preview">
+				<?php if ( $thumb_url ) : ?>
+					<img src="<?php echo esc_url( $thumb_url ); ?>" alt="" style="max-height:60px;border-radius:4px;" />
+				<?php else : ?>
+					<span class="advit-media-placeholder"><?php esc_html_e( 'No image selected', 'advit-ems' ); ?></span>
+				<?php endif; ?>
+			</div>
+			<?php if ( $can_edit ) : ?>
+				<button type="button" class="button advit-media-select"><?php esc_html_e( 'Select Image', 'advit-ems' ); ?></button>
+				<button type="button" class="button-link advit-media-clear"><?php esc_html_e( 'Clear', 'advit-ems' ); ?></button>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render simple link repeater row.
+	 *
+	 * @param string               $base     Field prefix.
+	 * @param int|string           $index    Index.
+	 * @param array<string, mixed> $lnk      Link array.
+	 * @param bool                 $can_edit Edit flag.
+	 * @return void
+	 */
+	private static function render_link_row( string $base, int|string $index, array $lnk, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		?>
+		<div class="advit-repeater-row" style="display:flex;gap:8px;align-items:center;">
+			<input type="text" placeholder="Label" name="<?php echo esc_attr( $base ); ?>[<?php echo esc_attr( (string) $index ); ?>][label]" value="<?php echo esc_attr( (string) ( $lnk['label'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+			<input type="text" placeholder="/privacy-policy/" class="regular-text" name="<?php echo esc_attr( $base ); ?>[<?php echo esc_attr( (string) $index ); ?>][url]" value="<?php echo esc_attr( (string) ( $lnk['url'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+			<?php if ( $can_edit ) : ?>
+				<button type="button" class="button-link advit-remove-row"><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Handle saving a tab via admin-post.
+	 *
+	 * @return void
+	 */
+	public static function handle_save_tab(): void {
+		Advit_Roles::require_capability( 'website', 'edit' );
+
+		$tab  = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : 'announcements';
+		$tabs = self::get_tabs();
+		if ( ! array_key_exists( $tab, $tabs ) || 'cpts' === $tab ) {
+			wp_die( esc_html__( 'Invalid website tab.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+
+		check_admin_referer( 'advit_save_website_tab_' . $tab );
+
+		$errors   = array();
+		$redirect = array(
+			'page'  => 'advit-ems-website',
+			'tab'   => $tab,
+			'saved' => '1',
+		);
+
+		switch ( $tab ) {
+			case 'announcements':
+				$raw   = isset( $_POST['announcements'] ) && is_array( $_POST['announcements'] ) ? wp_unslash( $_POST['announcements'] ) : array();
+				$clean = Advit_Website_Schema::sanitize_announcements( $raw, $errors );
+				Advit_Website_Store::save_section( 'announcements', $clean );
+				break;
+
+			case 'hero':
+				$raw   = isset( $_POST['hero'] ) && is_array( $_POST['hero'] ) ? wp_unslash( $_POST['hero'] ) : array();
+				$clean = Advit_Website_Schema::sanitize_hero( $raw );
+				Advit_Website_Store::save_section( 'hero', $clean );
+				break;
+
+			case 'home_sections':
+				$raw   = isset( $_POST['home_sections'] ) && is_array( $_POST['home_sections'] ) ? wp_unslash( $_POST['home_sections'] ) : array();
+				$clean = Advit_Website_Schema::sanitize_home_sections( $raw );
+				Advit_Website_Store::save_section( 'home_sections', $clean );
+				break;
+
+			case 'pages':
+				$subpage = isset( $_POST['subpage'] ) ? sanitize_key( wp_unslash( $_POST['subpage'] ) ) : 'about';
+				$current = Advit_Website_Store::get_all()['pages'] ?? Advit_Website_Schema::get_defaults()['pages'];
+				$posted  = isset( $_POST['pages'] ) && is_array( $_POST['pages'] ) ? wp_unslash( $_POST['pages'] ) : array();
+				if ( isset( $posted[ $subpage ] ) && is_array( $posted[ $subpage ] ) ) {
+					$current[ $subpage ] = $posted[ $subpage ];
+				}
+				$clean               = Advit_Website_Schema::sanitize_pages( $current );
+				$redirect['subpage'] = $subpage;
+				Advit_Website_Store::save_section( 'pages', $clean );
+				break;
+
+			case 'contact':
+				$raw   = isset( $_POST['contact'] ) && is_array( $_POST['contact'] ) ? wp_unslash( $_POST['contact'] ) : array();
+				$clean = Advit_Website_Schema::sanitize_contact( $raw );
+				Advit_Website_Store::save_section( 'contact', $clean );
+				break;
+
+			case 'brand':
+				$raw   = isset( $_POST['brand'] ) && is_array( $_POST['brand'] ) ? wp_unslash( $_POST['brand'] ) : array();
+				$clean = Advit_Website_Schema::sanitize_brand( $raw );
+				Advit_Website_Store::save_section( 'brand', $clean );
+				break;
+
+			case 'menus_footer':
+				$raw   = isset( $_POST['menus_footer'] ) && is_array( $_POST['menus_footer'] ) ? wp_unslash( $_POST['menus_footer'] ) : array();
+				$clean = Advit_Website_Schema::sanitize_menus_footer( $raw );
+				Advit_Website_Store::save_section( 'menus_footer', $clean );
+				break;
+		}
+
+		if ( ! empty( $errors ) ) {
+			set_transient( 'advit_website_admin_warnings_' . get_current_user_id(), $errors, 60 );
+		}
+
+		wp_safe_redirect( add_query_arg( $redirect, admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	/**
+	 * Handle resetting a section back to default.
+	 *
+	 * @return void
+	 */
+	public static function handle_reset_tab(): void {
+		Advit_Roles::require_capability( 'website', 'edit' );
+
+		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : '';
+		check_admin_referer( 'advit_reset_website_tab_' . $tab );
+
+		Advit_Website_Store::reset_section( $tab );
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'  => 'advit-ems-website',
+					'tab'   => $tab,
+					'reset' => '1',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Export canonical website settings as JSON download.
+	 *
+	 * @return void
+	 */
+	public static function handle_export_json(): void {
+		Advit_Roles::require_capability( 'website', 'edit' );
+		check_admin_referer( 'advit_export_website_json' );
+
+		$settings = Advit_Website_Store::get_all();
+		advit_audit( 'website_settings_exported', 'website', 0, array( 'schema_version' => $settings['schema_version'] ?? 1 ) );
+
+		nocache_headers();
+		header( 'Content-Type: application/json; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="advit-website-settings-' . gmdate( 'Y-m-d' ) . '.json"' );
+		echo wp_json_encode( $settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		exit;
+	}
+
+	/**
+	 * Validate and import JSON settings upload.
+	 *
+	 * @return void
+	 */
+	public static function handle_import_json(): void {
+		Advit_Roles::require_capability( 'website', 'edit' );
+		check_admin_referer( 'advit_import_website_json' );
+
+		if ( empty( $_FILES['advit_import_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['advit_import_file']['tmp_name'] ) ) {
+			wp_safe_redirect( add_query_arg( array( 'page' => 'advit-ems-website', 'import_err' => 'missing' ), admin_url( 'admin.php' ) ) );
+			exit;
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading validated uploaded temp file.
+		$json      = (string) file_get_contents( $_FILES['advit_import_file']['tmp_name'] );
+		$validated = Advit_Website_Schema::validate_import_json( $json );
+
+		if ( is_wp_error( $validated ) ) {
+			set_transient( 'advit_website_admin_warnings_' . get_current_user_id(), array( $validated->get_error_message() ), 60 );
+			wp_safe_redirect( add_query_arg( array( 'page' => 'advit-ems-website', 'import_err' => '1' ), admin_url( 'admin.php' ) ) );
+			exit;
+		}
+
+		Advit_Website_Store::replace_all( $validated );
+		wp_safe_redirect( add_query_arg( array( 'page' => 'advit-ems-website', 'imported' => '1' ), admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	/**
+	 * Render status and warning notices.
+	 *
+	 * @return void
+	 */
+	private static function render_notices(): void {
+		if ( ! empty( $_GET['saved'] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Website changes saved and published.', 'advit-ems' ) . '</p></div>';
+		}
+		if ( ! empty( $_GET['reset'] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Section reset to default values.', 'advit-ems' ) . '</p></div>';
+		}
+		if ( ! empty( $_GET['imported'] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings JSON imported and validated successfully.', 'advit-ems' ) . '</p></div>';
+		}
+		if ( ! empty( $_GET['import_err'] ) ) {
+			echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'Settings JSON import failed schema validation.', 'advit-ems' ) . '</p></div>';
+		}
+
+		$warnings = get_transient( 'advit_website_admin_warnings_' . get_current_user_id() );
+		if ( is_array( $warnings ) && ! empty( $warnings ) ) {
+			delete_transient( 'advit_website_admin_warnings_' . get_current_user_id() );
+			foreach ( $warnings as $msg ) {
+				echo '<div class="notice notice-warning is-dismissible"><p>' . esc_html( (string) $msg ) . '</p></div>';
+			}
+		}
+	}
+
+	/**
+	 * Resolve public preview URL for the current tab.
+	 *
+	 * @param string               $tab       Active tab.
+	 * @param string               $subpage   Active subpage key.
+	 * @param array<string, mixed> $page_defs Page definitions.
+	 * @return string
+	 */
+	private static function get_view_page_url( string $tab, string $subpage, array $page_defs ): string {
+		if ( 'pages' === $tab && isset( $page_defs[ $subpage ]['slug'] ) ) {
+			return home_url( '/' . $page_defs[ $subpage ]['slug'] . '/' );
+		}
+		if ( 'contact' === $tab ) {
+			return home_url( '/contact-us/' );
+		}
+		return home_url( '/' );
+	}
+}

@@ -1,0 +1,394 @@
+<?php
+/**
+ * Public Inquiry, Online Admission, Portal Access, and Student Registration handlers.
+ *
+ * @package Advit_Theme
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Handle public inquiry / admission / portal access request submissions.
+ *
+ * @return void
+ */
+function advit_theme_handle_public_form(): void {
+	if ( ! isset( $_POST['advit_form_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['advit_form_nonce'] ) ), 'advit_public_form' ) ) {
+		wp_die( esc_html__( 'Security verification failed. Please reload the page and try again.', 'advit-theme' ), '', array( 'response' => 403 ) );
+	}
+
+	// Honeypot field check.
+	if ( ! empty( $_POST['advit_hp_website'] ) ) {
+		wp_safe_redirect( home_url( '/' ) );
+		exit;
+	}
+
+	$redirect_to = isset( $_POST['redirect_to'] ) ? wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['redirect_to'] ) ), home_url( '/' ) ) : home_url( '/' );
+
+	$payload = array(
+		'inquiry_type'    => isset( $_POST['inquiry_type'] ) ? sanitize_key( wp_unslash( $_POST['inquiry_type'] ) ) : 'inquiry',
+		'full_name'       => isset( $_POST['full_name'] ) ? sanitize_text_field( wp_unslash( $_POST['full_name'] ) ) : '',
+		'email'           => isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '',
+		'phone'           => isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '',
+		'course_interest' => isset( $_POST['course_interest'] ) ? sanitize_text_field( wp_unslash( $_POST['course_interest'] ) ) : '',
+		'target_country'  => isset( $_POST['target_country'] ) ? sanitize_text_field( wp_unslash( $_POST['target_country'] ) ) : '',
+		'preferred_mode'  => isset( $_POST['preferred_mode'] ) ? sanitize_text_field( wp_unslash( $_POST['preferred_mode'] ) ) : '',
+		'message'         => isset( $_POST['message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '',
+		'source_page'     => isset( $_POST['source_page'] ) ? sanitize_text_field( wp_unslash( $_POST['source_page'] ) ) : '',
+	);
+
+	if ( class_exists( 'Advit_Inquiries' ) ) {
+		$result = Advit_Inquiries::create( $payload );
+		if ( is_wp_error( $result ) ) {
+			wp_safe_redirect( add_query_arg( array( 'advit_status' => 'error', 'advit_msg' => rawurlencode( $result->get_error_message() ) ), $redirect_to ) );
+			exit;
+		}
+	}
+
+	wp_safe_redirect( add_query_arg( array( 'advit_status' => 'success' ), $redirect_to ) );
+	exit;
+}
+add_action( 'admin_post_nopriv_advit_submit_public_form', 'advit_theme_handle_public_form' );
+add_action( 'admin_post_advit_submit_public_form', 'advit_theme_handle_public_form' );
+
+function advit_theme_exam_catalog(): array {
+	return array(
+		'ielts_academic' => array( 'label' => 'IELTS Academic', 'course' => 'IELTS Academic' ),
+		'ielts_general' => array( 'label' => 'IELTS General Training', 'course' => 'IELTS General' ),
+		'pte_academic' => array( 'label' => 'PTE Academic', 'course' => 'PTE Academic' ),
+		'pte_core' => array( 'label' => 'PTE Core', 'course' => 'PTE Core' ),
+		'toefl_ibt' => array( 'label' => 'TOEFL iBT', 'course' => 'TOEFL iBT' ),
+		'duolingo_english_test' => array( 'label' => 'Duolingo English Test', 'course' => 'Duolingo English Test' ),
+		'spoken_english' => array( 'label' => 'Spoken English', 'course' => 'Spoken English' ),
+		'english_foundation' => array( 'label' => 'English Foundation', 'course' => 'English Foundation' ),
+		'other' => array( 'label' => 'Other', 'course' => 'Other' ),
+	);
+}
+
+/**
+ * Handle self-service Student Account Registration from Student Login page.
+ *
+ * Creates an inactive/pending WordPress user with the `advit_student` role
+ * and logs a `portal_access` record for verification.
+ *
+ * @return void
+ */
+function advit_theme_handle_student_register(): void {
+	if ( ! isset( $_POST['advit_register_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['advit_register_nonce'] ) ), 'advit_student_register' ) ) {
+		wp_die( esc_html__( 'Security verification failed.', 'advit-theme' ), '', array( 'response' => 403 ) );
+	}
+
+	if ( ! empty( $_POST['advit_hp_website'] ) ) {
+		wp_safe_redirect( home_url( '/' ) );
+		exit;
+	}
+
+	$redirect_to = isset( $_POST['redirect_to'] ) ? wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['redirect_to'] ) ), home_url( '/student-login/' ) ) : home_url( '/student-login/' );
+	$full_name   = isset( $_POST['full_name'] ) ? sanitize_text_field( wp_unslash( $_POST['full_name'] ) ) : '';
+	$email       = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+	$phone       = isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '';
+	$exam_type   = isset( $_POST['exam_type'] ) ? sanitize_key( wp_unslash( $_POST['exam_type'] ) ) : '';
+	$exam_catalog = advit_theme_exam_catalog();
+	$course      = isset( $exam_catalog[ $exam_type ] ) ? $exam_catalog[ $exam_type ]['course'] : '';
+	$target_score = isset( $_POST['target_score'] ) ? sanitize_text_field( wp_unslash( $_POST['target_score'] ) ) : '';
+	$target_country = isset( $_POST['target_country'] ) ? sanitize_text_field( wp_unslash( $_POST['target_country'] ) ) : '';
+	$password    = isset( $_POST['password'] ) ? (string) wp_unslash( $_POST['password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Password must not be altered by sanitize_text_field.
+
+	if (
+		'' === $full_name
+		|| ! is_email( $email )
+		|| ! preg_match( '/^[0-9+\s().-]{7,40}$/', $phone )
+		|| '' === $course
+		|| '' === $target_score
+		|| strlen( $target_score ) > 40
+		|| '' === $target_country
+		|| strlen( $target_country ) > 100
+		|| strlen( $password ) < 8
+		|| ! preg_match( '/[A-Z]/', $password )
+		|| ! preg_match( '/[a-z]/', $password )
+		|| ! preg_match( '/[0-9]/', $password )
+		|| ! preg_match( '/[^A-Za-z0-9]/', $password )
+	) {
+		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'Enter your name, valid email, phone, course, and a password with at least 8 characters, including uppercase, lowercase, a number, and a symbol.', 'advit-theme' ) ) ), $redirect_to ) );
+		exit;
+	}
+
+	if ( email_exists( $email ) ) {
+		wp_safe_redirect( add_query_arg( 'reg_status', 'account_exists', $redirect_to ) );
+		exit;
+	}
+
+	try {
+		$verification_token = bin2hex( random_bytes( 32 ) );
+	} catch ( Throwable $error ) {
+		error_log( 'ADVIT student activation token generation failed: ' . $error->getMessage() );
+		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'We could not securely create your account. Please try again later.', 'advit-theme' ) ) ), $redirect_to ) );
+		exit;
+	}
+
+	$username = sanitize_user( current( explode( '@', $email ) ) . '_' . wp_rand( 100, 999 ), true );
+	$user_id  = wp_insert_user(
+		array(
+			'user_login'   => $username,
+			'user_email'   => $email,
+			'user_pass'    => $password,
+			'display_name' => $full_name,
+			'first_name'   => $full_name,
+			'role'         => 'advit_student',
+		)
+	);
+
+	if ( is_wp_error( $user_id ) ) {
+		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( $user_id->get_error_message() ) ), $redirect_to ) );
+		exit;
+	}
+
+	update_user_meta( $user_id, 'advit_phone', $phone );
+	update_user_meta( $user_id, 'advit_course_interest', $course );
+	update_user_meta( $user_id, 'advit_exam_type', $exam_type );
+	update_user_meta( $user_id, 'advit_target_score', $target_score );
+	update_user_meta( $user_id, 'advit_target_country', $target_country );
+	update_user_meta( $user_id, 'advit_email_verified', '0' );
+	update_user_meta( $user_id, 'advit_portal_status', 'pending_email_verification' );
+	update_user_meta( $user_id, 'advit_email_verification_hash', hash( 'sha256', $verification_token ) );
+	update_user_meta( $user_id, 'advit_email_verification_expires', time() + DAY_IN_SECONDS );
+
+	$verify_url = add_query_arg(
+		array(
+			'action' => 'advit_verify_student_email',
+			'user_id' => $user_id,
+			'token' => $verification_token,
+		),
+		admin_url( 'admin-post.php' )
+	);
+	$site_name = wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES );
+	$sent = wp_mail(
+		$email,
+		sprintf( __( 'Verify your %s student account', 'advit-theme' ), $site_name ),
+		sprintf(
+			__( "Hello %1\$s,\n\nPlease verify your email address to continue your ADVIT student registration:\n%2\$s\n\nThis link expires in 24 hours. After email verification, ADVIT staff must approve your account before portal access is enabled.\n", 'advit-theme' ),
+			$full_name,
+			$verify_url
+		)
+	);
+	if ( ! $sent ) {
+		error_log( 'ADVIT student verification email could not be sent to user ID ' . (int) $user_id );
+	}
+
+	if ( class_exists( 'Advit_Inquiries' ) ) {
+		$inquiry = Advit_Inquiries::create(
+			array(
+				'inquiry_type'    => 'portal_access',
+				'full_name'       => $full_name,
+				'email'           => $email,
+				'phone'           => $phone,
+				'course_interest' => $course,
+				'message'         => 'Student portal account registered; awaiting batch link.',
+				'source_page'     => 'student-login',
+			)
+		);
+		if ( is_wp_error( $inquiry ) ) {
+			error_log( 'ADVIT student registration inquiry failed: ' . $inquiry->get_error_message() );
+		}
+	}
+
+	advit_theme_notify_student_registration( $full_name, $email, $phone, $course, 'Email verification pending.', $target_score, $target_country );
+	$status = $sent ? 'success' : 'error';
+	$message = $sent ? '' : __( 'Your request was saved, but we could not send the activation email. Please contact ADVIT to verify your address.', 'advit-theme' );
+	wp_safe_redirect( add_query_arg( array( 'reg_status' => $status, 'advit_msg' => rawurlencode( $message ) ), $redirect_to ) );
+	exit;
+}
+add_action( 'admin_post_nopriv_advit_student_register', 'advit_theme_handle_student_register' );
+add_action( 'admin_post_advit_student_register', 'advit_theme_handle_student_register' );
+
+function advit_theme_password_reset_redirect( string $redirect_to ): string {
+	if ( 'lostpassword' !== sanitize_key( wp_unslash( $_REQUEST['action'] ?? '' ) ) ) {
+		return $redirect_to;
+	}
+	return add_query_arg( 'reset_status', 'sent', home_url( '/student-login/' ) );
+}
+add_filter( 'lostpassword_redirect', 'advit_theme_password_reset_redirect' );
+
+function advit_theme_verify_student_email(): void {
+	$user_id = isset( $_GET['user_id'] ) ? absint( $_GET['user_id'] ) : 0;
+	$token = isset( $_GET['token'] ) && is_string( $_GET['token'] ) ? sanitize_text_field( wp_unslash( $_GET['token'] ) ) : '';
+	$user = $user_id > 0 ? get_user_by( 'id', $user_id ) : false;
+	$stored_hash = $user ? (string) get_user_meta( $user_id, 'advit_email_verification_hash', true ) : '';
+	$expires = $user ? (int) get_user_meta( $user_id, 'advit_email_verification_expires', true ) : 0;
+
+	if (
+		! $user
+		|| 64 !== strlen( $token )
+		|| '' === $stored_hash
+		|| $expires < time()
+		|| ! hash_equals( $stored_hash, hash( 'sha256', $token ) )
+	) {
+		wp_safe_redirect( add_query_arg( 'reg_status', 'verification_error', home_url( '/student-login/' ) ) );
+		exit;
+	}
+
+	update_user_meta( $user_id, 'advit_email_verified', '1' );
+	update_user_meta( $user_id, 'advit_portal_status', 'pending_verification' );
+	delete_user_meta( $user_id, 'advit_email_verification_hash' );
+	delete_user_meta( $user_id, 'advit_email_verification_expires' );
+	advit_theme_notify_student_registration(
+		$user->display_name,
+		$user->user_email,
+		(string) get_user_meta( $user_id, 'advit_phone', true ),
+		(string) get_user_meta( $user_id, 'advit_course_interest', true ),
+		'Email verified; awaiting admin approval.'
+	);
+	wp_safe_redirect( add_query_arg( 'reg_status', 'verified', home_url( '/student-login/' ) ) );
+	exit;
+}
+add_action( 'admin_post_nopriv_advit_verify_student_email', 'advit_theme_verify_student_email' );
+add_action( 'admin_post_advit_verify_student_email', 'advit_theme_verify_student_email' );
+
+function advit_theme_notify_student_registration( string $name, string $email, string $phone, string $course, string $status, string $target_score = '', string $target_country = '' ): void {
+	$admin_email = sanitize_email( (string) get_option( 'admin_email' ) );
+	if ( ! is_email( $admin_email ) ) {
+		error_log( 'ADVIT student registration notification skipped: WordPress admin email is invalid.' );
+		return;
+	}
+	$message = sprintf(
+		__( "A student portal registration needs attention.\n\nName: %1\$s\nEmail: %2\$s\nPhone: %3\$s\nCourse: %4\$s\nTarget score: %6\$s\nDestination country: %7\$s\nStatus: %5\$s\n\nReview registrations in the ADVIT Student Approvals dashboard.\n", 'advit-theme' ),
+		$name,
+		$email,
+		$phone,
+		$course,
+		$status,
+		$target_score,
+		$target_country
+	);
+	if ( ! wp_mail( $admin_email, __( 'New ADVIT student portal registration', 'advit-theme' ), $message ) ) {
+		error_log( 'ADVIT student registration notification could not be sent for ' . sanitize_email( $email ) );
+	}
+}
+
+function advit_theme_handle_google_student_login(): void {
+	if (
+		! isset( $_POST['advit_google_login_nonce'] )
+		|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['advit_google_login_nonce'] ) ), 'advit_google_student_login' )
+	) {
+		wp_die( esc_html__( 'Security verification failed. Please reload the page and try again.', 'advit-theme' ), '', array( 'response' => 403 ) );
+	}
+
+	$login_url = home_url( '/student-login/' );
+	$credential = isset( $_POST['credential'] ) && is_string( $_POST['credential'] ) ? trim( wp_unslash( $_POST['credential'] ) ) : '';
+	$brand = advit_theme_get_brand_data();
+	$client_id = trim( (string) ( $brand['google_client_id'] ?? '' ) );
+	if ( '' === $client_id || ! preg_match( '/\A[A-Za-z0-9._-]{100,8192}\z/', $credential ) ) {
+		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'Google sign-in could not be verified. Please try again or use email and password.', 'advit-theme' ) ) ), $login_url ) );
+		exit;
+	}
+
+	$verification = wp_remote_get(
+		add_query_arg( 'id_token', $credential, 'https://oauth2.googleapis.com/tokeninfo' ),
+		array( 'timeout' => 10, 'redirection' => 0 )
+	);
+	if ( is_wp_error( $verification ) || 200 !== (int) wp_remote_retrieve_response_code( $verification ) ) {
+		error_log( 'ADVIT Google sign-in token verification request failed.' );
+		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'Google could not be reached to verify sign-in. Please try again later.', 'advit-theme' ) ) ), $login_url ) );
+		exit;
+	}
+
+	$claims = json_decode( wp_remote_retrieve_body( $verification ), true );
+	$email = is_array( $claims ) ? sanitize_email( (string) ( $claims['email'] ?? '' ) ) : '';
+	$issuer = is_array( $claims ) ? (string) ( $claims['iss'] ?? '' ) : '';
+	$email_verified = is_array( $claims ) && in_array( $claims['email_verified'] ?? false, array( true, 'true', 1, '1' ), true );
+	if (
+		! is_array( $claims )
+		|| ! is_email( $email )
+		|| $client_id !== (string) ( $claims['aud'] ?? '' )
+		|| ! in_array( $issuer, array( 'accounts.google.com', 'https://accounts.google.com' ), true )
+		|| ! $email_verified
+		|| (int) ( $claims['exp'] ?? 0 ) <= time()
+		|| '' === (string) ( $claims['sub'] ?? '' )
+	) {
+		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'Google did not confirm a valid, verified email for this site.', 'advit-theme' ) ) ), $login_url ) );
+		exit;
+	}
+
+	$user = get_user_by( 'email', $email );
+	if ( $user && ! in_array( 'advit_student', (array) $user->roles, true ) ) {
+		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'This email belongs to a non-student account. Use the correct ADVIT staff portal.', 'advit-theme' ) ) ), $login_url ) );
+		exit;
+	}
+
+	if ( ! $user ) {
+		$phone = isset( $_POST['phone'] ) && is_string( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '';
+		$exam_type = isset( $_POST['exam_type'] ) && is_string( $_POST['exam_type'] ) ? sanitize_key( wp_unslash( $_POST['exam_type'] ) ) : '';
+		$exam_catalog = advit_theme_exam_catalog();
+		$course = isset( $exam_catalog[ $exam_type ] ) ? $exam_catalog[ $exam_type ]['course'] : '';
+		$target_score = isset( $_POST['target_score'] ) && is_string( $_POST['target_score'] ) ? sanitize_text_field( wp_unslash( $_POST['target_score'] ) ) : '';
+		$target_country = isset( $_POST['target_country'] ) && is_string( $_POST['target_country'] ) ? sanitize_text_field( wp_unslash( $_POST['target_country'] ) ) : '';
+		if ( ! preg_match( '/^[0-9+\s().-]{7,40}$/', $phone ) || '' === $course || '' === $target_score || strlen( $target_score ) > 40 || '' === $target_country || strlen( $target_country ) > 100 ) {
+			wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'Enter a valid phone number and select your course before continuing with Google.', 'advit-theme' ) ) ), $login_url ) );
+			exit;
+		}
+
+		$name = sanitize_text_field( (string) ( $claims['name'] ?? current( explode( '@', $email ) ) ) );
+		$username = sanitize_user( 'advit_' . wp_generate_password( 16, false, false ), true );
+		$user_id = wp_insert_user(
+			array(
+				'user_login' => $username,
+				'user_email' => $email,
+				'user_pass' => wp_generate_password( 48, true, true ),
+				'display_name' => $name,
+				'first_name' => $name,
+				'role' => 'advit_student',
+			)
+		);
+		if ( is_wp_error( $user_id ) ) {
+			error_log( 'ADVIT Google student account creation failed: ' . $user_id->get_error_message() );
+			wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'Your Google account could not be registered. Please use the regular registration form or contact ADVIT.', 'advit-theme' ) ) ), $login_url ) );
+			exit;
+		}
+		update_user_meta( $user_id, 'advit_phone', $phone );
+		update_user_meta( $user_id, 'advit_course_interest', $course );
+		update_user_meta( $user_id, 'advit_exam_type', $exam_type );
+		update_user_meta( $user_id, 'advit_target_score', $target_score );
+		update_user_meta( $user_id, 'advit_target_country', $target_country );
+		update_user_meta( $user_id, 'advit_email_verified', '1' );
+		update_user_meta( $user_id, 'advit_portal_status', 'pending_verification' );
+		if ( class_exists( 'Advit_Inquiries' ) ) {
+			$inquiry = Advit_Inquiries::create(
+				array(
+					'inquiry_type' => 'portal_access',
+					'full_name' => $name,
+					'email' => $email,
+					'phone' => $phone,
+					'course_interest' => $course,
+					'message' => 'Student portal registration via Google; awaiting administrator approval.',
+					'source_page' => 'student-login',
+				)
+			);
+			if ( is_wp_error( $inquiry ) ) {
+				error_log( 'ADVIT Google student registration inquiry failed: ' . $inquiry->get_error_message() );
+			}
+		}
+		advit_theme_notify_student_registration( $name, $email, $phone, $course, 'Google email verified; awaiting admin approval.', $target_score, $target_country );
+		wp_safe_redirect( add_query_arg( 'reg_status', 'verified', $login_url ) );
+		exit;
+	}
+
+	update_user_meta( $user->ID, 'advit_email_verified', '1' );
+	if ( 'pending_email_verification' === get_user_meta( $user->ID, 'advit_portal_status', true ) ) {
+		update_user_meta( $user->ID, 'advit_portal_status', 'pending_verification' );
+	}
+	if ( 'approved' !== get_user_meta( $user->ID, 'advit_portal_status', true ) ) {
+		wp_safe_redirect( add_query_arg( 'reg_status', 'verified', $login_url ) );
+		exit;
+	}
+
+	wp_set_current_user( $user->ID );
+	wp_set_auth_cookie( $user->ID, true, is_ssl() );
+	do_action( 'wp_login', $user->user_login, $user );
+	$dashboard = get_page_by_path( 'student-dashboard' );
+	wp_safe_redirect( $dashboard ? get_permalink( $dashboard ) : home_url( '/' ) );
+	exit;
+}
+add_action( 'admin_post_nopriv_advit_google_student_login', 'advit_theme_handle_google_student_login' );
+add_action( 'admin_post_advit_google_student_login', 'advit_theme_handle_google_student_login' );

@@ -1,0 +1,10 @@
+.env
+.env.*
+**/wp-config.php
+**/wp-content/uploads/
+**/wp-content/cache/
+**/debug.log
+*.sql
+*.sqlite
+*.db
+wordpress-preview-downloads/

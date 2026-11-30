@@ -1,0 +1,416 @@
+<?php
+/**
+ * Canonical Website Content Store, Caching, Scheduling, and Customizer Migration.
+ *
+ * @package Advit_EMS
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Provides cached canonical access and updates for website content.
+ */
+class Advit_Website_Store {
+
+	/**
+	 * Primary option storing all website content.
+	 */
+	public const OPTION_KEY = 'advit_site_settings';
+
+	/**
+	 * Single autoloaded cache option so frontend renders in 1 option read.
+	 */
+	public const CACHE_OPTION = 'advit_site_settings_cache';
+
+	/**
+	 * Schema version option.
+	 */
+	public const SCHEMA_OPTION = 'advit_site_schema_version';
+
+	/**
+	 * Migration flag option.
+	 */
+	public const MIGRATED_OPTION = 'advit_site_customizer_migrated';
+
+	/**
+	 * Hook into WP init for first-run migration.
+	 *
+	 * @return void
+	 */
+	public static function init(): void {
+		add_action( 'init', array( __CLASS__, 'maybe_migrate_legacy_customizer' ), 15 );
+	}
+
+	/**
+	 * Retrieve full website settings from autoloaded cache or rebuild cleanly.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function get_all(): array {
+		$cached = get_option( self::CACHE_OPTION, false );
+		if ( is_array( $cached ) && (int) ( $cached['schema_version'] ?? 0 ) === Advit_Website_Schema::SCHEMA_VERSION ) {
+			return $cached;
+		}
+
+		$defaults = Advit_Website_Schema::get_defaults();
+		$stored   = get_option( self::OPTION_KEY, array() );
+		if ( ! is_array( $stored ) || empty( $stored ) ) {
+			$merged = self::merge_legacy_customizer_into( $defaults );
+		} else {
+			$merged = self::deep_merge_defaults( $defaults, $stored );
+		}
+
+		$merged['schema_version'] = Advit_Website_Schema::SCHEMA_VERSION;
+		update_option( self::CACHE_OPTION, $merged, true );
+
+		return $merged;
+	}
+
+	/**
+	 * Clear cached settings option and transient.
+	 *
+	 * @return void
+	 */
+	public static function clear_cache(): void {
+		delete_option( self::CACHE_OPTION );
+		delete_transient( self::CACHE_OPTION );
+	}
+
+	/**
+	 * Save a single section of website settings with audit diff.
+	 *
+	 * @param string               $section Section key (announcements, hero, home_sections, pages, contact, brand, menus_footer).
+	 * @param array<string, mixed> $new_val Sanitized section value.
+	 * @return bool
+	 */
+	public static function save_section( string $section, array $new_val ): bool {
+		$current = get_option( self::OPTION_KEY, array() );
+		if ( ! is_array( $current ) || empty( $current ) ) {
+			$current = self::get_all();
+		}
+
+		$old_val             = $current[ $section ] ?? array();
+		$current[ $section ] = $new_val;
+		$current['schema_version'] = Advit_Website_Schema::SCHEMA_VERSION;
+
+		update_option( self::OPTION_KEY, $current, false );
+		update_option( self::SCHEMA_OPTION, Advit_Website_Schema::SCHEMA_VERSION, false );
+		self::clear_cache();
+
+		$diff = self::compute_diff( $section, $old_val, $new_val );
+		advit_audit( 'website_section_saved', 'website', 0, $diff );
+
+		return true;
+	}
+
+	/**
+	 * Replace entire website settings (used by validated JSON import).
+	 *
+	 * @param array<string, mixed> $settings Validated settings payload.
+	 * @return bool
+	 */
+	public static function replace_all( array $settings ): bool {
+		$old = self::get_all();
+		$settings['schema_version'] = Advit_Website_Schema::SCHEMA_VERSION;
+
+		update_option( self::OPTION_KEY, $settings, false );
+		update_option( self::SCHEMA_OPTION, Advit_Website_Schema::SCHEMA_VERSION, false );
+		self::clear_cache();
+
+		$changed_sections = array();
+		foreach ( array_keys( Advit_Website_Schema::get_defaults() ) as $key ) {
+			if ( 'schema_version' === $key ) {
+				continue;
+			}
+			if ( ( $old[ $key ] ?? null ) !== ( $settings[ $key ] ?? null ) ) {
+				$changed_sections[] = $key;
+			}
+		}
+
+		advit_audit(
+			'website_settings_imported',
+			'website',
+			0,
+			array(
+				'sections_changed' => implode( ',', $changed_sections ),
+			)
+		);
+
+		return true;
+	}
+
+	/**
+	 * Reset a single section back to defaults.
+	 *
+	 * @param string $section Section key.
+	 * @return bool
+	 */
+	public static function reset_section( string $section ): bool {
+		$defaults = Advit_Website_Schema::get_defaults();
+		if ( ! array_key_exists( $section, $defaults ) || 'schema_version' === $section ) {
+			return false;
+		}
+
+		$current             = self::get_all();
+		$current[ $section ] = $defaults[ $section ];
+		update_option( self::OPTION_KEY, $current, false );
+		self::clear_cache();
+
+		advit_audit( 'website_section_reset', 'website', 0, array( 'section' => $section ) );
+		return true;
+	}
+
+	/**
+	 * One-time idempotent migration of legacy Customizer theme_mods into canonical store.
+	 *
+	 * @return void
+	 */
+	public static function maybe_migrate_legacy_customizer(): void {
+		if ( '1' === get_option( self::MIGRATED_OPTION, '0' ) ) {
+			return;
+		}
+
+		$existing = get_option( self::OPTION_KEY, array() );
+		$base     = is_array( $existing ) && ! empty( $existing )
+			? self::deep_merge_defaults( Advit_Website_Schema::get_defaults(), $existing )
+			: Advit_Website_Schema::get_defaults();
+
+		$migrated = self::merge_legacy_customizer_into( $base );
+		$migrated['schema_version'] = Advit_Website_Schema::SCHEMA_VERSION;
+
+		update_option( self::OPTION_KEY, $migrated, false );
+		update_option( self::SCHEMA_OPTION, Advit_Website_Schema::SCHEMA_VERSION, false );
+		update_option( self::MIGRATED_OPTION, '1', false );
+		self::clear_cache();
+	}
+
+	/**
+	 * Merge any legacy Customizer values (`advit_*` theme_mods) into a settings array.
+	 *
+	 * @param array<string, mixed> $settings Target settings array.
+	 * @return array<string, mixed>
+	 */
+	public static function merge_legacy_customizer_into( array $settings ): array {
+		if ( ! function_exists( 'get_theme_mod' ) ) {
+			return $settings;
+		}
+
+		$contact_map = array(
+			'advit_phone'     => array( 'contact', 'phone', 'phone' ),
+			'advit_email'     => array( 'contact', 'email', 'email' ),
+			'advit_address'   => array( 'contact', 'address', 'text' ),
+			'advit_whatsapp'  => array( 'contact', 'whatsapp', 'phone' ),
+			'advit_facebook'  => array( 'contact', 'facebook', 'url' ),
+			'advit_instagram' => array( 'contact', 'instagram', 'url' ),
+			'advit_youtube'   => array( 'contact', 'youtube', 'url' ),
+			'advit_maps_url'  => array( 'contact', 'maps_url', 'url' ),
+		);
+
+		foreach ( $contact_map as $mod_key => $target ) {
+			$val = get_theme_mod( $mod_key, null );
+			if ( null !== $val && '' !== $val ) {
+				$settings[ $target[0] ][ $target[1] ] = Advit_Website_Schema::sanitize_field( $val, $target[2] );
+			}
+		}
+
+		$navy = get_theme_mod( 'advit_navy_color', null );
+		if ( is_string( $navy ) && '' !== $navy ) {
+			$settings['brand']['navy_color'] = Advit_Website_Schema::sanitize_field( $navy, 'hex_color', array( 'default' => '#0a1f44' ) );
+		}
+
+		$accent = get_theme_mod( 'advit_accent_color', null );
+		if ( is_string( $accent ) && '' !== $accent ) {
+			$settings['brand']['accent_color'] = Advit_Website_Schema::sanitize_field( $accent, 'hex_color', array( 'default' => '#956b00' ) );
+		}
+
+		$toggle_map = array(
+			'advit_show_course_cards'     => 'course_cards',
+			'advit_show_classroom_online' => 'classroom_online',
+			'advit_show_testimonials'     => 'testimonials',
+			'advit_show_faq'              => 'faq',
+			'advit_show_final_cta'        => 'final_cta',
+		);
+
+		foreach ( $toggle_map as $mod_key => $section_key ) {
+			$val = get_theme_mod( $mod_key, null );
+			if ( null !== $val && isset( $settings['home_sections'][ $section_key ] ) ) {
+				$settings['home_sections'][ $section_key ]['enabled'] = (bool) $val;
+			}
+		}
+
+		$enable_3d = get_theme_mod( 'advit_enable_3d_hero', null );
+		if ( null !== $enable_3d ) {
+			$settings['hero']['enable_3d'] = (bool) $enable_3d;
+		}
+
+		return $settings;
+	}
+
+	/**
+	 * Filter announcements active at a given Asia/Kathmandu timestamp.
+	 *
+	 * @param DateTimeInterface|null $now Optional reference time (defaults to current time in Asia/Kathmandu).
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function get_active_announcements( ?DateTimeInterface $now = null ): array {
+		$all   = self::get_all();
+		$items = isset( $all['announcements'] ) && is_array( $all['announcements'] ) ? $all['announcements'] : array();
+		$tz    = new DateTimeZone( 'Asia/Kathmandu' );
+
+		if ( null === $now ) {
+			$now = new DateTimeImmutable( 'now', $tz );
+		}
+
+		$now_ts = $now->getTimestamp();
+		$active = array();
+
+		foreach ( $items as $item ) {
+			if ( empty( $item['enabled'] ) || empty( $item['message'] ) ) {
+				continue;
+			}
+
+			$start_str = (string) ( $item['start_at'] ?? '' );
+			$end_str   = (string) ( $item['end_at'] ?? '' );
+
+			if ( '' !== $start_str ) {
+				$start_dt = DateTimeImmutable::createFromFormat( 'Y-m-d\TH:i', $start_str, $tz );
+				if ( $start_dt instanceof DateTimeImmutable && $now_ts < $start_dt->getTimestamp() ) {
+					continue;
+				}
+			}
+
+			if ( '' !== $end_str ) {
+				$end_dt = DateTimeImmutable::createFromFormat( 'Y-m-d\TH:i', $end_str, $tz );
+				if ( $end_dt instanceof DateTimeImmutable && $now_ts > $end_dt->getTimestamp() ) {
+					continue;
+				}
+			}
+
+			$item['version_hash'] = substr( md5( $item['id'] . '|' . $item['message'] . '|' . ( $item['link_url'] ?? '' ) ), 0, 10 );
+			$active[]             = $item;
+		}
+
+		usort(
+			$active,
+			static function ( array $a, array $b ): int {
+				return (int) ( $a['order'] ?? 1 ) <=> (int) ( $b['order'] ?? 1 );
+			}
+		);
+
+		return $active;
+	}
+
+	/**
+	 * Compute concise field-level diff without storing long text bodies.
+	 *
+	 * @param string $section Section name.
+	 * @param mixed  $old_val Previous value.
+	 * @param mixed  $new_val Updated value.
+	 * @return array<string, mixed>
+	 */
+	public static function compute_diff( string $section, mixed $old_val, mixed $new_val ): array {
+		$changes = array( 'section' => $section );
+		if ( ! is_array( $old_val ) || ! is_array( $new_val ) ) {
+			$changes['changed'] = $old_val !== $new_val;
+			return $changes;
+		}
+
+		$changed_fields = array();
+		$all_keys       = array_unique( array_merge( array_keys( $old_val ), array_keys( $new_val ) ) );
+
+		foreach ( $all_keys as $k ) {
+			$ov = $old_val[ $k ] ?? null;
+			$nv = $new_val[ $k ] ?? null;
+			if ( $ov === $nv ) {
+				continue;
+			}
+			if ( is_array( $ov ) || is_array( $nv ) ) {
+				$changed_fields[ (string) $k ] = array(
+					'old_count' => is_array( $ov ) ? count( $ov ) : 0,
+					'new_count' => is_array( $nv ) ? count( $nv ) : 0,
+				);
+			} else {
+				$changed_fields[ (string) $k ] = array(
+					'old' => is_string( $ov ) && strlen( $ov ) > 80 ? '[len:' . strlen( $ov ) . ']' : $ov,
+					'new' => is_string( $nv ) && strlen( $nv ) > 80 ? '[len:' . strlen( $nv ) . ']' : $nv,
+				);
+			}
+		}
+
+		$changes['fields'] = $changed_fields;
+		return $changes;
+	}
+
+	/**
+	 * Deep merge stored associative values over schema defaults without overwriting sequential lists.
+	 *
+	 * @param array<string, mixed> $defaults Schema defaults.
+	 * @param array<string, mixed> $stored   Stored array.
+	 * @return array<string, mixed>
+	 */
+	private static function deep_merge_defaults( array $defaults, array $stored ): array {
+		$result = $defaults;
+		foreach ( $stored as $key => $val ) {
+			if ( ! array_key_exists( $key, $defaults ) ) {
+				continue;
+			}
+			if ( is_array( $defaults[ $key ] ) && is_array( $val ) && ! array_is_list( $defaults[ $key ] ) && ( empty( $val ) || ! array_is_list( $val ) ) ) {
+				$result[ $key ] = self::deep_merge_defaults( $defaults[ $key ], $val );
+			} else {
+				$result[ $key ] = $val;
+			}
+		}
+		return $result;
+	}
+}
+
+/**
+ * Canonical public getter functions consumed by advit-theme.
+ */
+function advit_get_site_settings(): array {
+	return Advit_Website_Store::get_all();
+}
+
+function advit_get_active_announcements(): array {
+	return Advit_Website_Store::get_active_announcements();
+}
+
+function advit_get_hero_settings(): array {
+	$all = Advit_Website_Store::get_all();
+	return (array) ( $all['hero'] ?? array() );
+}
+
+function advit_get_home_sections(): array {
+	$all      = Advit_Website_Store::get_all();
+	$sections = (array) ( $all['home_sections'] ?? array() );
+	uasort(
+		$sections,
+		static function ( array $a, array $b ): int {
+			return (int) ( $a['order'] ?? 99 ) <=> (int) ( $b['order'] ?? 99 );
+		}
+	);
+	return $sections;
+}
+
+function advit_get_page_content( string $page_key ): array {
+	$all   = Advit_Website_Store::get_all();
+	$pages = (array) ( $all['pages'] ?? array() );
+	return (array) ( $pages[ $page_key ] ?? array() );
+}
+
+function advit_get_contact_settings(): array {
+	$all = Advit_Website_Store::get_all();
+	return (array) ( $all['contact'] ?? array() );
+}
+
+function advit_get_brand_settings(): array {
+	$all = Advit_Website_Store::get_all();
+	return (array) ( $all['brand'] ?? array() );
+}
+
+function advit_get_menus_footer_settings(): array {
+	$all = Advit_Website_Store::get_all();
+	return (array) ( $all['menus_footer'] ?? array() );
+}

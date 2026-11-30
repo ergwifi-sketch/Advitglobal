@@ -1,0 +1,423 @@
+<?php
+/**
+ * Main ADVIT EMS Admin Menu, Overview, Inquiries, Permission Matrix, and Audit Viewer.
+ *
+ * @package Advit_EMS
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Registers ADVIT EMS admin menus, assets, and core management screens.
+ */
+class Advit_Admin {
+
+	/**
+	 * Hook into WordPress admin lifecycle.
+	 *
+	 * @return void
+	 */
+	public static function init(): void {
+		add_action( 'admin_menu', array( __CLASS__, 'register_menus' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
+		add_action( 'admin_post_advit_save_permission_matrix', array( __CLASS__, 'handle_save_matrix' ) );
+	}
+
+	/**
+	 * Register top-level ADVIT EMS menu and single non-duplicated submenus.
+	 *
+	 * @return void
+	 */
+	public static function register_menus(): void {
+		add_menu_page(
+			__( 'ADVIT EMS', 'advit-ems' ),
+			__( 'ADVIT EMS', 'advit-ems' ),
+			'advit_ems_access',
+			'advit-ems',
+			array( __CLASS__, 'render_overview' ),
+			'dashicons-welcome-learn-more',
+			26
+		);
+
+		add_submenu_page(
+			'advit-ems',
+			__( 'EMS Overview', 'advit-ems' ),
+			__( 'Overview', 'advit-ems' ),
+			'advit_ems_access',
+			'advit-ems',
+			array( __CLASS__, 'render_overview' )
+		);
+
+		if ( advit_user_can( 'website', 'view' ) ) {
+			add_submenu_page(
+				'advit-ems',
+				__( 'Website Settings & Content Manager', 'advit-ems' ),
+				__( 'Website', 'advit-ems' ),
+				'advit_website_view',
+				'advit-ems-website',
+				array( 'Advit_Website_Admin', 'render_page' )
+			);
+		}
+
+		if ( advit_user_can( 'inquiries', 'view' ) ) {
+			add_submenu_page(
+				'advit-ems',
+				__( 'Inquiries & Admissions', 'advit-ems' ),
+				__( 'Inquiries', 'advit-ems' ),
+				'advit_ems_access',
+				'advit-ems-inquiries',
+				array( __CLASS__, 'render_inquiries' )
+			);
+		}
+
+		if ( advit_user_can( 'staff', 'view' ) ) {
+			add_submenu_page(
+				'advit-ems',
+				__( 'Staff & Permission Matrix', 'advit-ems' ),
+				__( 'Permissions', 'advit-ems' ),
+				'advit_manage_staff',
+				'advit-ems-permissions',
+				array( __CLASS__, 'render_permissions' )
+			);
+		}
+
+		if ( advit_user_can( 'audit_logs', 'view' ) ) {
+			add_submenu_page(
+				'advit-ems',
+				__( 'Audit Logs', 'advit-ems' ),
+				__( 'Audit Logs', 'advit-ems' ),
+				'advit_view_audit',
+				'advit-ems-audit',
+				array( __CLASS__, 'render_audit_logs' )
+			);
+		}
+	}
+
+	/**
+	 * Enqueue admin CSS/JS only on ADVIT EMS screens.
+	 *
+	 * @param string $hook Current admin screen hook.
+	 * @return void
+	 */
+	public static function enqueue_assets( string $hook ): void {
+		if ( ! str_contains( $hook, 'advit-ems' ) ) {
+			return;
+		}
+
+		wp_enqueue_media();
+		wp_enqueue_style(
+			'advit-ems-admin',
+			ADVIT_EMS_URL . 'includes/admin/assets/admin.css',
+			array(),
+			ADVIT_EMS_VERSION
+		);
+		wp_enqueue_script(
+			'advit-ems-admin',
+			ADVIT_EMS_URL . 'includes/admin/assets/admin.js',
+			array(),
+			ADVIT_EMS_VERSION,
+			true
+		);
+		wp_localize_script(
+			'advit-ems-admin',
+			'advitEmsAdmin',
+			array(
+				'unsavedPrompt' => __( 'You have unsaved changes. Are you sure you want to leave this page?', 'advit-ems' ),
+				'mediaTitle'    => __( 'Select Brand or Section Image', 'advit-ems' ),
+				'mediaButton'   => __( 'Use Image', 'advit-ems' ),
+			)
+		);
+	}
+
+	/**
+	 * Render EMS Overview screen using real database counts.
+	 *
+	 * @return void
+	 */
+	public static function render_overview(): void {
+		if ( ! current_user_can( 'advit_ems_access' ) && ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$students_count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$wpdb->prefix}advit_students` WHERE archived = 0" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$inquiries_new = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$wpdb->prefix}advit_inquiries` WHERE status = %s", 'new' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$audit_count    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$wpdb->prefix}advit_audit_logs`" );
+		$teachers_count = (int) ( wp_count_posts( 'advit_teacher' )->publish ?? 0 );
+		?>
+		<div class="wrap advit-ems-wrap" id="advit-ems-dashboard">
+			<div class="advit-ems-header">
+				<div>
+					<h1><?php esc_html_e( 'ADVIT Global Education — EMS Overview', 'advit-ems' ); ?></h1>
+					<p class="description"><?php esc_html_e( 'Live database summary for Nepal operations (NPR • Asia/Kathmandu).', 'advit-ems' ); ?></p>
+				</div>
+				<div>
+					<button type="button" class="button" id="advit-theme-toggle"><?php esc_html_e( 'Toggle Dark Mode', 'advit-ems' ); ?></button>
+					<?php if ( advit_user_can( 'website', 'view' ) ) : ?>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems-website' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Open Website Manager', 'advit-ems' ); ?></a>
+					<?php endif; ?>
+				</div>
+			</div>
+
+			<?php
+			$demo_notice = get_transient( 'advit_demo_import_notice' );
+			if ( is_array( $demo_notice ) ) :
+				delete_transient( 'advit_demo_import_notice' );
+				?>
+				<div class="notice notice-success inline"><p><?php echo esc_html( sprintf( __( 'Demo content import finished. Created %1$d pages/posts, %2$d sample teachers, %3$d sample testimonials, and %4$d demo student records. Demo records are labeled and no fake payment income was added.', 'advit-ems' ), (int) ( $demo_notice['pages'] ?? 0 ), (int) ( $demo_notice['teachers'] ?? 0 ), (int) ( $demo_notice['testimonials'] ?? 0 ), (int) ( $demo_notice['students'] ?? 0 ) ) ); ?></p></div>
+			<?php endif; ?>
+
+			<div class="advit-kpi-grid">
+				<div class="advit-kpi-card">
+					<span class="advit-kpi-label"><?php esc_html_e( 'Active Students', 'advit-ems' ); ?></span>
+					<strong class="advit-kpi-value"><?php echo esc_html( (string) $students_count ); ?></strong>
+				</div>
+				<div class="advit-kpi-card">
+					<span class="advit-kpi-label"><?php esc_html_e( 'New Inquiries', 'advit-ems' ); ?></span>
+					<strong class="advit-kpi-value"><?php echo esc_html( (string) $inquiries_new ); ?></strong>
+				</div>
+				<div class="advit-kpi-card">
+					<span class="advit-kpi-label"><?php esc_html_e( 'Published Teachers', 'advit-ems' ); ?></span>
+					<strong class="advit-kpi-value"><?php echo esc_html( (string) $teachers_count ); ?></strong>
+				</div>
+				<div class="advit-kpi-card">
+					<span class="advit-kpi-label"><?php esc_html_e( 'Audit Chain Records', 'advit-ems' ); ?></span>
+					<strong class="advit-kpi-value"><?php echo esc_html( (string) $audit_count ); ?></strong>
+				</div>
+			</div>
+			<?php if ( current_user_can( 'manage_options' ) || advit_user_can( 'settings', 'add' ) ) : ?>
+				<div class="advit-ems-card">
+					<h2><?php esc_html_e( 'Demo website setup', 'advit-ems' ); ?></h2>
+					<p><?php esc_html_e( 'Add the public page templates, sample blog posts, IELTS/PTE study outlines, online-class examples, mock test, navigation and clearly marked sample student records. This does not overwrite existing pages or add fake payment/expense totals.', 'advit-ems' ); ?></p>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Import the ADVIT demo website content? Existing pages and posts will be kept.', 'advit-ems' ) ); ?>');">
+						<?php wp_nonce_field( 'advit_import_demo' ); ?>
+						<input type="hidden" name="action" value="advit_import_demo" />
+						<button class="button button-primary"><?php esc_html_e( 'Import demo content', 'advit-ems' ); ?></button>
+					</form>
+				</div>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render Inquiries & Online Admissions table.
+	 *
+	 * @return void
+	 */
+	public static function render_inquiries(): void {
+		Advit_Roles::require_capability( 'inquiries', 'view' );
+		$rows     = Advit_Inquiries::list_recent( 100 );
+		$can_edit = advit_user_can( 'inquiries', 'edit' );
+		?>
+		<div class="wrap advit-ems-wrap">
+			<h1><?php esc_html_e( 'Inquiries, Online Admissions & Portal Access Requests', 'advit-ems' ); ?></h1>
+			<?php if ( empty( $rows ) ) : ?>
+				<div class="advit-ems-card"><p><?php esc_html_e( 'No inquiries submitted yet.', 'advit-ems' ); ?></p></div>
+			<?php else : ?>
+				<table class="wp-list-table widefat fixed striped">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'ID', 'advit-ems' ); ?></th>
+							<th><?php esc_html_e( 'Type', 'advit-ems' ); ?></th>
+							<th><?php esc_html_e( 'Applicant', 'advit-ems' ); ?></th>
+							<th><?php esc_html_e( 'Contact', 'advit-ems' ); ?></th>
+							<th><?php esc_html_e( 'Course / Country', 'advit-ems' ); ?></th>
+							<th><?php esc_html_e( 'Message', 'advit-ems' ); ?></th>
+							<th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th>
+							<th><?php esc_html_e( 'Submitted (NPT)', 'advit-ems' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $rows as $row ) : ?>
+							<tr>
+								<td>#<?php echo esc_html( (string) $row['id'] ); ?></td>
+								<td><code><?php echo esc_html( (string) $row['inquiry_type'] ); ?></code></td>
+								<td><strong><?php echo esc_html( (string) $row['full_name'] ); ?></strong></td>
+								<td>
+									<?php echo esc_html( (string) $row['phone'] ); ?><br />
+									<small><?php echo esc_html( (string) $row['email'] ); ?></small>
+								</td>
+								<td>
+									<?php echo esc_html( (string) $row['course_interest'] ); ?>
+									<?php if ( ! empty( $row['target_country'] ) ) : ?>
+										<br /><small><?php echo esc_html( (string) $row['target_country'] ); ?></small>
+									<?php endif; ?>
+								</td>
+								<td><?php echo esc_html( (string) $row['message'] ); ?></td>
+								<td>
+									<?php if ( $can_edit ) : ?>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;gap:4px;">
+											<?php wp_nonce_field( 'advit_update_inquiry_status' ); ?>
+											<input type="hidden" name="action" value="advit_update_inquiry_status" />
+											<input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row['id'] ); ?>" />
+											<select name="status">
+												<?php foreach ( array( 'new', 'contacted', 'enrolled', 'closed' ) as $st ) : ?>
+													<option value="<?php echo esc_attr( $st ); ?>" <?php selected( (string) $row['status'], $st ); ?>><?php echo esc_html( ucfirst( $st ) ); ?></option>
+												<?php endforeach; ?>
+											</select>
+											<button type="submit" class="button button-small"><?php esc_html_e( 'Save', 'advit-ems' ); ?></button>
+										</form>
+									<?php else : ?>
+										<?php echo esc_html( ucfirst( (string) $row['status'] ) ); ?>
+									<?php endif; ?>
+								</td>
+								<td><?php echo esc_html( (string) $row['created_at'] ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render Role & Module Permission Matrix screen.
+	 *
+	 * @return void
+	 */
+	public static function render_permissions(): void {
+		Advit_Roles::require_capability( 'staff', 'view' );
+
+		$modules = Advit_Roles::get_modules();
+		$actions = Advit_Roles::get_actions();
+		$matrix  = Advit_Roles::get_matrix();
+		$roles   = array(
+			'advit_finance_admin' => __( 'Finance Admin', 'advit-ems' ),
+			'advit_staff_admin'   => __( 'Staff Admin', 'advit-ems' ),
+			'advit_teacher'       => __( 'Teacher', 'advit-ems' ),
+			'advit_student'       => __( 'Student', 'advit-ems' ),
+		);
+		$can_edit = advit_user_can( 'staff', 'edit' );
+		?>
+		<div class="wrap advit-ems-wrap">
+			<h1><?php esc_html_e( 'Role-Based Permission Matrix', 'advit-ems' ); ?></h1>
+			<p class="description">
+				<?php esc_html_e( 'Super Admin always has full permissions. Customize granular View/Add/Edit/Delete/Approve/Export access for all other roles. Website capabilities (advit_website_view, advit_website_edit) sync automatically.', 'advit-ems' ); ?>
+			</p>
+			<?php if ( ! empty( $_GET['saved'] ) ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Permission matrix updated and synced.', 'advit-ems' ); ?></p></div>
+			<?php endif; ?>
+
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'advit_save_permission_matrix' ); ?>
+				<input type="hidden" name="action" value="advit_save_permission_matrix" />
+
+				<?php foreach ( $roles as $role_slug => $role_label ) : ?>
+					<div class="advit-ems-card" style="margin-bottom:18px;">
+						<h2><?php echo esc_html( $role_label ); ?> <code><?php echo esc_html( $role_slug ); ?></code></h2>
+						<table class="wp-list-table widefat fixed striped">
+							<thead>
+								<tr>
+									<th><?php esc_html_e( 'Module', 'advit-ems' ); ?></th>
+									<?php foreach ( $actions as $act_label ) : ?>
+										<th style="text-align:center;"><?php echo esc_html( $act_label ); ?></th>
+									<?php endforeach; ?>
+								</tr>
+							</thead>
+							<tbody>
+								<?php foreach ( $modules as $mod_slug => $mod_label ) : ?>
+									<tr>
+										<td><strong><?php echo esc_html( $mod_label ); ?></strong></td>
+										<?php foreach ( $actions as $act_slug => $act_label ) : ?>
+											<td style="text-align:center;">
+												<input
+													type="checkbox"
+													name="matrix[<?php echo esc_attr( $role_slug ); ?>][<?php echo esc_attr( $mod_slug ); ?>][<?php echo esc_attr( $act_slug ); ?>]"
+													value="1"
+													<?php checked( ! empty( $matrix[ $role_slug ][ $mod_slug ][ $act_slug ] ) ); ?>
+													<?php echo $can_edit ? '' : 'disabled'; ?>
+												/>
+											</td>
+										<?php endforeach; ?>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
+						</table>
+					</div>
+				<?php endforeach; ?>
+
+				<?php if ( $can_edit ) : ?>
+					<p><button type="submit" class="button button-primary button-large"><?php esc_html_e( 'Save Permission Matrix', 'advit-ems' ); ?></button></p>
+				<?php endif; ?>
+			</form>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Handle saving the Permission Matrix.
+	 *
+	 * @return void
+	 */
+	public static function handle_save_matrix(): void {
+		Advit_Roles::require_capability( 'staff', 'edit' );
+		check_admin_referer( 'advit_save_permission_matrix' );
+
+		$raw = isset( $_POST['matrix'] ) && is_array( $_POST['matrix'] ) ? wp_unslash( $_POST['matrix'] ) : array();
+		Advit_Roles::save_matrix( $raw );
+		advit_audit( 'permission_matrix_updated', 'staff', 0, array( 'roles_updated' => count( $raw ) ) );
+
+		wp_safe_redirect( add_query_arg( array( 'page' => 'advit-ems-permissions', 'saved' => '1' ), admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	/**
+	 * Render hash-chained Audit Log viewer and integrity badge.
+	 *
+	 * @return void
+	 */
+	public static function render_audit_logs(): void {
+		Advit_Roles::require_capability( 'audit_logs', 'view' );
+
+		global $wpdb;
+		$verification = Advit_Audit::verify_chain();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( "SELECT * FROM `{$wpdb->prefix}advit_audit_logs` ORDER BY id DESC LIMIT 100", ARRAY_A );
+		?>
+		<div class="wrap advit-ems-wrap">
+			<h1><?php esc_html_e( 'Immutable Hash-Chained Audit Log', 'advit-ems' ); ?></h1>
+			<?php if ( $verification['valid'] ) : ?>
+				<div class="notice notice-success inline"><p><?php echo esc_html( sprintf( __( 'SHA-256 Chain Verified: %d entries checked with zero tampering.', 'advit-ems' ), $verification['checked'] ) ); ?></p></div>
+			<?php else : ?>
+				<div class="notice notice-error inline"><p><?php echo esc_html( sprintf( __( 'Integrity Warning: chain mismatch at entry #%d.', 'advit-ems' ), (int) $verification['broken_id'] ) ); ?></p></div>
+			<?php endif; ?>
+
+			<table class="wp-list-table widefat fixed striped">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'ID', 'advit-ems' ); ?></th>
+						<th><?php esc_html_e( 'Actor ID', 'advit-ems' ); ?></th>
+						<th><?php esc_html_e( 'Module / Action', 'advit-ems' ); ?></th>
+						<th><?php esc_html_e( 'Diff Summary', 'advit-ems' ); ?></th>
+						<th><?php esc_html_e( 'Entry Hash', 'advit-ems' ); ?></th>
+						<th><?php esc_html_e( 'Timestamp (NPT)', 'advit-ems' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php if ( empty( $rows ) ) : ?>
+						<tr><td colspan="6"><?php esc_html_e( 'No audit records logged yet.', 'advit-ems' ); ?></td></tr>
+					<?php else : ?>
+						<?php foreach ( $rows as $r ) : ?>
+							<tr>
+								<td>#<?php echo esc_html( (string) $r['id'] ); ?></td>
+								<td><?php echo esc_html( (string) $r['actor_id'] ); ?></td>
+								<td><strong><?php echo esc_html( (string) $r['module'] ); ?></strong> / <code><?php echo esc_html( (string) $r['action'] ); ?></code></td>
+								<td><code><?php echo esc_html( (string) $r['diff_json'] ); ?></code></td>
+								<td><code><?php echo esc_html( substr( (string) $r['entry_hash'], 0, 16 ) . '…' ); ?></code></td>
+								<td><?php echo esc_html( (string) $r['created_at'] ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					<?php endif; ?>
+				</tbody>
+			</table>
+		</div>
+		<?php
+	}
+}

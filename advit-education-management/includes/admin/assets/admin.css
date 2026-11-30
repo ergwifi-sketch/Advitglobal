@@ -1,0 +1,215 @@
+.advit-ems-wrap {
+	max-width: 1220px;
+}
+
+.advit-ems-wrap.advit-dark {
+	background: #0f172a;
+	color: #e2e8f0;
+	padding: 20px;
+	border-radius: 10px;
+}
+
+.advit-ems-wrap.advit-dark .advit-kpi-card,
+.advit-ems-wrap.advit-dark .advit-ems-card {
+	background: #1e293b;
+	border-color: #334155;
+	color: #f8fafc;
+}
+
+.advit-ems-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 16px;
+}
+
+.advit-ems-header-actions {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.advit-nav-tabs {
+	margin-bottom: 0;
+}
+
+.advit-ems-card {
+	background: #ffffff;
+	border: 1px solid #c3c4c7;
+	border-top: none;
+	padding: 20px 24px;
+	border-radius: 0 0 6px 6px;
+}
+
+.advit-kpi-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+	gap: 16px;
+	margin-top: 16px;
+}
+
+.advit-kpi-card {
+	background: #ffffff;
+	border: 1px solid #dcdcde;
+	border-left: 4px solid #956b00;
+	border-radius: 8px;
+	padding: 18px 20px;
+}
+
+.advit-kpi-label {
+	display: block;
+	font-size: 13px;
+	color: #646970;
+	margin-bottom: 6px;
+}
+
+.advit-kpi-value {
+	font-size: 28px;
+	line-height: 1.1;
+	color: #0a1f44;
+}
+
+.advit-ems-wrap.advit-dark .advit-kpi-value,
+.advit-ems-wrap.advit-dark .advit-kpi-label {
+	color: #f8fafc;
+}
+
+.advit-repeater {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin: 14px 0;
+}
+
+.advit-repeater-row {
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	padding: 14px 16px;
+	background: #f9fafb;
+}
+
+.advit-sub-row {
+	background: #ffffff;
+}
+
+.advit-repeater-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 10px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid #e5e7eb;
+}
+
+.advit-grid-2 {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.advit-grid-3 {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.advit-grid-4 {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.advit-col-span-2 {
+	grid-column: span 2;
+}
+
+.advit-grid-2 p,
+.advit-grid-4 p {
+	margin: 0;
+}
+
+.advit-grid-2 label,
+.advit-grid-4 label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+
+.advit-subpage-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 18px;
+	padding-bottom: 14px;
+	border-bottom: 1px solid #e5e7eb;
+}
+
+.advit-preset-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	background: #f0f6fc;
+	border: 1px solid #c5d9ed;
+	padding: 12px 14px;
+	border-radius: 6px;
+	margin-bottom: 12px;
+}
+
+.advit-form-footer {
+	margin-top: 20px;
+	padding-top: 16px;
+	border-top: 1px solid #dcdcde;
+}
+
+.advit-tools-bar {
+	margin-top: 20px;
+	padding-top: 16px;
+	border-top: 1px dashed #c3c4c7;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16px;
+}
+
+.advit-import-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.advit-media-picker {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.advit-media-placeholder {
+	color: #646970;
+	font-style: italic;
+}
+
+.advit-empty-state {
+	padding: 16px;
+	background: #f6f7f7;
+	border: 1px dashed #c3c4c7;
+	border-radius: 6px;
+	color: #50575e;
+}
+
+@media (max-width: 900px) {
+	.advit-grid-2,
+	.advit-grid-3,
+	.advit-grid-4 {
+		grid-template-columns: 1fr;
+	}
+	.advit-col-span-2 {
+		grid-column: span 1;
+	}
+}
