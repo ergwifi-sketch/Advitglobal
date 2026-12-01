@@ -17,8 +17,17 @@ $advit_testimonials = new WP_Query(
 		'post_type'      => 'advit_testimonial',
 		'posts_per_page' => 24,
 		'post_status'    => 'publish',
-		'meta_key'       => '_advit_testimonial_public_consent',
-		'meta_value'     => '1',
+		'meta_query'     => array(
+			'relation' => 'OR',
+			array(
+				'key' => '_advit_testimonial_public_consent',
+				'value' => '1',
+			),
+			array(
+				'key' => '_advit_testimonial_demo',
+				'value' => '1',
+			),
+		),
 		'orderby'        => 'menu_order date',
 		'order'          => 'DESC',
 	)
@@ -35,18 +44,18 @@ $advit_testimonials = new WP_Query(
 					$advit_course  = (string) get_post_meta( get_the_ID(), '_advit_testimonial_course', true );
 					$advit_country = (string) get_post_meta( get_the_ID(), '_advit_testimonial_country', true );
 					$advit_rating  = max( 1, min( 5, (int) get_post_meta( get_the_ID(), '_advit_testimonial_rating', true ) ?: 5 ) );
+					$advit_is_demo = '1' === (string) get_post_meta( get_the_ID(), '_advit_testimonial_demo', true );
 					?>
-					<article class="advit-card">
+					<article class="advit-card<?php echo $advit_is_demo ? ' advit-demo-testimonial' : ''; ?>">
 						<?php if ( has_post_thumbnail() ) : ?>
 							<div class="advit-testimonial-image"><?php the_post_thumbnail( 'thumbnail', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></div>
 						<?php endif; ?>
 						<div>
+							<?php if ( $advit_is_demo ) : ?><span class="advit-card-tag advit-demo-label"><?php esc_html_e( 'DEMO SAMPLE — NOT A REAL REVIEW', 'advit-theme' ); ?></span><?php endif; ?>
 							<?php if ( '' !== $advit_score ) : ?>
-								<span class="advit-card-tag"><?php echo esc_html( $advit_score ); ?></span>
+								<?php if ( ! $advit_is_demo ) : ?><span class="advit-card-tag"><?php echo esc_html( $advit_score ); ?></span><?php endif; ?>
 							<?php endif; ?>
-							<div style="margin-top:8px;color:var(--advit-accent);" aria-label="<?php echo esc_attr( sprintf( __( '%d out of 5 stars', 'advit-theme' ), $advit_rating ) ); ?>">
-								<?php echo esc_html( str_repeat( '★', $advit_rating ) . str_repeat( '☆', 5 - $advit_rating ) ); ?>
-							</div>
+							<?php if ( ! $advit_is_demo ) : ?><div style="margin-top:8px;color:var(--advit-accent);" aria-label="<?php echo esc_attr( sprintf( __( '%d out of 5 stars', 'advit-theme' ), $advit_rating ) ); ?>"><?php echo esc_html( str_repeat( '★', $advit_rating ) . str_repeat( '☆', 5 - $advit_rating ) ); ?></div><?php endif; ?>
 							<div style="margin-top:10px;color:var(--advit-muted);"><?php the_content(); ?></div>
 						</div>
 						<div>

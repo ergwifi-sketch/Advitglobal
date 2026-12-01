@@ -30,7 +30,7 @@ class Advit_Students {
 	 *
 	 * @var string[]
 	 */
-	public const COURSES = array( 'ielts', 'pte', 'toefl', 'duolingo', 'spoken_english', 'english_foundation', 'other' );
+	public const COURSES = array( 'ielts', 'pte', 'toefl', 'duolingo', 'english_foundation', 'other' );
 
 	public const EXAM_TYPES = array(
 		'ielts_academic' => 'IELTS Academic',
@@ -39,7 +39,6 @@ class Advit_Students {
 		'pte_core' => 'PTE Core',
 		'toefl_ibt' => 'TOEFL iBT',
 		'duolingo_english_test' => 'Duolingo English Test',
-		'spoken_english' => 'Spoken English',
 		'english_foundation' => 'English Foundation',
 		'other' => 'Other',
 	);
@@ -55,7 +54,6 @@ class Advit_Students {
 			'pte'            => __( 'PTE', 'advit-ems' ),
 			'toefl'          => __( 'TOEFL iBT', 'advit-ems' ),
 			'duolingo'       => __( 'Duolingo English Test', 'advit-ems' ),
-			'spoken_english' => __( 'Spoken English', 'advit-ems' ),
 			'english_foundation' => __( 'English Foundation', 'advit-ems' ),
 			'other'          => __( 'Other', 'advit-ems' ),
 		);
@@ -73,7 +71,6 @@ class Advit_Students {
 			'pte_core' => 'pte',
 			'toefl_ibt' => 'toefl',
 			'duolingo_english_test' => 'duolingo',
-			'spoken_english' => 'spoken_english',
 			'english_foundation' => 'english_foundation',
 			'other' => 'other',
 		);

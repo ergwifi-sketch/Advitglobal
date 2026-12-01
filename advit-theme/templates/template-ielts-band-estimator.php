@@ -40,7 +40,8 @@ get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'iel
 		<div class="advit-card">
 			<h2><?php esc_html_e( 'Use this as a study guide', 'advit-theme' ); ?></h2>
 			<p><?php esc_html_e( 'Actual IELTS scores are awarded by the test provider. For an accurate assessment, book a supervised mock test with a qualified trainer.', 'advit-theme' ); ?></p>
-			<a class="advit-btn advit-btn-primary" href="<?php echo esc_url( home_url( '/free-mock-tests/' ) ); ?>"><?php esc_html_e( 'Explore free mock tests', 'advit-theme' ); ?></a>
+			<p><a href="https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Read the official IELTS band-scoring details', 'advit-theme' ); ?></a></p>
+			<a class="advit-btn advit-btn-primary" href="<?php echo esc_url( advit_theme_resolve_url( '/free-mock-tests/' ) ); ?>"><?php esc_html_e( 'Explore mock tests', 'advit-theme' ); ?></a>
 		</div>
 	</div>
 </section>

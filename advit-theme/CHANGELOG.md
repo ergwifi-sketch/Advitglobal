@@ -1,5 +1,27 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.8.8]
+### Added
+- Dedicated classroom and online batch pages with interactive calendars that highlight admin-scheduled class dates.
+### Fixed
+- Homepage batch buttons now open their matching schedules, and student sign-in can return to the requested schedule page.
+
+## [1.8.7]
+### Added
+- A compact homepage FAQ accordion with admin-managed questions and answers.
+- Footer social profile icons for configured Facebook, Instagram, YouTube, TikTok, and WhatsApp links.
+### Changed
+- Removed the logo image from the footer while retaining the site identity and contact details.
+- Suppressed the discontinued Spoken English link from legacy saved footer menus.
+- Expanded text-only program cards across the full card width instead of reserving an empty image column.
+
+## [1.8.6]
+### Added
+- Editable homepage campaign ticker, compact PTE package cards, booking request cards, teacher profiles, and a consent-aware Wall of Fame with clearly labeled demo samples.
+- Admin-selected hero photo support while retaining the animated globe, plus branded icons for course submenu items.
+### Fixed
+- Internal page links now resolve through WordPress permalinks, including sites using Plain permalink settings.
+
 ## [1.8.5]
 ### Changed
 - The realistic hero globe is smaller and raised, with a larger plane following a visible route across the center of the Earth.

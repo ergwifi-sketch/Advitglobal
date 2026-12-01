@@ -39,7 +39,6 @@ class Advit_Demo_Importer {
 			'pte-preparation'      => 'templates/template-course-pte.php',
 			'duolingo-preparation' => 'templates/template-course-duolingo.php',
 			'education-consulting' => 'templates/template-about.php',
-			'spoken-english'       => 'templates/template-course-spoken.php',
 			'other-courses'        => 'templates/template-course-other.php',
 			'australia-pr-guidance' => 'templates/template-australia-pr.php',
 			'canada-pr-guidance'    => 'templates/template-canada-pr.php',
@@ -52,6 +51,8 @@ class Advit_Demo_Importer {
 			'blog-news'            => 'home.php',
 			'contact-us'           => 'templates/template-contact.php',
 			'online-admission'     => 'templates/template-online-admission.php',
+			'classroom-batches'    => '',
+			'online-batches'       => '',
 			'book-consultation'    => 'templates/template-booking.php',
 			'student-login'        => 'templates/template-student-login.php',
 			'portal-access-request'=> 'templates/template-portal-access.php',
@@ -74,19 +75,20 @@ class Advit_Demo_Importer {
 			'pte-preparation' => 'PTE Preparation',
 			'duolingo-preparation' => 'Duolingo English Test Preparation',
 			'education-consulting' => 'Education Consulting',
-			'spoken-english' => 'Spoken English',
 			'other-courses' => 'Other Courses',
 			'australia-pr-guidance' => 'Australia PR Guidance',
 			'canada-pr-guidance' => 'Canada PR Guidance',
 			'our-teachers' => 'Our Teachers',
 			'success-stories' => 'Success Stories',
 			'testimonials' => 'Student Testimonials',
-			'free-mock-tests' => 'Free Mock Tests',
+			'free-mock-tests'      => 'PTE & IELTS Mock Tests',
 			'ielts-band-estimator' => 'IELTS Band Estimator',
 			'ielts-to-pte-calculator' => 'IELTS to PTE Calculator',
 			'blog-news' => 'Blog',
 			'contact-us' => 'Contact Us',
 			'online-admission' => 'Online Admission',
+			'classroom-batches' => 'Join Classroom Batch',
+			'online-batches' => 'Join Online Batch',
 			'book-consultation' => 'Book a Consultation',
 			'student-login' => 'Student Login',
 			'portal-access-request' => 'Portal Access Request',
@@ -105,7 +107,7 @@ class Advit_Demo_Importer {
 		foreach ( $pages as $slug => $template ) {
 			$existing = get_page_by_path( $slug );
 			$shortcode = self::page_shortcode( $slug );
-			$shortcode_tag = '' !== $shortcode ? ( 'advit_portal_dashboard' === $shortcode ? 'advit_portal_dashboard' : 'advit_portal_login' ) : '';
+			$shortcode_tag = '' !== $shortcode ? ( 'advit_portal_dashboard' === $shortcode ? 'advit_portal_dashboard' : ( false !== strpos( $shortcode, 'advit_class_enrollment' ) ? 'advit_class_enrollment' : 'advit_portal_login' ) ) : '';
 			if ( $existing ) {
 				update_post_meta( $existing->ID, '_wp_page_template', $template );
 				if ( '' !== $shortcode && ! has_shortcode( $existing->post_content, $shortcode_tag ) ) {
@@ -142,6 +144,8 @@ class Advit_Demo_Importer {
 		$page_count += self::ensure_demo_posts();
 		$page_count += self::ensure_demo_course_packages();
 		self::ensure_demo_database_rows();
+		self::ensure_demo_class_schedules();
+		self::ensure_demo_booking_events();
 		self::ensure_demo_website_settings();
 		self::ensure_demo_tests();
 		self::ensure_primary_menu();
@@ -158,6 +162,12 @@ class Advit_Demo_Importer {
 	}
 
 	private static function page_shortcode( string $slug ): string {
+		if ( 'classroom-batches' === $slug ) {
+			return '[advit_class_enrollment mode="classroom"]';
+		}
+		if ( 'online-batches' === $slug ) {
+			return '[advit_class_enrollment mode="online"]';
+		}
 		if ( in_array( $slug, array( 'role-dashboard', 'student-dashboard' ), true ) ) {
 			return '[advit_portal_dashboard]';
 		}
@@ -173,61 +183,49 @@ class Advit_Demo_Importer {
 	private static function ensure_demo_posts(): int {
 		$created = 0;
 
-		$teachers = array(
-			array( 'Aarav Sharma', 'IELTS Writing & Speaking', 'CELTA • 7 years'),
-			array( 'Sita Rai', 'PTE Academic', 'PTE Trainer • 6 years'),
-			array( 'Nischal Karki', 'Spoken English', 'TESOL • 8 years'),
-		);
-		foreach ( $teachers as $teacher ) {
-			$existing_id = self::find_post_id_by_title( $teacher[0], 'advit_teacher' );
-			if ( $existing_id ) {
-				if ( 'publish' === get_post_status( $existing_id ) ) {
-					wp_update_post( array( 'ID' => $existing_id, 'post_status' => 'draft' ) );
-				}
-				continue;
-			}
-			$id = wp_insert_post( array(
-				'post_type' => 'advit_teacher',
-				'post_status' => 'draft',
-				'post_title' => $teacher[0],
-				'post_content' => 'Experienced instructor providing structured, measurable preparation for ADVIT students.',
-			), true );
-			if ( ! is_wp_error( $id ) ) {
-				update_post_meta( $id, '_advit_teacher_role', $teacher[1] );
-				update_post_meta( $id, '_advit_teacher_specialty', $teacher[1] );
-				update_post_meta( $id, '_advit_teacher_experience', $teacher[2] );
-				update_post_meta( $id, '_advit_teacher_credential', __( 'Demo profile — replace with verified staff information.', 'advit-ems' ) );
-				++$created;
-			}
-		}
-
 		$testimonials = array(
-			array( 'Pragya Gurung', 'IELTS Academic', 'Band 7.5', 'Australia'),
-			array( 'Rojina Lama', 'PTE Academic', 'PTE 79', 'Canada'),
-			array( 'Sushant Thapa', 'IELTS General', 'Band 8.0', 'United Kingdom'),
+			array( 'Demo IELTS Learner 01', 'IELTS Academic', 'Sample only'),
+			array( 'Demo PTE Learner 02', 'PTE Academic', 'Sample only'),
+			array( 'Demo IELTS General Learner 03', 'IELTS General', 'Sample only'),
+			array( 'Demo PTE Learner 04', 'PTE Academic', 'Sample only'),
 		);
+		$demo_media = self::ensure_demo_media();
+		$avatar_index = 1;
 		foreach ( $testimonials as $testimonial ) {
 			$existing_id = self::find_post_id_by_title( $testimonial[0], 'advit_testimonial' );
-			if ( $existing_id ) {
-				if ( 'publish' === get_post_status( $existing_id ) ) {
-					wp_update_post( array( 'ID' => $existing_id, 'post_status' => 'draft' ) );
-				}
+			$id = $existing_id ? $existing_id : wp_insert_post(
+				array(
+					'post_type' => 'advit_testimonial',
+					'post_status' => 'publish',
+					'post_title' => $testimonial[0],
+					'post_content' => 'DEMO SAMPLE ONLY — illustrative layout content, not a real student quote or result. Replace it with a verified review only after receiving permission.',
+				),
+				true
+			);
+			if ( is_wp_error( $id ) ) {
+				error_log( 'ADVIT demo testimonial import failed: ' . $id->get_error_message() );
 				continue;
 			}
-			$id = wp_insert_post( array(
-				'post_type' => 'advit_testimonial',
-				'post_status' => 'draft',
-				'post_title' => $testimonial[0],
-				'post_content' => 'DEMO TESTIMONIAL — replace this sample with a verified student quote and obtain permission before publishing.',
-			), true );
-			if ( ! is_wp_error( $id ) ) {
-				update_post_meta( $id, '_advit_testimonial_course', $testimonial[1] );
-				update_post_meta( $id, '_advit_testimonial_score', $testimonial[2] );
-				update_post_meta( $id, '_advit_testimonial_country', $testimonial[3] );
+			if ( 'publish' !== get_post_status( $id ) ) {
+				wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) );
+			}
+			update_post_meta( $id, '_advit_testimonial_course', $testimonial[1] );
+			update_post_meta( $id, '_advit_testimonial_score', $testimonial[2] );
+			update_post_meta( $id, '_advit_testimonial_country', 'Demo only' );
+			update_post_meta( $id, '_advit_testimonial_demo', '1' );
+			update_post_meta( $id, '_advit_testimonial_public_consent', '0' );
+			update_post_meta( $id, '_advit_testimonial_score_verified', '0' );
+			$avatar_key = sprintf( 'demo-avatar-%02d', $avatar_index );
+			if ( ! has_post_thumbnail( $id ) && ! empty( $demo_media[ $avatar_key ] ) ) {
+				set_post_thumbnail( $id, (int) $demo_media[ $avatar_key ] );
+			}
+			++$avatar_index;
+			if ( ! $existing_id ) {
 				++$created;
 			}
 		}
 
+		$created += self::ensure_demo_showcase_profiles();
 		$created += self::ensure_demo_articles();
 		$created += self::ensure_demo_learning_posts();
 		$created += self::ensure_demo_stories();
@@ -239,6 +237,9 @@ class Advit_Demo_Importer {
 			array( 'PTE Foundation — Demo Package', 'pte', '8 weeks', 'Confirm class mode and timetable', 'Foundation', "Four-skill orientation\nGuided speaking and writing practice\nWeekly progress review\nSet actual class days and price before publishing" ),
 			array( 'PTE Intensive — Demo Package', 'pte', '4 weeks', 'Confirm class mode and timetable', 'Popular', "Focused speaking and writing drills\nTimed reading and listening practice\nMock-test review\nSet actual class days and price before publishing" ),
 			array( 'PTE Fast-Track — Demo Package', 'pte', '2 weeks', 'Confirm class mode and timetable', 'Fast-track', "Exam-format revision\nTargeted practice sessions\nFinal readiness checklist\nSet actual class days and price before publishing" ),
+			array( 'PTE Crack Course — Demo Package', 'pte', 'Schedule on request', 'Confirm class mode and timetable', 'PTE CRACK COURSE', "Four-skill study plan\nGuided timed practice\nFeedback and progress review\nConfirm actual schedule and package details before publishing" ),
+			array( 'PTE One-to-One Course — Demo Package', 'pte', 'Schedule on request', 'Confirm class mode and timetable', 'ONE-TO-ONE', "Individual learning goals\nPersonalized practice plan\nTrainer feedback sessions\nConfirm actual schedule and package details before publishing" ),
+			array( 'Loksewa Preparation — Demo Program', 'other', 'Set by admin', 'Online coaching / edit delivery mode', 'DEMO — CUSTOM PROGRAM', "Sample Loksewa preparation listing\nEdit subjects, schedule and delivery mode\nUpload an approved program image\nSet the actual fee and contact details before publishing" ),
 		);
 		$created = 0;
 		foreach ( $packages as $package ) {
@@ -286,27 +287,29 @@ class Advit_Demo_Importer {
 		$stories = array(
 			array( 'Sample IELTS preparation journey', 'A demo story about consistent weekly practice, teacher feedback and setting a realistic study schedule. Replace this sample with a verified ADVIT student story only after receiving permission.' ),
 			array( 'Sample PTE study routine', 'A demo story about building a focused speaking and listening routine. This is illustrative content, not a real student result or score.' ),
-			array( 'Sample spoken English progress', 'A demo story about practising communication in short daily sessions. Replace with an approved learner story before publishing real testimonials.' ),
+			array( 'Sample Loksewa preparation journey', 'A demo story about planning online preparation for a competitive examination. This is illustrative content, not a real learner story.' ),
 		);
 		$created = 0;
 		foreach ( $stories as $story ) {
 			$existing_id = self::find_post_id_by_title( $story[0], 'advit_story' );
 			if ( $existing_id ) {
-				if ( 'publish' === get_post_status( $existing_id ) ) {
-					wp_update_post( array( 'ID' => $existing_id, 'post_status' => 'draft' ) );
+				if ( 'publish' !== get_post_status( $existing_id ) ) {
+					wp_update_post( array( 'ID' => $existing_id, 'post_status' => 'publish' ) );
 				}
+				update_post_meta( $existing_id, '_advit_story_demo', '1' );
 				continue;
 			}
 			$id = wp_insert_post(
 				array(
 					'post_type' => 'advit_story',
-					'post_status' => 'draft',
+					'post_status' => 'publish',
 					'post_title' => $story[0],
 					'post_content' => '<p>' . esc_html( $story[1] ) . '</p>',
 				),
 				true
 			);
 			if ( ! is_wp_error( $id ) ) {
+				update_post_meta( $id, '_advit_story_demo', '1' );
 				++$created;
 			}
 		}
@@ -322,7 +325,7 @@ class Advit_Demo_Importer {
 			array( 'Duolingo English Test: A practical preparation plan', 'duolingo-preparation', 'duolingo', '<p>Get familiar with the Duolingo English Test format and practise speaking, writing, listening and reading skills in short sessions. Keep your preparation aligned with current official guidance.</p><h2>Prepare your study plan</h2><p>Use timed practice, review areas for improvement and confirm your target institution accepts the test before booking.</p><p><strong>Demo article:</strong> This sample is not an official test or score estimate.</p>' ),
 			array( 'How to improve IELTS listening accuracy', 'ielts-preparation', 'ielts', '<p>Read the question before the recording begins, predict the type of information required and listen for paraphrases. After each practice, replay the audio and identify the exact point where your attention shifted.</p><h2>Review with purpose</h2><p>Keep a vocabulary list for numbers, dates and common distractors. Practise under timed conditions as your accuracy improves.</p>' ),
 			array( 'PTE speaking: microphone and pacing practice', 'pte-preparation', 'pte', '<p>Use a quiet room and test your microphone level. Speak at a natural, steady pace, finish each task within the allowed time and avoid restarting sentences unnecessarily.</p><h2>Simple daily drills</h2><p>Record a short response, listen back for clarity, and repeat once with one specific improvement in mind.</p>' ),
-			array( 'What to bring to your first English coaching session', 'spoken-english', 'spoken', '<p>Bring your target test or study goal, any recent practice results and a notebook for feedback. Your first session should help identify current strengths and the next practical steps.</p><h2>Ask questions</h2><p>Discuss class schedules, course duration and fees directly with the institute before enrolling.</p>' ),
+			array( 'A practical plan for online Loksewa preparation', 'other-courses', 'pte', '<p>Start by reviewing the official Loksewa syllabus and build a weekly study plan around its subjects. Use timed practice, track topics that need more attention, and confirm coaching format and schedule with the provider.</p><h2>Keep your preparation organized</h2><p>This is demo content. Check the current official exam notice and syllabus before registering.</p>' ),
 		);
 		$created = 0;
 		foreach ( $articles as $article ) {
@@ -355,6 +358,10 @@ class Advit_Demo_Importer {
 			'ielts' => 'demo-ielts.jpg',
 			'pte' => 'demo-pte.jpg',
 			'spoken' => 'demo-spoken.jpg',
+			'hero' => 'demo-hero.png',
+			'demo-avatar-01' => 'demo-avatar-01.jpg',
+			'demo-avatar-02' => 'demo-avatar-02.jpg',
+			'demo-avatar-03' => 'demo-avatar-03.jpg',
 		);
 		$media = array();
 		foreach ( $files as $key => $filename ) {
@@ -389,7 +396,7 @@ class Advit_Demo_Importer {
 			}
 			$attachment_id = wp_insert_attachment(
 				array(
-					'post_mime_type' => 'image/jpeg',
+					'post_mime_type' => wp_check_filetype( $filename )['type'] ?: 'image/jpeg',
 					'post_title' => 'ADVIT Demo ' . strtoupper( $key ) . ' Artwork',
 					'post_content' => '',
 					'post_status' => 'inherit',
@@ -406,6 +413,75 @@ class Advit_Demo_Importer {
 			$media[ $key ] = (int) $attachment_id;
 		}
 		return $media;
+	}
+
+	private static function ensure_demo_showcase_profiles(): int {
+		$media = self::ensure_demo_media();
+		$created = 0;
+		for ( $index = 1; $index <= 3; ++$index ) {
+			$avatar_key = sprintf( 'demo-avatar-%02d', $index );
+			$teacher_title = sprintf( 'PTE Teacher Demo Profile %02d', $index );
+			if ( ! self::find_post_id_by_title( $teacher_title, 'advit_teacher' ) ) {
+				$teacher_id = wp_insert_post(
+					array(
+						'post_type' => 'advit_teacher',
+						'post_status' => 'publish',
+						'post_title' => $teacher_title,
+						'post_content' => 'DEMO PROFILE ONLY — replace this sample with verified instructor details before publishing a real profile.',
+					),
+					true
+				);
+				if ( is_wp_error( $teacher_id ) ) {
+					error_log( 'ADVIT demo teacher import failed: ' . $teacher_id->get_error_message() );
+				} else {
+					update_post_meta( $teacher_id, '_advit_teacher_role', 'Demo PTE Instructor' );
+					update_post_meta( $teacher_id, '_advit_teacher_specialty', 'PTE Academic' );
+					update_post_meta( $teacher_id, '_advit_teacher_demo', '1' );
+					if ( ! empty( $media[ $avatar_key ] ) ) {
+						set_post_thumbnail( $teacher_id, (int) $media[ $avatar_key ] );
+					}
+					++$created;
+				}
+			}
+
+			if ( $index > 2 ) {
+				continue;
+			}
+			$result_title = sprintf( 'PTE Wall of Fame Demo Profile %02d', $index );
+			$result_id = self::find_post_id_by_title( $result_title, 'advit_testimonial' );
+			if ( ! $result_id ) {
+				$result_id = wp_insert_post(
+					array(
+						'post_type' => 'advit_testimonial',
+						'post_status' => 'publish',
+						'post_title' => $result_title,
+						'post_content' => 'DEMO SAMPLE ONLY — this fictional score is for layout preview and is not a real student result. Replace it only with a verified PTE result and the student’s permission.',
+					),
+					true
+				);
+			} else {
+				wp_update_post( array( 'ID' => $result_id, 'post_status' => 'publish' ) );
+			}
+			if ( is_wp_error( $result_id ) ) {
+				error_log( 'ADVIT demo result card import failed: ' . $result_id->get_error_message() );
+				continue;
+			}
+			update_post_meta( $result_id, '_advit_testimonial_course', 'PTE Academic' );
+			update_post_meta( $result_id, '_advit_testimonial_score', 1 === $index ? '79' : '72' );
+			update_post_meta( $result_id, '_advit_testimonial_country', 'Demo sample' );
+			update_post_meta( $result_id, '_advit_testimonial_public_consent', '0' );
+			update_post_meta( $result_id, '_advit_testimonial_score_verified', '0' );
+			update_post_meta( $result_id, '_advit_testimonial_demo', '1' );
+			update_post_meta( $result_id, '_advit_testimonial_wall_of_fame_demo', '1' );
+			if ( ! empty( $media[ $avatar_key ] ) ) {
+				set_post_thumbnail( $result_id, (int) $media[ $avatar_key ] );
+			}
+			if ( 0 === (int) get_post_meta( $result_id, '_advit_demo_result_counted', true ) ) {
+				update_post_meta( $result_id, '_advit_demo_result_counted', '1' );
+				++$created;
+			}
+		}
+		return $created;
 	}
 
 	private static function ensure_category( string $slug ): int {
@@ -541,7 +617,7 @@ class Advit_Demo_Importer {
 			array( 'ADV-DEMO-001', 'Pragya Gurung', '9841001001', 'pragya.demo@example.com', 'ielts', 'IELTS-AM-01', 65000, 35000, 'active' ),
 			array( 'ADV-DEMO-002', 'Rojina Lama', '9841001002', 'rojina.demo@example.com', 'pte', 'PTE-PM-01', 70000, 70000, 'completed' ),
 			array( 'ADV-DEMO-003', 'Sushant Thapa', '9841001003', 'sushant.demo@example.com', 'ielts', 'IELTS-EV-01', 65000, 20000, 'active' ),
-			array( 'ADV-DEMO-004', 'Anisha Shrestha', '9841001004', 'anisha.demo@example.com', 'spoken_english', 'SE-AM-01', 25000, 25000, 'completed' ),
+			array( 'ADV-DEMO-004', 'Demo Learner 04', '9841001004', 'anisha.demo@example.com', 'other', 'OTHER-ONLINE-01', 25000, 25000, 'completed' ),
 		);
 		foreach ( $rows as $row ) {
 			$wpdb->insert(
@@ -566,14 +642,14 @@ class Advit_Demo_Importer {
 		}
 
 		$batches = $wpdb->prefix . 'advit_batches';
-		foreach ( array( 'IELTS-AM-01', 'PTE-PM-01', 'IELTS-EV-01', 'SE-AM-01' ) as $batch ) {
+		foreach ( array( 'IELTS-AM-01', 'PTE-PM-01', 'IELTS-EV-01', 'OTHER-ONLINE-01' ) as $batch ) {
 			$exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$batches} WHERE name = %s LIMIT 1", $batch ) );
 			if ( $exists ) {
 				continue;
 			}
 			$wpdb->insert( $batches, array(
 				'name' => $batch,
-				'course_slug' => strpos( $batch, 'PTE' ) === 0 ? 'pte' : ( strpos( $batch, 'SE-' ) === 0 ? 'spoken_english' : 'ielts' ),
+				'course_slug' => strpos( $batch, 'PTE' ) === 0 ? 'pte' : ( strpos( $batch, 'OTHER-' ) === 0 ? 'other' : 'ielts' ),
 				'capacity' => 30,
 				'status' => 'active',
 				'created_at' => $now,
@@ -582,9 +658,84 @@ class Advit_Demo_Importer {
 		}
 	}
 
+	private static function ensure_demo_class_schedules(): void {
+		global $wpdb;
+		$table = $wpdb->prefix . 'advit_batches';
+		$today = new DateTimeImmutable( current_time( 'Y-m-d' ), wp_timezone() );
+		$now = current_time( 'mysql' );
+		$schedules = array(
+			array( 'DEMO PREVIEW — IELTS Classroom Batch', 'ielts', 'Sunday, Tuesday, Thursday', '08:00:00', '09:30:00', 'classroom', 'ADVIT sample location — not a real class', '' ),
+			array( 'DEMO PREVIEW — PTE Online Batch', 'pte', 'Monday, Wednesday, Friday', '17:00:00', '18:30:00', 'online', '', '' ),
+		);
+		foreach ( $schedules as $schedule ) {
+			$existing_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE name = %s LIMIT 1", $schedule[0] ) );
+			$data = array(
+				'name' => $schedule[0],
+				'course_slug' => $schedule[1],
+				'class_days' => $schedule[2],
+				'start_time' => $schedule[3],
+				'end_time' => $schedule[4],
+				'start_date' => $today->modify( '+2 days' )->format( 'Y-m-d' ),
+				'end_date' => $today->modify( '+32 days' )->format( 'Y-m-d' ),
+				'delivery_mode' => $schedule[5],
+				'location' => $schedule[6],
+				'join_url' => $schedule[7],
+				'is_demo' => 1,
+				'capacity' => 20,
+				'status' => 'active',
+				'updated_at' => $now,
+			);
+			if ( $existing_id ) {
+				$wpdb->update( $table, $data, array( 'id' => $existing_id ) );
+				continue;
+			}
+			$data['created_at'] = $now;
+			$wpdb->insert( $table, $data );
+		}
+	}
+
+	private static function ensure_demo_booking_events(): void {
+		global $wpdb;
+		$table = $wpdb->prefix . 'advit_booking_events';
+		$found_table = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+		if ( $found_table !== $table ) {
+			return;
+		}
+		$today = new DateTimeImmutable( current_time( 'Y-m-d' ), wp_timezone() );
+		$now = current_time( 'mysql' );
+		$events = array(
+			array( 'mock_test', 'DEMO PREVIEW — PTE Mock Test', $today->modify( '+14 days' )->format( 'Y-m-d' ), '10:00:00', '13:00:00', '1500.00', 20 ),
+			array( 'demo_session', 'DEMO PREVIEW — PTE Demo Class', $today->modify( '+7 days' )->format( 'Y-m-d' ), '15:00:00', '16:00:00', '0.00', 10 ),
+		);
+		foreach ( $events as $event ) {
+			$existing_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE title=%s AND is_demo=1 LIMIT 1", $event[1] ) );
+			$data = array(
+				'event_type' => $event[0],
+				'title' => $event[1],
+				'description' => 'Sample calendar entry for website preview only. This is not a real test or class date and cannot be booked.',
+				'event_date' => $event[2],
+				'start_time' => $event[3],
+				'end_time' => $event[4],
+				'fee' => $event[5],
+				'capacity' => $event[6],
+				'status' => 'published',
+				'is_demo' => 1,
+				'updated_at' => $now,
+			);
+			if ( $existing_id ) {
+				$wpdb->update( $table, $data, array( 'id' => $existing_id ) );
+				continue;
+			}
+			$data['created_by'] = 0;
+			$data['created_at'] = $now;
+			$wpdb->insert( $table, $data );
+		}
+	}
+
 	private static function ensure_demo_website_settings(): void {
 		$settings = Advit_Website_Store::get_all();
 		$defaults = Advit_Website_Schema::get_defaults();
+		$demo_media = self::ensure_demo_media();
 		if ( 'NEPAL’S BEST PTE CLASSES · IELTS & DUOLINGO TEST PREP' === ( $settings['hero']['badge'] ?? '' ) ) {
 			$settings['hero']['badge'] = $defaults['hero']['badge'];
 		}
@@ -601,6 +752,38 @@ class Advit_Demo_Importer {
 		}
 		if ( empty( $settings['brand']['footer_text'] ) ) {
 			$settings['brand']['footer_text'] = $defaults['brand']['footer_text'];
+		}
+		if ( isset( $settings['home_sections']['testimonials']['body'] ) && str_contains( (string) $settings['home_sections']['testimonials']['body'], 'Spoken English' ) ) {
+			$settings['home_sections']['testimonials']['body'] = $defaults['home_sections']['testimonials']['body'];
+		}
+		if ( isset( $settings['pages']['mock_tests']['title'] ) && in_array( $settings['pages']['mock_tests']['title'], array( 'Free Practice Mock Tests', 'Free Mock Tests' ), true ) ) {
+			$settings['pages']['mock_tests']['title'] = $defaults['pages']['mock_tests']['title'];
+			$settings['pages']['mock_tests']['intro'] = $defaults['pages']['mock_tests']['intro'];
+		}
+		if ( isset( $settings['pages']['other_courses']['title'] ) && 'Foundation & Specialized Programs' === $settings['pages']['other_courses']['title'] ) {
+			$settings['pages']['other_courses']['title'] = $defaults['pages']['other_courses']['title'];
+			$settings['pages']['other_courses']['intro'] = $defaults['pages']['other_courses']['intro'];
+		}
+		if ( ! empty( $settings['menus_footer']['columns'] ) && is_array( $settings['menus_footer']['columns'] ) ) {
+			foreach ( $settings['menus_footer']['columns'] as &$column ) {
+				if ( empty( $column['links'] ) || ! is_array( $column['links'] ) ) {
+					continue;
+				}
+				$column['links'] = array_values(
+					array_filter(
+						$column['links'],
+						static function ( $link ): bool {
+							$label = is_array( $link ) ? (string) ( $link['label'] ?? '' ) : '';
+							$url = is_array( $link ) ? (string) ( $link['url'] ?? '' ) : '';
+							return 'Spoken English' !== $label && false === strpos( $url, '/spoken-english' );
+						}
+					)
+				);
+			}
+			unset( $column );
+		}
+		if ( empty( $settings['hero']['hero_image_id'] ) && ! empty( $demo_media['hero'] ) ) {
+			$settings['hero']['hero_image_id'] = (int) $demo_media['hero'];
 		}
 		Advit_Website_Store::replace_all( $settings );
 	}
@@ -639,7 +822,7 @@ class Advit_Demo_Importer {
 		$items = wp_get_nav_menu_items( $menu_id );
 		$items = is_array( $items ) ? $items : array();
 		$managed_slugs = array( 'home', 'about-us', 'courses', 'our-teachers', 'success-stories', 'ielts-preparation', 'pte-preparation', 'duolingo-preparation', 'education-consulting', 'spoken-english', 'other-courses', 'australia-pr-guidance', 'canada-pr-guidance', 'free-mock-tests', 'ielts-band-estimator', 'ielts-to-pte-calculator', 'blog-news', 'contact-us', 'book-consultation', 'portals', 'student-login', 'staff-login', 'reception-login', 'account-login', 'admin-login' );
-		$managed_titles = array( 'Home', 'About Us', 'Courses', 'Courses & Packages', 'Programs', 'Tools', 'Our Teachers', 'Blog', 'Blog and News', 'Contact Us', 'Portal Login', 'Portals', 'ADVIT Portals', 'IELTS Band Estimator', 'IELTS to PTE Calculator', 'Learning Resources' );
+		$managed_titles = array( 'Home', 'About Us', 'Courses', 'Courses & Packages', 'Programs', 'Tools', 'Our Teachers', 'Spoken English', 'Free Mock Tests', 'Blog', 'Blog and News', 'Contact Us', 'Portal Login', 'Portals', 'ADVIT Portals', 'IELTS Band Estimator', 'IELTS to PTE Calculator', 'Learning Resources' );
 		foreach ( $items as $item ) {
 			$is_managed = (bool) get_post_meta( (int) $item->ID, '_advit_managed_menu_item', true );
 			if ( ! $is_managed && 'page' === $item->object ) {
@@ -701,14 +884,13 @@ class Advit_Demo_Importer {
 		$add_page( 'home' );
 		$add_page( 'courses', 0, __( 'Courses', 'advit-ems' ) );
 		$programs_id = $add_custom( __( 'Programs', 'advit-ems' ), home_url( '/#programs' ) );
-		foreach ( array( 'pte-preparation', 'ielts-preparation', 'duolingo-preparation', 'spoken-english', 'education-consulting', 'other-courses', 'australia-pr-guidance', 'canada-pr-guidance' ) as $slug ) {
+		foreach ( array( 'pte-preparation', 'ielts-preparation', 'duolingo-preparation', 'education-consulting', 'other-courses', 'australia-pr-guidance', 'canada-pr-guidance' ) as $slug ) {
 			$add_page( $slug, $programs_id );
 		}
-		$add_page( 'our-teachers' );
 		$tools_page = get_page_by_path( 'free-mock-tests' );
 		$tools_url  = $tools_page ? get_permalink( $tools_page ) : home_url( '/free-mock-tests/' );
 		$tools_id   = $add_custom( __( 'Tools', 'advit-ems' ), $tools_url );
-		$add_page( 'free-mock-tests', $tools_id );
+		$add_page( 'free-mock-tests', $tools_id, __( 'Mock Tests & Practice Tools', 'advit-ems' ) );
 		$add_page( 'ielts-band-estimator', $tools_id );
 		$add_page( 'ielts-to-pte-calculator', $tools_id );
 		$blog_page = get_page_by_path( 'blog-news' );
@@ -716,7 +898,9 @@ class Advit_Demo_Importer {
 		$add_custom( __( 'Learning Resources', 'advit-ems' ), $blog_url, $tools_id );
 		$add_page( 'book-consultation', $tools_id );
 		$add_page( 'blog-news', 0, __( 'Blog', 'advit-ems' ) );
-		$add_page( 'about-us' );
+		$about_id = $add_page( 'about-us' );
+		$add_page( 'our-teachers', $about_id );
+		$add_page( 'success-stories', $about_id );
 		$add_page( 'contact-us' );
 		$add_page( 'portals' );
 

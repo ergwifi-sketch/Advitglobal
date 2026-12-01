@@ -262,8 +262,57 @@ function advit_theme_resolve_url( string $url ): string {
 	if ( '' === $url ) {
 		return home_url( '/' );
 	}
+	$parts = wp_parse_url( $url );
+	if ( is_array( $parts ) && ! empty( $parts['host'] ) ) {
+		$home_parts = wp_parse_url( home_url( '/' ) );
+		if (
+			is_array( $home_parts )
+			&& ! empty( $home_parts['host'] )
+			&& 0 === strcasecmp( (string) $parts['host'], (string) $home_parts['host'] )
+		) {
+			$path = (string) ( $parts['path'] ?? '/' );
+			$home_path = untrailingslashit( (string) ( $home_parts['path'] ?? '' ) );
+			if ( '' !== $home_path && str_starts_with( $path, $home_path . '/' ) ) {
+				$path = substr( $path, strlen( $home_path ) );
+			} elseif ( '' !== $home_path && $path === $home_path ) {
+				$path = '/';
+			}
+
+			$relative_url = '' !== $path ? $path : '/';
+			if ( ! empty( $parts['query'] ) ) {
+				$relative_url .= '?' . $parts['query'];
+			}
+			if ( ! empty( $parts['fragment'] ) ) {
+				$relative_url .= '#' . $parts['fragment'];
+			}
+			return advit_theme_resolve_url( $relative_url );
+		}
+	}
 	if ( str_starts_with( $url, '/' ) && ! str_starts_with( $url, '//' ) ) {
-		return home_url( $url );
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) ) {
+			return home_url( '/' );
+		}
+
+		$path = (string) ( $parts['path'] ?? '/' );
+		$destination = home_url( $path );
+		if ( '/' !== $path ) {
+			$page = get_page_by_path( trim( $path, '/' ) );
+			if ( $page instanceof WP_Post ) {
+				$destination = (string) get_permalink( $page );
+			}
+		}
+
+		if ( ! empty( $parts['query'] ) ) {
+			wp_parse_str( (string) $parts['query'], $query_args );
+			if ( ! empty( $query_args ) ) {
+				$destination = add_query_arg( $query_args, $destination );
+			}
+		}
+		if ( ! empty( $parts['fragment'] ) ) {
+			$destination .= '#' . sanitize_text_field( (string) $parts['fragment'] );
+		}
+		return $destination;
 	}
 	return esc_url( $url );
 }
@@ -284,6 +333,16 @@ function advit_theme_icon_svg( string $name ): string {
 			return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
 		case 'info':
 			return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
+		case 'book':
+			return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v14A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 10h8"/></svg>';
+		case 'laptop':
+			return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="12" rx="1.5"/><path d="M2 20h20l-2-4H4z"/></svg>';
+		case 'clipboard':
+			return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="5" width="14" height="17" rx="2"/><path d="M9 5V3h6v2M8 11h8M8 15h8M8 18h5"/></svg>';
+		case 'support':
+			return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13H3v4h4v-4H4zm16 0h1v4h-4v-4h3zM7 20h6"/></svg>';
+		case 'globe':
+			return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
 		default:
 			return '';
 	}

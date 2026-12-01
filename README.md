@@ -2,19 +2,20 @@
 
 Independent WordPress theme and education-management plugin for ADVIT Global Education.
 
-- Theme: `advit-theme` (v1.8.5)
-- Plugin: `advit-education-management` (v1.8.2)
+- Theme: `advit-theme` (v1.8.8)
+- Plugin: `advit-education-management` (v1.8.6)
 - Requirements: WordPress 6.4+, PHP 8.2+, and MySQL 5.7+ or MariaDB 10.4+
 
 ## Install
 
-1. Install `advit-theme-1.8.5.zip` from **Appearance → Themes → Add New → Upload Theme**.
-2. Install and activate `advit-education-management-1.8.2.zip` from **Plugins → Add New → Upload Plugin**.
-3. Activate the ADVIT theme.
-4. Open **ADVIT EMS → Overview** and run **Import demo content** to create the starter pages, navigation, sample artwork, practice content, and separate portal pages.
-5. In **ADVIT EMS → Website**, review the hero, tagline, announcements, courses, page content, branding, contact numbers, WhatsApp numbers, and menu. Replace demo content with verified information before production.
+1. Run `.\create-release.ps1` to build the matching theme and plugin ZIPs.
+2. Install the generated theme from **Appearance → Themes → Add New → Upload Theme**.
+3. Install and activate the generated plugin from **Plugins → Add New → Upload Plugin**.
+4. Activate the ADVIT theme.
+5. Open **ADVIT EMS → Overview** and run **Import demo content** to create the starter pages, navigation, sample artwork, practice content, and separate portal pages.
+6. In **ADVIT EMS → Website**, review the hero, tagline, announcements, courses, page content, branding, contact numbers, WhatsApp numbers, and menu. Replace demo content with verified information before production.
 
-The demo importer is included in the management plugin; it is not a second plugin and should not be installed separately. It is repeat-safe and preserves edited page content and contact details. Demo learner records are labeled; demo teachers, testimonials, and stories are drafts. No fake payment income, testimonials, ratings, success rates, or learner counts should be published.
+The demo importer is included in the management plugin; it is not a second plugin and should not be installed separately. It is repeat-safe and preserves edited page content and contact details. Demo content is clearly labeled; the two fictional PTE score cards and non-bookable class calendars are published only as design previews and must be replaced before production. Do not publish fake payment income, testimonials, ratings, success rates, or learner counts.
 
 ## Included
 
@@ -29,6 +30,10 @@ The demo importer is included in the management plugin; it is not a second plugi
 - The Home/Courses/Programs/Teachers/Tools/Blog/About/Contact menu, a separate ADVIT Portals link, one account action button, and a responsive testimonial carousel.
 - Responsive program cards with title and description columns on desktop, stacking on mobile.
 - Moderated student testimonials, student account suspension/closure controls, QR payment-reference review, staff-confirmed booking requests, and voucher inventory/order workflows.
+- Editable PTE course packages, teacher profiles, booking requests, campaign ticker, and a Wall of Fame that labels demo material and only shows real PTE results after verification and student consent.
+- Admin-managed non-student accounts with restricted portal roles, password setup links, admin email notifications, and account activity in Audit Logs.
+- Admin-managed classroom and online batch calendars with date ranges, class days/times, capacity and location/meeting details; approved students request highlighted dates, while reception/admin review requests and private online links appear only after approval.
+- Two explicitly fictional PTE score cards and non-bookable class calendars are imported as clearly labeled design previews.
 
 ## १.८.० मा थपिएका मुख्य सुविधा
 
@@ -54,6 +59,7 @@ Review workflows, privacy controls, backups, mail delivery, and applicable local
 ## Tests
 
 ```powershell
+php advit-education-management\tests\test-class-enrollment.php
 php -d extension=mbstring advit-education-management\tests\test-website-manager.php
 ```
 
@@ -61,4 +67,4 @@ The standalone test uses lightweight WordPress/database shims and requires PHP 8
 
 ## Release packages
 
-The versioned installable theme and plugin ZIPs are in the project root and `dist/`. The complete-source ZIP is in `dist/`.
+Run `.\create-release.ps1` from the project root after updating both version headers/constants. The script validates matching versions, builds and checks the installable theme and plugin ZIPs plus a source ZIP, then removes only versioned ADVIT ZIPs from the project root and `dist/`. The theme ZIP check requires `advit-theme/style.css`, so an incomplete theme archive will stop the cleanup.

@@ -24,13 +24,14 @@ get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'iel
 				</select>
 			</label>
 			<div class="advit-estimator-result" style="margin-top:18px;">
-				<span><?php esc_html_e( 'Indicative PTE Academic score range', 'advit-theme' ); ?></span>
-				<div id="advit-ielts-pte-result" class="advit-band-value" aria-live="polite">56–65</div>
+				<span><?php esc_html_e( 'Published PTE Academic concordance threshold', 'advit-theme' ); ?></span>
+				<div id="advit-ielts-pte-result" class="advit-band-value" aria-live="polite">55</div>
 			</div>
 		</div>
 		<div>
 			<h2><?php esc_html_e( 'An estimate, not an official conversion', 'advit-theme' ); ?></h2>
-			<p><?php esc_html_e( 'Score equivalencies vary by test version, institution, and purpose. This approximate planning aid does not replace official test-provider or institution requirements. Always confirm the required test and score directly with the receiving organization.', 'advit-theme' ); ?></p>
+			<p><?php esc_html_e( 'These are published comparison thresholds, not a guarantee of matching results or institution requirements. Requirements vary by test version, purpose, and organization. Always check with the receiving institution.', 'advit-theme' ); ?></p>
+			<p><?php esc_html_e( 'Source:', 'advit-theme' ); ?> <a href="https://www.pearsonpte.com/pte-academic/scoring/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Pearson PTE Academic scoring and concordance', 'advit-theme' ); ?></a> <?php esc_html_e( '(updated July 2025)', 'advit-theme' ); ?></p>
 			<a class="advit-btn advit-btn-primary" href="<?php echo esc_url( home_url( '/contact-us/' ) ); ?>"><?php esc_html_e( 'Ask a counselor', 'advit-theme' ); ?></a>
 		</div>
 	</div>

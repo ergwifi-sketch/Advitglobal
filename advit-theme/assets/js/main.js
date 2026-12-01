@@ -250,21 +250,21 @@
 	const ieltsPteInput = document.getElementById('advit-ielts-pte-score');
 	const ieltsPteResult = document.getElementById('advit-ielts-pte-result');
 	if (ieltsPteInput && ieltsPteResult) {
-		const scoreRanges = {
-			'4.0': '10–22',
-			'4.5': '23–28',
-			'5.0': '29–35',
-			'5.5': '36–45',
-			'6.0': '46–55',
-			'6.5': '56–65',
-			'7.0': '66–75',
-			'7.5': '76–84',
-			'8.0': '85–89',
-			'8.5': '90',
+		const scoreThresholds = {
+			'4.0': 'No published threshold',
+			'4.5': '24',
+			'5.0': '31',
+			'5.5': '39',
+			'6.0': '47',
+			'6.5': '55',
+			'7.0': '63',
+			'7.5': '71',
+			'8.0': '79',
+			'8.5': '86',
 			'9.0': '90',
 		};
 		const updateIeltsPteEstimate = function () {
-			ieltsPteResult.textContent = scoreRanges[ieltsPteInput.value] || '—';
+			ieltsPteResult.textContent = scoreThresholds[ieltsPteInput.value] || '—';
 		};
 		ieltsPteInput.addEventListener('change', updateIeltsPteEstimate);
 		updateIeltsPteEstimate();
@@ -364,4 +364,89 @@
 			});
 		});
 	}
+
+	document.addEventListener('change', function (event) {
+		const select = event.target.closest('[data-class-calendar-select]');
+		if (!select) return;
+		const calendar = select.closest('[data-class-calendar]');
+		if (!calendar) return;
+		calendar.querySelectorAll('[data-calendar-month]').forEach(function (month) {
+			month.hidden = month.getAttribute('data-calendar-month') !== select.value;
+		});
+	});
+
+	document.addEventListener('click', function (event) {
+		const dateButton = event.target.closest('button[data-class-session-date]');
+		if (!dateButton) return;
+		const card = dateButton.closest('.advit-class-batch-card');
+		if (!card) return;
+		card.querySelectorAll('.advit-class-calendar-day.is-selected').forEach(function (selected) {
+			selected.classList.remove('is-selected');
+		});
+		dateButton.classList.add('is-selected');
+		const form = card.querySelector('[data-class-request-form]');
+		if (!form) return;
+		form.elements.namedItem('requested_start_date').value = dateButton.getAttribute('data-class-session-date');
+		const selectedDate = form.querySelector('[data-class-selected-date]');
+		if (selectedDate) selectedDate.textContent = 'Selected start date: ' + dateButton.getAttribute('data-class-session-label');
+		const submit = form.querySelector('button[type="submit"]');
+		if (submit) submit.disabled = false;
+	});
+
+	document.addEventListener('change', function (event) {
+		const select = event.target.closest('[data-class-batch-select]');
+		if (!select) return;
+		const option = select.options[select.selectedIndex];
+		const form = select.closest('form');
+		if (!form) return;
+		const fields = {
+			batch_name: 'className',
+			course_slug: 'classCourse',
+			class_days: 'classDays',
+			start_time: 'classStartTime',
+			end_time: 'classEndTime',
+			start_date: 'classStartDate',
+			end_date: 'classEndDate',
+			delivery_mode: 'classMode',
+			location: 'classLocation',
+			join_url: 'classJoinUrl',
+			capacity: 'classCapacity'
+		};
+		const defaults = {
+			batch_name: '',
+			course_slug: 'pte',
+			class_days: '',
+			start_time: '',
+			end_time: '',
+			start_date: '',
+			end_date: '',
+			delivery_mode: 'classroom',
+			location: '',
+			join_url: '',
+			capacity: '30'
+		};
+		Object.keys(fields).forEach(function (name) {
+			const field = form.elements.namedItem(name);
+			const value = option && option.value ? option.dataset[fields[name]] : defaults[name];
+			if (field) field.value = value || '';
+		});
+		updateClassBatchRequirements(form);
+	});
+
+	function updateClassBatchRequirements(form) {
+		const mode = form.elements.namedItem('delivery_mode');
+		const location = form.elements.namedItem('location');
+		const joinUrl = form.elements.namedItem('join_url');
+		if (!mode || !location || !joinUrl) return;
+		location.required = mode.value === 'classroom';
+		joinUrl.required = mode.value === 'online';
+	}
+
+	document.querySelectorAll('[data-class-batch-select]').forEach(function (select) {
+		const form = select.closest('form');
+		if (!form) return;
+		const mode = form.elements.namedItem('delivery_mode');
+		if (mode) mode.addEventListener('change', function () { updateClassBatchRequirements(form); });
+		updateClassBatchRequirements(form);
+	});
 })();

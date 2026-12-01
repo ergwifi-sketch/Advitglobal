@@ -3,7 +3,7 @@
  * Plugin Name:       ADVIT Education Management
  * Plugin URI:        https://www.advitglobaleducation.com
  * Description:       Complete Education Management System (EMS), RBAC permission matrix, hash-chained audit logs, CPTs, inquiries, and Website Content Manager for ADVIT Global Education.
- * Version:           1.8.2
+ * Version:           1.8.6
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Author:            ADVIT Global Education
@@ -18,14 +18,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_EMS_VERSION', '1.8.2' );
-define( 'ADVIT_EMS_DB_VERSION', '1.8.0' );
+define( 'ADVIT_EMS_VERSION', '1.8.6' );
+define( 'ADVIT_EMS_DB_VERSION', '1.9.2' );
 define( 'ADVIT_EMS_FILE', __FILE__ );
 define( 'ADVIT_EMS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ADVIT_EMS_URL', plugin_dir_url( __FILE__ ) );
 
 require_once ADVIT_EMS_DIR . 'includes/class-advit-roles.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-audit.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-account-management.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-install.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-cpt.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-inquiries.php';
@@ -33,7 +34,9 @@ require_once ADVIT_EMS_DIR . 'includes/class-advit-demo-importer.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-student-approvals.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-testimonials.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-bookings.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-event-bookings.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-vouchers.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-class-enrollment.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-portals.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-learning.php';
 require_once ADVIT_EMS_DIR . 'includes/students/class-advit-students.php';
@@ -63,6 +66,7 @@ function advit_ems_bootstrap(): void {
 	}
 
 	Advit_Roles::init();
+	Advit_Account_Management::init();
 	Advit_CPT::init();
 	Advit_Inquiries::init();
 	Advit_Website_Store::init();
@@ -70,7 +74,9 @@ function advit_ems_bootstrap(): void {
 	Advit_Student_Approvals::init();
 	Advit_Testimonials::init();
 	Advit_Bookings::init();
+	Advit_Event_Bookings::init();
 	Advit_Vouchers::init();
+	Advit_Class_Enrollment::init();
 	Advit_Portals::init();
 	Advit_Student_Payments::init();
 	Advit_Learning::init();

@@ -61,7 +61,6 @@ function advit_theme_exam_catalog(): array {
 		'pte_core' => array( 'label' => 'PTE Core', 'course' => 'PTE Core' ),
 		'toefl_ibt' => array( 'label' => 'TOEFL iBT', 'course' => 'TOEFL iBT' ),
 		'duolingo_english_test' => array( 'label' => 'Duolingo English Test', 'course' => 'Duolingo English Test' ),
-		'spoken_english' => array( 'label' => 'Spoken English', 'course' => 'Spoken English' ),
 		'english_foundation' => array( 'label' => 'English Foundation', 'course' => 'English Foundation' ),
 		'other' => array( 'label' => 'Other', 'course' => 'Other' ),
 	);
@@ -143,6 +142,10 @@ function advit_theme_handle_student_register(): void {
 	if ( is_wp_error( $user_id ) ) {
 		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( $user_id->get_error_message() ) ), $redirect_to ) );
 		exit;
+	}
+
+	if ( function_exists( 'advit_audit' ) ) {
+		advit_audit( 'student_account_created', 'accounts', (int) $user_id, array( 'role' => 'advit_student', 'email' => $email ) );
 	}
 
 	update_user_meta( $user_id, 'advit_phone', $phone );
@@ -247,7 +250,9 @@ add_action( 'admin_post_nopriv_advit_verify_student_email', 'advit_theme_verify_
 add_action( 'admin_post_advit_verify_student_email', 'advit_theme_verify_student_email' );
 
 function advit_theme_notify_student_registration( string $name, string $email, string $phone, string $course, string $status, string $target_score = '', string $target_country = '' ): void {
-	$admin_email = sanitize_email( (string) get_option( 'admin_email' ) );
+	$admin_email = class_exists( 'Advit_Account_Management' )
+		? sanitize_email( Advit_Account_Management::admin_notification_email() )
+		: sanitize_email( (string) get_option( 'admin_email' ) );
 	if ( ! is_email( $admin_email ) ) {
 		error_log( 'ADVIT student registration notification skipped: WordPress admin email is invalid.' );
 		return;

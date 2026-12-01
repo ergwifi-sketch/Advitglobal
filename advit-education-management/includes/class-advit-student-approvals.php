@@ -335,7 +335,7 @@ class Advit_Student_Approvals {
 		$course_slug = Advit_Students::course_slug_for_exam_type( $exam_type );
 		if ( '' === $course_slug ) {
 			$course_interest = strtolower( (string) get_user_meta( $user->ID, 'advit_course_interest', true ) );
-			$course_slug = str_contains( $course_interest, 'pte' ) ? 'pte' : ( str_contains( $course_interest, 'toefl' ) ? 'toefl' : ( str_contains( $course_interest, 'duolingo' ) ? 'duolingo' : ( str_contains( $course_interest, 'spoken' ) ? 'spoken_english' : ( str_contains( $course_interest, 'foundation' ) ? 'english_foundation' : ( str_contains( $course_interest, 'ielts' ) ? 'ielts' : 'other' ) ) ) ) );
+			$course_slug = str_contains( $course_interest, 'pte' ) ? 'pte' : ( str_contains( $course_interest, 'toefl' ) ? 'toefl' : ( str_contains( $course_interest, 'duolingo' ) ? 'duolingo' : ( str_contains( $course_interest, 'foundation' ) ? 'english_foundation' : ( str_contains( $course_interest, 'ielts' ) ? 'ielts' : 'other' ) ) ) );
 		}
 		$inserted = $wpdb->insert(
 			$table,

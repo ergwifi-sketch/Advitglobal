@@ -65,7 +65,6 @@ $advit_msg         = isset( $_GET['advit_msg'] ) ? sanitize_text_field( wp_unsla
 					<option value="PTE Core"><?php esc_html_e( 'PTE Core', 'advit-theme' ); ?></option>
 					<option value="Duolingo English Test"><?php esc_html_e( 'Duolingo English Test', 'advit-theme' ); ?></option>
 					<option value="Education Consulting"><?php esc_html_e( 'Education Consulting', 'advit-theme' ); ?></option>
-					<option value="Spoken English"><?php esc_html_e( 'Spoken English', 'advit-theme' ); ?></option>
 					<option value="Other Courses"><?php esc_html_e( 'Other Courses', 'advit-theme' ); ?></option>
 				</select>
 			</div>

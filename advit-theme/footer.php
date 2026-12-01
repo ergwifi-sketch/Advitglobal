@@ -16,15 +16,31 @@ $advit_phones  = isset( $advit_contact['phone_numbers'] ) && is_array( $advit_co
 $advit_phones  = array_values( array_filter( array_map( static fn( $number ): string => trim( (string) $number ), $advit_phones ) ) );
 $advit_wa_list = isset( $advit_contact['whatsapp_numbers'] ) && is_array( $advit_contact['whatsapp_numbers'] ) ? $advit_contact['whatsapp_numbers'] : array( (string) ( $advit_contact['whatsapp'] ?? '' ) );
 $advit_wa_list = array_values( array_filter( array_map( static fn( $number ): string => preg_replace( '/[^0-9]/', '', (string) $number ), $advit_wa_list ) ) );
+$advit_social_links = array();
+foreach ( array( 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'youtube' => 'YouTube', 'tiktok' => 'TikTok' ) as $advit_social_key => $advit_social_label ) {
+	if ( ! empty( $advit_contact[ $advit_social_key ] ) ) {
+		$advit_social_links[ $advit_social_key ] = array(
+			'label' => $advit_social_label,
+			'url'   => (string) $advit_contact[ $advit_social_key ],
+		);
+	}
+}
+$advit_whatsapp_url = trim( (string) ( $advit_contact['whatsapp_url'] ?? '' ) );
+if ( '' === $advit_whatsapp_url && ! empty( $advit_wa_list[0] ) ) {
+	$advit_whatsapp_url = 'https://wa.me/' . $advit_wa_list[0];
+}
+if ( '' !== $advit_whatsapp_url ) {
+	$advit_social_links['whatsapp'] = array(
+		'label' => 'WhatsApp',
+		'url'   => $advit_whatsapp_url,
+	);
+}
 ?>
 </main>
 
 <footer class="advit-footer">
 	<div class="advit-container advit-footer-grid">
 		<div class="advit-footer-brand">
-			<div class="advit-footer-logo">
-				<img src="<?php echo esc_url( ADVIT_THEME_URI . '/assets/images/advit-logo.png' ); ?>" alt="<?php esc_attr_e( 'ADVIT Global Education', 'advit-theme' ); ?>" />
-			</div>
 			<p><?php echo esc_html( (string) ( $advit_brand['footer_text'] ?? '' ) ); ?></p>
 			<ul class="advit-footer-contact">
 				<?php if ( ! empty( $advit_contact['address'] ) ) : ?>
@@ -44,23 +60,27 @@ $advit_wa_list = array_values( array_filter( array_map( static fn( $number ): st
 					<li><strong><?php esc_html_e( 'Hours:', 'advit-theme' ); ?></strong> <?php echo esc_html( $advit_contact['opening_hours'] ); ?></li>
 				<?php endif; ?>
 			</ul>
-			<div class="advit-social-row">
-				<?php
-				$advit_socials = array(
-					'facebook'  => 'Facebook',
-					'instagram' => 'Instagram',
-					'youtube'   => 'YouTube',
-					'tiktok'    => 'TikTok',
-				);
-				foreach ( $advit_socials as $advit_skey => $advit_slabel ) :
-					if ( ! empty( $advit_contact[ $advit_skey ] ) ) :
-						?>
-						<a href="<?php echo esc_url( $advit_contact[ $advit_skey ] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $advit_slabel ); ?></a>
-						<?php
-					endif;
-				endforeach;
-				?>
-			</div>
+			<?php if ( ! empty( $advit_social_links ) ) : ?>
+				<nav class="advit-social-row" aria-label="<?php esc_attr_e( 'ADVIT social profiles', 'advit-theme' ); ?>">
+				<?php foreach ( $advit_social_links as $advit_skey => $advit_social ) : ?>
+					<a class="advit-social-link advit-social-link--<?php echo esc_attr( $advit_skey ); ?>" href="<?php echo esc_url( $advit_social['url'] ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( $advit_social['label'] ); ?>" title="<?php echo esc_attr( $advit_social['label'] ); ?>">
+						<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+							<?php if ( 'facebook' === $advit_skey ) : ?>
+								<path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7.3v3h2.8v8h3.4Z" fill="currentColor"/>
+							<?php elseif ( 'instagram' === $advit_skey ) : ?>
+								<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.8" r="1.2" fill="currentColor"/>
+							<?php elseif ( 'youtube' === $advit_skey ) : ?>
+								<path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.9 4.7 12 4.7 12 4.7s-5.9 0-7.6.5a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.7.5 7.6.5 7.6.5s5.9 0 7.6-.5a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8ZM10 15.3V8.7l5.7 3.3-5.7 3.3Z" fill="currentColor"/>
+							<?php elseif ( 'tiktok' === $advit_skey ) : ?>
+								<path d="M15.5 3h3c.2 1.8 1.3 3.3 3.5 3.8v3.1a9 9 0 0 1-3.5-1.1v6.8a5.8 5.8 0 1 1-5.8-5.8c.5 0 1 .1 1.5.2v3.3a2.6 2.6 0 1 0 1.3 2.3V3Z" fill="currentColor"/>
+							<?php else : ?>
+								<path d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.2L4 20l1.2-4A8.2 8.2 0 1 1 20.2 11.7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.4 7.7c.3-.5.6-.5.9-.5h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.7-.7c.2-.2.4-.2.6-.1l1.7.8c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.9-.4.3-1 .5-1.6.4-1.1-.2-2.4-.9-3.6-2-1.2-1.2-1.9-2.5-2-3.6-.1-.6.1-1.2.4-1.6Z" fill="currentColor"/>
+							<?php endif; ?>
+						</svg>
+					</a>
+				<?php endforeach; ?>
+				</nav>
+			<?php endif; ?>
 		</div>
 
 		<?php if ( ! empty( $advit_columns ) && is_array( $advit_columns ) ) : ?>
@@ -72,6 +92,13 @@ $advit_wa_list = array_values( array_filter( array_map( static fn( $number ): st
 					<?php if ( ! empty( $advit_col['links'] ) && is_array( $advit_col['links'] ) ) : ?>
 						<ul>
 							<?php foreach ( $advit_col['links'] as $advit_lnk ) : ?>
+								<?php
+								$advit_footer_label = trim( (string) ( $advit_lnk['label'] ?? '' ) );
+								$advit_footer_url   = strtolower( (string) ( $advit_lnk['url'] ?? '' ) );
+								if ( 'spoken english' === strtolower( $advit_footer_label ) || false !== strpos( $advit_footer_url, '/spoken-english' ) ) {
+									continue;
+								}
+								?>
 								<li>
 									<a href="<?php echo esc_url( advit_theme_resolve_url( (string) ( $advit_lnk['url'] ?? '' ) ) ); ?>">
 										<?php echo esc_html( (string) ( $advit_lnk['label'] ?? '' ) ); ?>

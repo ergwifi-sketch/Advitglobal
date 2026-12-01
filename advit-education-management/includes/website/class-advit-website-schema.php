@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 6;
+	public const SCHEMA_VERSION = 8;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -187,19 +187,12 @@ class Advit_Website_Schema {
 				'default_title' => 'Education Consulting & Study-Abroad Guidance',
 				'default_intro' => 'Personalized education consulting to help you explore study destinations, understand application steps, and plan your next move.',
 			),
-			'spoken_english'    => array(
-				'label'         => 'Spoken English',
-				'slug'          => 'spoken-english',
-				'template'      => 'templates/template-course-spoken.php',
-				'default_title' => 'Spoken English & Fluency Lab',
-				'default_intro' => 'Practical fluency, pronunciation clarity, interview readiness, and everyday academic confidence.',
-			),
 			'other_courses'     => array(
 				'label'         => 'Other Courses',
 				'slug'          => 'other-courses',
 				'template'      => 'templates/template-course-other.php',
-				'default_title' => 'Foundation & Specialized Programs',
-				'default_intro' => 'Grammar foundations, academic writing workshops, and university interview preparation batches.',
+				'default_title' => 'Other & Online Coaching Programs',
+				'default_intro' => 'Flexible online coaching and specialized preparation, including Loksewa and other programs added by ADVIT.',
 			),
 			'australia_pr'      => array(
 				'label'         => 'Australia Permanent Residency Guidance',
@@ -241,14 +234,14 @@ class Advit_Website_Schema {
 				'slug'          => 'testimonials',
 				'template'      => 'templates/template-testimonials.php',
 				'default_title' => 'Student Testimonials',
-				'default_intro' => 'Feedback shared by our IELTS, PTE, and Spoken English classroom and online learners.',
+				'default_intro' => 'Illustrative feedback samples for IELTS, PTE, and other online coaching programs.',
 			),
 			'mock_tests'        => array(
-				'label'         => 'Free Mock Tests',
+				'label'         => 'PTE & IELTS Mock Tests',
 				'slug'          => 'free-mock-tests',
 				'template'      => 'templates/template-mock-tests.php',
-				'default_title' => 'Free Practice Mock Tests',
-				'default_intro' => 'Practice your skills and ask our team about a supervised diagnostic test.',
+				'default_title' => 'PTE & IELTS Mock Tests',
+				'default_intro' => 'Browse published mock-test dates and submit a request. Staff confirms your seat and provides payment instructions.',
 			),
 			'ielts_band_estimator' => array(
 				'label'         => 'IELTS Band Estimator',
@@ -364,13 +357,12 @@ class Advit_Website_Schema {
 			);
 		}
 
-		$homepage_programs = array( 'pte', 'ielts', 'duolingo', 'education_consulting', 'spoken_english', 'other_courses', 'australia_pr', 'canada_pr' );
+		$homepage_programs = array( 'pte', 'ielts', 'duolingo', 'education_consulting', 'other_courses', 'australia_pr', 'canada_pr' );
 		$program_icons     = array(
 			'pte'                  => 'book',
 			'ielts'                => 'language',
 			'duolingo'             => 'language',
 			'education_consulting' => 'compass',
-			'spoken_english'       => 'headphones',
 			'other_courses'        => 'lightbulb',
 			'australia_pr'         => 'plane',
 			'canada_pr'            => 'compass',
@@ -430,6 +422,19 @@ class Advit_Website_Schema {
 				'ad_image_id'     => 0,
 				'ad_label'        => '',
 				'ad_url'          => '',
+				'hero_image_id'   => 0,
+				'campaign_enabled' => true,
+				'campaign_ticker' => 'PTE preparation • Class requests • Exam-date assistance by request',
+				'campaign_eyebrow' => 'PLAN YOUR NEXT STEP',
+				'campaign_title'  => 'PTE preparation that fits your goals',
+				'campaign_body'   => 'Request a class or ask our team for help planning your PTE exam date. Every request is reviewed and confirmed by ADVIT staff.',
+				'campaign_button_label' => 'Explore PTE Programs',
+				'campaign_button_url' => '/pte-preparation/',
+				'campaign_discount_label' => '',
+				'campaign_coupon_code' => '',
+				'campaign_ends_at' => '',
+				'campaign_background_color' => '#0a1f44',
+				'campaign_accent_color' => '#e7c56e',
 				'destinations'    => $destinations,
 			),
 			'home_sections'  => array(
@@ -442,11 +447,69 @@ class Advit_Website_Schema {
 					'button_url'   => '/ielts-preparation/',
 					'card_count'   => 8,
 					'columns'      => 3,
+					'pte_package_columns' => 2,
 					'card_style'   => 'compact',
+				),
+				'booking_requests' => array(
+					'enabled'      => true,
+					'order'        => 2,
+					'title'        => 'PTE Exam-Date & Class Requests',
+					'body'         => 'Send a request for PTE exam-date assistance or ask about joining a class. A request is not a confirmed booking; our team will contact you to confirm details.',
+					'button_label' => '',
+					'button_url'   => '',
+					'exam_title'   => 'PTE Exam-Date Assistance',
+					'exam_body'    => 'Tell us when you are hoping to take PTE Academic. Our team will help you review the next steps; official exam dates are subject to provider availability.',
+					'exam_button_label' => 'Request Exam-Date Help',
+					'exam_date_label' => 'Preferred date to discuss exam booking',
+					'class_title'  => 'Request a PTE Class',
+					'class_body'   => 'Ask about available PTE class options and share a suitable time for our team to contact you.',
+					'class_button_label' => 'Request Class Information',
+					'class_date_label' => 'Preferred date to discuss class options',
+					'demo_title'   => 'Book Your Free PTE Demo Session',
+					'demo_body'    => 'Choose an available day and time to request a trial session. ADVIT staff will contact you to confirm the final schedule.',
+					'demo_button_label' => 'Request Demo Session',
+					'demo_date_label' => 'Preferred demo session date',
+					'course'       => 'PTE Academic',
+				),
+				'teachers'         => array(
+					'enabled'      => true,
+					'order'        => 3,
+					'title'        => 'Meet Your PTE Teachers',
+					'body'         => 'Learn about the instructors supporting your preparation. Demo profiles are clearly marked until verified staff profiles are added.',
+					'button_label' => 'View All Teachers',
+					'button_url'   => '/our-teachers/',
+					'card_count'   => 3,
+					'columns'      => 3,
+					'card_style'   => 'featured',
+				),
+				'wall_of_fame'     => array(
+					'enabled'      => true,
+					'order'        => 4,
+					'title'        => 'ADVIT Wall of Fame',
+					'body'         => 'Student scores are shown only when verified and approved for public display. Demo cards are samples, not real results.',
+					'button_label' => 'Share a Verified Result',
+					'button_url'   => '/testimonials/',
+					'card_count'   => 3,
+					'columns'      => 3,
+					'card_style'   => 'featured',
+				),
+				'why_advit'        => array(
+					'enabled'      => true,
+					'order'        => 5,
+					'title'        => 'A clearer path to your next step',
+					'body'         => 'Explore practical support options available through ADVIT.',
+					'button_label' => 'Talk to our team',
+					'button_url'   => '/contact-us/',
+					'items'        => array(
+						array( 'icon' => 'book', 'title' => 'PTE-focused preparation', 'body' => 'Practice across all four PTE skills with structured guidance.' ),
+						array( 'icon' => 'laptop', 'title' => 'Flexible class options', 'body' => 'Ask about classroom and live online learning modes.' ),
+						array( 'icon' => 'clipboard', 'title' => 'Practice resources', 'body' => 'Use guided exercises and mock-test feedback to plan your study.' ),
+						array( 'icon' => 'calendar', 'title' => 'Staff-reviewed requests', 'body' => 'Our team follows up to confirm class and exam-date requests.' ),
+					),
 				),
 				'classroom_online' => array(
 					'enabled'      => true,
-					'order'        => 2,
+					'order'        => 6,
 					'title'        => 'Classroom & Live Online Flexibility',
 					'body'         => 'Choose in-person or online preparation. Confirm the current schedule and learning resources with ADVIT before enrolling.',
 					'button_label' => 'Compare Batch Modes',
@@ -454,18 +517,53 @@ class Advit_Website_Schema {
 				),
 				'testimonials'     => array(
 					'enabled'      => true,
-					'order'        => 3,
+					'order'        => 7,
 					'title'        => 'Voices of Our Learners',
 					'body'         => 'Read verified student feedback, published only with permission.',
 					'button_label' => 'View All Testimonials',
 					'button_url'   => '/testimonials/',
-					'card_count'   => 6,
-					'columns'      => 3,
+					'card_count'   => 4,
+					'columns'      => 2,
 					'card_style'   => 'featured',
+				),
+				'faq'              => array(
+					'enabled' => true,
+					'order'   => 9,
+					'title'   => 'Frequently Asked Questions',
+					'body'    => 'Quick answers about our preparation programs, class requests, and mock tests.',
+					'button_label' => '',
+					'button_url'   => '',
+					'items'   => array(
+						array(
+							'question' => 'Which exam preparation programs does ADVIT offer?',
+							'answer'   => 'Explore PTE Academic, IELTS Academic and General Training, and Duolingo English Test preparation. Other and online coaching programs can also be listed by the ADVIT team.',
+							'order'    => 1,
+						),
+						array(
+							'question' => 'How do I request a class or demo session?',
+							'answer'   => 'Choose an available date in the booking calendar and submit your details. Your request is not confirmed until the ADVIT team contacts you.',
+							'order'    => 2,
+						),
+						array(
+							'question' => 'Are mock tests free?',
+							'answer'   => 'Mock tests may have a fee. Check the event card for its date, time, and price before sending a booking request. Staff will confirm availability and payment details.',
+							'order'    => 3,
+						),
+						array(
+							'question' => 'Can I join classes online?',
+							'answer'   => 'Online and classroom options depend on the program and current batch schedule. Send a class request and our team will share the available options.',
+							'order'    => 4,
+						),
+						array(
+							'question' => 'When is my booking confirmed?',
+							'answer'   => 'Submitting a form sends a request only. Your class, demo session, or mock-test place is confirmed after an ADVIT staff member follows up with you.',
+							'order'    => 5,
+						),
+					),
 				),
 				'advit_message'    => array(
 					'enabled'      => true,
-					'order'        => 4,
+					'order'        => 8,
 					'title'        => 'A message from ADVIT Global',
 					'body'         => 'Every learner has a different destination. We are here to help you prepare with clarity, build confidence, and choose your next step with care.',
 					'button_label' => 'Talk to our team',
@@ -473,7 +571,7 @@ class Advit_Website_Schema {
 				),
 				'blog_posts'       => array(
 					'enabled'      => true,
-					'order'        => 5,
+					'order'        => 10,
 					'title'        => 'Latest from ADVIT',
 					'body'         => 'Read practical exam-preparation guidance, study-abroad updates, and news from our team.',
 					'button_label' => 'Read all articles',
@@ -484,7 +582,7 @@ class Advit_Website_Schema {
 				),
 				'final_cta'        => array(
 					'enabled'      => true,
-					'order'        => 6,
+					'order'        => 11,
 					'title'        => 'Ready to Start Your Preparation?',
 					'body'         => 'Speak with an academic counselor or submit your online admission inquiry today.',
 					'button_label' => 'Start Online Admission',
@@ -499,6 +597,7 @@ class Advit_Website_Schema {
 				'address'       => 'Sahkhamul, Kathmandu, Nepal',
 				'whatsapp'      => '+9779849027548',
 				'whatsapp_numbers' => array( '+9779849027548' ),
+				'whatsapp_url'  => '',
 				'facebook'      => '',
 				'instagram'     => '',
 				'youtube'       => '',
@@ -548,11 +647,7 @@ class Advit_Website_Schema {
 								'url'   => '/pte-preparation/',
 							),
 							array(
-								'label' => 'Spoken English',
-								'url'   => '/spoken-english/',
-							),
-							array(
-								'label' => 'Other Courses',
+								'label' => 'Other & Online Coaching',
 								'url'   => '/other-courses/',
 							),
 						),
@@ -852,6 +947,19 @@ class Advit_Website_Schema {
 			'ad_image_id'     => self::sanitize_image_attachment_id( (int) ( $raw['ad_image_id'] ?? 0 ) ),
 			'ad_label'        => self::sanitize_field( $raw['ad_label'] ?? '', 'text', array( 'max_len' => 120 ) ),
 			'ad_url'          => self::sanitize_field( $raw['ad_url'] ?? '', 'url' ),
+			'hero_image_id'   => self::sanitize_image_attachment_id( (int) ( $raw['hero_image_id'] ?? 0 ) ),
+			'campaign_enabled' => self::sanitize_field( $raw['campaign_enabled'] ?? $defaults['campaign_enabled'], 'boolean' ),
+			'campaign_ticker' => self::sanitize_field( $raw['campaign_ticker'] ?? $defaults['campaign_ticker'], 'text', array( 'max_len' => 220 ) ),
+			'campaign_eyebrow' => self::sanitize_field( $raw['campaign_eyebrow'] ?? $defaults['campaign_eyebrow'], 'text', array( 'max_len' => 80 ) ),
+			'campaign_title'  => self::sanitize_field( $raw['campaign_title'] ?? $defaults['campaign_title'], 'text', array( 'max_len' => 160 ) ),
+			'campaign_body'   => self::sanitize_field( $raw['campaign_body'] ?? $defaults['campaign_body'], 'textarea', array( 'max_len' => 600 ) ),
+			'campaign_button_label' => self::sanitize_field( $raw['campaign_button_label'] ?? $defaults['campaign_button_label'], 'text', array( 'max_len' => 60 ) ),
+			'campaign_button_url' => self::sanitize_field( $raw['campaign_button_url'] ?? $defaults['campaign_button_url'], 'url' ),
+			'campaign_discount_label' => self::sanitize_field( $raw['campaign_discount_label'] ?? $defaults['campaign_discount_label'], 'text', array( 'max_len' => 80 ) ),
+			'campaign_coupon_code' => self::sanitize_field( $raw['campaign_coupon_code'] ?? $defaults['campaign_coupon_code'], 'text', array( 'max_len' => 40 ) ),
+			'campaign_ends_at' => self::sanitize_field( $raw['campaign_ends_at'] ?? $defaults['campaign_ends_at'], 'datetime' ),
+			'campaign_background_color' => self::sanitize_field( $raw['campaign_background_color'] ?? $defaults['campaign_background_color'], 'hex_color', array( 'default' => $defaults['campaign_background_color'] ) ),
+			'campaign_accent_color' => self::sanitize_field( $raw['campaign_accent_color'] ?? $defaults['campaign_accent_color'], 'hex_color', array( 'default' => $defaults['campaign_accent_color'] ) ),
 			'origin_city'     => '' !== $origin_city ? $origin_city : 'Kathmandu',
 			'origin_lat'      => $origin_lat,
 			'origin_lng'      => $origin_lng,
@@ -890,6 +998,9 @@ class Advit_Website_Schema {
 			if ( isset( $def['card_count'] ) ) {
 				$row['card_count'] = self::sanitize_field( $src['card_count'] ?? $def['card_count'], 'int_range', array( 'min' => 1, 'max' => 12 ) );
 				$row['columns'] = self::sanitize_field( $src['columns'] ?? $def['columns'], 'int_range', array( 'min' => 1, 'max' => 4 ) );
+				if ( isset( $def['pte_package_columns'] ) ) {
+					$row['pte_package_columns'] = self::sanitize_field( $src['pte_package_columns'] ?? $def['pte_package_columns'], 'int_range', array( 'min' => 1, 'max' => 2 ) );
+				}
 				$row['card_style'] = self::sanitize_field(
 					$src['card_style'] ?? $def['card_style'],
 					'enum',
@@ -898,6 +1009,66 @@ class Advit_Website_Schema {
 						'default' => $def['card_style'],
 					)
 				);
+			}
+			if ( 'booking_requests' === $key ) {
+				foreach ( array( 'exam_title', 'exam_button_label', 'class_title', 'class_button_label', 'demo_title', 'demo_button_label' ) as $field ) {
+					$row[ $field ] = self::sanitize_field( $src[ $field ] ?? $def[ $field ], 'text', array( 'max_len' => 100 ) );
+				}
+				foreach ( array( 'exam_body', 'class_body', 'demo_body' ) as $field ) {
+					$row[ $field ] = self::sanitize_field( $src[ $field ] ?? $def[ $field ], 'textarea', array( 'max_len' => 500 ) );
+				}
+				foreach ( array( 'exam_date_label', 'class_date_label', 'demo_date_label' ) as $field ) {
+					$row[ $field ] = self::sanitize_field( $src[ $field ] ?? $def[ $field ], 'text', array( 'max_len' => 100 ) );
+				}
+				$row['course'] = self::sanitize_field( $src['course'] ?? $def['course'], 'text', array( 'max_len' => 100 ) );
+			}
+			if ( 'why_advit' === $key ) {
+				$items = array();
+				if ( isset( $src['items'] ) && is_array( $src['items'] ) ) {
+					foreach ( array_slice( $src['items'], 0, 8 ) as $item ) {
+						if ( ! is_array( $item ) ) {
+							continue;
+						}
+						$title = self::sanitize_field( $item['title'] ?? '', 'text', array( 'max_len' => 100 ) );
+						$body = self::sanitize_field( $item['body'] ?? '', 'textarea', array( 'max_len' => 300 ) );
+						if ( '' === $title && '' === $body ) {
+							continue;
+						}
+						$items[] = array(
+							'icon' => self::sanitize_field( $item['icon'] ?? 'book', 'enum', array( 'choices' => array( 'book', 'laptop', 'clipboard', 'calendar', 'support', 'globe' ), 'default' => 'book' ) ),
+							'title' => $title,
+							'body' => $body,
+						);
+					}
+				}
+				$row['items'] = $items;
+			}
+			if ( 'faq' === $key ) {
+				$items = array();
+				if ( isset( $src['items'] ) && is_array( $src['items'] ) ) {
+					foreach ( array_slice( $src['items'], 0, 25 ) as $index => $item ) {
+						if ( ! is_array( $item ) ) {
+							continue;
+						}
+						$question = self::sanitize_field( $item['question'] ?? '', 'text', array( 'max_len' => 220 ) );
+						$answer   = self::sanitize_field( $item['answer'] ?? '', 'textarea', array( 'max_len' => 1200 ) );
+						if ( '' === $question || '' === $answer ) {
+							continue;
+						}
+						$items[] = array(
+							'question' => $question,
+							'answer'   => $answer,
+							'order'    => self::sanitize_field( $item['order'] ?? ( $index + 1 ), 'int_range', array( 'min' => 1, 'max' => 100 ) ),
+						);
+					}
+				}
+				usort(
+					$items,
+					static function ( array $a, array $b ): int {
+						return (int) $a['order'] <=> (int) $b['order'];
+					}
+				);
+				$row['items'] = array_slice( $items, 0, 25 );
 			}
 
 			$clean[ $key ] = $row;
@@ -979,6 +1150,7 @@ class Advit_Website_Schema {
 			'address'       => self::sanitize_field( $raw['address'] ?? $defaults['address'], 'text', array( 'max_len' => 240 ) ),
 			'whatsapp'      => $whatsapp_numbers[0] ?? '',
 			'whatsapp_numbers' => $whatsapp_numbers,
+			'whatsapp_url'  => self::sanitize_field( $raw['whatsapp_url'] ?? '', 'url' ),
 			'facebook'      => self::sanitize_field( $raw['facebook'] ?? '', 'url' ),
 			'instagram'     => self::sanitize_field( $raw['instagram'] ?? '', 'url' ),
 			'youtube'       => self::sanitize_field( $raw['youtube'] ?? '', 'url' ),
@@ -999,7 +1171,7 @@ class Advit_Website_Schema {
 			$raw = array( $raw );
 		}
 		$numbers = array();
-		foreach ( array_slice( $raw, 0, 10 ) as $number ) {
+		foreach ( $raw as $number ) {
 			$clean = self::sanitize_field( $number, 'phone' );
 			if ( '' !== $clean && ! in_array( $clean, $numbers, true ) ) {
 				$numbers[] = $clean;

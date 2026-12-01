@@ -9,13 +9,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.8.5' );
+define( 'ADVIT_THEME_VERSION', '1.8.8' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 
 require_once ADVIT_THEME_DIR . '/inc/template-tags.php';
 require_once ADVIT_THEME_DIR . '/inc/customizer.php';
 require_once ADVIT_THEME_DIR . '/inc/forms.php';
+
+/**
+ * Normalize same-site links saved in WordPress navigation menus.
+ *
+ * @param array<string, string> $atts Link attributes.
+ * @return array<string, string>
+ */
+function advit_theme_normalize_nav_link( array $atts ): array {
+	if ( isset( $atts['href'] ) ) {
+		$atts['href'] = advit_theme_resolve_url( $atts['href'] );
+	}
+	return $atts;
+}
+add_filter( 'nav_menu_link_attributes', 'advit_theme_normalize_nav_link', 20 );
 
 /**
  * Configure theme supports and navigation menus.
@@ -57,6 +71,23 @@ function advit_theme_portal_nav_item_class( array $classes, WP_Post $item ): arr
 
 	if ( $is_portals && ! in_array( 'advit-nav-portal-item', $classes, true ) ) {
 		$classes[] = 'advit-nav-portal-item';
+	}
+
+	if ( 'page' === (string) $item->object ) {
+		$slug = (string) get_post_field( 'post_name', (int) $item->object_id );
+		$icon_slugs = array(
+			'pte-preparation'      => 'pte',
+			'ielts-preparation'    => 'ielts',
+			'duolingo-preparation' => 'duolingo',
+			'education-consulting' => 'consulting',
+			'other-courses'        => 'courses',
+		);
+		if ( isset( $icon_slugs[ $slug ] ) ) {
+			$icon_class = 'advit-menu-icon-' . $icon_slugs[ $slug ];
+			if ( ! in_array( $icon_class, $classes, true ) ) {
+				$classes[] = $icon_class;
+			}
+		}
 	}
 
 	return $classes;

@@ -26,7 +26,7 @@ class Advit_Attendance {
 	 *
 	 * @var array<string>
 	 */
-	public const COURSES = array( 'ielts', 'pte', 'spoken-english', 'other' );
+	public const COURSES = array( 'ielts', 'pte', 'other' );
 
 	// -------------------------------------------------------------------------
 	// Core CRUD

@@ -82,17 +82,15 @@ $advit_auth_label   = is_user_logged_in() ? __( 'Log in', 'advit-theme' ) : __( 
 							<li><a href="<?php echo esc_url( home_url( '/pte-preparation/' ) ); ?>"><?php esc_html_e( 'PTE Preparation', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/ielts-preparation/' ) ); ?>"><?php esc_html_e( 'IELTS Preparation', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/duolingo-preparation/' ) ); ?>"><?php esc_html_e( 'Duolingo English Test', 'advit-theme' ); ?></a></li>
-							<li><a href="<?php echo esc_url( home_url( '/spoken-english/' ) ); ?>"><?php esc_html_e( 'Spoken English', 'advit-theme' ); ?></a></li>
+							<li><a href="<?php echo esc_url( home_url( '/other-courses/' ) ); ?>"><?php esc_html_e( 'Other & Online Coaching', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/education-consulting/' ) ); ?>"><?php esc_html_e( 'Education Consulting', 'advit-theme' ); ?></a></li>
-							<li><a href="<?php echo esc_url( home_url( '/other-courses/' ) ); ?>"><?php esc_html_e( 'Other Courses', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/australia-pr-guidance/' ) ); ?>"><?php esc_html_e( 'Australia PR Guidance', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/canada-pr-guidance/' ) ); ?>"><?php esc_html_e( 'Canada PR Guidance', 'advit-theme' ); ?></a></li>
 						</ul>
 					</li>
-					<li><a href="<?php echo esc_url( home_url( '/our-teachers/' ) ); ?>"><?php esc_html_e( 'Our Teachers', 'advit-theme' ); ?></a></li>
-					<li class="menu-item-has-children"><a href="<?php echo esc_url( home_url( '/free-mock-tests/' ) ); ?>"><?php esc_html_e( 'Tools', 'advit-theme' ); ?></a>
+					<li class="menu-item-has-children"><a href="<?php echo esc_url( advit_theme_resolve_url( '/free-mock-tests/' ) ); ?>"><?php esc_html_e( 'Tools', 'advit-theme' ); ?></a>
 						<ul class="sub-menu">
-							<li><a href="<?php echo esc_url( home_url( '/free-mock-tests/' ) ); ?>"><?php esc_html_e( 'Free Mock Tests', 'advit-theme' ); ?></a></li>
+							<li><a href="<?php echo esc_url( advit_theme_resolve_url( '/free-mock-tests/' ) ); ?>"><?php esc_html_e( 'Mock Tests & Practice Tools', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/ielts-band-estimator/' ) ); ?>"><?php esc_html_e( 'IELTS Band Estimator', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/ielts-to-pte-calculator/' ) ); ?>"><?php esc_html_e( 'IELTS to PTE Calculator', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/blog-news/' ) ); ?>"><?php esc_html_e( 'Learning Resources', 'advit-theme' ); ?></a></li>
@@ -100,7 +98,12 @@ $advit_auth_label   = is_user_logged_in() ? __( 'Log in', 'advit-theme' ) : __( 
 						</ul>
 					</li>
 					<li><a href="<?php echo esc_url( home_url( '/blog-news/' ) ); ?>"><?php esc_html_e( 'Blog', 'advit-theme' ); ?></a></li>
-					<li><a href="<?php echo esc_url( home_url( '/about-us/' ) ); ?>"><?php esc_html_e( 'About Us', 'advit-theme' ); ?></a></li>
+					<li class="menu-item-has-children"><a href="<?php echo esc_url( home_url( '/about-us/' ) ); ?>"><?php esc_html_e( 'About Us', 'advit-theme' ); ?></a>
+						<ul class="sub-menu">
+							<li><a href="<?php echo esc_url( home_url( '/our-teachers/' ) ); ?>"><?php esc_html_e( 'Our Teachers', 'advit-theme' ); ?></a></li>
+							<li><a href="<?php echo esc_url( home_url( '/success-stories/' ) ); ?>"><?php esc_html_e( 'Success Stories', 'advit-theme' ); ?></a></li>
+						</ul>
+					</li>
 					<li><a href="<?php echo esc_url( home_url( '/contact-us/' ) ); ?>"><?php esc_html_e( 'Contact Us', 'advit-theme' ); ?></a></li>
 					<li class="advit-nav-portal-item"><a href="<?php echo esc_url( $advit_portals_url ); ?>"><?php esc_html_e( 'ADVIT Portals', 'advit-theme' ); ?></a></li>
 				</ul>
@@ -118,3 +121,17 @@ $advit_auth_label   = is_user_logged_in() ? __( 'Log in', 'advit-theme' ) : __( 
 </header>
 
 <main id="advit-main-content">
+	<?php if ( ! is_front_page() ) : ?>
+		<?php
+		$advit_back_referrer = wp_get_referer();
+		$advit_back_url      = $advit_back_referrer ? wp_validate_redirect( $advit_back_referrer, home_url( '/' ) ) : home_url( '/' );
+		?>
+		<div class="advit-site-back">
+			<div class="advit-container">
+				<a href="<?php echo esc_url( $advit_back_url ); ?>">
+					<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					<?php esc_html_e( 'Back', 'advit-theme' ); ?>
+				</a>
+			</div>
+		</div>
+	<?php endif; ?>

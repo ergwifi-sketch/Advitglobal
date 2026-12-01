@@ -151,6 +151,8 @@ class Advit_Install {
 		$batches_table     = $wpdb->prefix . 'advit_batches';
 		$attendance_table  = $wpdb->prefix . 'advit_attendance';
 		$visits_table     = $wpdb->prefix . 'advit_frontdesk_visits';
+		$booking_events_table = $wpdb->prefix . 'advit_booking_events';
+		$event_bookings_table = $wpdb->prefix . 'advit_event_bookings';
 		$learning_tasks_table = $wpdb->prefix . 'advit_learning_tasks';
 		$task_progress_table = $wpdb->prefix . 'advit_task_progress';
 		$calendar_events_table = $wpdb->prefix . 'advit_calendar_events';
@@ -273,6 +275,10 @@ class Advit_Install {
 			end_time time DEFAULT NULL,
 			start_date date DEFAULT NULL,
 			end_date date DEFAULT NULL,
+			delivery_mode varchar(20) NOT NULL DEFAULT 'classroom',
+			join_url text,
+			location varchar(255) NOT NULL DEFAULT '',
+			is_demo tinyint(1) NOT NULL DEFAULT 0,
 			capacity int(11) NOT NULL DEFAULT 30,
 			status varchar(32) NOT NULL DEFAULT 'active',
 			created_at datetime NOT NULL,
@@ -280,6 +286,23 @@ class Advit_Install {
 			PRIMARY KEY (id),
 			KEY course_slug (course_slug),
 			KEY teacher_id (teacher_id),
+			KEY status (status)
+		) {$charset_collate};";
+
+		$class_requests_table = $wpdb->prefix . 'advit_class_enrollment_requests';
+		$sql_class_requests = "CREATE TABLE {$class_requests_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			student_id bigint(20) unsigned NOT NULL,
+			batch_id bigint(20) unsigned NOT NULL,
+			requested_start_date date NOT NULL,
+			status varchar(20) NOT NULL DEFAULT 'pending',
+			reviewed_by bigint(20) unsigned DEFAULT NULL,
+			reviewed_at datetime DEFAULT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			UNIQUE KEY student_batch (student_id,batch_id),
+			KEY batch_status (batch_id,status),
 			KEY status (status)
 		) {$charset_collate};";
 
@@ -298,6 +321,46 @@ class Advit_Install {
 			PRIMARY KEY (id),
 			KEY visit_date_time (visit_date,visit_time),
 			KEY status (status)
+		) {$charset_collate};";
+
+		$sql_booking_events = "CREATE TABLE {$booking_events_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			event_type varchar(24) NOT NULL,
+			title varchar(160) NOT NULL,
+			description text,
+			event_date date NOT NULL,
+			start_time time NOT NULL,
+			end_time time NOT NULL,
+			fee decimal(12,2) NOT NULL DEFAULT 0.00,
+			capacity smallint(5) unsigned NOT NULL DEFAULT 20,
+			status varchar(20) NOT NULL DEFAULT 'draft',
+			is_demo tinyint(1) NOT NULL DEFAULT 0,
+			created_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY type_date_status (event_type,event_date,status),
+			KEY is_demo (is_demo)
+		) {$charset_collate};";
+
+		$sql_event_bookings = "CREATE TABLE {$event_bookings_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			event_id bigint(20) unsigned NOT NULL,
+			event_type varchar(24) NOT NULL,
+			full_name varchar(160) NOT NULL,
+			email varchar(160) NOT NULL,
+			phone varchar(40) NOT NULL DEFAULT '',
+			message text,
+			amount_due decimal(12,2) NOT NULL DEFAULT 0.00,
+			status varchar(20) NOT NULL DEFAULT 'pending',
+			payment_status varchar(20) NOT NULL DEFAULT 'pending',
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			UNIQUE KEY event_email (event_id,email),
+			KEY event_status (event_id,status),
+			KEY booking_type_status (event_type,status),
+			KEY created_at (created_at)
 		) {$charset_collate};";
 
 		$sql_learning_tasks = "CREATE TABLE {$learning_tasks_table} (
@@ -420,7 +483,10 @@ class Advit_Install {
 		dbDelta( $sql_voucher_codes );
 		dbDelta( $sql_expenses );
 		dbDelta( $sql_batches );
+		dbDelta( $sql_class_requests );
 		dbDelta( $sql_visits );
+		dbDelta( $sql_booking_events );
+		dbDelta( $sql_event_bookings );
 		dbDelta( $sql_learning_tasks );
 		dbDelta( $sql_task_progress );
 		dbDelta( $sql_calendar_events );

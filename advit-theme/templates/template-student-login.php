@@ -16,6 +16,12 @@ $advit_reg_status = isset( $_GET['reg_status'] ) ? sanitize_key( wp_unslash( $_G
 $advit_reg_msg    = isset( $_GET['advit_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['advit_msg'] ) ) : '';
 $advit_reset_status = isset( $_GET['reset_status'] ) ? sanitize_key( wp_unslash( $_GET['reset_status'] ) ) : '';
 $advit_account_status = isset( $_GET['account_status'] ) ? sanitize_key( wp_unslash( $_GET['account_status'] ) ) : '';
+$advit_requested_redirect = isset( $_GET['redirect_to'] ) && is_string( $_GET['redirect_to'] ) ? wp_validate_redirect( wp_unslash( $_GET['redirect_to'] ), '' ) : '';
+$advit_login_redirect = '' !== $advit_requested_redirect ? $advit_requested_redirect : home_url( '/student-dashboard/' );
+$advit_register_url = add_query_arg( 'auth', 'register', get_permalink() );
+if ( '' !== $advit_requested_redirect ) {
+	$advit_register_url = add_query_arg( 'redirect_to', $advit_requested_redirect, $advit_register_url );
+}
 $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client_id'] ?? '' );
 ?>
 <section class="advit-section">
@@ -82,7 +88,7 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 					<?php
 					wp_login_form(
 						array(
-							'redirect'       => home_url( '/student-dashboard/' ),
+							'redirect'       => $advit_login_redirect,
 							'label_username' => __( 'Email or Username', 'advit-theme' ),
 							'label_password' => __( 'Password', 'advit-theme' ),
 							'label_log_in'   => __( 'Sign In', 'advit-theme' ),
@@ -94,7 +100,7 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 					</p>
 					<p class="advit-auth-create-prompt">
 						<?php esc_html_e( 'New to ADVIT?', 'advit-theme' ); ?>
-						<a href="<?php echo esc_url( add_query_arg( 'auth', 'register', get_permalink() ) ); ?>"><?php esc_html_e( 'Create your student account', 'advit-theme' ); ?></a>
+						<a href="<?php echo esc_url( $advit_register_url ); ?>"><?php esc_html_e( 'Create your student account', 'advit-theme' ); ?></a>
 					</p>
 				</div>
 
@@ -103,7 +109,7 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<?php wp_nonce_field( 'advit_student_register', 'advit_register_nonce' ); ?>
 						<input type="hidden" name="action" value="advit_student_register" />
-						<input type="hidden" name="redirect_to" value="<?php echo esc_url( get_permalink() ); ?>" />
+						<input type="hidden" name="redirect_to" value="<?php echo esc_url( $advit_requested_redirect ?: get_permalink() ); ?>" />
 						<div class="advit-sr-only" aria-hidden="true">
 							<input type="text" name="advit_hp_website" tabindex="-1" autocomplete="off" />
 						</div>
@@ -128,9 +134,8 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 								<option value="pte_core">PTE Core</option>
 								<option value="toefl_ibt">TOEFL iBT</option>
 								<option value="duolingo_english_test">Duolingo English Test</option>
-								<option value="spoken_english">Spoken English</option>
 								<option value="english_foundation">English Foundation</option>
-								<option value="other">Other</option>
+								<option value="other">Other / custom course</option>
 							</select>
 						</div>
 						<div class="advit-field">
@@ -154,7 +159,7 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 						<h3><?php esc_html_e( 'Continue with Google', 'advit-theme' ); ?></h3>
 						<p><?php esc_html_e( 'New students: add your phone and course first. Email verification is handled by Google; new accounts still require ADVIT approval.', 'advit-theme' ); ?></p>
 						<label for="advit_google_phone"><?php esc_html_e( 'Phone / WhatsApp', 'advit-theme' ); ?><input id="advit_google_phone" type="tel" autocomplete="tel" required></label>
-						<label for="advit_google_course"><?php esc_html_e( 'Exam / course', 'advit-theme' ); ?><select id="advit_google_course" required><option value="ielts_academic">IELTS Academic</option><option value="ielts_general">IELTS General Training</option><option value="pte_academic">PTE Academic</option><option value="pte_core">PTE Core</option><option value="toefl_ibt">TOEFL iBT</option><option value="duolingo_english_test">Duolingo English Test</option><option value="spoken_english">Spoken English</option><option value="english_foundation">English Foundation</option><option value="other">Other</option></select></label>
+						<label for="advit_google_course"><?php esc_html_e( 'Exam / course', 'advit-theme' ); ?><select id="advit_google_course" required><option value="ielts_academic">IELTS Academic</option><option value="ielts_general">IELTS General Training</option><option value="pte_academic">PTE Academic</option><option value="pte_core">PTE Core</option><option value="toefl_ibt">TOEFL iBT</option><option value="duolingo_english_test">Duolingo English Test</option><option value="english_foundation">English Foundation</option><option value="other">Other / custom course</option></select></label>
 						<label for="advit_google_target_score"><?php esc_html_e( 'Target band / score', 'advit-theme' ); ?><input id="advit_google_target_score" type="text" maxlength="40" placeholder="<?php esc_attr_e( 'For example: IELTS 7.0 or PTE 65', 'advit-theme' ); ?>" required></label>
 						<label for="advit_google_target_country"><?php esc_html_e( 'Target country', 'advit-theme' ); ?><input id="advit_google_target_country" type="text" maxlength="100" autocomplete="country-name" required></label>
 						<form id="advit-google-login-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">

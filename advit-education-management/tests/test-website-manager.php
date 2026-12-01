@@ -157,10 +157,34 @@ $contact_settings = Advit_Website_Schema::sanitize_contact(
 	array(
 		'phone_numbers' => array( '+977 9800000000', '+977 9800000000', 'not a phone' ),
 		'whatsapp_numbers' => array( '+977 9811111111', '+977 9822222222' ),
+		'whatsapp_url' => 'https://wa.me/9779811111111',
 	)
 );
 advit_assert( array( '+977 9800000000' ) === $contact_settings['phone_numbers'], 'Phone repeater removes duplicates and invalid values' );
 advit_assert( 2 === count( $contact_settings['whatsapp_numbers'] ), 'WhatsApp repeater keeps multiple valid contacts' );
+advit_assert( 'https://wa.me/9779811111111' === $contact_settings['whatsapp_url'], 'WhatsApp profile URL is editable and sanitized' );
+$home_defaults = Advit_Website_Schema::get_defaults()['home_sections'];
+advit_assert( ! empty( $home_defaults['faq']['enabled'] ) && count( $home_defaults['faq']['items'] ) >= 4, 'Homepage FAQ is enabled with demo answers by default' );
+$faq_settings = Advit_Website_Schema::sanitize_home_sections(
+	array(
+		'faq' => array(
+			'enabled' => '1',
+			'items'   => array(
+				array( 'question' => 'Later item?', 'answer' => 'Second answer.', 'order' => 2 ),
+				array( 'question' => 'First item?', 'answer' => 'First answer.', 'order' => 1 ),
+				array( 'question' => 'Incomplete item?', 'answer' => '', 'order' => 3 ),
+			),
+		),
+	)
+);
+advit_assert( true === $faq_settings['faq']['enabled'] && 'First item?' === $faq_settings['faq']['items'][0]['question'], 'Homepage FAQ items are enabled, validated, and sorted by order' );
+advit_assert( 2 === count( $faq_settings['faq']['items'] ), 'Homepage FAQ sanitizer removes incomplete items' );
+$many_phone_numbers = array_map(
+	static fn( int $number ): string => '+977 98' . str_pad( (string) $number, 8, '0', STR_PAD_LEFT ),
+	range( 1, 12 )
+);
+$many_phone_settings = Advit_Website_Schema::sanitize_contact( array( 'phone_numbers' => $many_phone_numbers ) );
+advit_assert( 12 === count( $many_phone_settings['phone_numbers'] ), 'Phone repeater accepts more than ten phone numbers' );
 
 $hero_settings = Advit_Website_Schema::sanitize_hero(
 	array(

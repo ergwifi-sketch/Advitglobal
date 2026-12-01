@@ -22,22 +22,73 @@ class Advit_Bookings {
 		add_action( 'admin_post_advit_review_booking_request', array( __CLASS__, 'handle_review' ) );
 	}
 
-	public static function render_form(): string {
+	public static function render_form( array $atts = array() ): string {
+		$atts = shortcode_atts(
+			array(
+				'type' => '',
+				'form_id' => '',
+				'title' => '',
+				'description' => '',
+				'course' => '',
+				'button_label' => '',
+				'date_label' => '',
+				'time_label' => '',
+				'collapsible' => false,
+			),
+			$atts,
+			'advit_booking_request'
+		);
+		$fixed_type = sanitize_key( (string) $atts['type'] );
+		if ( ! in_array( $fixed_type, array( 'consultation', 'exam_booking', 'class_request', 'demo_session' ), true ) ) {
+			$fixed_type = '';
+		}
+		$form_id = sanitize_key( (string) $atts['form_id'] );
+		$title = sanitize_text_field( (string) $atts['title'] );
+		$description = sanitize_textarea_field( (string) $atts['description'] );
+		$collapsible = in_array( $atts['collapsible'], array( true, 1, '1', 'true', 'yes' ), true );
+		if ( 'demo_session' === $fixed_type && class_exists( 'Advit_Event_Bookings' ) ) {
+			$calendar = Advit_Event_Bookings::render_calendar( array( 'type' => 'demo_session' ) );
+			if ( $collapsible ) {
+				$heading = '' !== $title ? $title : __( 'Choose an available demo-class date', 'advit-ems' );
+				$open = isset( $_GET['advit_event_booking'] ) ? ' open' : '';
+				return '<details class="advit-form-disclosure advit-form-disclosure--events"' . $open . '><summary><strong>' . esc_html( $heading ) . '</strong><span>' . esc_html( $description ) . '</span></summary>' . $calendar . '</details>';
+			}
+			return $calendar;
+		}
+		$course = sanitize_text_field( (string) $atts['course'] );
+		$button_label = sanitize_text_field( (string) $atts['button_label'] );
+		$date_label = sanitize_text_field( (string) $atts['date_label'] );
+		$time_label = sanitize_text_field( (string) $atts['time_label'] );
 		$settings = self::get_settings();
 		$status = isset( $_GET['advit_booking'] ) && is_string( $_GET['advit_booking'] ) ? sanitize_key( wp_unslash( $_GET['advit_booking'] ) ) : '';
+		$status_form = isset( $_GET['advit_booking_form'] ) && is_string( $_GET['advit_booking_form'] ) ? sanitize_key( wp_unslash( $_GET['advit_booking_form'] ) ) : '';
+		if ( '' !== $form_id && '' !== $status_form && $form_id !== $status_form ) {
+			$status = '';
+		}
 		$today = new DateTimeImmutable( current_time( 'Y-m-d' ), wp_timezone() );
 		$last_booking_day = $today->modify( '+' . (int) $settings['horizon_days'] . ' days' )->format( 'Y-m-d' );
+		$return_url = is_front_page() ? home_url( '/' ) : ( get_permalink() ?: home_url( '/' ) );
+		$return_url = remove_query_arg( array( 'advit_booking', 'advit_booking_form' ), $return_url );
+		$form_heading = '' !== $title ? $title : __( 'Request an appointment or exam booking', 'advit-ems' );
+		$form_description = '' !== $description ? $description : __( 'This is a request only. Your appointment or exam booking is not confirmed until ADVIT staff reviews and confirms it.', 'advit-ems' );
+		$date_field_label = '' !== $date_label ? $date_label : __( 'Preferred date', 'advit-ems' );
+		$time_field_label = '' !== $time_label ? $time_label : __( 'Preferred time', 'advit-ems' );
 		ob_start();
 		?>
+		<?php if ( $collapsible ) : ?>
+			<details class="advit-form-disclosure"<?php echo in_array( $status, array( 'sent', 'unavailable', 'error', 'notification_error' ), true ) && $form_id === $status_form ? ' open' : ''; ?>>
+				<summary><strong><?php echo esc_html( $form_heading ); ?></strong><span><?php echo esc_html( $form_description ); ?></span></summary>
+		<?php endif; ?>
 		<div class="advit-form-card advit-booking-form">
-			<h2><?php esc_html_e( 'Request an appointment or exam booking', 'advit-ems' ); ?></h2>
-			<p><?php esc_html_e( 'This is a request only. Your appointment or exam booking is not confirmed until ADVIT staff reviews and confirms it.', 'advit-ems' ); ?></p>
+			<?php if ( ! $collapsible ) : ?><h2><?php echo esc_html( $form_heading ); ?></h2><p><?php echo esc_html( $form_description ); ?></p><?php endif; ?>
 			<?php if ( 'sent' === $status ) : ?>
 				<div class="advit-alert advit-alert-success" role="status"><?php esc_html_e( 'Your request was sent. ADVIT will contact you after reviewing the requested slot.', 'advit-ems' ); ?></div>
 			<?php elseif ( 'unavailable' === $status ) : ?>
 				<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'That time is unavailable or outside the booking schedule. Please choose another slot.', 'advit-ems' ); ?></div>
 			<?php elseif ( 'error' === $status ) : ?>
 				<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'The request could not be submitted. Check the form and try again.', 'advit-ems' ); ?></div>
+			<?php elseif ( 'notification_error' === $status ) : ?>
+				<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Your request was saved, but email delivery could not be confirmed. Please contact ADVIT to verify it.', 'advit-ems' ); ?></div>
 			<?php endif; ?>
 			<?php if ( empty( $settings['enabled'] ) ) : ?>
 				<p><?php esc_html_e( 'Online appointment requests are currently unavailable. Please contact ADVIT directly.', 'advit-ems' ); ?></p>
@@ -45,18 +96,25 @@ class Advit_Bookings {
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-portal-form" data-advit-booking-form data-weekdays="<?php echo esc_attr( implode( ',', $settings['weekdays'] ) ); ?>">
 					<?php wp_nonce_field( 'advit_submit_booking_request', 'advit_booking_nonce' ); ?>
 					<input type="hidden" name="action" value="advit_submit_booking_request">
+					<input type="hidden" name="booking_return_url" value="<?php echo esc_url( $return_url ); ?>">
+					<?php if ( '' !== $form_id ) : ?><input type="hidden" name="booking_form_id" value="<?php echo esc_attr( $form_id ); ?>"><?php endif; ?>
 					<label><?php esc_html_e( 'Full name', 'advit-ems' ); ?><input name="full_name" maxlength="160" autocomplete="name" required></label>
 					<label><?php esc_html_e( 'Email address', 'advit-ems' ); ?><input name="email" type="email" maxlength="160" autocomplete="email" required></label>
 					<label><?php esc_html_e( 'Phone / WhatsApp', 'advit-ems' ); ?><input name="phone" type="tel" maxlength="40" autocomplete="tel" required></label>
-					<label><?php esc_html_e( 'Request type', 'advit-ems' ); ?>
-						<select name="booking_type" required>
-							<option value="consultation"><?php esc_html_e( 'Education consultation', 'advit-ems' ); ?></option>
-							<option value="exam_booking"><?php esc_html_e( 'Official exam booking request (staff confirmation required)', 'advit-ems' ); ?></option>
-						</select>
-					</label>
-					<label><?php esc_html_e( 'Exam / course (if applicable)', 'advit-ems' ); ?><input name="course" maxlength="100"></label>
-					<label><?php esc_html_e( 'Preferred date', 'advit-ems' ); ?><input name="visit_date" type="date" min="<?php echo esc_attr( $today->format( 'Y-m-d' ) ); ?>" max="<?php echo esc_attr( $last_booking_day ); ?>" required></label>
-					<label><?php esc_html_e( 'Preferred time', 'advit-ems' ); ?>
+					<?php if ( '' !== $fixed_type ) : ?>
+						<input type="hidden" name="booking_type" value="<?php echo esc_attr( $fixed_type ); ?>">
+					<?php else : ?>
+						<label><?php esc_html_e( 'Request type', 'advit-ems' ); ?>
+							<select name="booking_type" required>
+								<option value="consultation"><?php esc_html_e( 'Education consultation', 'advit-ems' ); ?></option>
+								<option value="exam_booking"><?php esc_html_e( 'Official exam booking request (staff confirmation required)', 'advit-ems' ); ?></option>
+								<option value="class_request"><?php esc_html_e( 'Class information request', 'advit-ems' ); ?></option>
+							</select>
+						</label>
+					<?php endif; ?>
+					<label><?php echo esc_html( 'exam_booking' === $fixed_type ? __( 'Exam / course', 'advit-ems' ) : __( 'Course / request', 'advit-ems' ) ); ?><input name="course" maxlength="100" value="<?php echo esc_attr( $course ); ?>"></label>
+					<label><?php echo esc_html( $date_field_label ); ?><input name="visit_date" type="date" min="<?php echo esc_attr( $today->format( 'Y-m-d' ) ); ?>" max="<?php echo esc_attr( $last_booking_day ); ?>" required></label>
+					<label><?php echo esc_html( $time_field_label ); ?>
 						<select name="visit_time" required>
 							<option value=""><?php esc_html_e( 'Choose a time', 'advit-ems' ); ?></option>
 							<?php foreach ( self::get_slots( $settings ) as $slot ) : ?>
@@ -65,11 +123,12 @@ class Advit_Bookings {
 						</select>
 					</label>
 					<p class="description" data-booking-day-message><?php echo esc_html( sprintf( __( 'Available booking days: %s. Staff will confirm the final time.', 'advit-ems' ), self::weekday_labels( $settings['weekdays'] ) ) ); ?></p>
-					<button class="advit-btn advit-btn-primary" type="submit"><?php esc_html_e( 'Send booking request', 'advit-ems' ); ?></button>
+					<button class="advit-btn advit-btn-primary" type="submit"><?php echo esc_html( '' !== $button_label ? $button_label : __( 'Send booking request', 'advit-ems' ) ); ?></button>
 				</form>
 				<?php wp_enqueue_script( 'advit-booking-form', ADVIT_EMS_URL . 'assets/booking.js', array(), ADVIT_EMS_VERSION, true ); ?>
 			<?php endif; ?>
 		</div>
+		<?php if ( $collapsible ) : ?></details><?php endif; ?>
 		<?php
 		return (string) ob_get_clean();
 	}
@@ -150,9 +209,11 @@ class Advit_Bookings {
 
 	public static function handle_submission(): void {
 		check_admin_referer( 'advit_submit_booking_request', 'advit_booking_nonce' );
+		$form_id = sanitize_key( self::post_string( 'booking_form_id' ) );
+		$return_url = self::post_string( 'booking_return_url' );
 		$settings = self::get_settings();
 		if ( empty( $settings['enabled'] ) ) {
-			self::redirect_public( 'error' );
+			self::redirect_public( 'error', $form_id, $return_url );
 		}
 		$full_name = self::post_string( 'full_name' );
 		$email = sanitize_email( self::post_string( 'email' ) );
@@ -161,8 +222,8 @@ class Advit_Bookings {
 		$course = self::post_string( 'course' );
 		$date = self::post_string( 'visit_date' );
 		$time = self::post_string( 'visit_time' );
-		if ( '' === $full_name || strlen( $full_name ) > 160 || ! is_email( $email ) || strlen( $phone ) > 40 || ! in_array( $type, array( 'consultation', 'exam_booking' ), true ) || strlen( $course ) > 100 || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) || ! checkdate( (int) substr( $date, 5, 2 ), (int) substr( $date, 8, 2 ), (int) substr( $date, 0, 4 ) ) || ! self::is_valid_slot( $date, $time, $settings ) ) {
-			self::redirect_public( 'unavailable' );
+		if ( '' === $full_name || strlen( $full_name ) > 160 || ! is_email( $email ) || strlen( $phone ) > 40 || ! in_array( $type, array( 'consultation', 'exam_booking', 'class_request' ), true ) || strlen( $course ) > 100 || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) || ! checkdate( (int) substr( $date, 5, 2 ), (int) substr( $date, 8, 2 ), (int) substr( $date, 0, 4 ) ) || ! self::is_valid_slot( $date, $time, $settings ) ) {
+			self::redirect_public( 'unavailable', $form_id, $return_url );
 		}
 		global $wpdb;
 		$table = $wpdb->prefix . 'advit_frontdesk_visits';
@@ -174,9 +235,15 @@ class Advit_Bookings {
 			)
 		);
 		if ( $conflict > 0 ) {
-			self::redirect_public( 'unavailable' );
+			self::redirect_public( 'unavailable', $form_id, $return_url );
 		}
-		$type_label = 'exam_booking' === $type ? __( 'Official exam booking request', 'advit-ems' ) : __( 'Education consultation', 'advit-ems' );
+		$type_labels = array(
+			'exam_booking' => __( 'PTE exam-date assistance request', 'advit-ems' ),
+			'class_request' => __( 'PTE class information request', 'advit-ems' ),
+
+			'consultation' => __( 'Education consultation', 'advit-ems' ),
+		);
+		$type_label = $type_labels[ $type ];
 		$purpose = $type_label . ( '' !== $course ? ': ' . $course : '' );
 		$inserted = $wpdb->insert(
 			$table,
@@ -196,17 +263,24 @@ class Advit_Bookings {
 		);
 		if ( false === $inserted ) {
 			error_log( 'ADVIT public booking request could not be saved: ' . $wpdb->last_error );
-			self::redirect_public( 'error' );
+			self::redirect_public( 'error', $form_id, $return_url );
 		}
-		$admin_email = sanitize_email( (string) get_option( 'admin_email', '' ) );
-		if ( is_email( $admin_email ) ) {
-			$sent = wp_mail( $admin_email, __( 'New ADVIT booking request', 'advit-ems' ), sprintf( "%s\n%s\n%s %s\n%s", $full_name, $email, $date, $time, $purpose ) );
-			if ( ! $sent ) {
-				error_log( 'ADVIT booking notification email could not be sent for request ID ' . (int) $wpdb->insert_id );
-			}
+		$request_id = (int) $wpdb->insert_id;
+		$admin_recipients = array_unique( array_filter( array( sanitize_email( (string) get_option( 'admin_email', '' ) ), 'advitglobaleducation@gmail.com' ) ) );
+		$admin_message = sprintf( "New ADVIT booking request\n\nName: %s\nEmail: %s\nPhone: %s\nRequested date/time: %s %s\nRequest: %s\n\nStatus: Pending staff confirmation.", $full_name, $email, $phone, $date, $time, $purpose );
+		$admin_mail_sent = wp_mail( $admin_recipients, __( 'New ADVIT booking request', 'advit-ems' ), $admin_message );
+		$student_mail_sent = wp_mail(
+			$email,
+			__( 'ADVIT received your appointment request', 'advit-ems' ),
+			sprintf( "Hello %s,\n\nWe received your request for %s at %s.\nRequest: %s\n\nThis is not a confirmed appointment. ADVIT staff will contact you after reviewing the requested time.", $full_name, $date, $time, $purpose )
+		);
+		if ( ! $admin_mail_sent || ! $student_mail_sent ) {
+			error_log( 'ADVIT booking notification email failed for request ID ' . $request_id . '. Admin sent=' . ( $admin_mail_sent ? 'yes' : 'no' ) . '; requester sent=' . ( $student_mail_sent ? 'yes' : 'no' ) . '.' );
+			advit_audit( 'booking_request_email_failed', 'bookings', $request_id, array( 'admin_mail_sent' => (bool) $admin_mail_sent, 'requester_mail_sent' => (bool) $student_mail_sent ) );
+			self::redirect_public( 'notification_error', $form_id, $return_url );
 		}
-		advit_audit( 'booking_request_submitted', 'bookings', (int) $wpdb->insert_id, array( 'booking_date' => $date ) );
-		self::redirect_public( 'sent' );
+		advit_audit( 'booking_request_submitted', 'bookings', $request_id, array( 'booking_date' => $date ) );
+		self::redirect_public( 'sent', $form_id, $return_url );
 	}
 
 	public static function handle_save_settings(): void {
@@ -303,7 +377,7 @@ class Advit_Bookings {
 		$slot = isset( $source['slot_minutes'] ) ? absint( $source['slot_minutes'] ) : 30;
 		$horizon = isset( $source['horizon_days'] ) ? absint( $source['horizon_days'] ) : 30;
 		return array(
-			'enabled' => ! empty( $source['enabled'] ),
+			'enabled' => array_key_exists( 'enabled', $source ) ? ! empty( $source['enabled'] ) : true,
 			'weekdays' => empty( $weekdays ) ? array( 1, 2, 3, 4, 5 ) : $weekdays,
 			'start_time' => $start,
 			'end_time' => self::minutes( $start ) < self::minutes( $end ) ? $end : '17:00',
@@ -371,9 +445,15 @@ class Advit_Bookings {
 		return current_user_can( 'manage_options' ) || advit_user_can( 'inquiries', 'edit' );
 	}
 
-	private static function redirect_public( string $status ): void {
+	private static function redirect_public( string $status, string $form_id = '', string $return_url = '' ): void {
 		$page = get_page_by_path( 'book-consultation' );
-		wp_safe_redirect( add_query_arg( 'advit_booking', $status, $page ? get_permalink( $page ) : home_url( '/' ) ) );
+		$fallback = $page ? get_permalink( $page ) : home_url( '/' );
+		$destination = '' !== $return_url ? wp_validate_redirect( $return_url, $fallback ) : $fallback;
+		$args = array( 'advit_booking' => $status );
+		if ( '' !== $form_id ) {
+			$args['advit_booking_form'] = $form_id;
+		}
+		wp_safe_redirect( add_query_arg( $args, $destination ) );
 		exit;
 	}
 }

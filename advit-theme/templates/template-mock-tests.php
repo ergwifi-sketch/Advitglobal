@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Free Mock Tests
+ * Template Name: PTE & IELTS Mock Tests
  *
  * @package Advit_Theme
  */
@@ -15,8 +15,8 @@ get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'moc
 <section class="advit-section">
 	<div class="advit-container advit-grid-2">
 		<div>
-			<h2><?php esc_html_e( 'Unofficial IELTS Practice Band Estimator', 'advit-theme' ); ?></h2>
-			<p style="color:var(--advit-muted);"><?php esc_html_e( 'Use this calculator to preview your practice band average. Official IELTS and PTE scores are awarded solely by authorized examination bodies.', 'advit-theme' ); ?></p>
+			<h2><?php esc_html_e( 'IELTS practice band estimator', 'advit-theme' ); ?></h2>
+			<p style="color:var(--advit-muted);"><?php esc_html_e( 'Use this practice tool to calculate an indicative overall band from your section estimates. It is not an official score or exam result.', 'advit-theme' ); ?></p>
 
 			<form id="advit-band-estimator" class="advit-form-card" style="margin-top:16px;" onsubmit="return false;">
 				<div class="advit-estimator-inputs">
@@ -39,9 +39,12 @@ get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'moc
 					<p id="advit-est-cefr" style="margin:0;font-size:0.85rem;color:#dbe6fa;"></p>
 				</div>
 			</form>
+			<p><?php esc_html_e( 'IELTS official scoring details:', 'advit-theme' ); ?> <a href="https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'IELTS band-score calculation and rounding', 'advit-theme' ); ?></a></p>
 		</div>
 		<div>
-			<?php get_template_part( 'template-parts/form', null, array( 'type' => 'mock_test', 'title' => __( 'Schedule a Free Diagnostic Mock Test', 'advit-theme' ), 'source' => 'free-mock-tests' ) ); ?>
+			<h2><?php esc_html_e( 'Book a paid mock test', 'advit-theme' ); ?></h2>
+			<p><?php esc_html_e( 'Select a published date. Your request is not confirmed until staff checks availability and contacts you about payment.', 'advit-theme' ); ?></p>
+			<?php echo do_shortcode( '[advit_event_calendar type="mock_test"]' ); ?>
 		</div>
 	</div>
 </section>

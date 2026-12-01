@@ -225,9 +225,8 @@ class Advit_CPT {
 			'ielts' => __( 'IELTS', 'advit-ems' ),
 			'toefl' => __( 'TOEFL iBT', 'advit-ems' ),
 			'duolingo' => __( 'Duolingo English Test', 'advit-ems' ),
-			'spoken_english' => __( 'Spoken English', 'advit-ems' ),
 			'english_foundation' => __( 'English Foundation', 'advit-ems' ),
-			'other' => __( 'Other', 'advit-ems' ),
+			'other' => __( 'Other / online coaching', 'advit-ems' ),
 		);
 		$types = array(
 			'describe_image' => __( 'PTE Describe Image', 'advit-ems' ),
@@ -277,7 +276,7 @@ class Advit_CPT {
 		$cta_color = sanitize_hex_color( (string) get_post_meta( $post->ID, '_advit_package_cta_color', true ) ) ?: '#c62828';
 		?>
 		<table class="form-table">
-			<tr><th><label for="advit_package_course"><?php esc_html_e( 'Course', 'advit-ems' ); ?></label></th><td><select id="advit_package_course" name="advit_package_course"><?php foreach ( array( 'pte' => 'PTE', 'ielts' => 'IELTS', 'toefl' => 'TOEFL iBT', 'duolingo' => 'Duolingo English Test', 'spoken_english' => 'Spoken English', 'english_foundation' => 'English Foundation', 'other' => 'Other' ) as $value => $label ) : ?><option value="<?php echo esc_attr( $value ); ?>" <?php selected( $course, $value ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></td></tr>
+			<tr><th><label for="advit_package_course"><?php esc_html_e( 'Course category', 'advit-ems' ); ?></label></th><td><select id="advit_package_course" name="advit_package_course"><?php foreach ( array( 'pte' => 'PTE', 'ielts' => 'IELTS', 'toefl' => 'TOEFL iBT', 'duolingo' => 'Duolingo English Test', 'english_foundation' => 'English Foundation', 'other' => 'Other / online coaching' ) as $value => $label ) : ?><option value="<?php echo esc_attr( $value ); ?>" <?php selected( $course, $value ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select><p class="description"><?php esc_html_e( 'Choose Other / online coaching for Loksewa or any custom program. Set its exact name as the post title, then edit its description, image, mode, schedule, fee and button below. No code change is needed.', 'advit-ems' ); ?></p></td></tr>
 			<tr><th><label for="advit_package_duration"><?php esc_html_e( 'Duration', 'advit-ems' ); ?></label></th><td><input id="advit_package_duration" name="advit_package_duration" value="<?php echo esc_attr( $duration ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Set the confirmed course duration', 'advit-ems' ); ?>"></td></tr>
 			<tr><th><label for="advit_package_mode"><?php esc_html_e( 'Class mode / schedule', 'advit-ems' ); ?></label></th><td><input id="advit_package_mode" name="advit_package_mode" value="<?php echo esc_attr( $mode ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Set the confirmed class mode and schedule', 'advit-ems' ); ?>"></td></tr>
 			<tr><th><label for="advit_package_fee"><?php esc_html_e( 'Fee (NPR)', 'advit-ems' ); ?></label></th><td><input id="advit_package_fee" name="advit_package_fee" value="<?php echo esc_attr( $fee ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Leave blank to show “Contact for current fee”', 'advit-ems' ); ?>"></td></tr>
@@ -305,8 +304,10 @@ class Advit_CPT {
 		$specialty  = (string) get_post_meta( $post->ID, '_advit_teacher_specialty', true );
 		$experience = (string) get_post_meta( $post->ID, '_advit_teacher_experience', true );
 		$credential = (string) get_post_meta( $post->ID, '_advit_teacher_credential', true );
+		$is_demo = '1' === (string) get_post_meta( $post->ID, '_advit_teacher_demo', true );
 		?>
 		<table class="form-table">
+			<tr><th><?php esc_html_e( 'Profile image', 'advit-ems' ); ?></th><td><p><?php esc_html_e( 'Set the teacher portrait using the Featured image panel.', 'advit-ems' ); ?></p><label><input type="checkbox" name="advit_teacher_demo" value="1" <?php checked( $is_demo ); ?>> <?php esc_html_e( 'Mark this as a clearly labelled demo profile', 'advit-ems' ); ?></label></td></tr>
 			<tr>
 				<th><label for="advit_teacher_role"><?php esc_html_e( 'Title / Designation', 'advit-ems' ); ?></label></th>
 				<td><input type="text" id="advit_teacher_role" name="advit_teacher_role" value="<?php echo esc_attr( $role ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Senior IELTS & PTE Trainer', 'advit-ems' ); ?>" /></td>
@@ -340,6 +341,8 @@ class Advit_CPT {
 		$country = (string) get_post_meta( $post->ID, '_advit_testimonial_country', true );
 		$rating  = (int) get_post_meta( $post->ID, '_advit_testimonial_rating', true );
 		$public_consent = '1' === (string) get_post_meta( $post->ID, '_advit_testimonial_public_consent', true );
+		$score_verified = '1' === (string) get_post_meta( $post->ID, '_advit_testimonial_score_verified', true );
+		$is_demo = '1' === (string) get_post_meta( $post->ID, '_advit_testimonial_demo', true );
 		if ( $rating < 1 || $rating > 5 ) {
 			$rating = 5;
 		}
@@ -362,10 +365,18 @@ class Advit_CPT {
 				<td><input type="number" min="1" max="5" id="advit_testimonial_rating" name="advit_testimonial_rating" value="<?php echo esc_attr( (string) $rating ); ?>" /></td>
 			</tr>
 			<tr>
+				<th><?php esc_html_e( 'Public score card', 'advit-ems' ); ?></th>
+				<td>
+					<label><input type="checkbox" name="advit_testimonial_score_verified" value="1" <?php checked( $score_verified ); ?>> <?php esc_html_e( 'I checked the score against the student’s official result report.', 'advit-ems' ); ?></label>
+					<p class="description"><?php esc_html_e( 'Wall of Fame shows a score only when it is verified and the public-consent checkbox below is enabled.', 'advit-ems' ); ?></p>
+				</td>
+			</tr>
+			<tr>
 				<th><?php esc_html_e( 'Public consent', 'advit-ems' ); ?></th>
 				<td>
 					<label><input type="checkbox" name="advit_testimonial_public_consent" value="1" <?php checked( $public_consent ); ?>> <?php esc_html_e( 'The student has explicitly permitted public use of this testimonial, display name, and featured image.', 'advit-ems' ); ?></label>
 					<p class="description"><?php esc_html_e( 'Only published testimonials with this consent enabled appear on the public website.', 'advit-ems' ); ?></p>
+					<p><label><input type="checkbox" name="advit_testimonial_demo" value="1" <?php checked( $is_demo ); ?>> <?php esc_html_e( 'Mark as demo/sample content (always shown with a DEMO label and never treated as a real result).', 'advit-ems' ); ?></label></p>
 				</td>
 			</tr>
 		</table>
@@ -437,6 +448,7 @@ class Advit_CPT {
 					update_post_meta( $post_id, $meta_key, sanitize_text_field( wp_unslash( $_POST[ $input ] ) ) );
 				}
 			}
+			update_post_meta( $post_id, '_advit_teacher_demo', isset( $_POST['advit_teacher_demo'] ) ? '1' : '0' );
 		} elseif ( 'advit_testimonial' === $post_type ) {
 			$fields = array(
 				'advit_testimonial_course'  => '_advit_testimonial_course',
@@ -453,6 +465,8 @@ class Advit_CPT {
 				update_post_meta( $post_id, '_advit_testimonial_rating', $rating );
 			}
 			update_post_meta( $post_id, '_advit_testimonial_public_consent', isset( $_POST['advit_testimonial_public_consent'] ) ? '1' : '0' );
+			update_post_meta( $post_id, '_advit_testimonial_score_verified', isset( $_POST['advit_testimonial_score_verified'] ) ? '1' : '0' );
+			update_post_meta( $post_id, '_advit_testimonial_demo', isset( $_POST['advit_testimonial_demo'] ) ? '1' : '0' );
 		} elseif ( 'advit_story' === $post_type ) {
 			$fields = array(
 				'advit_story_course'  => '_advit_story_course',
@@ -467,7 +481,7 @@ class Advit_CPT {
 			}
 		} elseif ( 'advit_course_package' === $post_type ) {
 			$course = isset( $_POST['advit_package_course'] ) ? sanitize_key( wp_unslash( $_POST['advit_package_course'] ) ) : '';
-			if ( in_array( $course, array( 'pte', 'ielts', 'toefl', 'duolingo', 'spoken_english', 'english_foundation', 'other' ), true ) ) {
+			if ( in_array( $course, array( 'pte', 'ielts', 'toefl', 'duolingo', 'english_foundation', 'other' ), true ) ) {
 				update_post_meta( $post_id, '_advit_package_course', $course );
 			}
 			$text_fields = array(
@@ -505,7 +519,7 @@ class Advit_CPT {
 			}
 		} elseif ( 'advit_lesson_tpl' === $post_type ) {
 			$course = isset( $_POST['advit_template_course'] ) ? sanitize_key( wp_unslash( $_POST['advit_template_course'] ) ) : '';
-			$valid_courses = array( 'all', 'pte', 'ielts', 'toefl', 'duolingo', 'spoken_english', 'english_foundation', 'other' );
+			$valid_courses = array( 'all', 'pte', 'ielts', 'toefl', 'duolingo', 'english_foundation', 'other' );
 			if ( in_array( $course, $valid_courses, true ) ) {
 				update_post_meta( $post_id, '_advit_template_course', $course );
 			}

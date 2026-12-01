@@ -1,5 +1,23 @@
 # Changelog — ADVIT Education Management
 
+## [1.8.6]
+### Added
+- Classroom and online batch date ranges, schedule modes, private meeting details, student requests, email notifications, and admin/reception approval.
+- Student-dashboard access details are shown only after a class request is approved.
+- Repeat-safe demo Wall of Fame results now include two explicitly fictional PTE sample scores, plus non-bookable sample class calendars.
+- Database migration adds batch delivery details and class enrollment request records.
+
+## [1.8.5]
+### Added
+- Editable, enabled-by-default homepage FAQs with ordered questions and answers.
+- An optional WhatsApp profile URL field for the public social icon; existing contact numbers remain the fallback.
+- Published mock-test and demo-session schedule management with student booking requests and staff review.
+
+## [1.8.3]
+### Added
+- Restricted staff-account management for authorized administrators, password-setup invitations, admin mailbox notifications, and account activity in Audit Logs.
+- Website Manager controls for homepage packages, bookings, teachers, Wall of Fame, highlights, campaign ticker, and hero imagery.
+
 ## [1.8.2]
 ### Added
 - A Website Manager toggle to show or hide homepage hero destination chips; hidden by default.

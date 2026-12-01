@@ -18,6 +18,13 @@ $packages = new WP_Query(
 			'menu_order' => 'ASC',
 			'title'      => 'ASC',
 		),
+		'meta_query'     => array(
+			array(
+				'key'     => '_advit_package_course',
+				'value'   => array( 'spoken_english' ),
+				'compare' => 'NOT IN',
+			),
+		),
 	)
 );
 ?>

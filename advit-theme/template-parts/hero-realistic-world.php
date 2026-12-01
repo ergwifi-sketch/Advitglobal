@@ -8,11 +8,15 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+$advit_hero_photo_id = isset( $args['hero_image_id'] ) ? absint( $args['hero_image_id'] ) : 0;
+$advit_hero_photo_url = $advit_hero_photo_id > 0 ? wp_get_attachment_image_url( $advit_hero_photo_id, 'full' ) : '';
+$advit_hero_photo_url = $advit_hero_photo_url ?: ADVIT_THEME_URI . '/assets/images/hero-student-pexels.jpg';
 ?>
 <div class="advit-realistic-world" aria-hidden="true">
 	<img
 		class="advit-realistic-student-photo"
-		src="<?php echo esc_url( ADVIT_THEME_URI . '/assets/images/hero-student-pexels.jpg' ); ?>"
+		src="<?php echo esc_url( $advit_hero_photo_url ); ?>"
 		alt=""
 		fetchpriority="high"
 		decoding="async"
@@ -52,7 +56,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<clipPath id="advit-earth-clip"><circle cx="300" cy="300" r="205" /></clipPath>
 		</defs>
 
-		<path class="advit-realistic-route" d="M76 302C75 168 160 66 284 54c133-13 239 70 250 190 13 137-76 242-207 270-127 26-239-49-251-167" />
+		<path class="advit-realistic-route" d="M300 300C350 266 410 190 468 132A238 238 0 1 1 132 468A238 238 0 0 1 468 132C450 160 350 335 280 320C288 313 294 306 300 300" />
 		<path class="advit-realistic-route advit-realistic-route--inner" d="M212 279c48-55 130-63 182-12 29 28 39 73 20 111" />
 
 		<circle cx="300" cy="300" r="218" fill="#38b9ff" opacity=".24" filter="url(#advit-earth-glow)" />
@@ -87,8 +91,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<circle cx="300" cy="300" r="205" fill="none" stroke="#b8efff" stroke-opacity=".82" stroke-width="2" />
 		<circle cx="300" cy="300" r="212" fill="none" stroke="#ffd67c" stroke-opacity=".2" stroke-width="1" />
 		<g class="advit-realistic-flight">
-			<animateMotion dur="18s" repeatCount="indefinite" rotate="auto" path="M132 354C202 285 274 253 347 276s104 64 136-9" />
-			<g transform="scale(1)" filter="url(#advit-earth-glow)">
+			<animateMotion dur="24s" repeatCount="indefinite" rotate="auto" path="M300 300C350 266 410 190 468 132A238 238 0 1 1 132 468A238 238 0 0 1 468 132C450 160 350 335 280 320C288 313 294 306 300 300" />
+			<g transform="scale(.62)" filter="url(#advit-earth-glow)">
 				<path d="M-52-2-18-5-6-12 2-40 9-41 8-8 32-5 48-2 48 2 32 5 8 8 9 41 2 40-6 12-18 5-52 2Q-58 0-52-2Z" fill="#f8fbff" stroke="#b8e9ff" stroke-width="1.4" stroke-linejoin="round" />
 				<path d="m-6-9 8-27 4-1-2 29 24 2-1 5-24 2 2 29-4-1-8-27-12 4-14 1-2-4 17-3Z" fill="#2878b8" opacity=".92" />
 				<path d="M-34-2h54M-34 2h54" stroke="#e8f7ff" stroke-width="1.5" opacity=".82" />
