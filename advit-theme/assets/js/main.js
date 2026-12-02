@@ -9,6 +9,44 @@
 		}, 6000);
 	});
 
+	// Campaign countdowns use ISO timestamps with the site's configured timezone.
+	document.querySelectorAll('[data-advit-countdown]').forEach(function (countdown) {
+		const targetTime = Date.parse(countdown.getAttribute('data-advit-countdown') || '');
+		const units = countdown.querySelector('.advit-campaign-countdown-units');
+		const expired = countdown.querySelector('[data-countdown-expired]');
+		const fields = {
+			days: countdown.querySelector('[data-countdown-days]'),
+			hours: countdown.querySelector('[data-countdown-hours]'),
+			minutes: countdown.querySelector('[data-countdown-minutes]'),
+			seconds: countdown.querySelector('[data-countdown-seconds]')
+		};
+
+		if (!Number.isFinite(targetTime) || !units || !fields.days || !fields.hours || !fields.minutes || !fields.seconds) {
+			return;
+		}
+
+		const updateCountdown = function () {
+			const remaining = targetTime - Date.now();
+			if (remaining <= 0) {
+				units.hidden = true;
+				if (expired) expired.hidden = false;
+				window.clearInterval(timer);
+				return;
+			}
+
+			const totalSeconds = Math.floor(remaining / 1000);
+			fields.days.textContent = String(Math.floor(totalSeconds / 86400));
+			fields.hours.textContent = String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, '0');
+			fields.minutes.textContent = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+			fields.seconds.textContent = String(totalSeconds % 60).padStart(2, '0');
+			units.hidden = false;
+			if (expired) expired.hidden = true;
+		};
+
+		const timer = window.setInterval(updateCountdown, 1000);
+		updateCountdown();
+	});
+
 	// 1. Announcement Strip (rotation, hover/focus pause, localStorage dismissal).
 	const strip = document.getElementById('advit-announcement-strip');
 	if (strip) {
@@ -51,6 +89,9 @@
 				const color = items[current].getAttribute('data-color') || 'orange';
 				const bgColor = items[current].getAttribute('data-bg-color') || '';
 				const textColor = items[current].getAttribute('data-text-color') || '';
+				strip.setAttribute('data-show-desktop', items[current].getAttribute('data-show-desktop') || '1');
+				strip.setAttribute('data-show-tablet', items[current].getAttribute('data-show-tablet') || '1');
+				strip.setAttribute('data-show-mobile', items[current].getAttribute('data-show-mobile') || '1');
 				colorClasses.forEach(function (c) {
 					strip.classList.remove(c);
 				});

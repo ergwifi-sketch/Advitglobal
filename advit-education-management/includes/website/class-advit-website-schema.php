@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 8;
+	public const SCHEMA_VERSION = 9;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -393,6 +393,11 @@ class Advit_Website_Schema {
 					'color'      => 'orange',
 					'background_color' => '#765200',
 					'text_color' => '#ffffff',
+					'font_size'  => 14,
+					'scrolling'  => true,
+					'show_desktop' => true,
+					'show_tablet'  => true,
+					'show_mobile'  => true,
 					'start_at'   => '',
 					'end_at'     => '',
 					'order'      => 1,
@@ -425,6 +430,14 @@ class Advit_Website_Schema {
 				'hero_image_id'   => 0,
 				'campaign_enabled' => true,
 				'campaign_ticker' => 'PTE preparation • Class requests • Exam-date assistance by request',
+				'campaign_ticker_enabled' => true,
+				'campaign_ticker_scrolling' => true,
+				'campaign_ticker_show_desktop' => true,
+				'campaign_ticker_show_tablet' => true,
+				'campaign_ticker_show_mobile' => true,
+				'campaign_ticker_background_color' => '#071a37',
+				'campaign_ticker_text_color' => '#e7c56e',
+				'campaign_ticker_font_size' => 13,
 				'campaign_eyebrow' => 'PLAN YOUR NEXT STEP',
 				'campaign_title'  => 'PTE preparation that fits your goals',
 				'campaign_body'   => 'Request a class or ask our team for help planning your PTE exam date. Every request is reviewed and confirmed by ADVIT staff.',
@@ -447,8 +460,23 @@ class Advit_Website_Schema {
 					'button_url'   => '/ielts-preparation/',
 					'card_count'   => 8,
 					'columns'      => 3,
+					'pte_package_count' => 4,
 					'pte_package_columns' => 2,
+					'pte_package_kicker' => 'ADVIT SPECIALTY',
+					'pte_package_title' => 'PTE preparation packages',
+					'pte_package_body' => 'Compare sample coaching plans. Ask us for the current schedule and fee; every package detail is editable in WordPress.',
 					'card_style'   => 'compact',
+				),
+				'pte_resources'  => array(
+					'enabled'    => true,
+					'order'      => 2,
+					'title'      => 'PTE practice materials',
+					'body'       => 'Explore practical tips and study resources to help you prepare for PTE Academic.',
+					'button_label' => '',
+					'button_url' => '',
+					'card_count' => 4,
+					'columns'    => 3,
+					'card_style' => 'standard',
 				),
 				'booking_requests' => array(
 					'enabled'      => true,
@@ -478,9 +506,9 @@ class Advit_Website_Schema {
 					'body'         => 'Learn about the instructors supporting your preparation. Demo profiles are clearly marked until verified staff profiles are added.',
 					'button_label' => 'View All Teachers',
 					'button_url'   => '/our-teachers/',
-					'card_count'   => 3,
-					'columns'      => 3,
-					'card_style'   => 'featured',
+					'card_count'   => 4,
+					'columns'      => 4,
+					'card_style'   => 'compact',
 				),
 				'wall_of_fame'     => array(
 					'enabled'      => true,
@@ -489,9 +517,9 @@ class Advit_Website_Schema {
 					'body'         => 'Student scores are shown only when verified and approved for public display. Demo cards are samples, not real results.',
 					'button_label' => 'Share a Verified Result',
 					'button_url'   => '/testimonials/',
-					'card_count'   => 3,
-					'columns'      => 3,
-					'card_style'   => 'featured',
+					'card_count'   => 4,
+					'columns'      => 4,
+					'card_style'   => 'compact',
 				),
 				'why_advit'        => array(
 					'enabled'      => true,
@@ -514,6 +542,27 @@ class Advit_Website_Schema {
 					'body'         => 'Choose in-person or online preparation. Confirm the current schedule and learning resources with ADVIT before enrolling.',
 					'button_label' => 'Compare Batch Modes',
 					'button_url'   => '/online-admission/',
+					'card_count'   => 2,
+					'columns'      => 2,
+					'card_style'   => 'compact',
+					'items'        => array(
+						array(
+							'tag'          => 'In-Person • Kathmandu',
+							'title'        => 'Physical Classroom Batches',
+							'body'         => 'Morning, day, and evening small-group batches with face-to-face speaking interviews, paper & computer mock labs, and printed/digital study packs.',
+							'image_id'     => 0,
+							'button_label' => 'Join Classroom Batch',
+							'button_url'   => '/classroom-batches/',
+						),
+						array(
+							'tag'          => 'Live Interactive',
+							'title'        => 'Live Online & Student Portal',
+							'body'         => 'Attend from anywhere in Nepal or abroad via Zoom/Meet with portal access to recordings, assignments, attendance tracking, and fee receipts in NPR.',
+							'image_id'     => 0,
+							'button_label' => 'Join Online Batch',
+							'button_url'   => '/online-batches/',
+						),
+					),
 				),
 				'testimonials'     => array(
 					'enabled'      => true,
@@ -578,7 +627,7 @@ class Advit_Website_Schema {
 					'button_url'   => '/blog-news/',
 					'card_count'   => 3,
 					'columns'      => 3,
-					'card_style'   => 'standard',
+					'card_style'   => 'compact',
 				),
 				'final_cta'        => array(
 					'enabled'      => true,
@@ -587,6 +636,18 @@ class Advit_Website_Schema {
 					'body'         => 'Speak with an academic counselor or submit your online admission inquiry today.',
 					'button_label' => 'Start Online Admission',
 					'button_url'   => '/online-admission/',
+				),
+				'custom_cards'    => array(
+					'enabled'      => false,
+					'order'        => 12,
+					'title'        => 'Custom Homepage Cards',
+					'body'         => '',
+					'button_label' => '',
+					'button_url'   => '',
+					'card_count'   => 6,
+					'columns'      => 3,
+					'card_style'   => 'standard',
+					'items'        => array(),
 				),
 			),
 			'pages'          => $pages,
@@ -871,6 +932,11 @@ class Advit_Website_Schema {
 				'color'      => self::sanitize_field( $item['color'] ?? 'orange', 'enum', array( 'choices' => array( 'navy', 'orange', 'green', 'red' ), 'default' => 'orange' ) ),
 				'background_color' => self::sanitize_field( $item['background_color'] ?? '#765200', 'hex_color', array( 'default' => '#765200' ) ),
 				'text_color' => self::sanitize_field( $item['text_color'] ?? '#ffffff', 'hex_color', array( 'default' => '#ffffff' ) ),
+				'font_size'  => self::sanitize_field( $item['font_size'] ?? 14, 'int_range', array( 'min' => 12, 'max' => 24 ) ),
+				'scrolling'  => self::sanitize_field( $item['scrolling'] ?? false, 'boolean' ),
+				'show_desktop' => self::sanitize_field( $item['show_desktop'] ?? true, 'boolean' ),
+				'show_tablet'  => self::sanitize_field( $item['show_tablet'] ?? true, 'boolean' ),
+				'show_mobile'  => self::sanitize_field( $item['show_mobile'] ?? true, 'boolean' ),
 				'start_at'   => $start_at,
 				'end_at'     => $end_at,
 				'order'      => self::sanitize_field( $item['order'] ?? $idx, 'int_range', array( 'min' => 1, 'max' => 999 ) ),
@@ -950,6 +1016,14 @@ class Advit_Website_Schema {
 			'hero_image_id'   => self::sanitize_image_attachment_id( (int) ( $raw['hero_image_id'] ?? 0 ) ),
 			'campaign_enabled' => self::sanitize_field( $raw['campaign_enabled'] ?? $defaults['campaign_enabled'], 'boolean' ),
 			'campaign_ticker' => self::sanitize_field( $raw['campaign_ticker'] ?? $defaults['campaign_ticker'], 'text', array( 'max_len' => 220 ) ),
+			'campaign_ticker_enabled' => self::sanitize_field( $raw['campaign_ticker_enabled'] ?? $defaults['campaign_ticker_enabled'], 'boolean' ),
+			'campaign_ticker_scrolling' => self::sanitize_field( $raw['campaign_ticker_scrolling'] ?? $defaults['campaign_ticker_scrolling'], 'boolean' ),
+			'campaign_ticker_show_desktop' => self::sanitize_field( $raw['campaign_ticker_show_desktop'] ?? $defaults['campaign_ticker_show_desktop'], 'boolean' ),
+			'campaign_ticker_show_tablet' => self::sanitize_field( $raw['campaign_ticker_show_tablet'] ?? $defaults['campaign_ticker_show_tablet'], 'boolean' ),
+			'campaign_ticker_show_mobile' => self::sanitize_field( $raw['campaign_ticker_show_mobile'] ?? $defaults['campaign_ticker_show_mobile'], 'boolean' ),
+			'campaign_ticker_background_color' => self::sanitize_field( $raw['campaign_ticker_background_color'] ?? $defaults['campaign_ticker_background_color'], 'hex_color', array( 'default' => $defaults['campaign_ticker_background_color'] ) ),
+			'campaign_ticker_text_color' => self::sanitize_field( $raw['campaign_ticker_text_color'] ?? $defaults['campaign_ticker_text_color'], 'hex_color', array( 'default' => $defaults['campaign_ticker_text_color'] ) ),
+			'campaign_ticker_font_size' => self::sanitize_field( $raw['campaign_ticker_font_size'] ?? $defaults['campaign_ticker_font_size'], 'int_range', array( 'min' => 12, 'max' => 24 ) ),
 			'campaign_eyebrow' => self::sanitize_field( $raw['campaign_eyebrow'] ?? $defaults['campaign_eyebrow'], 'text', array( 'max_len' => 80 ) ),
 			'campaign_title'  => self::sanitize_field( $raw['campaign_title'] ?? $defaults['campaign_title'], 'text', array( 'max_len' => 160 ) ),
 			'campaign_body'   => self::sanitize_field( $raw['campaign_body'] ?? $defaults['campaign_body'], 'textarea', array( 'max_len' => 600 ) ),
@@ -999,7 +1073,11 @@ class Advit_Website_Schema {
 				$row['card_count'] = self::sanitize_field( $src['card_count'] ?? $def['card_count'], 'int_range', array( 'min' => 1, 'max' => 12 ) );
 				$row['columns'] = self::sanitize_field( $src['columns'] ?? $def['columns'], 'int_range', array( 'min' => 1, 'max' => 4 ) );
 				if ( isset( $def['pte_package_columns'] ) ) {
-					$row['pte_package_columns'] = self::sanitize_field( $src['pte_package_columns'] ?? $def['pte_package_columns'], 'int_range', array( 'min' => 1, 'max' => 2 ) );
+					$row['pte_package_count'] = self::sanitize_field( $src['pte_package_count'] ?? $def['pte_package_count'], 'int_range', array( 'min' => 1, 'max' => 12 ) );
+					$row['pte_package_columns'] = self::sanitize_field( $src['pte_package_columns'] ?? $def['pte_package_columns'], 'int_range', array( 'min' => 1, 'max' => 4 ) );
+					$row['pte_package_kicker'] = self::sanitize_field( $src['pte_package_kicker'] ?? $def['pte_package_kicker'], 'text', array( 'max_len' => 80 ) );
+					$row['pte_package_title'] = self::sanitize_field( $src['pte_package_title'] ?? $def['pte_package_title'], 'text', array( 'max_len' => 160 ) );
+					$row['pte_package_body'] = self::sanitize_field( $src['pte_package_body'] ?? $def['pte_package_body'], 'textarea', array( 'max_len' => 600 ) );
 				}
 				$row['card_style'] = self::sanitize_field(
 					$src['card_style'] ?? $def['card_style'],
@@ -1043,6 +1121,9 @@ class Advit_Website_Schema {
 				}
 				$row['items'] = $items;
 			}
+			if ( in_array( $key, array( 'classroom_online', 'custom_cards' ), true ) ) {
+				$row['items'] = self::sanitize_home_card_items( $src['items'] ?? array() );
+			}
 			if ( 'faq' === $key ) {
 				$items = array();
 				if ( isset( $src['items'] ) && is_array( $src['items'] ) ) {
@@ -1075,6 +1156,41 @@ class Advit_Website_Schema {
 		}
 
 		return $clean;
+	}
+
+	/**
+	 * Sanitize editable homepage cards.
+	 *
+	 * @param mixed $raw Raw repeater rows.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function sanitize_home_card_items( mixed $raw ): array {
+		if ( ! is_array( $raw ) ) {
+			return array();
+		}
+
+		$items = array();
+		foreach ( array_slice( $raw, 0, 12 ) as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+
+			$title = self::sanitize_field( $item['title'] ?? '', 'text', array( 'max_len' => 120 ) );
+			if ( '' === $title ) {
+				continue;
+			}
+
+			$items[] = array(
+				'tag'          => self::sanitize_field( $item['tag'] ?? '', 'text', array( 'max_len' => 80 ) ),
+				'title'        => $title,
+				'body'         => self::sanitize_field( $item['body'] ?? '', 'textarea', array( 'max_len' => 500 ) ),
+				'image_id'     => self::sanitize_image_attachment_id( (int) ( $item['image_id'] ?? 0 ) ),
+				'button_label' => self::sanitize_field( $item['button_label'] ?? '', 'text', array( 'max_len' => 60 ) ),
+				'button_url'   => self::sanitize_field( $item['button_url'] ?? '', 'url' ),
+			);
+		}
+
+		return $items;
 	}
 
 	/**

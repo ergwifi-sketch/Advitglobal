@@ -26,6 +26,33 @@ class Advit_CPT {
 		add_action( 'init', array( __CLASS__, 'register_post_types' ) );
 		add_action( 'add_meta_boxes', array( __CLASS__, 'register_meta_boxes' ) );
 		add_action( 'save_post', array( __CLASS__, 'save_meta_boxes' ), 10, 2 );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_testimonial_media' ) );
+		add_shortcode( 'advit_online_classes', array( __CLASS__, 'render_online_classes' ) );
+	}
+
+	/**
+	 * Load the media picker on testimonial edit screens only.
+	 *
+	 * @return void
+	 */
+	public static function enqueue_testimonial_media(): void {
+		$screen = get_current_screen();
+		if ( ! $screen || 'advit_testimonial' !== $screen->post_type || ! in_array( $screen->base, array( 'post', 'post-new' ), true ) ) {
+			return;
+		}
+
+		wp_enqueue_media();
+		wp_enqueue_style( 'advit-ems-admin', ADVIT_EMS_URL . 'includes/admin/assets/admin.css', array(), ADVIT_EMS_VERSION );
+		wp_enqueue_script( 'advit-ems-admin', ADVIT_EMS_URL . 'includes/admin/assets/admin.js', array(), ADVIT_EMS_VERSION, true );
+		wp_localize_script(
+			'advit-ems-admin',
+			'advitEmsAdmin',
+			array(
+				'unsavedPrompt' => __( 'You have unsaved changes. Are you sure you want to leave this page?', 'advit-ems' ),
+				'mediaTitle'    => __( 'Select Score Card Image', 'advit-ems' ),
+				'mediaButton'   => __( 'Use Score Card Image', 'advit-ems' ),
+			)
+		);
 	}
 
 	/**
@@ -120,7 +147,7 @@ class Advit_CPT {
 				'show_ui' => true,
 				'show_in_menu' => 'advit-ems',
 				'show_in_rest' => true,
-				'supports' => array( 'title', 'editor' ),
+				'supports' => array( 'title', 'editor', 'excerpt', 'thumbnail' ),
 				'has_archive' => false,
 			)
 		);
@@ -212,6 +239,90 @@ class Advit_CPT {
 			'normal',
 			'high'
 		);
+
+		add_meta_box(
+			'advit_online_class_schedule',
+			__( 'Online Class Schedule', 'advit-ems' ),
+			array( __CLASS__, 'render_online_class_meta_box' ),
+			'advit_class',
+			'normal',
+			'high'
+		);
+	}
+
+	public static function render_online_class_meta_box( WP_Post $post ): void {
+		wp_nonce_field( 'advit_cpt_meta_save', 'advit_cpt_meta_nonce' );
+		$frequency = (string) get_post_meta( $post->ID, '_advit_class_frequency', true );
+		$days = (string) get_post_meta( $post->ID, '_advit_class_days', true );
+		$start_date = (string) get_post_meta( $post->ID, '_advit_class_start_date', true );
+		$end_date = (string) get_post_meta( $post->ID, '_advit_class_end_date', true );
+		$start_time = (string) get_post_meta( $post->ID, '_advit_class_start_time', true );
+		$end_time = (string) get_post_meta( $post->ID, '_advit_class_end_time', true );
+		?>
+		<table class="form-table">
+			<tr><th><label for="advit_class_frequency"><?php esc_html_e( 'Repeat schedule', 'advit-ems' ); ?></label></th><td><select id="advit_class_frequency" name="advit_class_frequency"><option value="weekly" <?php selected( 'daily' !== $frequency, true ); ?>><?php esc_html_e( 'Selected weekdays', 'advit-ems' ); ?></option><option value="daily" <?php selected( 'daily', $frequency ); ?>><?php esc_html_e( 'Daily', 'advit-ems' ); ?></option></select></td></tr>
+			<tr><th><label for="advit_class_days"><?php esc_html_e( 'Weekdays', 'advit-ems' ); ?></label></th><td><input type="text" id="advit_class_days" name="advit_class_days" value="<?php echo esc_attr( $days ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Sunday, Tuesday, Thursday', 'advit-ems' ); ?>"><p class="description"><?php esc_html_e( 'Enter comma-separated days. This is used when “Selected weekdays” is chosen.', 'advit-ems' ); ?></p></td></tr>
+			<tr><th><label for="advit_class_start_time"><?php esc_html_e( 'Start time', 'advit-ems' ); ?></label></th><td><input type="time" id="advit_class_start_time" name="advit_class_start_time" value="<?php echo esc_attr( $start_time ); ?>"></td></tr>
+			<tr><th><label for="advit_class_end_time"><?php esc_html_e( 'End time', 'advit-ems' ); ?></label></th><td><input type="time" id="advit_class_end_time" name="advit_class_end_time" value="<?php echo esc_attr( $end_time ); ?>"></td></tr>
+			<tr><th><label for="advit_class_start_date"><?php esc_html_e( 'Schedule start date (optional)', 'advit-ems' ); ?></label></th><td><input type="date" id="advit_class_start_date" name="advit_class_start_date" value="<?php echo esc_attr( $start_date ); ?>"></td></tr>
+			<tr><th><label for="advit_class_end_date"><?php esc_html_e( 'Schedule end date (optional)', 'advit-ems' ); ?></label></th><td><input type="date" id="advit_class_end_date" name="advit_class_end_date" value="<?php echo esc_attr( $end_date ); ?>"></td></tr>
+			<tr><th><?php esc_html_e( 'Class thumbnail', 'advit-ems' ); ?></th><td><p><?php esc_html_e( 'Set the Featured image panel as the class thumbnail. It appears on the public class listing.', 'advit-ems' ); ?></p></td></tr>
+		</table>
+		<?php
+	}
+
+	public static function render_online_classes(): string {
+		$classes = get_posts(
+			array(
+				'post_type' => 'advit_class',
+				'post_status' => 'publish',
+				'posts_per_page' => 24,
+				'orderby' => array( 'menu_order' => 'ASC', 'date' => 'DESC' ),
+				'no_found_rows' => true,
+			)
+		);
+		if ( empty( $classes ) ) {
+			return '<p class="advit-online-classes-empty">' . esc_html__( 'Online class details will appear here when classes are published.', 'advit-ems' ) . '</p>';
+		}
+
+		wp_enqueue_style( 'advit-portal', ADVIT_EMS_URL . 'assets/portal.css', array(), ADVIT_EMS_VERSION );
+		ob_start();
+		?>
+		<div class="advit-online-classes">
+			<?php foreach ( $classes as $class ) : ?>
+				<?php
+				$frequency = (string) get_post_meta( $class->ID, '_advit_class_frequency', true );
+				$days = (string) get_post_meta( $class->ID, '_advit_class_days', true );
+				$start_date = (string) get_post_meta( $class->ID, '_advit_class_start_date', true );
+				$end_date = (string) get_post_meta( $class->ID, '_advit_class_end_date', true );
+				$start_time = (string) get_post_meta( $class->ID, '_advit_class_start_time', true );
+				$end_time = (string) get_post_meta( $class->ID, '_advit_class_end_time', true );
+				$start_date_obj = '' !== $start_date ? DateTimeImmutable::createFromFormat( '!Y-m-d', $start_date, wp_timezone() ) : false;
+				$end_date_obj = '' !== $end_date ? DateTimeImmutable::createFromFormat( '!Y-m-d', $end_date, wp_timezone() ) : false;
+				$start_date_display = $start_date_obj ? $start_date_obj->format( get_option( 'date_format' ) ) : '';
+				$end_date_display = $end_date_obj ? $end_date_obj->format( get_option( 'date_format' ) ) : '';
+				$description = has_excerpt( $class ) ? get_the_excerpt( $class ) : wp_trim_words( wp_strip_all_tags( $class->post_content ), 28 );
+				?>
+				<article class="advit-online-class-card">
+					<?php if ( has_post_thumbnail( $class ) ) : ?>
+						<div class="advit-online-class-image"><?php echo get_the_post_thumbnail( $class, 'medium', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></div>
+					<?php else : ?>
+						<div class="advit-online-class-image advit-online-class-image--empty"><?php esc_html_e( 'Class image coming soon', 'advit-ems' ); ?></div>
+					<?php endif; ?>
+					<div class="advit-online-class-content">
+						<h3><?php echo esc_html( get_the_title( $class ) ); ?></h3>
+						<?php if ( '' !== $description ) : ?><p><?php echo esc_html( $description ); ?></p><?php endif; ?>
+						<ul class="advit-online-class-schedule">
+							<li><strong><?php esc_html_e( 'Days', 'advit-ems' ); ?>:</strong> <?php echo esc_html( 'daily' === $frequency ? __( 'Daily', 'advit-ems' ) : ( $days ?: __( 'To be announced', 'advit-ems' ) ) ); ?></li>
+							<?php if ( '' !== $start_time && '' !== $end_time ) : ?><li><strong><?php esc_html_e( 'Time', 'advit-ems' ); ?>:</strong> <?php echo esc_html( $start_time . ' – ' . $end_time ); ?></li><?php endif; ?>
+							<?php if ( '' !== $start_date_display || '' !== $end_date_display ) : ?><li><strong><?php esc_html_e( 'Dates', 'advit-ems' ); ?>:</strong> <?php echo esc_html( $start_date_display . ( '' !== $start_date_display && '' !== $end_date_display ? ' – ' : '' ) . $end_date_display ); ?></li><?php endif; ?>
+						</ul>
+					</div>
+				</article>
+			<?php endforeach; ?>
+		</div>
+		<?php
+		return (string) ob_get_clean();
 	}
 
 	public static function render_lesson_template_meta_box( WP_Post $post ): void {
@@ -343,6 +454,8 @@ class Advit_CPT {
 		$public_consent = '1' === (string) get_post_meta( $post->ID, '_advit_testimonial_public_consent', true );
 		$score_verified = '1' === (string) get_post_meta( $post->ID, '_advit_testimonial_score_verified', true );
 		$is_demo = '1' === (string) get_post_meta( $post->ID, '_advit_testimonial_demo', true );
+		$scorecard_id = (int) get_post_meta( $post->ID, '_advit_testimonial_scorecard_image_id', true );
+		$scorecard_url = $scorecard_id > 0 ? wp_get_attachment_image_url( $scorecard_id, 'thumbnail' ) : '';
 		if ( $rating < 1 || $rating > 5 ) {
 			$rating = 5;
 		}
@@ -365,6 +478,24 @@ class Advit_CPT {
 				<td><input type="number" min="1" max="5" id="advit_testimonial_rating" name="advit_testimonial_rating" value="<?php echo esc_attr( (string) $rating ); ?>" /></td>
 			</tr>
 			<tr>
+				<th><?php esc_html_e( 'Official score card image', 'advit-ems' ); ?></th>
+				<td>
+					<div class="advit-media-picker">
+						<input type="hidden" class="advit-media-id" name="advit_testimonial_scorecard_image_id" value="<?php echo esc_attr( (string) $scorecard_id ); ?>" />
+						<div class="advit-media-preview">
+							<?php if ( $scorecard_url ) : ?>
+								<img src="<?php echo esc_url( $scorecard_url ); ?>" alt="" style="max-height:90px;border-radius:6px;" />
+							<?php else : ?>
+								<span class="advit-media-placeholder"><?php esc_html_e( 'No score card image selected', 'advit-ems' ); ?></span>
+							<?php endif; ?>
+						</div>
+						<button type="button" class="button advit-media-select"><?php esc_html_e( 'Upload / Select Score Card', 'advit-ems' ); ?></button>
+						<button type="button" class="button-link advit-media-clear"><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
+					</div>
+					<p class="description"><?php esc_html_e( 'Use a clear image of the result card. Hide candidate IDs, birth dates, and other private details before uploading. It is shown publicly only for verified results with student consent.', 'advit-ems' ); ?></p>
+				</td>
+			</tr>
+			<tr>
 				<th><?php esc_html_e( 'Public score card', 'advit-ems' ); ?></th>
 				<td>
 					<label><input type="checkbox" name="advit_testimonial_score_verified" value="1" <?php checked( $score_verified ); ?>> <?php esc_html_e( 'I checked the score against the student’s official result report.', 'advit-ems' ); ?></label>
@@ -374,7 +505,7 @@ class Advit_CPT {
 			<tr>
 				<th><?php esc_html_e( 'Public consent', 'advit-ems' ); ?></th>
 				<td>
-					<label><input type="checkbox" name="advit_testimonial_public_consent" value="1" <?php checked( $public_consent ); ?>> <?php esc_html_e( 'The student has explicitly permitted public use of this testimonial, display name, and featured image.', 'advit-ems' ); ?></label>
+					<label><input type="checkbox" name="advit_testimonial_public_consent" value="1" <?php checked( $public_consent ); ?>> <?php esc_html_e( 'The student has explicitly permitted public use of this testimonial, display name, profile photo, and score card image.', 'advit-ems' ); ?></label>
 					<p class="description"><?php esc_html_e( 'Only published testimonials with this consent enabled appear on the public website.', 'advit-ems' ); ?></p>
 					<p><label><input type="checkbox" name="advit_testimonial_demo" value="1" <?php checked( $is_demo ); ?>> <?php esc_html_e( 'Mark as demo/sample content (always shown with a DEMO label and never treated as a real result).', 'advit-ems' ); ?></label></p>
 				</td>
@@ -460,6 +591,14 @@ class Advit_CPT {
 					update_post_meta( $post_id, $meta_key, sanitize_text_field( wp_unslash( $_POST[ $input ] ) ) );
 				}
 			}
+			if ( isset( $_POST['advit_testimonial_scorecard_image_id'] ) ) {
+				$scorecard_id = absint( wp_unslash( $_POST['advit_testimonial_scorecard_image_id'] ) );
+				if ( 0 === $scorecard_id ) {
+					delete_post_meta( $post_id, '_advit_testimonial_scorecard_image_id' );
+				} elseif ( wp_attachment_is_image( $scorecard_id ) ) {
+					update_post_meta( $post_id, '_advit_testimonial_scorecard_image_id', $scorecard_id );
+				}
+			}
 			if ( isset( $_POST['advit_testimonial_rating'] ) ) {
 				$rating = max( 1, min( 5, (int) $_POST['advit_testimonial_rating'] ) );
 				update_post_meta( $post_id, '_advit_testimonial_rating', $rating );
@@ -538,6 +677,58 @@ class Advit_CPT {
 				}
 				update_post_meta( $post_id, '_advit_template_url', $url );
 			}
+		} elseif ( 'advit_class' === $post_type ) {
+			$frequency = isset( $_POST['advit_class_frequency'] ) ? sanitize_key( wp_unslash( $_POST['advit_class_frequency'] ) ) : 'weekly';
+			if ( ! in_array( $frequency, array( 'weekly', 'daily' ), true ) ) {
+				$frequency = 'weekly';
+			}
+			$day_names = array(
+				'sunday' => 'Sunday',
+				'monday' => 'Monday',
+				'tuesday' => 'Tuesday',
+				'wednesday' => 'Wednesday',
+				'thursday' => 'Thursday',
+				'friday' => 'Friday',
+				'saturday' => 'Saturday',
+			);
+			$days = array();
+			$raw_days = isset( $_POST['advit_class_days'] ) ? sanitize_text_field( wp_unslash( $_POST['advit_class_days'] ) ) : '';
+			foreach ( explode( ',', $raw_days ) as $day ) {
+				$key = strtolower( trim( $day ) );
+				if ( isset( $day_names[ $key ] ) ) {
+					$days[ $key ] = $day_names[ $key ];
+				}
+			}
+			update_post_meta( $post_id, '_advit_class_frequency', $frequency );
+			update_post_meta( $post_id, '_advit_class_days', 'daily' === $frequency ? 'Daily' : implode( ', ', array_values( $days ) ) );
+
+			$start_time = isset( $_POST['advit_class_start_time'] ) ? sanitize_text_field( wp_unslash( $_POST['advit_class_start_time'] ) ) : '';
+			$end_time = isset( $_POST['advit_class_end_time'] ) ? sanitize_text_field( wp_unslash( $_POST['advit_class_end_time'] ) ) : '';
+			$valid_times = preg_match( '/^(?:[01]\d|2[0-3]):[0-5]\d$/', $start_time ) && preg_match( '/^(?:[01]\d|2[0-3]):[0-5]\d$/', $end_time ) && $end_time > $start_time;
+			update_post_meta( $post_id, '_advit_class_start_time', $valid_times ? $start_time : '' );
+			update_post_meta( $post_id, '_advit_class_end_time', $valid_times ? $end_time : '' );
+
+			$start_date = isset( $_POST['advit_class_start_date'] ) ? sanitize_text_field( wp_unslash( $_POST['advit_class_start_date'] ) ) : '';
+			$end_date = isset( $_POST['advit_class_end_date'] ) ? sanitize_text_field( wp_unslash( $_POST['advit_class_end_date'] ) ) : '';
+			$valid_start_date = self::is_valid_class_date( $start_date );
+			$valid_end_date = self::is_valid_class_date( $end_date );
+			if ( ! $valid_start_date || ! $valid_end_date || ( '' !== $start_date && '' !== $end_date && $end_date < $start_date ) ) {
+				$start_date = '';
+				$end_date = '';
+			}
+			update_post_meta( $post_id, '_advit_class_start_date', $start_date );
+			update_post_meta( $post_id, '_advit_class_end_date', $end_date );
 		}
+	}
+
+	private static function is_valid_class_date( string $date ): bool {
+		if ( '' === $date ) {
+			return true;
+		}
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
+			return false;
+		}
+		$parsed = DateTimeImmutable::createFromFormat( '!Y-m-d', $date, wp_timezone() );
+		return $parsed && $parsed->format( 'Y-m-d' ) === $date;
 	}
 }

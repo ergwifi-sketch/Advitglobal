@@ -1,4 +1,4 @@
-# ADVIT Global Education Theme (`advit-theme`)
+# Advit Theme (`advit-theme`)
 
 The photo-led homepage hero uses a Pexels image by C.T. Phat: https://www.pexels.com/photo/man-in-headphones-and-eyeglasses-sitting-and-working-on-laptop-19339851/ (`advit-theme`)
 
@@ -6,15 +6,17 @@ Custom WordPress theme for **ADVIT Global Education** (`https://www.advitglobale
 
 ## Installation
 1. Copy `advit-theme/` into `wp-content/themes/advit-theme/`.
-2. Activate **ADVIT Global Education** under `Appearance → Themes`.
-3. Ensure **ADVIT Education Management** plugin is activated.
-4. Run **ADVIT EMS → Overview → Import demo content** to create the public pages, assign their templates, and add the portal shortcodes. Review the content and replace demo material before launch.
+2. Activate **Advit Theme** under `Appearance → Themes`.
+3. Ensure **Advit Core** plugin is activated.
+4. Open **Appearance → Advit Setup** and click **Import demo pages and content**. A setup notice also links there after a theme update. The Advit Core importer runs only after you confirm; it does not run automatically. Review the content and replace demo material before launch.
 
 ## Key Features
 - **3D Flight Hero (`assets/js/hero-globe.js`):** Self-hosted Three.js (`v0.170.0`, MIT License in `assets/vendor/three/`) globe with Kathmandu takeoff, curved flight arcs, animated dashed trails, pulsing destination pins, desktop pointer parallax, and automatic static SVG fallback (`template-parts/hero-globe-fallback.php`) when WebGL is unavailable, `prefers-reduced-motion` is enabled, device is low-power, or 3D is disabled in **ADVIT EMS → Website**.
 - The default photo-led hero uses a smaller animated Earth and an across-the-globe flight route; destination badges are hidden by default and can be enabled in **ADVIT EMS → Website → Hero & Destinations**. Add `?advit_hero=classic` to preview the previous illustrated hero.
 - Focused Language Program cards place the program details and description side by side on desktop and stack them on mobile.
-- **Announcement Strip (`template-parts/announcement-strip.php`):** Scheduled in `Asia/Kathmandu`, supports rotation, pause on hover/focus, and per-version `localStorage` dismissal.
+- **Announcement Strip (`template-parts/announcement-strip.php`):** Scheduled in `Asia/Kathmandu`, supports rotation, message colors and size, scrolling, per-device visibility, pause on hover/focus, and per-version `localStorage` dismissal.
 - **IELTS Band Score Estimator:** Live client-side calculator following IELTS half-band rounding rules (clearly labeled as an unofficial practice estimate).
 - **Zero External Runtime Dependencies:** No external CDNs or third-party font servers; all brand colours and fonts are injected as CSS custom properties from **ADVIT EMS → Website**.
 - Editable course packages, contact details, announcements, hero content, section visibility, and footer branding are managed from WordPress Admin.
+- Homepage section order, card counts and columns, classroom/online cards, and custom image/text/link cards are managed in **ADVIT EMS → Website → Homepage Sections**.
+- The homepage campaign countdown, lower ticker text/colors/font size/animation/device visibility, Wall of Fame card count and up-to-four-column layout, and featured-image thumbnails are managed in **ADVIT EMS → Website**. Blog and PTE resource cards use WordPress featured images and compact responsive layouts; teacher portraits are displayed above their profile details.

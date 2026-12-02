@@ -26,7 +26,7 @@ class Advit_Demo_Importer {
 		$counts = self::import_demo();
 		update_option( self::IMPORT_OPTION, '1', false );
 		set_transient( 'advit_demo_import_notice', $counts, 30 );
-		wp_safe_redirect( add_query_arg( 'advit_demo_imported', '1', admin_url( 'admin.php?page=advit-ems' ) ) );
+		wp_safe_redirect( add_query_arg( 'advit_demo_imported', '1', admin_url( 'admin.php?page=advit-ems-demo-import' ) ) );
 		exit;
 	}
 
@@ -53,6 +53,7 @@ class Advit_Demo_Importer {
 			'online-admission'     => 'templates/template-online-admission.php',
 			'classroom-batches'    => '',
 			'online-batches'       => '',
+			'online-classes'       => '',
 			'book-consultation'    => 'templates/template-booking.php',
 			'student-login'        => 'templates/template-student-login.php',
 			'portal-access-request'=> 'templates/template-portal-access.php',
@@ -89,6 +90,7 @@ class Advit_Demo_Importer {
 			'online-admission' => 'Online Admission',
 			'classroom-batches' => 'Join Classroom Batch',
 			'online-batches' => 'Join Online Batch',
+			'online-classes' => 'Online Classes',
 			'book-consultation' => 'Book a Consultation',
 			'student-login' => 'Student Login',
 			'portal-access-request' => 'Portal Access Request',
@@ -107,11 +109,15 @@ class Advit_Demo_Importer {
 		foreach ( $pages as $slug => $template ) {
 			$existing = get_page_by_path( $slug );
 			$shortcode = self::page_shortcode( $slug );
-			$shortcode_tag = '' !== $shortcode ? ( 'advit_portal_dashboard' === $shortcode ? 'advit_portal_dashboard' : ( false !== strpos( $shortcode, 'advit_class_enrollment' ) ? 'advit_class_enrollment' : 'advit_portal_login' ) ) : '';
+			$shortcode_tag = '' !== $shortcode && preg_match( '/^\[([a-zA-Z0-9_-]+)/', $shortcode, $shortcode_match ) ? $shortcode_match[1] : '';
 			if ( $existing ) {
-				update_post_meta( $existing->ID, '_wp_page_template', $template );
+				if ( '' !== $template && ! metadata_exists( 'post', $existing->ID, '_wp_page_template' ) ) {
+					update_post_meta( $existing->ID, '_wp_page_template', $template );
+				}
 				if ( '' !== $shortcode && ! has_shortcode( $existing->post_content, $shortcode_tag ) ) {
-					wp_update_post( array( 'ID' => $existing->ID, 'post_content' => $shortcode ) );
+					$content = trim( (string) $existing->post_content );
+					$content = '' !== $content ? $content . "\n\n" . $shortcode : $shortcode;
+					wp_update_post( array( 'ID' => $existing->ID, 'post_content' => $content ) );
 				}
 				continue;
 			}
@@ -133,11 +139,13 @@ class Advit_Demo_Importer {
 
 		$home = get_page_by_path( 'home' );
 		$blog = get_page_by_path( 'blog-news' );
-		if ( $home ) {
-			update_option( 'show_on_front', 'page' );
+		if ( $home && ! get_option( 'page_on_front' ) ) {
 			update_option( 'page_on_front', $home->ID );
+			if ( 'posts' === get_option( 'show_on_front', 'posts' ) ) {
+				update_option( 'show_on_front', 'page' );
+			}
 		}
-		if ( $blog ) {
+		if ( $blog && ! get_option( 'page_for_posts' ) ) {
 			update_option( 'page_for_posts', $blog->ID );
 		}
 
@@ -148,7 +156,7 @@ class Advit_Demo_Importer {
 		self::ensure_demo_booking_events();
 		self::ensure_demo_website_settings();
 		self::ensure_demo_tests();
-		self::ensure_primary_menu();
+		$menu_ready = self::ensure_primary_menu();
 
 		advit_audit( 'demo_content_imported', 'settings', 0, array( 'pages_and_posts' => $page_count ) );
 
@@ -158,6 +166,7 @@ class Advit_Demo_Importer {
 			'testimonials' => 3,
 			'students' => 4,
 			'articles' => 6,
+			'menu_ready' => $menu_ready,
 		);
 	}
 
@@ -167,6 +176,9 @@ class Advit_Demo_Importer {
 		}
 		if ( 'online-batches' === $slug ) {
 			return '[advit_class_enrollment mode="online"]';
+		}
+		if ( 'online-classes' === $slug ) {
+			return '[advit_online_classes]';
 		}
 		if ( in_array( $slug, array( 'role-dashboard', 'student-dashboard' ), true ) ) {
 			return '[advit_portal_dashboard]';
@@ -193,7 +205,11 @@ class Advit_Demo_Importer {
 		$avatar_index = 1;
 		foreach ( $testimonials as $testimonial ) {
 			$existing_id = self::find_post_id_by_title( $testimonial[0], 'advit_testimonial' );
-			$id = $existing_id ? $existing_id : wp_insert_post(
+			if ( $existing_id ) {
+				++$avatar_index;
+				continue;
+			}
+			$id = wp_insert_post(
 				array(
 					'post_type' => 'advit_testimonial',
 					'post_status' => 'publish',
@@ -204,10 +220,8 @@ class Advit_Demo_Importer {
 			);
 			if ( is_wp_error( $id ) ) {
 				error_log( 'ADVIT demo testimonial import failed: ' . $id->get_error_message() );
+				++$avatar_index;
 				continue;
-			}
-			if ( 'publish' !== get_post_status( $id ) ) {
-				wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) );
 			}
 			update_post_meta( $id, '_advit_testimonial_course', $testimonial[1] );
 			update_post_meta( $id, '_advit_testimonial_score', $testimonial[2] );
@@ -220,9 +234,7 @@ class Advit_Demo_Importer {
 				set_post_thumbnail( $id, (int) $demo_media[ $avatar_key ] );
 			}
 			++$avatar_index;
-			if ( ! $existing_id ) {
-				++$created;
-			}
+			++$created;
 		}
 
 		$created += self::ensure_demo_showcase_profiles();
@@ -245,12 +257,6 @@ class Advit_Demo_Importer {
 		foreach ( $packages as $package ) {
 			$existing_id = self::find_post_id_by_title( $package[0], 'advit_course_package' );
 			if ( $existing_id ) {
-				if ( ! has_post_thumbnail( $existing_id ) ) {
-					$media = self::ensure_demo_media();
-					if ( ! empty( $media['pte'] ) ) {
-						set_post_thumbnail( $existing_id, (int) $media['pte'] );
-					}
-				}
 				continue;
 			}
 			$post_id = wp_insert_post(
@@ -293,10 +299,6 @@ class Advit_Demo_Importer {
 		foreach ( $stories as $story ) {
 			$existing_id = self::find_post_id_by_title( $story[0], 'advit_story' );
 			if ( $existing_id ) {
-				if ( 'publish' !== get_post_status( $existing_id ) ) {
-					wp_update_post( array( 'ID' => $existing_id, 'post_status' => 'publish' ) );
-				}
-				update_post_meta( $existing_id, '_advit_story_demo', '1' );
 				continue;
 			}
 			$id = wp_insert_post(
@@ -449,19 +451,18 @@ class Advit_Demo_Importer {
 			}
 			$result_title = sprintf( 'PTE Wall of Fame Demo Profile %02d', $index );
 			$result_id = self::find_post_id_by_title( $result_title, 'advit_testimonial' );
-			if ( ! $result_id ) {
-				$result_id = wp_insert_post(
-					array(
-						'post_type' => 'advit_testimonial',
-						'post_status' => 'publish',
-						'post_title' => $result_title,
-						'post_content' => 'DEMO SAMPLE ONLY — this fictional score is for layout preview and is not a real student result. Replace it only with a verified PTE result and the student’s permission.',
-					),
-					true
-				);
-			} else {
-				wp_update_post( array( 'ID' => $result_id, 'post_status' => 'publish' ) );
+			if ( $result_id ) {
+				continue;
 			}
+			$result_id = wp_insert_post(
+				array(
+					'post_type' => 'advit_testimonial',
+					'post_status' => 'publish',
+					'post_title' => $result_title,
+					'post_content' => 'DEMO SAMPLE ONLY — this fictional score is for layout preview and is not a real student result. Replace it only with a verified PTE result and the student’s permission.',
+				),
+				true
+			);
 			if ( is_wp_error( $result_id ) ) {
 				error_log( 'ADVIT demo result card import failed: ' . $result_id->get_error_message() );
 				continue;
@@ -563,6 +564,7 @@ class Advit_Demo_Importer {
 		$created = 0;
 		foreach ( $templates as $template ) {
 			$post_id = self::find_post_id_by_title( $template['title'], 'advit_lesson_tpl' );
+			$is_new = false;
 			if ( ! $post_id ) {
 				$post_id = wp_insert_post(
 					array(
@@ -579,11 +581,16 @@ class Advit_Demo_Importer {
 					continue;
 				}
 				update_post_meta( (int) $post_id, '_advit_lesson_template_demo', 1 );
+				$is_new = true;
 				++$created;
 			}
-			update_post_meta( (int) $post_id, '_advit_template_course', $template['course'] );
-			update_post_meta( (int) $post_id, '_advit_template_type', $template['type'] );
-			if ( empty( get_post_thumbnail_id( (int) $post_id ) ) && ! empty( $demo_media[ $template['image'] ] ) ) {
+			if ( ! metadata_exists( 'post', (int) $post_id, '_advit_template_course' ) ) {
+				add_post_meta( (int) $post_id, '_advit_template_course', $template['course'], true );
+			}
+			if ( ! metadata_exists( 'post', (int) $post_id, '_advit_template_type' ) ) {
+				add_post_meta( (int) $post_id, '_advit_template_type', $template['type'], true );
+			}
+			if ( $is_new && ! empty( $demo_media[ $template['image'] ] ) ) {
 				set_post_thumbnail( (int) $post_id, (int) $demo_media[ $template['image'] ] );
 			}
 		}
@@ -608,10 +615,6 @@ class Advit_Demo_Importer {
 	private static function ensure_demo_database_rows(): void {
 		global $wpdb;
 		$students = $wpdb->prefix . 'advit_students';
-		if ( (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$students} WHERE remarks LIKE '%DEMO DATA%'" ) > 0 ) {
-			return;
-		}
-
 		$now = current_time( 'mysql' );
 		$rows = array(
 			array( 'ADV-DEMO-001', 'Pragya Gurung', '9841001001', 'pragya.demo@example.com', 'ielts', 'IELTS-AM-01', 65000, 35000, 'active' ),
@@ -620,6 +623,10 @@ class Advit_Demo_Importer {
 			array( 'ADV-DEMO-004', 'Demo Learner 04', '9841001004', 'anisha.demo@example.com', 'other', 'OTHER-ONLINE-01', 25000, 25000, 'completed' ),
 		);
 		foreach ( $rows as $row ) {
+			$existing_student = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$students} WHERE student_code = %s LIMIT 1", $row[0] ) );
+			if ( $existing_student ) {
+				continue;
+			}
 			$wpdb->insert(
 				$students,
 				array(
@@ -686,7 +693,6 @@ class Advit_Demo_Importer {
 				'updated_at' => $now,
 			);
 			if ( $existing_id ) {
-				$wpdb->update( $table, $data, array( 'id' => $existing_id ) );
 				continue;
 			}
 			$data['created_at'] = $now;
@@ -723,7 +729,6 @@ class Advit_Demo_Importer {
 				'updated_at' => $now,
 			);
 			if ( $existing_id ) {
-				$wpdb->update( $table, $data, array( 'id' => $existing_id ) );
 				continue;
 			}
 			$data['created_by'] = 0;
@@ -733,55 +738,13 @@ class Advit_Demo_Importer {
 	}
 
 	private static function ensure_demo_website_settings(): void {
+		$stored_settings = get_option( Advit_Website_Store::OPTION_KEY, array() );
+		if ( is_array( $stored_settings ) && ! empty( $stored_settings ) ) {
+			return;
+		}
+
 		$settings = Advit_Website_Store::get_all();
-		$defaults = Advit_Website_Schema::get_defaults();
 		$demo_media = self::ensure_demo_media();
-		if ( 'NEPAL’S BEST PTE CLASSES · IELTS & DUOLINGO TEST PREP' === ( $settings['hero']['badge'] ?? '' ) ) {
-			$settings['hero']['badge'] = $defaults['hero']['badge'];
-		}
-		if ( 'Nepal’s Best PTE Classes. Your Global Future Starts Here.' === ( $settings['hero']['headline'] ?? '' ) ) {
-			$settings['hero']['headline'] = $defaults['hero']['headline'];
-		}
-		if ( str_contains( (string) ( $settings['home_sections']['testimonials']['body'] ?? '' ), 'Sample learner stories' ) ) {
-			$settings['home_sections']['testimonials']['body'] = $defaults['home_sections']['testimonials']['body'];
-		}
-		foreach ( array( 'phone', 'whatsapp', 'address', 'email' ) as $key ) {
-			if ( empty( $settings['contact'][ $key ] ) ) {
-				$settings['contact'][ $key ] = $defaults['contact'][ $key ];
-			}
-		}
-		if ( empty( $settings['brand']['footer_text'] ) ) {
-			$settings['brand']['footer_text'] = $defaults['brand']['footer_text'];
-		}
-		if ( isset( $settings['home_sections']['testimonials']['body'] ) && str_contains( (string) $settings['home_sections']['testimonials']['body'], 'Spoken English' ) ) {
-			$settings['home_sections']['testimonials']['body'] = $defaults['home_sections']['testimonials']['body'];
-		}
-		if ( isset( $settings['pages']['mock_tests']['title'] ) && in_array( $settings['pages']['mock_tests']['title'], array( 'Free Practice Mock Tests', 'Free Mock Tests' ), true ) ) {
-			$settings['pages']['mock_tests']['title'] = $defaults['pages']['mock_tests']['title'];
-			$settings['pages']['mock_tests']['intro'] = $defaults['pages']['mock_tests']['intro'];
-		}
-		if ( isset( $settings['pages']['other_courses']['title'] ) && 'Foundation & Specialized Programs' === $settings['pages']['other_courses']['title'] ) {
-			$settings['pages']['other_courses']['title'] = $defaults['pages']['other_courses']['title'];
-			$settings['pages']['other_courses']['intro'] = $defaults['pages']['other_courses']['intro'];
-		}
-		if ( ! empty( $settings['menus_footer']['columns'] ) && is_array( $settings['menus_footer']['columns'] ) ) {
-			foreach ( $settings['menus_footer']['columns'] as &$column ) {
-				if ( empty( $column['links'] ) || ! is_array( $column['links'] ) ) {
-					continue;
-				}
-				$column['links'] = array_values(
-					array_filter(
-						$column['links'],
-						static function ( $link ): bool {
-							$label = is_array( $link ) ? (string) ( $link['label'] ?? '' ) : '';
-							$url = is_array( $link ) ? (string) ( $link['url'] ?? '' ) : '';
-							return 'Spoken English' !== $label && false === strpos( $url, '/spoken-english' );
-						}
-					)
-				);
-			}
-			unset( $column );
-		}
 		if ( empty( $settings['hero']['hero_image_id'] ) && ! empty( $demo_media['hero'] ) ) {
 			$settings['hero']['hero_image_id'] = (int) $demo_media['hero'];
 		}
@@ -813,35 +776,46 @@ class Advit_Demo_Importer {
 		}
 	}
 
-	private static function ensure_primary_menu(): void {
+	private static function ensure_primary_menu(): bool {
 		$menu = wp_get_nav_menu_object( 'ADVIT Main Menu' );
 		$menu_id = $menu ? (int) $menu->term_id : wp_create_nav_menu( 'ADVIT Main Menu' );
 		if ( is_wp_error( $menu_id ) ) {
-			return;
+			error_log( 'ADVIT demo menu could not be created: ' . $menu_id->get_error_message() );
+			return false;
 		}
 		$items = wp_get_nav_menu_items( $menu_id );
 		$items = is_array( $items ) ? $items : array();
-		$managed_slugs = array( 'home', 'about-us', 'courses', 'our-teachers', 'success-stories', 'ielts-preparation', 'pte-preparation', 'duolingo-preparation', 'education-consulting', 'spoken-english', 'other-courses', 'australia-pr-guidance', 'canada-pr-guidance', 'free-mock-tests', 'ielts-band-estimator', 'ielts-to-pte-calculator', 'blog-news', 'contact-us', 'book-consultation', 'portals', 'student-login', 'staff-login', 'reception-login', 'account-login', 'admin-login' );
-		$managed_titles = array( 'Home', 'About Us', 'Courses', 'Courses & Packages', 'Programs', 'Tools', 'Our Teachers', 'Spoken English', 'Free Mock Tests', 'Blog', 'Blog and News', 'Contact Us', 'Portal Login', 'Portals', 'ADVIT Portals', 'IELTS Band Estimator', 'IELTS to PTE Calculator', 'Learning Resources' );
-		foreach ( $items as $item ) {
-			$is_managed = (bool) get_post_meta( (int) $item->ID, '_advit_managed_menu_item', true );
-			if ( ! $is_managed && 'page' === $item->object ) {
-				$is_managed = in_array( get_post_field( 'post_name', $item->object_id ), $managed_slugs, true );
+		$position = count( $items ) + 1;
+		$failed = false;
+		$find_page_item = static function ( int $page_id ) use ( &$items ): int {
+			foreach ( $items as $item ) {
+				if ( 'page' === (string) ( $item->object ?? '' ) && $page_id === (int) ( $item->object_id ?? 0 ) ) {
+					return (int) $item->ID;
+				}
 			}
-			if ( ! $is_managed && in_array( (string) $item->title, $managed_titles, true ) ) {
-				$is_managed = true;
+			return 0;
+		};
+		$find_custom_item = static function ( string $url ) use ( &$items ): int {
+			$normalized_url = untrailingslashit( $url );
+			foreach ( $items as $item ) {
+				if ( 'custom' === (string) ( $item->type ?? '' ) && $normalized_url === untrailingslashit( (string) ( $item->url ?? '' ) ) ) {
+					return (int) $item->ID;
+				}
 			}
-			if ( $is_managed ) {
-				wp_delete_post( (int) $item->ID, true );
-			}
-		}
-
-		$position = 1;
-		$add_page = static function ( string $slug, int $parent = 0, string $title = '' ) use ( $menu_id, &$position ): int {
+			return 0;
+		};
+		$add_page = static function ( string $slug, int $parent = 0, string $title = '' ) use ( $menu_id, &$position, &$items, &$failed, $find_page_item ): int {
 			$page = get_page_by_path( $slug );
 			if ( ! $page ) {
+				$failed = true;
+				error_log( 'ADVIT demo menu page is missing: ' . $slug );
 				return 0;
 			}
+			$existing_id = $find_page_item( (int) $page->ID );
+			if ( $existing_id ) {
+				return $existing_id;
+			}
+			$item_title = '' !== $title ? $title : $page->post_title;
 			$item_id = wp_update_nav_menu_item(
 				$menu_id,
 				0,
@@ -849,19 +823,32 @@ class Advit_Demo_Importer {
 					'menu-item-object-id' => $page->ID,
 					'menu-item-object'    => 'page',
 					'menu-item-type'      => 'post_type',
-					'menu-item-title'     => '' !== $title ? $title : $page->post_title,
+					'menu-item-title'     => $item_title,
 					'menu-item-status'    => 'publish',
 					'menu-item-position'  => $position++,
 					'menu-item-parent-id' => $parent,
 				)
 			);
-			if ( ! is_wp_error( $item_id ) ) {
-				update_post_meta( (int) $item_id, '_advit_managed_menu_item', 1 );
-				return (int) $item_id;
+			if ( is_wp_error( $item_id ) || ! $item_id ) {
+				$failed = true;
+				error_log( 'ADVIT demo menu page could not be added: ' . $slug );
+				return 0;
 			}
-			return 0;
+			update_post_meta( (int) $item_id, '_advit_managed_menu_item', 1 );
+			$items[] = (object) array(
+				'ID' => (int) $item_id,
+				'object' => 'page',
+				'object_id' => (int) $page->ID,
+				'title' => $item_title,
+				'type' => 'post_type',
+			);
+			return (int) $item_id;
 		};
-		$add_custom = static function ( string $title, string $url, int $parent = 0 ) use ( $menu_id, &$position ): int {
+		$add_custom = static function ( string $title, string $url, int $parent = 0 ) use ( $menu_id, &$position, &$items, &$failed, $find_custom_item ): int {
+			$existing_id = $find_custom_item( $url );
+			if ( $existing_id ) {
+				return $existing_id;
+			}
 			$item_id = wp_update_nav_menu_item(
 				$menu_id,
 				0,
@@ -874,11 +861,19 @@ class Advit_Demo_Importer {
 					'menu-item-parent-id' => $parent,
 				)
 			);
-			if ( ! is_wp_error( $item_id ) ) {
-				update_post_meta( (int) $item_id, '_advit_managed_menu_item', 1 );
-				return (int) $item_id;
+			if ( is_wp_error( $item_id ) || ! $item_id ) {
+				$failed = true;
+				error_log( 'ADVIT demo custom menu item could not be added: ' . $title );
+				return 0;
 			}
-			return 0;
+			update_post_meta( (int) $item_id, '_advit_managed_menu_item', 1 );
+			$items[] = (object) array(
+				'ID' => (int) $item_id,
+				'title' => $title,
+				'type' => 'custom',
+				'url' => $url,
+			);
+			return (int) $item_id;
 		};
 
 		$add_page( 'home' );
@@ -905,7 +900,13 @@ class Advit_Demo_Importer {
 		$add_page( 'portals' );
 
 		$locations = get_theme_mod( 'nav_menu_locations', array() );
-		$locations['primary'] = (int) $menu_id;
-		set_theme_mod( 'nav_menu_locations', $locations );
+		$locations = is_array( $locations ) ? $locations : array();
+		$primary_id = (int) ( $locations['primary'] ?? 0 );
+		if ( ! $primary_id || ! wp_get_nav_menu_object( $primary_id ) ) {
+			$locations['primary'] = (int) $menu_id;
+			set_theme_mod( 'nav_menu_locations', $locations );
+		}
+
+		return ! $failed;
 	}
 }

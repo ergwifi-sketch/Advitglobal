@@ -340,7 +340,7 @@ class Advit_Learning {
 				</div>
 				<div class="advit-portal-card"><h2><?php esc_html_e( 'Add a calendar event', 'advit-ems' ); ?></h2>
 					<?php if ( empty( $batches ) ) : ?><p><?php esc_html_e( 'Create a class batch before scheduling an event.', 'advit-ems' ); ?></p><?php else : ?>
-					<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<form class="advit-portal-form advit-learning-event-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<?php wp_nonce_field( 'advit_learning_add_event' ); ?><input type="hidden" name="action" value="advit_learning_add_event">
 						<label><?php esc_html_e( 'Batch group', 'advit-ems' ); ?><select name="batch_code" required><?php foreach ( $batches as $batch ) : ?><option value="<?php echo esc_attr( $batch->name ); ?>"><?php echo esc_html( $batch->name . ' · ' . self::course( $batch->course_slug ) ); ?></option><?php endforeach; ?></select></label>
 						<label><?php esc_html_e( 'Type', 'advit-ems' ); ?><select name="event_type"><option value="class"><?php esc_html_e( 'Class', 'advit-ems' ); ?></option><option value="mock_test"><?php esc_html_e( 'Mock test', 'advit-ems' ); ?></option><option value="reminder"><?php esc_html_e( 'Reminder', 'advit-ems' ); ?></option><option value="other"><?php esc_html_e( 'Other', 'advit-ems' ); ?></option></select></label>
@@ -528,8 +528,20 @@ class Advit_Learning {
 		$description = sanitize_textarea_field( self::post_string( 'description' ) );
 		$start = self::parse_local_datetime( self::post_string( 'starts_at' ), false );
 		$end = self::parse_local_datetime( self::post_string( 'ends_at' ), true );
-		if ( ! $batch || '' === $title || ! in_array( $type, array( 'class', 'mock_test', 'reminder', 'other' ), true ) || false === $start || false === $end || ( $end && $end <= $start ) ) {
-			wp_die( esc_html__( 'Choose a permitted batch and enter a valid event type, title, and date/time.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		if ( ! $batch ) {
+			wp_die( esc_html__( 'Choose an active batch assigned to your account.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( '' === $title ) {
+			wp_die( esc_html__( 'Enter an event title.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( ! in_array( $type, array( 'class', 'mock_test', 'reminder', 'other' ), true ) ) {
+			wp_die( esc_html__( 'Choose a valid event type.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( false === $start || false === $end ) {
+			wp_die( esc_html__( 'Enter a valid start date and time. The optional end date and time must also be valid.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( $end && $end <= $start ) {
+			wp_die( esc_html__( 'The end date and time must be later than the start date and time.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
 		global $wpdb;
 		$inserted = $wpdb->insert(
@@ -717,11 +729,13 @@ class Advit_Learning {
 		if ( '' === $value ) {
 			return $optional ? null : false;
 		}
-		$date = DateTimeImmutable::createFromFormat( '!Y-m-d\TH:i', $value, wp_timezone() );
-		if ( ! $date || $date->format( 'Y-m-d\TH:i' ) !== $value ) {
-			return false;
+		foreach ( array( '!Y-m-d\TH:i', '!Y-m-d\TH:i:s' ) as $format ) {
+			$date = DateTimeImmutable::createFromFormat( $format, $value, wp_timezone() );
+			if ( $date && $date->format( substr( $format, 1 ) ) === $value ) {
+				return $date->format( 'Y-m-d H:i:s' );
+			}
 		}
-		return $date->format( 'Y-m-d H:i:s' );
+		return false;
 	}
 
 	private static function format_datetime( string $datetime, bool $include_date = true ): string {

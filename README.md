@@ -2,20 +2,22 @@
 
 Independent WordPress theme and education-management plugin for ADVIT Global Education.
 
-- Theme: `advit-theme` (v1.8.8)
-- Plugin: `advit-education-management` (v1.8.6)
+- Theme: **Advit Theme** (`advit-theme`, v1.9.3)
+- Plugin: **Advit Core** (`advit-education-management`, v1.9.0)
 - Requirements: WordPress 6.4+, PHP 8.2+, and MySQL 5.7+ or MariaDB 10.4+
 
 ## Install
 
-1. Run `.\create-release.ps1` to build the matching theme and plugin ZIPs.
-2. Install the generated theme from **Appearance → Themes → Add New → Upload Theme**.
-3. Install and activate the generated plugin from **Plugins → Add New → Upload Plugin**.
-4. Activate the ADVIT theme.
-5. Open **ADVIT EMS → Overview** and run **Import demo content** to create the starter pages, navigation, sample artwork, practice content, and separate portal pages.
-6. In **ADVIT EMS → Website**, review the hero, tagline, announcements, courses, page content, branding, contact numbers, WhatsApp numbers, and menu. Replace demo content with verified information before production.
+1. Run `.\create-release.ps1` to build the installable theme and plugin ZIPs.
+2. Upload the generated plugin ZIP from **Plugins → Add New → Upload Plugin** and activate **Advit Core**.
+3. Upload the generated theme ZIP from **Appearance → Themes → Add New → Upload Theme** and activate **Advit Theme**.
+4. Open **Appearance → Advit Setup** and click **Import demo pages and content**. This creates the starter pages, assigns their page templates, sets the homepage, creates navigation, and adds sample content. The importer runs only after your confirmation and requires Advit Core to be active. A setup notice also links to this page after theme updates.
+5. In **ADVIT EMS → Website**, edit the hero and sections. Tab 2 manages hero text/images; Tab 3 controls section visibility/order, card counts and columns, and custom image/text/link cards; Tab 4 manages page content and program cards. Replace demo content with verified information before production.
+6. If imported page links still show 404, open **Settings → Permalinks** and click **Save Changes** once to refresh WordPress URLs.
 
 The demo importer is included in the management plugin; it is not a second plugin and should not be installed separately. It is repeat-safe and preserves edited page content and contact details. Demo content is clearly labeled; the two fictional PTE score cards and non-bookable class calendars are published only as design previews and must be replaced before production. Do not publish fake payment income, testimonials, ratings, success rates, or learner counts.
+
+On the next admin page load after Advit Core is installed or updated, older inactive Advit Core / ADVIT Education Management copies from ADVIT Global Education are automatically removed. Active plugin copies and unrelated plugins are left untouched.
 
 ## Included
 
@@ -67,4 +69,4 @@ The standalone test uses lightweight WordPress/database shims and requires PHP 8
 
 ## Release packages
 
-Run `.\create-release.ps1` from the project root after updating both version headers/constants. The script validates matching versions, builds and checks the installable theme and plugin ZIPs plus a source ZIP, then removes only versioned ADVIT ZIPs from the project root and `dist/`. The theme ZIP check requires `advit-theme/style.css`, so an incomplete theme archive will stop the cleanup.
+Run `.\create-release.ps1` from the project root after updating the version headers/constants. The script validates versions and builds only the installable Advit Theme and Advit Core ZIPs, each with the correct top-level folder for WordPress automatic extraction. It removes older versioned ADVIT release ZIPs from the project root and `dist/`. The source folders remain in the repository and are not intended for WordPress upload.

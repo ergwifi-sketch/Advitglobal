@@ -20,7 +20,7 @@ class Advit_Admin {
 	 * @return void
 	 */
 	public static function init(): void {
-		add_action( 'admin_menu', array( __CLASS__, 'register_menus' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'register_menus' ), 1 );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_action( 'admin_post_advit_save_permission_matrix', array( __CLASS__, 'handle_save_matrix' ) );
 	}
@@ -50,6 +50,15 @@ class Advit_Admin {
 			array( __CLASS__, 'render_overview' )
 		);
 
+		add_submenu_page(
+			'advit-ems',
+			__( 'Demo Import', 'advit-ems' ),
+			__( 'Demo Import', 'advit-ems' ),
+			'advit_ems_access',
+			'advit-ems-demo-import',
+			array( __CLASS__, 'render_demo_import' )
+		);
+
 		if ( advit_user_can( 'website', 'view' ) ) {
 			add_submenu_page(
 				'advit-ems',
@@ -72,7 +81,7 @@ class Advit_Admin {
 			);
 		}
 
-		if ( advit_user_can( 'staff', 'view' ) ) {
+		if ( current_user_can( 'advit_manage_staff' ) ) {
 			add_submenu_page(
 				'advit-ems',
 				__( 'Staff & Permission Matrix', 'advit-ems' ),
@@ -201,6 +210,45 @@ class Advit_Admin {
 					</form>
 				</div>
 			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render the persistent demo-import screen.
+	 *
+	 * @return void
+	 */
+	public static function render_demo_import(): void {
+		if ( ! current_user_can( 'manage_options' ) && ! advit_user_can( 'settings', 'add' ) ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+
+		$demo_notice = get_transient( 'advit_demo_import_notice' );
+		if ( is_array( $demo_notice ) ) {
+			delete_transient( 'advit_demo_import_notice' );
+			?>
+			<div class="notice <?php echo ! empty( $demo_notice['menu_ready'] ) ? 'notice-success' : 'notice-warning'; ?> is-dismissible">
+				<p><?php echo esc_html( sprintf( __( 'Demo import finished: %1$d pages/posts, %2$d sample teachers, %3$d sample testimonials, and %4$d demo student records. Existing content and settings were kept.', 'advit-ems' ), (int) ( $demo_notice['pages'] ?? 0 ), (int) ( $demo_notice['teachers'] ?? 0 ), (int) ( $demo_notice['testimonials'] ?? 0 ), (int) ( $demo_notice['students'] ?? 0 ) ) ); ?></p>
+				<?php if ( empty( $demo_notice['menu_ready'] ) ) : ?>
+					<p><?php esc_html_e( 'Some navigation items could not be added. Check the PHP error log, then run the import again to add any missing items.', 'advit-ems' ); ?></p>
+				<?php endif; ?>
+			</div>
+			<?php
+		}
+		?>
+		<div class="wrap advit-ems-wrap">
+			<h1><?php esc_html_e( 'ADVIT Demo Import', 'advit-ems' ); ?></h1>
+			<div class="advit-ems-card">
+				<h2><?php esc_html_e( 'Add starter pages and sample content', 'advit-ems' ); ?></h2>
+				<p><?php esc_html_e( 'Create missing public pages and templates, sample blog posts, study outlines, learning resources, example class schedules, navigation links, and clearly labeled sample records.', 'advit-ems' ); ?></p>
+				<p><strong><?php esc_html_e( 'Safe to run again:', 'advit-ems' ); ?></strong> <?php esc_html_e( 'Existing page text, templates, website settings, menu items, and records are kept. Only missing demo items are added.', 'advit-ems' ); ?></p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Add any missing ADVIT demo pages and content? Existing settings and content will be kept.', 'advit-ems' ) ); ?>');">
+					<?php wp_nonce_field( 'advit_import_demo' ); ?>
+					<input type="hidden" name="action" value="advit_import_demo" />
+					<button class="button button-primary button-large"><?php esc_html_e( 'Import missing demo content', 'advit-ems' ); ?></button>
+				</form>
+			</div>
 		</div>
 		<?php
 	}

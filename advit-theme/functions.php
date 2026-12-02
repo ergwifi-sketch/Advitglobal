@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.8.8' );
+define( 'ADVIT_THEME_VERSION', '1.9.3' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 
@@ -54,6 +54,116 @@ function advit_theme_setup(): void {
 	);
 }
 add_action( 'after_setup_theme', 'advit_theme_setup' );
+
+/**
+ * Offer the demo importer once after installing or updating the theme.
+ *
+ * @return void
+ */
+function advit_theme_maybe_prompt_demo_import(): void {
+	if ( get_option( 'advit_demo_imported' ) ) {
+		delete_transient( 'advit_theme_demo_import_prompt' );
+		return;
+	}
+
+	if ( ADVIT_THEME_VERSION === get_option( 'advit_theme_demo_prompt_version' ) ) {
+		return;
+	}
+
+	update_option( 'advit_theme_demo_prompt_version', ADVIT_THEME_VERSION, false );
+	set_transient( 'advit_theme_demo_import_prompt', '1', 7 * DAY_IN_SECONDS );
+}
+add_action( 'admin_init', 'advit_theme_maybe_prompt_demo_import' );
+
+/**
+ * Render the one-click demo importer prompt for administrators.
+ *
+ * @return void
+ */
+function advit_theme_render_demo_import_notice(): void {
+	if ( ! current_user_can( 'manage_options' ) || ! get_transient( 'advit_theme_demo_import_prompt' ) ) {
+		return;
+	}
+
+	if ( get_option( 'advit_demo_imported' ) ) {
+		delete_transient( 'advit_theme_demo_import_prompt' );
+		return;
+	}
+
+	?>
+	<div class="notice notice-info">
+		<p><strong><?php esc_html_e( 'Finish setting up Advit Theme', 'advit-theme' ); ?></strong></p>
+		<p><?php esc_html_e( 'Use the Advit Setup page to import starter pages, templates, and the navigation menu.', 'advit-theme' ); ?> <a class="button button-primary" href="<?php echo esc_url( admin_url( 'themes.php?page=advit-theme-setup' ) ); ?>"><?php esc_html_e( 'Open Advit Setup', 'advit-theme' ); ?></a></p>
+	</div>
+	<?php
+}
+add_action( 'admin_notices', 'advit_theme_render_demo_import_notice' );
+
+/**
+ * Register the persistent setup page under Appearance.
+ *
+ * @return void
+ */
+function advit_theme_register_setup_page(): void {
+	add_theme_page(
+		__( 'Advit Theme Setup', 'advit-theme' ),
+		__( 'Advit Setup', 'advit-theme' ),
+		'manage_options',
+		'advit-theme-setup',
+		'advit_theme_render_setup_page'
+	);
+}
+add_action( 'admin_menu', 'advit_theme_register_setup_page' );
+
+/**
+ * Render importer and customization shortcuts.
+ *
+ * @return void
+ */
+function advit_theme_render_setup_page(): void {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You are not allowed to manage theme setup.', 'advit-theme' ), '', array( 'response' => 403 ) );
+	}
+
+	?>
+	<div class="wrap">
+		<h1><?php esc_html_e( 'Advit Theme Setup', 'advit-theme' ); ?></h1>
+		<p><?php esc_html_e( 'Create the starter pages, assign their page templates, set the homepage, and build the ADVIT navigation menu. Run this after activating Advit Core.', 'advit-theme' ); ?></p>
+
+		<div class="card" style="max-width:760px;padding:20px;">
+			<h2><?php esc_html_e( 'Demo pages, templates & menu', 'advit-theme' ); ?></h2>
+			<?php if ( get_option( 'advit_demo_imported' ) ) : ?>
+				<p><?php esc_html_e( 'The demo importer has run before. You can run it again to restore missing ADVIT pages or the menu; review your website after importing.', 'advit-theme' ); ?></p>
+			<?php else : ?>
+				<p><?php esc_html_e( 'This creates missing starter pages and sample content, assigns the theme templates, and sets up the homepage and ADVIT Main Menu. Nothing changes until you confirm the import.', 'advit-theme' ); ?></p>
+			<?php endif; ?>
+
+			<?php if ( class_exists( 'Advit_Demo_Importer' ) ) : ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Import the ADVIT starter website content now?', 'advit-theme' ) ); ?>');">
+					<?php wp_nonce_field( 'advit_import_demo' ); ?>
+					<input type="hidden" name="action" value="advit_import_demo" />
+					<button class="button button-primary"><?php esc_html_e( 'Import demo pages and content', 'advit-theme' ); ?></button>
+				</form>
+			<?php else : ?>
+				<p class="notice notice-warning inline"><?php esc_html_e( 'Advit Core is not active. Activate it before importing the demo pages and menu.', 'advit-theme' ); ?></p>
+				<p><a class="button" href="<?php echo esc_url( admin_url( 'plugins.php' ) ); ?>"><?php esc_html_e( 'Open Plugins', 'advit-theme' ); ?></a></p>
+			<?php endif; ?>
+		</div>
+
+		<div class="card" style="max-width:760px;padding:20px;">
+			<h2><?php esc_html_e( 'Customize the website', 'advit-theme' ); ?></h2>
+			<p><?php esc_html_e( 'Use the Website Manager for the hero, page text/images, section order, card content, and branding. Edit the navigation menu from Appearance → Menus after importing.', 'advit-theme' ); ?></p>
+			<p>
+				<?php if ( class_exists( 'Advit_Demo_Importer' ) ) : ?>
+					<a class="button button-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems-website' ) ); ?>"><?php esc_html_e( 'Open Website Manager', 'advit-theme' ); ?></a>
+				<?php endif; ?>
+				<a class="button" href="<?php echo esc_url( admin_url( 'nav-menus.php' ) ); ?>"><?php esc_html_e( 'Edit Navigation Menu', 'advit-theme' ); ?></a>
+				<a class="button" href="<?php echo esc_url( admin_url( 'edit.php?post_type=page' ) ); ?>"><?php esc_html_e( 'View Pages', 'advit-theme' ); ?></a>
+			</p>
+		</div>
+	</div>
+	<?php
+}
 
 /**
  * Mark the Portals page menu item for its account-style navigation treatment.

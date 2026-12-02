@@ -1,5 +1,30 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.3]
+### Changed
+- The header account action reads “Dashboard” on student/staff dashboard pages; signed-in visitors can still sign out from the dashboard itself.
+
+## [1.9.2]
+### Changed
+- Homepage resource and blog thumbnails use compact featured images; teacher cards are vertical and Wall of Fame columns support up to four.
+- Announcement-strip controls support device visibility, scrolling, and text styling; countdown values render without a zero-value flash.
+### Fixed
+- Header account action now shows Sign out for signed-in visitors and Sign up when logged out.
+
+## [1.9.1]
+### Added
+- Persistent **Appearance → Advit Setup** page with demo import, page, menu, and Website Manager shortcuts.
+- The theme activation notice now links to the setup page instead of being the only importer entry point.
+
+## [1.9.0]
+### Added
+- A one-click demo content importer notice after theme installation or update when the setup has not yet been imported.
+- The notice reuses Advit Core's secured importer and never imports content automatically.
+
+## [1.8.9]
+### Changed
+- Added the branded theme preview screenshot and replaced the bundled logo with the transparent ADVIT logo.
+
 ## [1.8.8]
 ### Added
 - Dedicated classroom and online batch pages with interactive calendars that highlight admin-scheduled class dates.

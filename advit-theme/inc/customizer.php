@@ -21,9 +21,9 @@ function advit_theme_customize_register( WP_Customize_Manager $wp_customize ): v
 	$wp_customize->add_section(
 		'advit_website_manager_shortcut',
 		array(
-			'title'       => __( 'ADVIT Website Settings (Moved)', 'advit-theme' ),
+			'title'       => __( 'Edit Homepage & Cards in ADVIT EMS', 'advit-theme' ),
 			'priority'    => 25,
-			'description' => __( 'All ADVIT Global Education brand colours, contact details, announcements, 3D hero destinations, and page content are managed canonically under ADVIT EMS → Website. Legacy Customizer values have been migrated automatically.', 'advit-theme' ),
+			'description' => __( 'Homepage hero text and images, cards, section visibility, card counts, brand colours, contact details, and page content are edited under ADVIT EMS → Website. Open the ADVIT EMS menu in the WordPress dashboard, then choose Website. Legacy Customizer values have been migrated automatically.', 'advit-theme' ),
 		)
 	);
 
@@ -38,7 +38,7 @@ function advit_theme_customize_register( WP_Customize_Manager $wp_customize ): v
 	$wp_customize->add_control(
 		'advit_migrated_notice',
 		array(
-			'label'       => __( 'Canonical Source', 'advit-theme' ),
+			'label'       => __( 'Where to edit homepage content', 'advit-theme' ),
 			'section'     => 'advit_website_manager_shortcut',
 			'type'        => 'text',
 			'input_attrs' => array(

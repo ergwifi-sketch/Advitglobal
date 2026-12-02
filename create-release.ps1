@@ -27,11 +27,42 @@ function Assert-ZipEntries {
 
 	$archive = [System.IO.Compression.ZipFile]::OpenRead($Path)
 	try {
-		$entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
+		$entries = @($archive.Entries | ForEach-Object { $_.FullName })
+		if ($entries | Where-Object { $_.Contains('\') }) {
+			throw "Archive '$Path' contains Windows-style path separators."
+		}
 		foreach ($requiredEntry in $RequiredEntries) {
 			if ($entries -notcontains $requiredEntry) {
 				throw "Archive '$Path' is missing required entry '$requiredEntry'."
 			}
+		}
+	}
+	finally {
+		$archive.Dispose()
+	}
+}
+
+function New-InstallZip {
+	param(
+		[string] $SourceDirectory,
+		[string] $DestinationPath
+	)
+
+	$archive = [System.IO.Compression.ZipFile]::Open(
+		$DestinationPath,
+		[System.IO.Compression.ZipArchiveMode]::Create
+	)
+	try {
+		$rootName = Split-Path -Leaf $SourceDirectory
+		Get-ChildItem -LiteralPath $SourceDirectory -File -Recurse | ForEach-Object {
+			$relativePath = $_.FullName.Substring($SourceDirectory.Length).TrimStart([char[]]@([char]92, [char]47))
+			$entryName = $rootName + '/' + $relativePath.Replace('\', '/')
+			[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+				$archive,
+				$_.FullName,
+				$entryName,
+				[System.IO.Compression.CompressionLevel]::Optimal
+			) | Out-Null
 		}
 	}
 	finally {
@@ -52,51 +83,29 @@ if ($pluginHeaderVersion -ne $pluginCodeVersion) {
 }
 
 $themeZipName = "advit-theme-$themeHeaderVersion.zip"
-$pluginZipName = "advit-education-management-$pluginHeaderVersion.zip"
-$sourceZipName = "advit-global-education-source-$themeHeaderVersion.zip"
+$pluginZipName = "advit-core-$pluginHeaderVersion.zip"
 $themeZipStage = Join-Path $stageRoot $themeZipName
 $pluginZipStage = Join-Path $stageRoot $pluginZipName
-$sourceZipStage = Join-Path $stageRoot $sourceZipName
-
-$sourcePaths = @(
-	$themeRoot,
-	$pluginRoot,
-	(Join-Path $repoRoot 'README.md'),
-	(Join-Path $repoRoot 'ARCHITECTURE.md')
-)
-foreach ($sourcePath in $sourcePaths) {
-	if (-not (Test-Path -LiteralPath $sourcePath)) {
-		throw "Required source path is missing: $sourcePath"
-	}
-}
 
 New-Item -ItemType Directory -Path $stageRoot | Out-Null
 try {
+	Add-Type -AssemblyName System.IO.Compression
 	Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-	Compress-Archive -Path $themeRoot -DestinationPath $themeZipStage -CompressionLevel Optimal
-	Compress-Archive -Path $pluginRoot -DestinationPath $pluginZipStage -CompressionLevel Optimal
-	Compress-Archive -Path $sourcePaths -DestinationPath $sourceZipStage -CompressionLevel Optimal
-
+	New-InstallZip $themeRoot $themeZipStage
+	New-InstallZip $pluginRoot $pluginZipStage
 	Assert-ZipEntries $themeZipStage @('advit-theme/style.css', 'advit-theme/functions.php')
 	Assert-ZipEntries $pluginZipStage @('advit-education-management/advit-education-management.php')
-	Assert-ZipEntries $sourceZipStage @(
-		'advit-theme/style.css',
-		'advit-education-management/advit-education-management.php',
-		'README.md',
-		'ARCHITECTURE.md'
-	)
 
 	$archivesToPublish = @(
 		@{ Source = $themeZipStage; Name = $themeZipName },
-		@{ Source = $pluginZipStage; Name = $pluginZipName },
-		@{ Source = $sourceZipStage; Name = $sourceZipName }
+		@{ Source = $pluginZipStage; Name = $pluginZipName }
 	)
 	foreach ($archive in $archivesToPublish) {
 		Copy-Item -LiteralPath $archive.Source -Destination (Join-Path $repoRoot $archive.Name) -Force
 	}
 
-	$managedArchivePattern = '^advit-(education-management|theme|global-education-source)-\d+\.\d+\.\d+\.zip$'
+	$managedArchivePattern = '^advit-(core|education-management|theme|global-education-source)-\d+\.\d+\.\d+\.zip$'
 	$keepNames = @($archivesToPublish | ForEach-Object { $_.Name })
 	$archiveDirectories = @($repoRoot, (Join-Path $repoRoot 'dist'))
 	foreach ($directory in $archiveDirectories) {

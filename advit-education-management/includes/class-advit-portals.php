@@ -264,12 +264,18 @@ class Advit_Portals {
 			: null;
 		ob_start();
 		?>
-		<section class="advit-portal">
-			<header class="advit-portal-head"><div><span class="advit-portal-eyebrow"><?php esc_html_e( 'STUDENT PORTAL', 'advit-ems' ); ?></span><h1><?php printf( esc_html__( 'Welcome, %s', 'advit-ems' ), esc_html( $user->display_name ) ); ?></h1></div><a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><?php esc_html_e( 'Log out', 'advit-ems' ); ?></a></header>
+		<section class="advit-portal advit-portal-dashboard">
+			<div class="advit-dashboard-shell">
+				<?php self::render_dashboard_sidebar( 'student', $user, $row ); ?>
+				<main class="advit-dashboard-main" id="advit-dashboard-overview">
+			<header class="advit-portal-head"><div><span class="advit-portal-eyebrow"><?php esc_html_e( 'STUDENT PORTAL', 'advit-ems' ); ?></span><h1><?php printf( esc_html__( 'Welcome, %s', 'advit-ems' ), esc_html( $user->display_name ) ); ?></h1><p><?php esc_html_e( 'Your learning progress and class information', 'advit-ems' ); ?></p></div><a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><?php esc_html_e( 'Log out', 'advit-ems' ); ?></a></header>
+			<?php if ( $row ) : ?>
+				<?php self::render_profile_photo_form( $user, $row ); ?>
+			<?php endif; ?>
 			<?php if ( ! $row ) : ?>
 				<div class="advit-portal-card"><p><?php esc_html_e( 'Your approved account is not linked to a student record. Contact the institute administrator.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'paid' === (string) ( $row->billing_mode ?? 'free' ) && ( (float) $row->total_fee <= 0 || (float) $row->total_paid < (float) $row->total_fee ) ) : ?>
-				<div class="advit-portal-card advit-payment-lock-card">
+				<div class="advit-portal-card advit-payment-lock-card" id="advit-dashboard-fees">
 					<span class="advit-portal-eyebrow"><?php esc_html_e( 'PORTAL ACCESS LOCKED', 'advit-ems' ); ?></span>
 					<h2><?php esc_html_e( 'Complete your course payment to unlock your dashboard', 'advit-ems' ); ?></h2>
 					<p><?php esc_html_e( 'Your enrollment is marked as paid. Learning materials, exam templates, assignments, calendar and other dashboard features unlock after ADVIT staff records your full payment.', 'advit-ems' ); ?></p>
@@ -284,7 +290,6 @@ class Advit_Portals {
 					<?php endif; ?>
 				</div>
 			<?php else : ?>
-				<?php self::render_profile_photo_form( $user, $row ); ?>
 				<div class="advit-portal-grid">
 					<?php self::kpi( __( 'Student code', 'advit-ems' ), $row->student_code ); ?>
 					<?php self::kpi( __( 'Course', 'advit-ems' ), self::course( $row->course_slug ) ); ?>
@@ -297,7 +302,7 @@ class Advit_Portals {
 					<p class="advit-target-score"><?php echo esc_html( $row->target_score ?: __( 'Target score not set yet', 'advit-ems' ) ); ?></p>
 					<p><?php esc_html_e( 'Destination:', 'advit-ems' ); ?> <strong><?php echo esc_html( $row->target_country ?: __( 'Not selected', 'advit-ems' ) ); ?></strong></p>
 				</div>
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'My class schedule', 'advit-ems' ); ?></h2>
+				<div class="advit-portal-card" id="advit-dashboard-class-schedule"><h2><?php esc_html_e( 'My class schedule', 'advit-ems' ); ?></h2>
 					<?php if ( ! $batch ) : ?>
 						<p><?php esc_html_e( 'A class schedule has not been assigned yet. Please contact the ADVIT office.', 'advit-ems' ); ?></p>
 					<?php else : ?>
@@ -311,13 +316,13 @@ class Advit_Portals {
 						</p>
 					<?php endif; ?>
 				</div>
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'My fee summary', 'advit-ems' ); ?></h2><div class="advit-portal-grid">
+				<div class="advit-portal-card" id="advit-dashboard-fees"><h2><?php esc_html_e( 'My fee summary', 'advit-ems' ); ?></h2><div class="advit-portal-grid">
 					<?php self::kpi( __( 'Total fee', 'advit-ems' ), self::money( $row->total_fee ) ); ?>
 					<?php self::kpi( __( 'Paid', 'advit-ems' ), self::money( $row->total_paid ) ); ?>
 					<?php self::kpi( __( 'Remaining', 'advit-ems' ), self::money( max( 0, (float) $row->total_fee - (float) $row->total_paid ) ) ); ?>
 				</div></div>
 				<?php self::payment_history( (int) $row->id ); ?>
-				<?php Advit_Learning::render_student_panel( (int) $row->id, (string) $row->batch_code, (string) $row->course_start_date, (string) $row->course_end_date, (string) $row->course_slug ); ?>
+				<div id="advit-dashboard-learning"><?php Advit_Learning::render_student_panel( (int) $row->id, (string) $row->batch_code, (string) $row->course_start_date, (string) $row->course_end_date, (string) $row->course_slug ); ?></div>
 				<?php if ( class_exists( 'Advit_Testimonials' ) ) : ?>
 					<?php Advit_Testimonials::render_student_form(); ?>
 				<?php endif; ?>
@@ -328,6 +333,8 @@ class Advit_Portals {
 			<?php if ( $row ) : ?>
 				<?php Advit_Class_Enrollment::render_student_requests( (int) $row->id ); ?>
 			<?php endif; ?>
+				</main>
+			</div>
 		</section>
 		<?php
 		return (string) ob_get_clean();
@@ -349,7 +356,10 @@ class Advit_Portals {
 		)[ $role ];
 		ob_start();
 		?>
-		<section class="advit-portal">
+		<section class="advit-portal advit-portal-dashboard">
+			<div class="advit-dashboard-shell">
+				<?php self::render_dashboard_sidebar( $role, wp_get_current_user() ); ?>
+				<main class="advit-dashboard-main" id="advit-dashboard-overview">
 			<header class="advit-portal-head"><div><span class="advit-portal-eyebrow"><?php echo esc_html( strtoupper( str_replace( '_', ' ', $role ) ) ); ?></span><h1><?php echo esc_html( $title ); ?></h1><p><?php echo esc_html( wp_date( 'l, F j, Y', current_time( 'timestamp' ) ) ); ?> · <?php esc_html_e( 'Live ADVIT records · Nepal time', 'advit-ems' ); ?></p></div><a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><?php esc_html_e( 'Log out', 'advit-ems' ); ?></a></header>
 			<?php self::render_profile_photo_form( wp_get_current_user() ); ?>
 			<div class="advit-portal-grid">
@@ -360,40 +370,129 @@ class Advit_Portals {
 			</div>
 			<?php self::student_directory(); ?>
 			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin' ), true ) ) : ?>
+				<section id="advit-dashboard-finance">
 				<div class="advit-portal-links"><a href="#advit-accounting-ledger"><?php esc_html_e( 'Open income and expense ledger', 'advit-ems' ); ?></a></div>
 				<?php self::finance_dashboard(); ?>
+				</section>
 			<?php endif; ?>
 			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'reception' ), true ) ) : ?>
 				<?php Advit_Class_Enrollment::render_review_panel(); ?>
 			<?php endif; ?>
 			<?php if ( advit_user_can( 'learning', 'view' ) ) : ?>
-				<?php Advit_Learning::render_staff_panel(); ?>
+				<div id="advit-dashboard-learning"><?php Advit_Learning::render_staff_panel(); ?></div>
 			<?php endif; ?>
 			<?php if ( 'staff' === $role ) : ?>
 				<div class="advit-portal-card"><h2><?php esc_html_e( 'Staff workspace', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Open your WordPress admin workspace to use the student, attendance, and inquiry modules assigned to your role.', 'advit-ems' ); ?></p><a class="advit-portal-button" href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems' ) ); ?>"><?php esc_html_e( 'Open staff workspace', 'advit-ems' ); ?></a></div>
 			<?php endif; ?>
 			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'staff', 'reception' ), true ) ) : ?>
-				<?php self::class_schedule_table( advit_user_can( 'courses', 'add' ) ); ?>
+				<div id="advit-dashboard-classes"><?php self::class_schedule_table( advit_user_can( 'courses', 'add' ) ); ?></div>
 			<?php endif; ?>
 			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'reception' ), true ) ) : ?>
-				<?php self::frontdesk_visits( advit_user_can( 'inquiries', 'add' ) ); ?>
+				<div id="advit-dashboard-frontdesk"><?php self::frontdesk_visits( advit_user_can( 'inquiries', 'add' ) ); ?></div>
 			<?php endif; ?>
 			<?php if ( 'reception' === $role ) : ?>
 				<div class="advit-portal-card"><h2><?php esc_html_e( 'Reception workspace', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Handle new admissions and inquiries. Financial records and management settings are not available in the receptionist portal.', 'advit-ems' ); ?></p><a class="advit-portal-button" href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems-inquiries' ) ); ?>"><?php esc_html_e( 'Open inquiries and admissions', 'advit-ems' ); ?></a></div>
 			<?php endif; ?>
 			<?php if ( 'super_admin' === $role ) : ?>
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'Platform management', 'advit-ems' ); ?></h2><div class="advit-portal-links"><a href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems-website' ) ); ?>"><?php esc_html_e( 'Website content and branding', 'advit-ems' ); ?></a><a href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems-permissions' ) ); ?>"><?php esc_html_e( 'Roles and permissions', 'advit-ems' ); ?></a><a href="<?php echo esc_url( admin_url( 'admin.php?page=advit-student-approvals' ) ); ?>"><?php esc_html_e( 'Student approvals', 'advit-ems' ); ?></a></div></div>
+				<div class="advit-portal-card" id="advit-dashboard-platform"><h2><?php esc_html_e( 'Platform management', 'advit-ems' ); ?></h2><div class="advit-portal-links"><a href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems-website' ) ); ?>"><?php esc_html_e( 'Website content and branding', 'advit-ems' ); ?></a><a href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems-permissions' ) ); ?>"><?php esc_html_e( 'Roles and permissions', 'advit-ems' ); ?></a><a href="<?php echo esc_url( admin_url( 'admin.php?page=advit-student-approvals' ) ); ?>"><?php esc_html_e( 'Student approvals', 'advit-ems' ); ?></a></div></div>
 			<?php endif; ?>
+				</main>
+			</div>
 		</section>
 		<?php
 		return (string) ob_get_clean();
 	}
 
-	private static function render_profile_photo_form( WP_User $user, ?object $student = null ): void {
-		$attachment_id = $student ? (int) ( $student->profile_picture ?? 0 ) : (int) get_user_meta( $user->ID, 'advit_profile_photo_id', true );
-		$image = $attachment_id ? wp_get_attachment_image_url( $attachment_id, 'thumbnail' ) : '';
+	private static function render_dashboard_sidebar( string $role, WP_User $user, ?object $student = null ): void {
+		$is_student = 'student' === $role;
+		$role_labels = array(
+			'student' => __( 'Student portal', 'advit-ems' ),
+			'super_admin' => __( 'Administration', 'advit-ems' ),
+			'admin' => __( 'Company admin', 'advit-ems' ),
+			'finance_admin' => __( 'Accounts', 'advit-ems' ),
+			'staff' => __( 'Staff workspace', 'advit-ems' ),
+			'reception' => __( 'Reception', 'advit-ems' ),
+		);
+		$items = array(
+			array( 'url' => '#advit-dashboard-overview', 'label' => __( 'Overview', 'advit-ems' ) ),
+		);
+
+		if ( $is_student ) {
+			$items[] = array( 'url' => '#advit-dashboard-profile', 'label' => __( 'My profile', 'advit-ems' ) );
+			if ( $student ) {
+				$student_has_access = 'paid' !== (string) ( $student->billing_mode ?? 'free' )
+					|| ( (float) $student->total_fee > 0 && (float) $student->total_paid >= (float) $student->total_fee );
+				if ( $student_has_access ) {
+					$items[] = array( 'url' => '#advit-dashboard-class-schedule', 'label' => __( 'Class schedule', 'advit-ems' ) );
+					$items[] = array( 'url' => '#advit-dashboard-learning', 'label' => __( 'Learning', 'advit-ems' ) );
+				}
+				$items[] = array( 'url' => '#advit-dashboard-fees', 'label' => __( 'Payments', 'advit-ems' ) );
+			}
+		} else {
+			if ( advit_user_can( 'students', 'view' ) ) {
+				$items[] = array( 'url' => '#advit-student-details', 'label' => __( 'Students', 'advit-ems' ) );
+			}
+			if ( advit_user_can( 'learning', 'view' ) ) {
+				$items[] = array( 'url' => '#advit-dashboard-learning', 'label' => __( 'Learning & calendar', 'advit-ems' ) );
+			}
+			if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'staff', 'reception' ), true ) ) {
+				$items[] = array( 'url' => '#advit-dashboard-classes', 'label' => __( 'Class schedule', 'advit-ems' ) );
+			}
+			if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin' ), true ) ) {
+				$items[] = array( 'url' => '#advit-dashboard-finance', 'label' => __( 'Finance', 'advit-ems' ) );
+			}
+			if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'reception' ), true ) ) {
+				$items[] = array( 'url' => '#advit-dashboard-frontdesk', 'label' => __( 'Front desk', 'advit-ems' ) );
+			}
+			if ( 'super_admin' === $role ) {
+				$items[] = array( 'url' => admin_url( 'admin.php?page=advit-ems-website' ), 'label' => __( 'Website settings', 'advit-ems' ) );
+				$items[] = array( 'url' => admin_url( 'admin.php?page=advit-student-approvals' ), 'label' => __( 'Student approvals', 'advit-ems' ) );
+			}
+		}
+
+		$image = self::profile_photo_url( $user, $student );
 		?>
-		<div class="advit-portal-profile">
+		<aside class="advit-dashboard-sidebar" aria-label="<?php esc_attr_e( 'Dashboard navigation', 'advit-ems' ); ?>">
+			<a class="advit-dashboard-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">
+				<strong>ADVIT</strong>
+				<span><?php esc_html_e( 'Global Education', 'advit-ems' ); ?></span>
+				<small><?php echo esc_html( $role_labels[ $role ] ?? __( 'Dashboard', 'advit-ems' ) ); ?></small>
+			</a>
+			<div class="advit-dashboard-user">
+				<div class="advit-dashboard-user-avatar">
+					<?php if ( $image ) : ?>
+						<img src="<?php echo esc_url( $image ); ?>" alt="<?php echo esc_attr( sprintf( __( '%s profile photo', 'advit-ems' ), $user->display_name ) ); ?>">
+					<?php else : ?>
+						<span><?php echo esc_html( strtoupper( substr( $user->display_name, 0, 1 ) ) ); ?></span>
+					<?php endif; ?>
+				</div>
+				<div><strong><?php echo esc_html( $user->display_name ); ?></strong><small><?php echo esc_html( $role_labels[ $role ] ?? __( 'Dashboard', 'advit-ems' ) ); ?></small></div>
+			</div>
+			<nav class="advit-dashboard-nav">
+				<span class="advit-dashboard-nav-heading"><?php esc_html_e( 'MENU', 'advit-ems' ); ?></span>
+				<?php foreach ( $items as $index => $item ) : ?>
+					<a class="<?php echo 0 === $index ? 'is-active' : ''; ?>" href="<?php echo esc_url( $item['url'] ); ?>">
+						<span class="advit-dashboard-nav-mark" aria-hidden="true"></span>
+						<?php echo esc_html( $item['label'] ); ?>
+					</a>
+				<?php endforeach; ?>
+			</nav>
+			<a class="advit-dashboard-signout" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><?php esc_html_e( 'Sign out', 'advit-ems' ); ?></a>
+		</aside>
+		<?php
+	}
+
+	private static function profile_photo_url( WP_User $user, ?object $student = null ): string {
+		$attachment_id = $student
+			? (int) ( $student->profile_picture ?? 0 )
+			: (int) get_user_meta( $user->ID, 'advit_profile_photo_id', true );
+		return $attachment_id ? (string) ( wp_get_attachment_image_url( $attachment_id, 'thumbnail' ) ?: '' ) : '';
+	}
+
+	private static function render_profile_photo_form( WP_User $user, ?object $student = null ): void {
+		$image = self::profile_photo_url( $user, $student );
+		?>
+		<div class="advit-portal-profile" id="advit-dashboard-profile">
 			<div class="advit-portal-avatar">
 				<img data-profile-photo-preview src="<?php echo esc_url( $image ?: '' ); ?>" alt="<?php echo esc_attr( sprintf( __( '%s profile photo', 'advit-ems' ), $user->display_name ) ); ?>" <?php echo $image ? '' : 'hidden'; ?>>
 				<span data-profile-photo-fallback <?php echo $image ? 'hidden' : ''; ?>><?php echo esc_html( strtoupper( substr( $user->display_name, 0, 1 ) ) ); ?></span>
@@ -591,7 +690,8 @@ class Advit_Portals {
 					<label><?php esc_html_e( 'Existing batch (optional)', 'advit-ems' ); ?><select name="batch_id" data-class-batch-select><option value="0"><?php esc_html_e( 'Create a new batch', 'advit-ems' ); ?></option><?php foreach ( $batches as $batch ) : ?><option value="<?php echo esc_attr( (string) $batch->id ); ?>" data-class-name="<?php echo esc_attr( (string) $batch->name ); ?>" data-class-course="<?php echo esc_attr( (string) $batch->course_slug ); ?>" data-class-days="<?php echo esc_attr( (string) $batch->class_days ); ?>" data-class-start-time="<?php echo esc_attr( substr( (string) $batch->start_time, 0, 5 ) ); ?>" data-class-end-time="<?php echo esc_attr( substr( (string) $batch->end_time, 0, 5 ) ); ?>" data-class-start-date="<?php echo esc_attr( (string) $batch->start_date ); ?>" data-class-end-date="<?php echo esc_attr( (string) $batch->end_date ); ?>" data-class-mode="<?php echo esc_attr( (string) $batch->delivery_mode ); ?>" data-class-location="<?php echo esc_attr( (string) $batch->location ); ?>" data-class-join-url="<?php echo esc_attr( (string) $batch->join_url ); ?>" data-class-capacity="<?php echo esc_attr( (string) $batch->capacity ); ?>"><?php echo esc_html( (string) $batch->name ); ?></option><?php endforeach; ?></select></label>
 					<label><?php esc_html_e( 'Batch name (new batch)', 'advit-ems' ); ?><input name="batch_name" maxlength="160"></label>
 					<label><?php esc_html_e( 'Course (new batch)', 'advit-ems' ); ?><select name="course_slug"><option value="pte">PTE</option><option value="ielts">IELTS</option><option value="duolingo">Duolingo English Test</option><option value="other">Other / custom coaching</option></select></label>
-					<label><?php esc_html_e( 'Class days (comma-separated)', 'advit-ems' ); ?><input name="class_days" maxlength="100" placeholder="Sunday, Tuesday, Thursday" required></label>
+					<label><?php esc_html_e( 'Schedule frequency', 'advit-ems' ); ?><select name="class_days_mode"><option value="weekdays"><?php esc_html_e( 'Selected weekdays', 'advit-ems' ); ?></option><option value="daily"><?php esc_html_e( 'Daily', 'advit-ems' ); ?></option></select></label>
+					<label><?php esc_html_e( 'Class days (comma-separated)', 'advit-ems' ); ?><input name="class_days" data-class-days-input maxlength="100" placeholder="Sunday, Tuesday, Thursday"></label>
 					<label><?php esc_html_e( 'Schedule starts on', 'advit-ems' ); ?><input type="date" name="start_date" required></label>
 					<label><?php esc_html_e( 'Schedule ends on', 'advit-ems' ); ?><input type="date" name="end_date" required></label>
 					<label><?php esc_html_e( 'Start time', 'advit-ems' ); ?><input type="time" name="start_time" required></label>
@@ -844,7 +944,9 @@ class Advit_Portals {
 		$batch_id = absint( $_POST['batch_id'] ?? 0 );
 		Advit_Roles::require_capability( 'courses', $batch_id > 0 ? 'edit' : 'add' );
 
-		$class_days = self::normalize_class_days( sanitize_text_field( wp_unslash( $_POST['class_days'] ?? '' ) ) );
+		$class_days_mode = sanitize_key( wp_unslash( $_POST['class_days_mode'] ?? '' ) );
+		$class_days_input = 'daily' === $class_days_mode ? 'Daily' : sanitize_text_field( wp_unslash( $_POST['class_days'] ?? '' ) );
+		$class_days = self::normalize_class_days( $class_days_input );
 		$start_time = sanitize_text_field( wp_unslash( $_POST['start_time'] ?? '' ) );
 		$end_time = sanitize_text_field( wp_unslash( $_POST['end_time'] ?? '' ) );
 		$start_date = sanitize_text_field( wp_unslash( $_POST['start_date'] ?? '' ) );

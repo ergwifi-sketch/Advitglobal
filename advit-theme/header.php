@@ -17,8 +17,13 @@ $advit_portals_page = get_page_by_path( 'portals' );
 $advit_portals_url  = $advit_portals_page ? get_permalink( $advit_portals_page ) : home_url( '/portals/' );
 $advit_login_page   = get_page_by_path( 'student-login' );
 $advit_login_url    = $advit_login_page ? get_permalink( $advit_login_page ) : home_url( '/student-login/' );
-$advit_auth_url     = is_user_logged_in() ? $advit_login_url : add_query_arg( 'auth', 'register', $advit_login_url );
-$advit_auth_label   = is_user_logged_in() ? __( 'Log in', 'advit-theme' ) : __( 'Sign up', 'advit-theme' );
+$advit_dashboard_page = is_page( array( 'student-dashboard', 'role-dashboard' ) );
+$advit_auth_url       = is_user_logged_in()
+	? ( $advit_dashboard_page ? get_permalink() : wp_logout_url( home_url( '/' ) ) )
+	: add_query_arg( 'auth', 'register', $advit_login_url );
+$advit_auth_label     = is_user_logged_in()
+	? ( $advit_dashboard_page ? __( 'Dashboard', 'advit-theme' ) : __( 'Sign out', 'advit-theme' ) )
+	: __( 'Sign up', 'advit-theme' );
 ?>
 <!doctype html>
 <html <?php language_attributes(); ?>>

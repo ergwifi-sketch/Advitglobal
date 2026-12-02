@@ -179,6 +179,41 @@ $faq_settings = Advit_Website_Schema::sanitize_home_sections(
 );
 advit_assert( true === $faq_settings['faq']['enabled'] && 'First item?' === $faq_settings['faq']['items'][0]['question'], 'Homepage FAQ items are enabled, validated, and sorted by order' );
 advit_assert( 2 === count( $faq_settings['faq']['items'] ), 'Homepage FAQ sanitizer removes incomplete items' );
+$home_card_settings = Advit_Website_Schema::sanitize_home_sections(
+	array(
+		'course_cards' => array(
+			'card_count'         => 3,
+			'pte_package_count'  => 5,
+			'pte_package_columns' => 4,
+			'pte_package_title'  => 'Updated PTE packages',
+		),
+		'pte_resources' => array(
+			'enabled'    => '1',
+			'card_count' => 7,
+			'columns'    => 4,
+		),
+		'custom_cards' => array(
+			'enabled'    => '1',
+			'card_count' => 14,
+			'columns'    => 4,
+			'items'      => array(
+				array(
+					'tag'          => 'Featured',
+					'title'        => 'Study in Australia',
+					'body'         => 'Guidance for your next study step.',
+					'button_label' => 'Learn more',
+					'button_url'   => '/australia-pr-guidance/',
+				),
+				array( 'title' => '', 'body' => 'A card without a title is ignored.' ),
+			),
+		),
+	)
+);
+advit_assert( 3 === $home_card_settings['course_cards']['card_count'] && 5 === $home_card_settings['course_cards']['pte_package_count'], 'Program and PTE package card counts are independently editable' );
+advit_assert( 4 === $home_card_settings['course_cards']['pte_package_columns'] && 'Updated PTE packages' === $home_card_settings['course_cards']['pte_package_title'], 'PTE package layout and heading are editable' );
+advit_assert( 7 === $home_card_settings['pte_resources']['card_count'] && 4 === $home_card_settings['pte_resources']['columns'], 'PTE resource card count and columns are editable' );
+advit_assert( 12 === $home_card_settings['custom_cards']['card_count'] && 4 === $home_card_settings['custom_cards']['columns'], 'Custom card count is safely capped and columns are configurable' );
+advit_assert( 1 === count( $home_card_settings['custom_cards']['items'] ) && 'Study in Australia' === $home_card_settings['custom_cards']['items'][0]['title'], 'Custom homepage cards retain valid content and drop untitled cards' );
 $many_phone_numbers = array_map(
 	static fn( int $number ): string => '+977 98' . str_pad( (string) $number, 8, '0', STR_PAD_LEFT ),
 	range( 1, 12 )
@@ -215,6 +250,17 @@ $png_post->post_type = 'attachment';
 $GLOBALS['advit_test_posts'][100] = $png_post;
 $GLOBALS['advit_test_mimes'][100] = 'image/png';
 advit_assert( 100 === Advit_Website_Schema::sanitize_image_attachment_id( 100 ), 'Attachment sanitiser accepts PNG MIME type' );
+$card_image_settings = Advit_Website_Schema::sanitize_home_sections(
+	array(
+		'custom_cards' => array(
+			'items' => array(
+				array( 'title' => 'Valid image card', 'image_id' => 100 ),
+				array( 'title' => 'Rejected SVG card', 'image_id' => 99 ),
+			),
+		),
+	)
+);
+advit_assert( 100 === $card_image_settings['custom_cards']['items'][0]['image_id'] && 0 === $card_image_settings['custom_cards']['items'][1]['image_id'], 'Custom card images accept raster attachments and reject SVGs' );
 
 // 2. Announcement End-Before-Start & Date Validation.
 $ann_errors = array();

@@ -28,4 +28,45 @@
 			if (status) status.textContent = 'Preview ready. Save to upload this photo.';
 		});
 	});
+
+	document.querySelectorAll('[data-class-batch-select]').forEach(function (select) {
+		const form = select.closest('form');
+		if (!form) return;
+		const daysInput = form.querySelector('[data-class-days-input]');
+		const daysMode = form.elements.namedItem('class_days_mode');
+
+		const updateDaysRequirement = function () {
+			if (daysInput && daysMode) {
+				daysInput.required = daysMode.value !== 'daily';
+			}
+		};
+
+		select.addEventListener('change', function () {
+			const option = select.options[select.selectedIndex];
+			const data = option && option.value !== '0' ? option.dataset : {};
+			const setValue = function (name, value) {
+				const field = form.elements.namedItem(name);
+				if (field) field.value = value || '';
+			};
+			const daily = (data.classDays || '').trim().toLowerCase() === 'daily';
+			setValue('batch_name', data.className);
+			setValue('course_slug', data.classCourse || 'pte');
+			setValue('class_days', daily ? '' : data.classDays);
+			setValue('class_days_mode', daily ? 'daily' : 'weekdays');
+			setValue('start_time', data.classStartTime);
+			setValue('end_time', data.classEndTime);
+			setValue('start_date', data.classStartDate);
+			setValue('end_date', data.classEndDate);
+			setValue('delivery_mode', data.classMode || 'classroom');
+			setValue('location', data.classLocation);
+			setValue('join_url', data.classJoinUrl);
+			setValue('capacity', data.classCapacity || '30');
+			updateDaysRequirement();
+		});
+
+		if (daysMode) {
+			daysMode.addEventListener('change', updateDaysRequirement);
+		}
+		updateDaysRequirement();
+	});
 })();

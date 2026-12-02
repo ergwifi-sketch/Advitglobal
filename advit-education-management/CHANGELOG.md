@@ -1,5 +1,28 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.0]
+### Added
+- Responsive role-based dashboard navigation and persistent profile photos in the dashboard sidebar.
+### Fixed
+- EMS parent navigation registers before its submenus, and the Permissions link is shown only to users with the required capability.
+
+## [1.8.9]
+### Fixed
+- After Advit Core loads in the admin, older inactive copies of Advit Core / ADVIT Education Management are removed safely; active, current, and unrelated plugins are preserved.
+
+## [1.8.8]
+### Added
+- A public Online Classes page and shortcode with featured-image cards and editable daily/weekday schedules.
+### Fixed
+- Calendar event forms no longer overflow their layout and provide clearer date/time validation.
+- Batch schedule controls support Daily and restore saved values when editing an existing batch.
+- Repeat demo imports add missing pages and shortcode content without replacing existing settings or menu entries.
+
+## [1.8.7]
+### Added
+- Editable homepage card collections with images, text, buttons, card counts, and column layouts.
+- Editable classroom/online cards and independent PTE package and practice-material settings.
+
 ## [1.8.6]
 ### Added
 - Classroom and online batch date ranges, schedule modes, private meeting details, student requests, email notifications, and admin/reception approval.
