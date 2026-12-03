@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 10;
+	public const SCHEMA_VERSION = 13;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -379,6 +379,20 @@ class Advit_Website_Schema {
 				'seo_title'       => $def['default_title'] . ' | ADVIT Global Education',
 				'seo_description' => $def['default_intro'],
 			);
+			if ( in_array( $key, array( 'pte', 'ielts' ), true ) ) {
+				$course_label = 'pte' === $key ? 'PTE' : 'IELTS';
+				$pages[ $key ]['class_start_enabled'] = false;
+				$pages[ $key ]['class_start_title']   = sprintf( 'New %s class starts', $course_label );
+				$pages[ $key ]['class_start_at']      = '';
+				$pages[ $key ]['class_start_background_color'] = '#fff4bd';
+				$pages[ $key ]['class_start_background_end_color'] = '#f6c64e';
+				$pages[ $key ]['class_start_accent_color'] = '#68460a';
+				$pages[ $key ]['class_start_text_color'] = '#172844';
+				$pages[ $key ]['class_start_tile_background_color'] = '#172844';
+				$pages[ $key ]['class_start_tile_text_color'] = '#ffffff';
+				$pages[ $key ]['class_start_tile_label_color'] = '#ffdf79';
+				$pages[ $key ]['class_start_card_radius'] = 18;
+			}
 		}
 
 		$pages['about']['blocks'] = array(
@@ -706,6 +720,13 @@ class Advit_Website_Schema {
 				'design_credit' => 'Website designed and developed by Ghanshyam Dhakal.',
 				'navy_color'    => '#0a1f44',
 				'accent_color'  => '#956b00',
+				'portal_sidebar_color' => '#493024',
+				'portal_background_color' => '#eee4d5',
+				'portal_card_color' => '#fffaf1',
+				'portal_accent_color' => '#bb8d43',
+				'portal_sidebar_width' => 252,
+				'portal_card_radius' => 16,
+				'portal_shadow_style' => 'balanced',
 				'heading_font'  => 'system-sans',
 				'body_font'     => 'system-sans',
 				'button_style'  => 'rounded',
@@ -1267,7 +1288,7 @@ class Advit_Website_Schema {
 				}
 			}
 
-			$clean[ $page_key ] = array(
+			$clean_page = array(
 				'title'           => self::sanitize_field( $src['title'] ?? $def['title'], 'text', array( 'max_len' => 160 ) ),
 				'intro'           => self::sanitize_field( $src['intro'] ?? $def['intro'], 'textarea', array( 'max_len' => 600 ) ),
 				'banner_id'       => self::sanitize_field( $src['banner_id'] ?? 0, 'attachment_id' ),
@@ -1284,6 +1305,25 @@ class Advit_Website_Schema {
 				'seo_title'       => self::sanitize_field( $src['seo_title'] ?? $def['seo_title'], 'text', array( 'max_len' => 160 ) ),
 				'seo_description' => self::sanitize_field( $src['seo_description'] ?? $def['seo_description'], 'textarea', array( 'max_len' => 320 ) ),
 			);
+			if ( in_array( $page_key, array( 'pte', 'ielts' ), true ) ) {
+				$course_label = 'pte' === $page_key ? 'PTE' : 'IELTS';
+				$clean_page['class_start_enabled'] = self::sanitize_field( $src['class_start_enabled'] ?? false, 'boolean' );
+				$clean_page['class_start_title']   = self::sanitize_field( $src['class_start_title'] ?? sprintf( 'New %s class starts', $course_label ), 'text', array( 'max_len' => 160 ) );
+				$clean_page['class_start_at']      = self::sanitize_field( $src['class_start_at'] ?? '', 'datetime' );
+				foreach ( array(
+					'class_start_background_color' => '#fff4bd',
+					'class_start_background_end_color' => '#f6c64e',
+					'class_start_accent_color' => '#68460a',
+					'class_start_text_color' => '#172844',
+					'class_start_tile_background_color' => '#172844',
+					'class_start_tile_text_color' => '#ffffff',
+					'class_start_tile_label_color' => '#ffdf79',
+				) as $color_key => $default_color ) {
+					$clean_page[ $color_key ] = self::sanitize_field( $src[ $color_key ] ?? $default_color, 'hex_color', array( 'default' => $default_color ) );
+				}
+				$clean_page['class_start_card_radius'] = self::sanitize_field( $src['class_start_card_radius'] ?? 18, 'int_range', array( 'min' => 10, 'max' => 32 ) );
+			}
+			$clean[ $page_key ] = $clean_page;
 		}
 
 		return $clean;
@@ -1371,6 +1411,13 @@ class Advit_Website_Schema {
 			'design_credit' => self::sanitize_field( $raw['design_credit'] ?? $defaults['design_credit'], 'text', array( 'max_len' => 160 ) ),
 			'navy_color'   => self::sanitize_field( $raw['navy_color'] ?? $defaults['navy_color'], 'hex_color', array( 'default' => '#0a1f44' ) ),
 			'accent_color' => self::sanitize_field( $raw['accent_color'] ?? $defaults['accent_color'], 'hex_color', array( 'default' => '#956b00' ) ),
+			'portal_sidebar_color' => self::sanitize_field( $raw['portal_sidebar_color'] ?? $defaults['portal_sidebar_color'], 'hex_color', array( 'default' => $defaults['portal_sidebar_color'] ) ),
+			'portal_background_color' => self::sanitize_field( $raw['portal_background_color'] ?? $defaults['portal_background_color'], 'hex_color', array( 'default' => $defaults['portal_background_color'] ) ),
+			'portal_card_color' => self::sanitize_field( $raw['portal_card_color'] ?? $defaults['portal_card_color'], 'hex_color', array( 'default' => $defaults['portal_card_color'] ) ),
+			'portal_accent_color' => self::sanitize_field( $raw['portal_accent_color'] ?? $defaults['portal_accent_color'], 'hex_color', array( 'default' => $defaults['portal_accent_color'] ) ),
+			'portal_sidebar_width' => self::sanitize_field( $raw['portal_sidebar_width'] ?? $defaults['portal_sidebar_width'], 'int_range', array( 'min' => 220, 'max' => 300 ) ),
+			'portal_card_radius' => self::sanitize_field( $raw['portal_card_radius'] ?? $defaults['portal_card_radius'], 'int_range', array( 'min' => 10, 'max' => 28 ) ),
+			'portal_shadow_style' => self::sanitize_field( $raw['portal_shadow_style'] ?? $defaults['portal_shadow_style'], 'enum', array( 'choices' => array( 'soft', 'balanced', 'dramatic' ), 'default' => $defaults['portal_shadow_style'] ) ),
 			'heading_font' => self::sanitize_field( $raw['heading_font'] ?? $defaults['heading_font'], 'enum', array( 'choices' => $font_choices, 'default' => 'system-sans' ) ),
 			'body_font'    => self::sanitize_field( $raw['body_font'] ?? $defaults['body_font'], 'enum', array( 'choices' => $font_choices, 'default' => 'system-sans' ) ),
 			'button_style' => self::sanitize_field( $raw['button_style'] ?? $defaults['button_style'], 'enum', array( 'choices' => array( 'rounded', 'pill', 'square' ), 'default' => 'rounded' ) ),

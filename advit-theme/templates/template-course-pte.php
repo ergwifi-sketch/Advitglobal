@@ -27,6 +27,7 @@ $advit_hero_image_id = (int) ( $advit_hero['hero_image_id'] ?? 0 );
 		</div>
 		<div class="advit-hero-stage advit-pte-page-hero__visual" data-advit-motion-scene>
 			<?php get_template_part( 'template-parts/hero-realistic-world', null, array( 'hero_image_id' => $advit_hero_image_id ) ); ?>
+			<?php get_template_part( 'template-parts/class-start-countdown', null, array( 'page_key' => 'pte' ) ); ?>
 		</div>
 	</div>
 </section>

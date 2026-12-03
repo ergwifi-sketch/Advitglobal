@@ -19,9 +19,9 @@ Custom WordPress plugin powering the business logic, database schema, RBAC permi
 Demo testimonials, staff profiles, student records, test results, and class schedules are examples only. Replace them with verified information and obtain consent before publishing real testimonials. The importer does not fabricate income or expense transactions.
 
 ## Portal and Registration Notes
-- Students register with a pending status; an authorized reviewer can approve or reject the request. Approval assigns a generated student code.
+- Student registration sends an email activation link; verified students can sign in to a status-only dashboard while awaiting approval. An authorized reviewer can approve or reject the request, and approval assigns a generated student code.
 - Student portal views are limited to the signed-in student's own record and batch assignments. Teachers are limited to their assigned batches; staff/admin access is controlled by the permission matrix.
-- Role dashboards provide responsive section navigation, profile-photo upload and persistent display, and capability-appropriate links to relevant admin screens.
+- Role dashboards provide responsive section navigation, profile-photo upload beneath the sidebar avatar, persistent image display, and capability-appropriate links to relevant admin screens.
 - Batch learning tasks track per-student completion. Teachers can upload batch materials, schedule class/mock-test events, and view group progress. Batch class schedules and course start/end dates appear in the student calendar.
 - Add public class cards under **ADVIT EMS → Online Classes**. Set a Featured image for the thumbnail, add a daily or weekday schedule and optional dates/times, then place `[advit_online_classes]` on any public page. Demo import adds an **Online Classes** page with this shortcode.
 - Scheduled email reminders rely on working WordPress mail delivery and WP-Cron. Direct WordPress uploads may be publicly reachable; use private file delivery for confidential materials.
@@ -32,7 +32,7 @@ Demo testimonials, staff profiles, student records, test results, and class sche
 - **Tab 1 — Announcements:** Scheduled announcement strip (`Asia/Kathmandu` start/end date-times), color preset, icon, optional CTA link, order, and active toggle.
 - **Tab 2 — Hero & Destinations:** Hero headline, paragraph, CTA buttons, origin city (`Kathmandu` default), destination-chip visibility toggle (hidden by default), 3D scene enable/disable toggle, trail toggle, speed (`slow`/`normal`), study destinations repeater, campaign end time/countdown, and configurable scrolling message.
 - **Tab 3 — Homepage Sections:** Show/hide, up/down reorder, section text, card counts/columns, editable classroom/online cards, and a custom-card repeater with image, label, title, text, and link controls. PTE package count/layout/headings are independent of program-card settings; practice-material cards are WordPress posts in PTE categories.
-- **Tab 4 — Pages:** Page title, intro, banner image, custom content blocks, and SEO metadata for all 16 public pages.
+- **Tab 4 — Pages:** Page title, intro, banner image, custom content blocks, and SEO metadata for all 16 public pages. PTE and IELTS pages also have independent countdown visibility, title, Nepal-time start, colors, and card radius settings.
 - **Tab 5 — Contact & Social:** Phone, email, address, WhatsApp, social links, Google Maps embed URL, opening hours.
 - **Tab 6 — Brand & Design:** Logo, favicon, navy/accent colours, font stack, button style, header style, footer text, and bottom bar links.
 - **Tab 7 — Menus & Footer:** Direct link to `Appearance > Menus` plus 3 editable footer columns.

@@ -171,7 +171,7 @@ function advit_theme_handle_student_register(): void {
 		$email,
 		sprintf( __( 'Verify your %s student account', 'advit-theme' ), $site_name ),
 		sprintf(
-			__( "Hello %1\$s,\n\nPlease verify your email address to continue your ADVIT student registration:\n%2\$s\n\nThis link expires in 24 hours. After email verification, ADVIT staff must approve your account before portal access is enabled.\n", 'advit-theme' ),
+			__( "Hello %1\$s,\n\nPlease verify your email address to continue your ADVIT student registration:\n%2\$s\n\nThis link expires in 24 hours. Clicking it will sign you in and open your student dashboard. Your email must be verified before you can sign in; ADVIT staff approval is still required to unlock student records and learning features.\n", 'advit-theme' ),
 			$full_name,
 			$verify_url
 		)
@@ -214,6 +214,20 @@ function advit_theme_password_reset_redirect( string $redirect_to ): string {
 }
 add_filter( 'lostpassword_redirect', 'advit_theme_password_reset_redirect' );
 
+function advit_theme_open_student_dashboard( int $user_id ): void {
+	$user = get_user_by( 'id', $user_id );
+	if ( ! $user || ! in_array( 'advit_student', (array) $user->roles, true ) ) {
+		wp_die( esc_html__( 'The verified account is not a student portal account.', 'advit-theme' ), '', array( 'response' => 403 ) );
+	}
+
+	wp_set_current_user( $user_id );
+	wp_set_auth_cookie( $user_id, true, is_ssl() );
+	do_action( 'wp_login', $user->user_login, $user );
+	$dashboard = get_page_by_path( 'student-dashboard' );
+	wp_safe_redirect( $dashboard ? get_permalink( $dashboard ) : home_url( '/student-dashboard/' ) );
+	exit;
+}
+
 function advit_theme_verify_student_email(): void {
 	$user_id = isset( $_GET['user_id'] ) ? absint( $_GET['user_id'] ) : 0;
 	$token = isset( $_GET['token'] ) && is_string( $_GET['token'] ) ? sanitize_text_field( wp_unslash( $_GET['token'] ) ) : '';
@@ -223,6 +237,7 @@ function advit_theme_verify_student_email(): void {
 
 	if (
 		! $user
+		|| ! in_array( 'advit_student', (array) $user->roles, true )
 		|| 64 !== strlen( $token )
 		|| '' === $stored_hash
 		|| $expires < time()
@@ -243,8 +258,7 @@ function advit_theme_verify_student_email(): void {
 		(string) get_user_meta( $user_id, 'advit_course_interest', true ),
 		'Email verified; awaiting admin approval.'
 	);
-	wp_safe_redirect( add_query_arg( 'reg_status', 'verified', home_url( '/student-login/' ) ) );
-	exit;
+	advit_theme_open_student_dashboard( (int) $user_id );
 }
 add_action( 'admin_post_nopriv_advit_verify_student_email', 'advit_theme_verify_student_email' );
 add_action( 'admin_post_advit_verify_student_email', 'advit_theme_verify_student_email' );
@@ -375,7 +389,13 @@ function advit_theme_handle_google_student_login(): void {
 			}
 		}
 		advit_theme_notify_student_registration( $name, $email, $phone, $course, 'Google email verified; awaiting admin approval.', $target_score, $target_country );
-		wp_safe_redirect( add_query_arg( 'reg_status', 'verified', $login_url ) );
+		advit_theme_open_student_dashboard( (int) $user_id );
+	}
+
+	$account_status = (string) get_user_meta( $user->ID, 'advit_account_status', true );
+	$portal_status = (string) get_user_meta( $user->ID, 'advit_portal_status', true );
+	if ( in_array( $account_status, array( 'suspended', 'closed' ), true ) || 'rejected' === $portal_status ) {
+		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'This student account does not currently have portal access. Please contact ADVIT Global Education.', 'advit-theme' ) ) ), $login_url ) );
 		exit;
 	}
 
@@ -383,17 +403,8 @@ function advit_theme_handle_google_student_login(): void {
 	if ( 'pending_email_verification' === get_user_meta( $user->ID, 'advit_portal_status', true ) ) {
 		update_user_meta( $user->ID, 'advit_portal_status', 'pending_verification' );
 	}
-	if ( 'approved' !== get_user_meta( $user->ID, 'advit_portal_status', true ) ) {
-		wp_safe_redirect( add_query_arg( 'reg_status', 'verified', $login_url ) );
-		exit;
-	}
 
-	wp_set_current_user( $user->ID );
-	wp_set_auth_cookie( $user->ID, true, is_ssl() );
-	do_action( 'wp_login', $user->user_login, $user );
-	$dashboard = get_page_by_path( 'student-dashboard' );
-	wp_safe_redirect( $dashboard ? get_permalink( $dashboard ) : home_url( '/' ) );
-	exit;
+	advit_theme_open_student_dashboard( (int) $user->ID );
 }
 add_action( 'admin_post_nopriv_advit_google_student_login', 'advit_theme_handle_google_student_login' );
 add_action( 'admin_post_advit_google_student_login', 'advit_theme_handle_google_student_login' );

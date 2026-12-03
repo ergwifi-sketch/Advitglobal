@@ -1,5 +1,23 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.5]
+### Changed
+- Countdown design settings now customize course-specific colors and card radius in Website Manager.
+- Verified students can sign in to a status-only dashboard while awaiting approval; unverified and rejected registrations remain blocked.
+
+## [1.9.4]
+### Changed
+- Profile-photo controls now sit beneath the dashboard sidebar avatar and upload immediately after selecting a valid image.
+
+## [1.9.3]
+### Added
+- PTE and IELTS page settings for an optional upcoming-class countdown with an editable title and Nepal-local start date/time.
+
+## [1.9.2]
+### Changed
+- Role dashboards use a responsive warm ivory, paper, leather, and brass visual system inspired by the supplied references.
+- Profile-photo uploads report success only after the user profile image is saved.
+
 ## [1.9.1]
 ### Changed
 - Website Manager defaults use three columns for teacher profiles and Wall of Fame cards, and two columns for homepage blog posts.

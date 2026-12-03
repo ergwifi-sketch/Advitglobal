@@ -701,6 +701,10 @@ button.advit-class-calendar-day.is-selected {
 	transform: rotate(45deg);
 }
 
+.advit-mobile-submenu-overview {
+	display: none;
+}
+
 .advit-nav-list .sub-menu {
 	position: absolute;
 	top: 100%;
@@ -3092,23 +3096,49 @@ button.advit-class-calendar-day.is-selected {
 	}
 
 	.advit-nav-list .menu-item-has-children > a {
-		display: inline-flex;
+		display: flex;
+		grid-column: 1;
+		grid-row: 1;
 		align-items: center;
+		min-height: 44px;
+		width: 100%;
 	}
 
 	.advit-nav-list .menu-item-has-children > a::after {
 		display: none;
 	}
 
+	.advit-nav-list .menu-item-has-children {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 44px;
+		align-items: center;
+	}
+
 	.advit-submenu-toggle {
 		display: inline-flex;
-		vertical-align: middle;
+		grid-column: 2;
+		grid-row: 1;
+		width: 44px;
+		height: 44px;
+		margin: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--advit-navy);
+	}
+
+	.advit-submenu-toggle:hover,
+	.advit-submenu-toggle:focus-visible {
+		background: #f3f6fb;
 	}
 
 	.advit-nav-list .sub-menu {
 		position: static;
 		display: none;
+		grid-column: 1 / -1;
+		grid-row: 2;
 		min-width: 0;
+		width: 100%;
 		margin: 2px 0 8px 8px;
 		padding: 2px 0 2px 10px;
 		border: 0;
@@ -3122,6 +3152,10 @@ button.advit-class-calendar-day.is-selected {
 	}
 
 	.advit-nav-list .menu-item-has-children.is-open > .sub-menu {
+		display: block;
+	}
+
+	.advit-nav-list .advit-mobile-submenu-overview {
 		display: block;
 	}
 
@@ -4118,5 +4152,538 @@ button.advit-class-calendar-day.is-selected {
 
 	.advit-announcement-item--scrolling .advit-ann-marquee-track .advit-ann-text[aria-hidden="true"] {
 		display: none;
+	}
+}
+
+:root {
+	--advit-paper: #fbf8f1;
+	--advit-paper-deep: #f0e8da;
+	--advit-leather: #493024;
+	--advit-warm-border: rgba(130, 102, 69, .2);
+	--advit-warm-shadow: 0 16px 38px rgba(67, 47, 29, .11);
+}
+
+body {
+	background: var(--advit-paper);
+}
+
+.advit-header {
+	border-bottom-color: var(--advit-warm-border);
+	background: rgba(255, 253, 248, .95);
+	box-shadow: 0 6px 22px rgba(67, 47, 29, .07);
+	backdrop-filter: blur(14px);
+}
+
+.advit-brand-text strong {
+	letter-spacing: .075em;
+}
+
+.advit-nav-list a {
+	transition: color .18s ease, background-color .18s ease;
+}
+
+.advit-nav-list > li:not(.advit-nav-portal-item) > a {
+	position: relative;
+}
+
+.advit-nav-list > li:not(.advit-nav-portal-item) > a::before {
+	position: absolute;
+	right: 4px;
+	bottom: 0;
+	left: 4px;
+	height: 2px;
+	border-radius: 2px;
+	background: var(--advit-accent);
+	content: "";
+	transform: scaleX(0);
+	transform-origin: left;
+	transition: transform .18s ease;
+}
+
+.advit-nav-list > li:not(.advit-nav-portal-item) > a:hover::before,
+.advit-nav-list > li:not(.advit-nav-portal-item) > a:focus-visible::before {
+	transform: scaleX(1);
+}
+
+.advit-nav-list .advit-nav-portal-item > a,
+.advit-btn-primary {
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 3px 0 var(--advit-accent-hover), 0 8px 18px rgba(67, 47, 29, .16);
+	transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.advit-nav-list .advit-nav-portal-item > a:hover,
+.advit-btn-primary:hover {
+	transform: translateY(2px);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 0 var(--advit-accent-hover), 0 4px 10px rgba(67, 47, 29, .14);
+}
+
+.advit-nav-list .sub-menu {
+	border-color: var(--advit-warm-border);
+	border-radius: 14px;
+	background: #fffdf8;
+	box-shadow: 0 20px 42px rgba(67, 47, 29, .18);
+}
+
+.advit-nav-list .sub-menu a:hover,
+.advit-nav-list .sub-menu a:focus-visible {
+	background: #f4ecde;
+}
+
+.advit-hero--realistic .advit-hero-stage {
+	background-color: #11182f;
+}
+
+.advit-hero--realistic .advit-realistic-world::after {
+	background:
+		linear-gradient(90deg, rgba(7, 22, 56, .02) 0%, rgba(7, 22, 56, .08) 40%, rgba(7, 22, 56, .7) 63%, #071638 84%),
+		linear-gradient(0deg, rgba(7, 22, 56, .42), transparent 55%);
+}
+
+.advit-hero .advit-hero-copy {
+	padding: clamp(24px, 3vw, 38px);
+	border: 1px solid rgba(236, 201, 130, .34);
+	border-radius: 24px;
+	background: linear-gradient(145deg, rgba(15, 29, 56, .84), rgba(7, 18, 42, .72));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 24px 60px rgba(0, 0, 0, .28);
+	backdrop-filter: blur(12px);
+}
+
+.advit-hero .advit-badge {
+	background: rgba(210, 169, 92, .16);
+	border-color: rgba(238, 203, 136, .45);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+
+.advit-hero .advit-btn-primary {
+	border-color: #d3aa5b;
+	background: linear-gradient(180deg, #e2c47f, #bd8f3d);
+	color: #332316;
+}
+
+.advit-hero .advit-btn-primary:hover {
+	border-color: #c39747;
+	background: linear-gradient(180deg, #e8cc8d, #c99b4c);
+}
+
+.advit-section {
+	position: relative;
+}
+
+.advit-section-alt {
+	background:
+		radial-gradient(ellipse at 10% 0%, rgba(255, 255, 255, .82), transparent 52%),
+		linear-gradient(145deg, #f3ecdf, #f8f4ec 54%, #eee4d4);
+}
+
+.home .advit-section-head h2 {
+	border-color: rgba(157, 117, 53, .28);
+	border-left-color: var(--advit-accent);
+	border-radius: 8px 14px 14px 8px;
+	background: linear-gradient(110deg, #fffdf8, #f4ead8);
+	box-shadow: inset 0 1px 0 #fff, 0 8px 20px rgba(67, 47, 29, .09);
+	color: var(--advit-leather);
+}
+
+.advit-section-head p {
+	color: #6f6253;
+}
+
+.advit-card,
+.advit-package-card,
+.advit-wall-card,
+.advit-why-card,
+.advit-teacher-directory-card,
+.advit-form-card {
+	border-color: var(--advit-warm-border);
+	border-radius: 18px;
+	background:
+		linear-gradient(155deg, rgba(255, 255, 255, .78), transparent 60%),
+		linear-gradient(145deg, #fffefa, #f9f3e8);
+	box-shadow: inset 0 1px 0 #fff, 0 8px 22px rgba(67, 47, 29, .09), 0 2px 3px rgba(67, 47, 29, .06);
+}
+
+.advit-card h2,
+.advit-card h3,
+.advit-package-card h3,
+.advit-wall-card h3,
+.advit-why-card h3,
+.advit-teacher-directory-card h3 {
+	color: var(--advit-leather);
+}
+
+.advit-card.advit-program-card {
+	border-color: var(--advit-warm-border);
+	background: linear-gradient(150deg, #fffefa, #f6eddd);
+	box-shadow: inset 0 1px 0 #fff, 0 8px 22px rgba(67, 47, 29, .09), 0 2px 3px rgba(67, 47, 29, .06);
+}
+
+.advit-card.advit-program-card:hover,
+.advit-card.advit-program-card[open] {
+	border-color: rgba(157, 117, 53, .52);
+	box-shadow: inset 0 1px 0 #fff, 0 18px 34px rgba(67, 47, 29, .15);
+	transform: translateY(-4px);
+}
+
+.advit-program-mark,
+.advit-portal-choice-icon {
+	border: 1px solid rgba(157, 117, 53, .2);
+	background: linear-gradient(145deg, #fff7e5, #e9d8b5);
+	box-shadow: inset 1px 1px 2px #fff, 0 4px 10px rgba(67, 47, 29, .1);
+	color: var(--advit-leather);
+}
+
+.advit-card-tag {
+	border: 1px solid rgba(157, 117, 53, .2);
+	background: #f5ead5;
+	color: #765326;
+}
+
+.advit-portal-choice {
+	border-color: var(--advit-warm-border);
+	border-radius: 16px;
+	background: linear-gradient(150deg, #fffefa, #f5ecde);
+	box-shadow: inset 0 1px 0 #fff, 0 8px 22px rgba(67, 47, 29, .09);
+}
+
+.advit-portal-choice:hover {
+	border-color: var(--advit-accent);
+	box-shadow: inset 0 1px 0 #fff, 0 18px 32px rgba(67, 47, 29, .15);
+}
+
+.advit-page-banner {
+	border-bottom: 1px solid rgba(222, 189, 124, .34);
+	background:
+		radial-gradient(ellipse at 15% 0%, rgba(186, 139, 66, .22), transparent 42%),
+		linear-gradient(125deg, #38251c, #573c2b 56%, #34241d);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 24px rgba(67, 47, 29, .12);
+}
+
+.advit-page-banner h1 {
+	text-shadow: 0 2px 14px rgba(0, 0, 0, .2);
+}
+
+.advit-form-card {
+	padding: clamp(20px, 3vw, 32px);
+}
+
+.advit-form-card input:not([type="checkbox"]):not([type="radio"]),
+.advit-form-card select,
+.advit-form-card textarea,
+.advit-booking-form input:not([type="checkbox"]):not([type="radio"]),
+.advit-booking-form select,
+.advit-booking-form textarea {
+	border-color: #d8c8ad;
+	border-radius: 10px;
+	background: #fffefa;
+	box-shadow: inset 0 1px 3px rgba(67, 47, 29, .06);
+}
+
+.advit-form-card input:focus,
+.advit-form-card select:focus,
+.advit-form-card textarea:focus,
+.advit-booking-form input:focus,
+.advit-booking-form select:focus,
+.advit-booking-form textarea:focus {
+	border-color: var(--advit-accent);
+	box-shadow: 0 0 0 3px rgba(187, 141, 67, .16);
+}
+
+.advit-footer {
+	position: relative;
+	overflow: hidden;
+	border-top: 1px solid rgba(235, 206, 155, .25);
+	background:
+		radial-gradient(ellipse at 12% 0%, rgba(255, 230, 187, .12), transparent 38%),
+		repeating-linear-gradient(165deg, transparent 0 4px, rgba(255, 255, 255, .012) 5px 6px),
+		linear-gradient(155deg, #604331, #40291e 62%, #322119);
+	color: #f1e4ce;
+}
+
+.advit-footer-col h3 {
+	color: #fff1d7;
+}
+
+.advit-footer a,
+.advit-footer-contact {
+	color: #e4d2b4;
+}
+
+.advit-footer a:hover {
+	color: #f0cb7b;
+}
+
+.advit-footer-bottom {
+	border-top-color: rgba(255, 238, 210, .16);
+}
+
+.advit-footer-credit {
+	color: #d9c4a2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.advit-card,
+	.advit-package-card,
+	.advit-wall-card,
+	.advit-why-card,
+	.advit-teacher-directory-card {
+		transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+	}
+
+	.advit-card:hover,
+	.advit-package-card:hover,
+	.advit-wall-card:hover,
+	.advit-why-card:hover,
+	.advit-teacher-directory-card:hover {
+		transform: translateY(-3px);
+		box-shadow: inset 0 1px 0 #fff, 0 16px 32px rgba(67, 47, 29, .14);
+	}
+}
+
+@media (max-width: 760px) {
+	.advit-header-inner {
+		min-height: 72px;
+	}
+
+	.advit-hero .advit-hero-copy {
+		padding: 21px;
+		border-radius: 18px;
+	}
+
+	.advit-section {
+		padding-block: 48px;
+	}
+
+	.advit-footer {
+		padding-top: 28px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.advit-nav-list > li:not(.advit-nav-portal-item) > a::before,
+	.advit-nav-list a,
+	.advit-nav-list .advit-nav-portal-item > a,
+	.advit-btn-primary,
+	.advit-card,
+	.advit-package-card,
+	.advit-wall-card,
+	.advit-why-card,
+	.advit-teacher-directory-card {
+		transition: none !important;
+	}
+}
+
+.advit-class-start-countdown {
+	position: absolute;
+	z-index: 5;
+	right: clamp(12px, 2vw, 24px);
+	bottom: clamp(12px, 2vw, 24px);
+	left: clamp(12px, 2vw, 24px);
+	padding: clamp(14px, 2vw, 22px);
+	border: 2px solid var(--advit-countdown-accent, #fff4bd);
+	border-radius: var(--advit-countdown-radius, 18px);
+	background: linear-gradient(135deg, var(--advit-countdown-bg, #fff4bd), var(--advit-countdown-bg-end, #f6c64e));
+	box-shadow: 0 18px 42px rgba(2, 13, 35, .38), 0 0 0 5px rgba(255, 215, 91, .2);
+	color: var(--advit-countdown-text, #172844);
+}
+
+.advit-class-start-countdown__eyebrow {
+	display: block;
+	margin-bottom: 5px;
+	color: var(--advit-countdown-accent, #68460a);
+	font-size: .7rem;
+	font-weight: 900;
+	letter-spacing: .14em;
+	text-transform: uppercase;
+}
+
+.advit-class-start-countdown h2 {
+	margin: 0;
+	color: var(--advit-countdown-text, #172844);
+	font-size: clamp(1.05rem, 2vw, 1.45rem);
+	line-height: 1.25;
+}
+
+.advit-class-start-countdown__date {
+	margin: 6px 0 0;
+	color: var(--advit-countdown-text, #493a22);
+	font-size: .82rem;
+	font-weight: 650;
+}
+
+.advit-class-start-countdown .advit-campaign-countdown-units {
+	gap: 7px;
+	margin-top: 12px;
+}
+
+.advit-class-start-countdown .advit-campaign-countdown-units strong {
+	min-width: 0;
+	padding: 7px 4px;
+	border: 1px solid rgba(255, 244, 189, .36);
+	border-radius: 9px;
+	background: var(--advit-countdown-tile-bg, #172844);
+	color: var(--advit-countdown-tile-text, #fff);
+	font-size: clamp(1rem, 2vw, 1.3rem);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 3px 8px rgba(23, 40, 68, .2);
+}
+
+.advit-class-start-countdown .advit-campaign-countdown-units small {
+	color: var(--advit-countdown-tile-label, #ffdf79);
+	font-size: .65rem;
+}
+
+.advit-class-start-countdown [hidden] {
+	display: none;
+}
+
+.advit-class-start-countdown__expired {
+	margin: 12px 0 0;
+	color: var(--advit-countdown-text, #172844);
+	font-weight: 700;
+}
+
+.advit-class-start-countdown--banner {
+	position: relative;
+	right: auto;
+	bottom: auto;
+	left: auto;
+	width: min(920px, calc(100% - 32px));
+	margin: -28px auto 28px;
+}
+
+@media (max-width: 760px) {
+	.advit-class-start-countdown {
+		right: 10px;
+		bottom: 10px;
+		left: 10px;
+		padding: 12px;
+		border-radius: var(--advit-countdown-radius, 14px);
+	}
+
+	.advit-class-start-countdown .advit-campaign-countdown-units {
+		gap: 5px;
+		margin-top: 9px;
+	}
+
+	.advit-class-start-countdown .advit-campaign-countdown-units strong {
+		padding: 6px 2px;
+	}
+
+	.advit-class-start-countdown--banner {
+		right: auto;
+		bottom: auto;
+		left: auto;
+		margin: -18px auto 22px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.advit-class-start-countdown,
+	.advit-class-start-countdown * {
+		animation: none !important;
+		transition: none !important;
+	}
+}
+
+.advit-page-banner {
+	position: relative;
+	display: flex;
+	min-height: 300px;
+	align-items: center;
+	overflow: hidden;
+	isolation: isolate;
+	padding: clamp(48px, 7vw, 82px) 0;
+}
+
+.advit-page-banner::before,
+.advit-page-banner::after {
+	position: absolute;
+	z-index: -1;
+	pointer-events: none;
+	content: "";
+}
+
+.advit-page-banner::before {
+	top: -180px;
+	right: max(-60px, calc((100vw - 1320px) / 2));
+	width: clamp(300px, 42vw, 560px);
+	aspect-ratio: 1;
+	border: 1px solid rgba(255, 230, 183, .2);
+	border-radius: 50%;
+	box-shadow: 0 0 0 32px rgba(255, 230, 183, .035), 0 0 0 72px rgba(255, 230, 183, .025);
+}
+
+.advit-page-banner::after {
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 4px;
+	background: linear-gradient(90deg, transparent, #e2bd70 18%, #f7e1ad 50%, #b88735 82%, transparent);
+	opacity: .8;
+}
+
+.advit-page-banner__inner {
+	position: relative;
+	z-index: 1;
+}
+
+.advit-page-breadcrumb {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 9px;
+	margin: 0 0 22px;
+	color: rgba(255, 239, 211, .72);
+	font-size: .82rem;
+}
+
+.advit-page-breadcrumb a {
+	color: #f0cf88;
+	font-weight: 700;
+	text-decoration-color: rgba(240, 207, 136, .45);
+	text-underline-offset: 3px;
+}
+
+.advit-page-breadcrumb a:hover {
+	color: #fff5dc;
+}
+
+.advit-page-banner .advit-page-banner__eyebrow {
+	margin: 0 0 10px;
+	color: #f0cf88;
+	font-size: .72rem;
+	font-weight: 850;
+	letter-spacing: .18em;
+}
+
+.advit-page-banner h1 {
+	max-width: 22ch;
+	margin: 0 0 14px;
+	font-size: clamp(2.2rem, 5vw, 4rem);
+	letter-spacing: -.035em;
+	line-height: 1.08;
+	text-wrap: balance;
+}
+
+.advit-page-banner .advit-page-banner__intro {
+	max-width: 68ch;
+	margin: 0;
+	color: #f1e7d4;
+	font-size: clamp(1rem, 1.45vw, 1.15rem);
+	line-height: 1.75;
+}
+
+@media (max-width: 640px) {
+	.advit-page-banner {
+		min-height: 0;
+		padding: 42px 0 48px;
+	}
+
+	.advit-page-breadcrumb {
+		margin-bottom: 18px;
+		font-size: .78rem;
+	}
+
+	.advit-page-banner h1 {
+		font-size: clamp(1.9rem, 9vw, 2.8rem);
 	}
 }

@@ -37,11 +37,16 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 						?>
 					</h3>
 					<?php if ( in_array( 'advit_student', (array) $advit_user->roles, true ) ) : ?>
-						<?php if ( 'approved' === get_user_meta( $advit_user->ID, 'advit_portal_status', true ) ) : ?>
+						<?php $advit_portal_status = (string) get_user_meta( $advit_user->ID, 'advit_portal_status', true ); ?>
+						<?php if ( 'approved' === $advit_portal_status ) : ?>
 							<p><strong><?php esc_html_e( 'Student code:', 'advit-theme' ); ?></strong> <?php echo esc_html( (string) get_user_meta( $advit_user->ID, 'advit_student_code', true ) ); ?></p>
 							<a class="advit-btn advit-btn-primary" href="<?php echo esc_url( home_url( '/student-dashboard/' ) ); ?>"><?php esc_html_e( 'Open Student Dashboard', 'advit-theme' ); ?></a>
+						<?php elseif ( 'pending_email_verification' === $advit_portal_status || '1' !== (string) get_user_meta( $advit_user->ID, 'advit_email_verified', true ) ) : ?>
+							<p class="advit-alert advit-alert-error"><?php esc_html_e( 'Please verify your email using the activation link sent to your inbox before signing in.', 'advit-theme' ); ?></p>
+						<?php elseif ( 'rejected' === $advit_portal_status ) : ?>
+							<p class="advit-alert advit-alert-error"><?php esc_html_e( 'Your registration was not approved. Please contact ADVIT Global Education.', 'advit-theme' ); ?></p>
 						<?php else : ?>
-							<p class="advit-alert advit-alert-success"><?php esc_html_e( 'Your registration is awaiting administrator approval. Your student code and portal access will be available after approval.', 'advit-theme' ); ?></p>
+							<p class="advit-alert advit-alert-success"><?php esc_html_e( 'Your email is verified and your registration is awaiting ADVIT administrator approval. Your dashboard will show this status until approval is complete.', 'advit-theme' ); ?></p>
 						<?php endif; ?>
 					<?php endif; ?>
 					<p style="color:var(--advit-muted);"><?php esc_html_e( 'Your session is active. Use the links below to open your workspace or sign out.', 'advit-theme' ); ?></p>
@@ -54,7 +59,7 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 				</div>
 			<?php else : ?>
 				<?php if ( 'success' === $advit_reg_status ) : ?>
-					<div class="advit-toast" role="status" aria-live="polite" data-advit-toast><?php esc_html_e( 'Account created. Check your email and open the activation link to continue.', 'advit-theme' ); ?></div>
+					<div class="advit-toast" role="status" aria-live="polite" data-advit-toast><?php esc_html_e( 'Verification email sent. Please check your inbox and spam folder.', 'advit-theme' ); ?></div>
 				<?php elseif ( 'verified' === $advit_reg_status ) : ?>
 					<div class="advit-toast" role="status" aria-live="polite" data-advit-toast><?php esc_html_e( 'Account created and email verified. Your account is waiting for ADVIT approval.', 'advit-theme' ); ?></div>
 				<?php elseif ( 'account_exists' === $advit_reg_status ) : ?>
@@ -67,9 +72,9 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 				</div>
 
 				<?php if ( 'success' === $advit_reg_status ) : ?>
-					<div class="advit-alert advit-alert-success"><?php esc_html_e( 'Registration received. Open the activation link sent to your email; the ADVIT team will review your account after verification.', 'advit-theme' ); ?></div>
+					<div class="advit-alert advit-alert-success"><strong><?php esc_html_e( 'Verify your email to continue.', 'advit-theme' ); ?></strong> <?php esc_html_e( 'We sent an activation link to your email address. Click it to open your student dashboard. Your account will remain read-only until ADVIT approves your registration.', 'advit-theme' ); ?></div>
 				<?php elseif ( 'verified' === $advit_reg_status ) : ?>
-					<div class="advit-alert advit-alert-success"><?php esc_html_e( 'Email verified. Your student account is now awaiting ADVIT administrator approval.', 'advit-theme' ); ?></div>
+					<div class="advit-alert advit-alert-success"><?php esc_html_e( 'Email verified. Your student account is awaiting ADVIT administrator approval.', 'advit-theme' ); ?></div>
 				<?php elseif ( 'account_exists' === $advit_reg_status ) : ?>
 					<div class="advit-alert advit-alert-error">
 						<?php esc_html_e( 'This email is already registered. Use the sign-in form below or reset your password if needed.', 'advit-theme' ); ?>

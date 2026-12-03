@@ -7,12 +7,21 @@
 		}, 5500);
 	});
 
+	document.querySelectorAll('[data-profile-photo-preview]').forEach(function (preview) {
+		preview.addEventListener('error', function () {
+			preview.hidden = true;
+			const fallback = preview.parentNode && preview.parentNode.querySelector('[data-profile-photo-fallback]');
+			if (fallback) fallback.hidden = false;
+		});
+	});
+
 	document.querySelectorAll('[data-profile-photo-input]').forEach(function (input) {
 		input.addEventListener('change', function () {
 			const file = input.files && input.files[0];
 			const form = input.closest('.advit-profile-photo-form');
-			const preview = form && form.closest('.advit-portal-profile').querySelector('[data-profile-photo-preview]');
-			const fallback = form && form.closest('.advit-portal-profile').querySelector('[data-profile-photo-fallback]');
+			const profile = form && form.closest('.advit-dashboard-user');
+			const preview = profile && profile.querySelector('[data-profile-photo-preview]');
+			const fallback = profile && profile.querySelector('[data-profile-photo-fallback]');
 			const status = form && form.querySelector('[data-profile-photo-status]');
 			if (!file) return;
 			if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
@@ -25,7 +34,15 @@
 				preview.hidden = false;
 			}
 			if (fallback) fallback.hidden = true;
-			if (status) status.textContent = 'Preview ready. Save to upload this photo.';
+			if (status) status.textContent = 'Uploading photo…';
+			if (form) {
+				form.classList.add('is-uploading');
+				if (typeof form.requestSubmit === 'function') {
+					form.requestSubmit();
+				} else {
+					form.submit();
+				}
+			}
 		});
 	});
 

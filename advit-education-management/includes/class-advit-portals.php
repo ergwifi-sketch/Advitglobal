@@ -258,7 +258,11 @@ class Advit_Portals {
 
 	private static function student_dashboard( WP_User $user ): string {
 		global $wpdb;
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND archived = 0 LIMIT 1", $user->ID ) );
+		$portal_status = (string) get_user_meta( $user->ID, 'advit_portal_status', true );
+		$is_legacy_account = '' === $portal_status;
+		$row = 'approved' === $portal_status || $is_legacy_account
+			? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND archived = 0 LIMIT 1", $user->ID ) )
+			: null;
 		$batch = $row && '' !== (string) $row->batch_code
 			? $wpdb->get_row( $wpdb->prepare( "SELECT name, class_days, start_time, end_time FROM {$wpdb->prefix}advit_batches WHERE name = %s AND status = 'active' LIMIT 1", $row->batch_code ) )
 			: null;
@@ -269,10 +273,13 @@ class Advit_Portals {
 				<?php self::render_dashboard_sidebar( 'student', $user, $row ); ?>
 				<main class="advit-dashboard-main" id="advit-dashboard-overview">
 			<header class="advit-portal-head"><div><span class="advit-portal-eyebrow"><?php esc_html_e( 'STUDENT PORTAL', 'advit-ems' ); ?></span><h1><?php printf( esc_html__( 'Welcome, %s', 'advit-ems' ), esc_html( $user->display_name ) ); ?></h1><p><?php esc_html_e( 'Your learning progress and class information', 'advit-ems' ); ?></p></div><a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><?php esc_html_e( 'Log out', 'advit-ems' ); ?></a></header>
-			<?php if ( $row ) : ?>
-				<?php self::render_profile_photo_form( $user, $row ); ?>
-			<?php endif; ?>
-			<?php if ( ! $row ) : ?>
+			<?php if ( 'pending_email_verification' === $portal_status || ( 'pending_verification' === $portal_status && '1' !== (string) get_user_meta( $user->ID, 'advit_email_verified', true ) ) ) : ?>
+				<div class="advit-portal-card" role="status"><span class="advit-portal-eyebrow"><?php esc_html_e( 'EMAIL VERIFICATION REQUIRED', 'advit-ems' ); ?></span><h2><?php esc_html_e( 'Verify your email to continue', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Open the activation link sent to your email address. Check your spam or junk folder if you do not see it.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'pending_verification' === $portal_status ) : ?>
+				<div class="advit-portal-card" role="status"><span class="advit-portal-eyebrow"><?php esc_html_e( 'EMAIL VERIFIED', 'advit-ems' ); ?></span><h2><?php esc_html_e( 'Your registration is awaiting ADVIT approval', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Your email is verified. The ADVIT team must approve your student account before learning records and portal features are available.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'rejected' === $portal_status ) : ?>
+				<div class="advit-portal-card" role="alert"><h2><?php esc_html_e( 'Registration not approved', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Please contact ADVIT Global Education for help with your student account.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( ! $row ) : ?>
 				<div class="advit-portal-card"><p><?php esc_html_e( 'Your approved account is not linked to a student record. Contact the institute administrator.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'paid' === (string) ( $row->billing_mode ?? 'free' ) && ( (float) $row->total_fee <= 0 || (float) $row->total_paid < (float) $row->total_fee ) ) : ?>
 				<div class="advit-portal-card advit-payment-lock-card" id="advit-dashboard-fees">
@@ -361,7 +368,6 @@ class Advit_Portals {
 				<?php self::render_dashboard_sidebar( $role, wp_get_current_user() ); ?>
 				<main class="advit-dashboard-main" id="advit-dashboard-overview">
 			<header class="advit-portal-head"><div><span class="advit-portal-eyebrow"><?php echo esc_html( strtoupper( str_replace( '_', ' ', $role ) ) ); ?></span><h1><?php echo esc_html( $title ); ?></h1><p><?php echo esc_html( wp_date( 'l, F j, Y', current_time( 'timestamp' ) ) ); ?> · <?php esc_html_e( 'Live ADVIT records · Nepal time', 'advit-ems' ); ?></p></div><a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><?php esc_html_e( 'Log out', 'advit-ems' ); ?></a></header>
-			<?php self::render_profile_photo_form( wp_get_current_user() ); ?>
 			<div class="advit-portal-grid">
 				<?php self::kpi( __( 'Active students', 'advit-ems' ), (string) $student_count ); ?>
 				<?php self::kpi( __( 'New inquiries', 'advit-ems' ), (string) $inquiry_count ); ?>
@@ -458,15 +464,17 @@ class Advit_Portals {
 				<span><?php esc_html_e( 'Global Education', 'advit-ems' ); ?></span>
 				<small><?php echo esc_html( $role_labels[ $role ] ?? __( 'Dashboard', 'advit-ems' ) ); ?></small>
 			</a>
-			<div class="advit-dashboard-user">
-				<div class="advit-dashboard-user-avatar">
-					<?php if ( $image ) : ?>
-						<img src="<?php echo esc_url( $image ); ?>" alt="<?php echo esc_attr( sprintf( __( '%s profile photo', 'advit-ems' ), $user->display_name ) ); ?>">
-					<?php else : ?>
-						<span><?php echo esc_html( strtoupper( substr( $user->display_name, 0, 1 ) ) ); ?></span>
+			<div class="advit-dashboard-user" id="advit-dashboard-profile">
+				<div class="advit-dashboard-user-avatar-wrap">
+					<div class="advit-dashboard-user-avatar">
+						<img data-profile-photo-preview <?php if ( $image ) : ?>src="<?php echo esc_url( $image ); ?>"<?php endif; ?> alt="<?php echo esc_attr( sprintf( __( '%s profile photo', 'advit-ems' ), $user->display_name ) ); ?>" <?php echo $image ? '' : 'hidden'; ?>>
+						<span data-profile-photo-fallback <?php echo $image ? 'hidden' : ''; ?>><?php echo esc_html( strtoupper( substr( $user->display_name, 0, 1 ) ) ); ?></span>
+					</div>
+					<?php if ( ! $is_student || $student ) : ?>
+						<?php self::render_profile_photo_form( $user, $student ); ?>
 					<?php endif; ?>
 				</div>
-				<div><strong><?php echo esc_html( $user->display_name ); ?></strong><small><?php echo esc_html( $role_labels[ $role ] ?? __( 'Dashboard', 'advit-ems' ) ); ?></small></div>
+				<div class="advit-dashboard-user-details"><strong><?php echo esc_html( $user->display_name ); ?></strong><small><?php echo esc_html( $role_labels[ $role ] ?? __( 'Dashboard', 'advit-ems' ) ); ?></small></div>
 			</div>
 			<nav class="advit-dashboard-nav">
 				<span class="advit-dashboard-nav-heading"><?php esc_html_e( 'MENU', 'advit-ems' ); ?></span>
@@ -490,26 +498,18 @@ class Advit_Portals {
 	}
 
 	private static function render_profile_photo_form( WP_User $user, ?object $student = null ): void {
-		$image = self::profile_photo_url( $user, $student );
 		?>
-		<div class="advit-portal-profile" id="advit-dashboard-profile">
-			<div class="advit-portal-avatar">
-				<img data-profile-photo-preview src="<?php echo esc_url( $image ?: '' ); ?>" alt="<?php echo esc_attr( sprintf( __( '%s profile photo', 'advit-ems' ), $user->display_name ) ); ?>" <?php echo $image ? '' : 'hidden'; ?>>
-				<span data-profile-photo-fallback <?php echo $image ? 'hidden' : ''; ?>><?php echo esc_html( strtoupper( substr( $user->display_name, 0, 1 ) ) ); ?></span>
-			</div>
-			<div>
-				<strong><?php esc_html_e( 'Profile photo', 'advit-ems' ); ?></strong>
-				<form class="advit-profile-photo-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<?php wp_nonce_field( 'advit_portal_upload_profile_photo', 'advit_profile_photo_nonce' ); ?>
-					<input type="hidden" name="action" value="advit_portal_upload_profile_photo">
-					<label class="advit-profile-file-label"><?php esc_html_e( 'Choose a photo', 'advit-ems' ); ?><input type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" data-profile-photo-input required></label>
-					<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Upload photo', 'advit-ems' ); ?></button>
-					<small data-profile-photo-status aria-live="polite"><?php esc_html_e( 'JPG, PNG, or WebP · up to 5 MB', 'advit-ems' ); ?></small>
-				</form>
-			</div>
-		</div>
+		<form class="advit-profile-photo-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'advit_portal_upload_profile_photo', 'advit_profile_photo_nonce' ); ?>
+			<input type="hidden" name="action" value="advit_portal_upload_profile_photo">
+			<label class="advit-profile-change-control">
+				<?php esc_html_e( 'Change', 'advit-ems' ); ?>
+				<input type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" data-profile-photo-input required aria-label="<?php esc_attr_e( 'Choose a new profile photo', 'advit-ems' ); ?>">
+			</label>
+			<small data-profile-photo-status aria-live="polite"><?php esc_html_e( 'JPG, PNG, WebP · max 5 MB', 'advit-ems' ); ?></small>
+		</form>
 		<?php if ( isset( $_GET['advit_profile_photo'] ) && 'uploaded' === sanitize_key( wp_unslash( $_GET['advit_profile_photo'] ) ) ) : ?>
-			<div class="advit-portal-toast" role="status" aria-live="polite" data-advit-toast><?php esc_html_e( 'Profile photo uploaded successfully.', 'advit-ems' ); ?></div>
+			<div class="advit-portal-toast" role="status" aria-live="polite" data-advit-toast><?php esc_html_e( 'Profile image saved successfully!', 'advit-ems' ); ?></div>
 		<?php endif; ?>
 		<?php
 	}
@@ -561,7 +561,10 @@ class Advit_Portals {
 				wp_die( esc_html__( 'Your student record was not found. Contact the ADVIT office before uploading a photo.', 'advit-ems' ), '', array( 'response' => 409 ) );
 			}
 		} else {
-			update_user_meta( $user->ID, 'advit_profile_photo_id', (int) $attachment_id );
+			if ( ! update_user_meta( $user->ID, 'advit_profile_photo_id', (int) $attachment_id ) ) {
+				wp_delete_attachment( (int) $attachment_id, true );
+				wp_die( esc_html__( 'Your profile image could not be saved. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
 		}
 
 		$redirect = wp_get_referer() ?: home_url( '/' );

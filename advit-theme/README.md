@@ -20,3 +20,5 @@ Custom WordPress theme for **ADVIT Global Education** (`https://www.advitglobale
 - Editable course packages, contact details, announcements, hero content, section visibility, and footer branding are managed from WordPress Admin.
 - Homepage section order, card counts and columns, classroom/online cards, and custom image/text/link cards are managed in **ADVIT EMS → Website → Homepage Sections**.
 - The homepage campaign countdown, lower ticker text/colors/font size/animation/device visibility, Wall of Fame card count and up-to-four-column layout, and featured-image thumbnails are managed in **ADVIT EMS → Website**. Blog and PTE resource cards use WordPress featured images and compact responsive layouts; teacher portraits are displayed above their profile details.
+- Student activation emails use WordPress `wp_mail`; verified activation links open the student's status dashboard, with enrollment records remaining unavailable until staff approval.
+- On mobile, dropdown parent links and their chevrons toggle submenus; a mobile-only overview item keeps each parent page reachable.

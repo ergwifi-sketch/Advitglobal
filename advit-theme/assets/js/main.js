@@ -9,7 +9,7 @@
 		}, 6000);
 	});
 
-	// Campaign countdowns use ISO timestamps with the site's configured timezone.
+	// Campaign and upcoming-class countdowns use ISO timestamps with an explicit timezone.
 	document.querySelectorAll('[data-advit-countdown]').forEach(function (countdown) {
 		const targetTime = Date.parse(countdown.getAttribute('data-advit-countdown') || '');
 		const units = countdown.querySelector('.advit-campaign-countdown-units');
@@ -141,7 +141,11 @@
 				primaryNav.querySelectorAll('.menu-item-has-children.is-open').forEach(function (item) {
 					item.classList.remove('is-open');
 					const submenuToggle = item.querySelector(':scope > .advit-submenu-toggle');
-					if (submenuToggle) submenuToggle.setAttribute('aria-expanded', 'false');
+					if (submenuToggle) {
+						const link = item.querySelector(':scope > a');
+						submenuToggle.setAttribute('aria-expanded', 'false');
+						submenuToggle.setAttribute('aria-label', 'Open ' + (link ? link.textContent.trim() : '') + ' menu');
+					}
 				});
 			}
 		});
@@ -158,6 +162,18 @@
 
 		const submenuId = submenu.id || 'advit-submenu-' + index;
 		submenu.id = submenuId;
+		const hasParentLinkInSubmenu = Array.from(submenu.querySelectorAll('a')).some(function (submenuLink) {
+			return submenuLink.href === link.href;
+		});
+		if (!hasParentLinkInSubmenu) {
+			const overviewItem = document.createElement('li');
+			overviewItem.className = 'advit-mobile-submenu-overview';
+			const overviewLink = document.createElement('a');
+			overviewLink.href = link.href;
+			overviewLink.textContent = link.textContent.trim() + ' overview';
+			overviewItem.appendChild(overviewLink);
+			submenu.prepend(overviewItem);
+		}
 		const toggle = document.createElement('button');
 		toggle.type = 'button';
 		toggle.className = 'advit-submenu-toggle';
@@ -176,9 +192,9 @@
 			setExpanded(!item.classList.contains('is-open'));
 		});
 		link.addEventListener('click', function (event) {
-			if (window.matchMedia('(max-width: 980px)').matches && !item.classList.contains('is-open')) {
+			if (window.matchMedia('(max-width: 980px)').matches) {
 				event.preventDefault();
-				setExpanded(true);
+				setExpanded(!item.classList.contains('is-open'));
 			}
 		});
 	});

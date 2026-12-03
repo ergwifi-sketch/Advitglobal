@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'ielts' ) );
+get_template_part( 'template-parts/class-start-countdown', null, array( 'page_key' => 'ielts' ) );
 ?>
 <section class="advit-section">
 	<div class="advit-container advit-grid-2">

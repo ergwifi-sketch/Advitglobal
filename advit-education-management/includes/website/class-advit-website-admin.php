@@ -999,6 +999,57 @@ class Advit_Website_Admin {
 			</tr>
 		</table>
 
+		<?php if ( in_array( $active_pg, array( 'pte', 'ielts' ), true ) ) : ?>
+			<h3><?php esc_html_e( 'Upcoming class start countdown', 'advit-ems' ); ?></h3>
+			<table class="form-table">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Display countdown', 'advit-ems' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[class_start_enabled]" value="1" <?php checked( ! empty( $pg['class_start_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> />
+							<?php esc_html_e( 'Show the upcoming class countdown on this course page', 'advit-ems' ); ?>
+						</label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="advit-class-start-title"><?php esc_html_e( 'Countdown title', 'advit-ems' ); ?></label></th>
+					<td><input id="advit-class-start-title" type="text" class="regular-text" maxlength="160" name="<?php echo esc_attr( $pfx ); ?>[class_start_title]" value="<?php echo esc_attr( (string) ( $pg['class_start_title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="advit-class-start-at"><?php esc_html_e( 'Class start date and time', 'advit-ems' ); ?></label></th>
+					<td>
+						<input id="advit-class-start-at" type="datetime-local" name="<?php echo esc_attr( $pfx ); ?>[class_start_at]" value="<?php echo esc_attr( (string) ( $pg['class_start_at'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+						<p class="description"><?php esc_html_e( 'Enter the confirmed start time in Nepal time (Asia/Kathmandu). The countdown automatically disappears after the class start time.', 'advit-ems' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Countdown design', 'advit-ems' ); ?></th>
+					<td>
+						<p class="description"><?php esc_html_e( 'Customize this course countdown independently: card gradient, title/date color, timer tile colors, and corner radius.', 'advit-ems' ); ?></p>
+						<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;max-width:760px">
+							<?php
+							$countdown_colors = array(
+								'class_start_background_color' => array( 'label' => __( 'Background start', 'advit-ems' ), 'default' => '#fff4bd' ),
+								'class_start_background_end_color' => array( 'label' => __( 'Background end', 'advit-ems' ), 'default' => '#f6c64e' ),
+								'class_start_accent_color' => array( 'label' => __( 'Accent / eyebrow', 'advit-ems' ), 'default' => '#68460a' ),
+								'class_start_text_color' => array( 'label' => __( 'Title and date', 'advit-ems' ), 'default' => '#172844' ),
+								'class_start_tile_background_color' => array( 'label' => __( 'Timer tile background', 'advit-ems' ), 'default' => '#172844' ),
+								'class_start_tile_text_color' => array( 'label' => __( 'Timer numbers', 'advit-ems' ), 'default' => '#ffffff' ),
+								'class_start_tile_label_color' => array( 'label' => __( 'Timer labels', 'advit-ems' ), 'default' => '#ffdf79' ),
+							);
+							foreach ( $countdown_colors as $color_key => $color_data ) :
+								?>
+								<label style="display:flex;align-items:center;gap:8px"><?php echo esc_html( $color_data['label'] ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[<?php echo esc_attr( $color_key ); ?>]" value="<?php echo esc_attr( (string) ( $pg[ $color_key ] ?? $color_data['default'] ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+							<?php endforeach; ?>
+							<label><?php esc_html_e( 'Card corner radius', 'advit-ems' ); ?>
+								<input type="range" min="10" max="32" step="1" name="<?php echo esc_attr( $pfx ); ?>[class_start_card_radius]" value="<?php echo esc_attr( (string) ( $pg['class_start_card_radius'] ?? 18 ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+							</label>
+						</div>
+					</td>
+				</tr>
+			</table>
+		<?php endif; ?>
+
 		<h3><?php esc_html_e( 'Content Blocks', 'advit-ems' ); ?></h3>
 		<div id="advit-page-blocks-repeater" class="advit-repeater">
 			<?php
@@ -1180,6 +1231,58 @@ class Advit_Website_Admin {
 				<th><label for="brand_accent"><?php esc_html_e( 'Accent Orange/Gold Colour', 'advit-ems' ); ?></label></th>
 				<td><input type="color" id="brand_accent" name="brand[accent_color]" value="<?php echo esc_attr( (string) ( $brand['accent_color'] ?? '#956b00' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
 			</tr>
+		</table>
+
+		<h3><?php esc_html_e( 'Private Portal Dashboard Appearance', 'advit-ems' ); ?></h3>
+		<p class="description"><?php esc_html_e( 'These settings change dashboard presentation only. They do not change portal roles, access permissions, or business records.', 'advit-ems' ); ?></p>
+		<table class="form-table">
+			<tr>
+				<th><label for="brand_portal_sidebar_color"><?php esc_html_e( 'Leather Sidebar Colour', 'advit-ems' ); ?></label></th>
+				<td><input type="color" id="brand_portal_sidebar_color" name="brand[portal_sidebar_color]" value="<?php echo esc_attr( (string) ( $brand['portal_sidebar_color'] ?? '#493024' ) ); ?>" data-portal-preview-input="sidebar" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+			<tr>
+				<th><label for="brand_portal_background_color"><?php esc_html_e( 'Dashboard Background', 'advit-ems' ); ?></label></th>
+				<td><input type="color" id="brand_portal_background_color" name="brand[portal_background_color]" value="<?php echo esc_attr( (string) ( $brand['portal_background_color'] ?? '#eee4d5' ) ); ?>" data-portal-preview-input="background" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+			<tr>
+				<th><label for="brand_portal_card_color"><?php esc_html_e( 'Paper Card Colour', 'advit-ems' ); ?></label></th>
+				<td><input type="color" id="brand_portal_card_color" name="brand[portal_card_color]" value="<?php echo esc_attr( (string) ( $brand['portal_card_color'] ?? '#fffaf1' ) ); ?>" data-portal-preview-input="card" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+			<tr>
+				<th><label for="brand_portal_accent_color"><?php esc_html_e( 'Dashboard Accent Colour', 'advit-ems' ); ?></label></th>
+				<td><input type="color" id="brand_portal_accent_color" name="brand[portal_accent_color]" value="<?php echo esc_attr( (string) ( $brand['portal_accent_color'] ?? '#bb8d43' ) ); ?>" data-portal-preview-input="accent" <?php echo esc_attr( $disabled ); ?> /></td>
+			</tr>
+			<tr>
+				<th><label for="brand_portal_sidebar_width"><?php esc_html_e( 'Sidebar Width', 'advit-ems' ); ?></label></th>
+				<td><input type="range" id="brand_portal_sidebar_width" name="brand[portal_sidebar_width]" min="220" max="300" step="4" value="<?php echo esc_attr( (string) ( $brand['portal_sidebar_width'] ?? 252 ) ); ?>" data-portal-preview-input="sidebar-width" <?php echo esc_attr( $disabled ); ?> /> <output data-portal-preview-output="sidebar-width"><?php echo esc_html( (string) ( $brand['portal_sidebar_width'] ?? 252 ) ); ?> px</output></td>
+			</tr>
+			<tr>
+				<th><label for="brand_portal_card_radius"><?php esc_html_e( 'Card Corner Radius', 'advit-ems' ); ?></label></th>
+				<td><input type="range" id="brand_portal_card_radius" name="brand[portal_card_radius]" min="10" max="28" step="1" value="<?php echo esc_attr( (string) ( $brand['portal_card_radius'] ?? 16 ) ); ?>" data-portal-preview-input="card-radius" <?php echo esc_attr( $disabled ); ?> /> <output data-portal-preview-output="card-radius"><?php echo esc_html( (string) ( $brand['portal_card_radius'] ?? 16 ) ); ?> px</output></td>
+			</tr>
+			<tr>
+				<th><label for="brand_portal_shadow_style"><?php esc_html_e( 'Shadow Depth', 'advit-ems' ); ?></label></th>
+				<td>
+					<select id="brand_portal_shadow_style" name="brand[portal_shadow_style]" data-portal-preview-input="shadow" <?php echo esc_attr( $disabled ); ?>>
+						<option value="soft" <?php selected( (string) ( $brand['portal_shadow_style'] ?? 'balanced' ), 'soft' ); ?>><?php esc_html_e( 'Soft', 'advit-ems' ); ?></option>
+						<option value="balanced" <?php selected( (string) ( $brand['portal_shadow_style'] ?? 'balanced' ), 'balanced' ); ?>><?php esc_html_e( 'Balanced', 'advit-ems' ); ?></option>
+						<option value="dramatic" <?php selected( (string) ( $brand['portal_shadow_style'] ?? 'balanced' ), 'dramatic' ); ?>><?php esc_html_e( 'Dramatic', 'advit-ems' ); ?></option>
+					</select>
+				</td>
+			</tr>
+		</table>
+		<div
+			class="advit-portal-theme-preview"
+			data-advit-portal-theme-preview
+			data-shadow-style="<?php echo esc_attr( (string) ( $brand['portal_shadow_style'] ?? 'balanced' ) ); ?>"
+			style="--preview-sidebar:<?php echo esc_attr( (string) ( $brand['portal_sidebar_color'] ?? '#493024' ) ); ?>;--preview-background:<?php echo esc_attr( (string) ( $brand['portal_background_color'] ?? '#eee4d5' ) ); ?>;--preview-card:<?php echo esc_attr( (string) ( $brand['portal_card_color'] ?? '#fffaf1' ) ); ?>;--preview-accent:<?php echo esc_attr( (string) ( $brand['portal_accent_color'] ?? '#bb8d43' ) ); ?>;--preview-sidebar-width:<?php echo esc_attr( (string) ( $brand['portal_sidebar_width'] ?? 252 ) ); ?>px;--preview-radius:<?php echo esc_attr( (string) ( $brand['portal_card_radius'] ?? 16 ) ); ?>px"
+			aria-label="<?php esc_attr_e( 'Live dashboard theme preview', 'advit-ems' ); ?>"
+		>
+			<aside><strong>ADVIT</strong><span><?php esc_html_e( 'Dashboard menu', 'advit-ems' ); ?></span><i></i><i></i></aside>
+			<div class="advit-portal-theme-preview-content"><strong><?php esc_html_e( 'Dashboard overview', 'advit-ems' ); ?></strong><div><span><?php esc_html_e( 'Live student records', 'advit-ems' ); ?></span><b><?php esc_html_e( 'Sample card', 'advit-ems' ); ?></b></div></div>
+		</div>
+
+		<table class="form-table">
 			<tr>
 				<th><label for="brand_heading_font"><?php esc_html_e( 'Heading Font', 'advit-ems' ); ?></label></th>
 				<td>

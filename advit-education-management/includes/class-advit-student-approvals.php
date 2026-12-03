@@ -290,10 +290,13 @@ class Advit_Student_Approvals {
 					return $user;
 				}
 			}
+			if ( 'pending_verification' === $status && '1' === (string) get_user_meta( $user->ID, 'advit_email_verified', true ) ) {
+				return $user;
+			}
 			$message = 'rejected' === $status
 				? __( 'This student portal registration was rejected. Please contact ADVIT Global Education.', 'advit-ems' )
 				: ( '1' !== (string) get_user_meta( $user->ID, 'advit_email_verified', true )
-					? __( 'Please use the email activation link before signing in. Contact ADVIT if the link has expired.', 'advit-ems' )
+					? __( 'Please verify your email using the activation link we sent before signing in. Check your spam folder, or contact ADVIT if the link has expired.', 'advit-ems' )
 					: __( 'Your email is verified and your student portal account is awaiting institute approval.', 'advit-ems' ) );
 			return new WP_Error( 'advit_student_pending', $message );
 		}

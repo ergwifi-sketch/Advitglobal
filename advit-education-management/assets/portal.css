@@ -963,3 +963,481 @@
 		padding-top: 8px;
 	}
 }
+
+.advit-portal-dashboard {
+	--portal-navy: #493024;
+	--portal-accent: #bb8d43;
+	--portal-paper: #fffaf1;
+	--portal-ink: #403127;
+	--portal-muted: #817568;
+	max-width: 1540px;
+	margin: clamp(16px, 3vw, 38px) auto;
+	padding: clamp(12px, 2.4vw, 30px);
+	border: 1px solid rgba(112, 82, 54, .2);
+	border-radius: 30px;
+	background:
+		radial-gradient(ellipse at 8% 0%, rgba(255, 255, 255, .72), transparent 42%),
+		linear-gradient(145deg, #eee4d5, #e4d6c3 58%, #eee6d9);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 22px 65px rgba(66, 45, 28, .14);
+	color: var(--portal-ink);
+}
+
+.advit-portal-dashboard .advit-dashboard-shell {
+	grid-template-columns: 252px minmax(0, 1fr);
+	gap: clamp(16px, 2.2vw, 28px);
+}
+
+.advit-portal-dashboard .advit-dashboard-sidebar {
+	border: 1px solid #392419;
+	border-radius: 22px;
+	background:
+		radial-gradient(ellipse at 18% 0%, rgba(255, 235, 194, .17), transparent 38%),
+		repeating-linear-gradient(165deg, transparent 0 4px, rgba(255, 255, 255, .018) 5px 6px),
+		linear-gradient(155deg, #694a36 0%, #4c3023 54%, #382319 100%);
+	box-shadow: inset 0 1px 0 rgba(255, 240, 212, .24), inset 0 -12px 24px rgba(28, 15, 9, .22), 0 16px 34px rgba(54, 35, 22, .24);
+	color: #f8edda;
+}
+
+.advit-portal-dashboard .advit-dashboard-brand,
+.advit-portal-dashboard .advit-dashboard-user {
+	border-color: rgba(255, 238, 210, .16);
+}
+
+.advit-portal-dashboard .advit-dashboard-brand {
+	color: #fff3df;
+}
+
+.advit-portal-dashboard .advit-dashboard-brand strong {
+	color: #fff1d2;
+	text-shadow: 0 2px 0 rgba(30, 17, 10, .45);
+}
+
+.advit-portal-dashboard .advit-dashboard-brand > span,
+.advit-portal-dashboard .advit-dashboard-user small {
+	color: #d7c3a5;
+}
+
+.advit-portal-dashboard .advit-dashboard-brand small {
+	color: #e8c67f;
+}
+
+.advit-portal-dashboard .advit-dashboard-user-avatar {
+	border-color: #dfbd72;
+	background: linear-gradient(145deg, #fff5df, #d9bf8e);
+	box-shadow: 0 3px 9px rgba(25, 14, 8, .25), inset 0 1px 2px #fff;
+	color: #493024;
+}
+
+.advit-portal-dashboard .advit-dashboard-user strong {
+	color: #fff3df;
+}
+
+.advit-portal-dashboard .advit-dashboard-nav-heading {
+	color: #c4ad8e;
+}
+
+.advit-portal-dashboard .advit-dashboard-nav a {
+	border: 1px solid transparent;
+	color: #eadcc5;
+	transition: color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.advit-portal-dashboard .advit-dashboard-nav a:hover,
+.advit-portal-dashboard .advit-dashboard-nav a:focus-visible,
+.advit-portal-dashboard .advit-dashboard-nav a.is-active {
+	border-color: rgba(255, 255, 255, .8);
+	background: linear-gradient(180deg, #fffdf7, #efe2c9);
+	box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(24, 13, 8, .24);
+	color: #493024;
+}
+
+.advit-portal-dashboard .advit-dashboard-nav-mark {
+	border-color: currentColor;
+	box-shadow: inset 0 1px 1px rgba(255, 255, 255, .18);
+}
+
+.advit-portal-dashboard .advit-dashboard-signout {
+	border-color: rgba(255, 238, 210, .16);
+	color: #f1c7a6;
+}
+
+.advit-portal-dashboard .advit-portal-head {
+	min-height: 112px;
+	align-items: center;
+	border: 1px solid rgba(141, 117, 89, .26);
+	border-radius: 18px;
+	background:
+		repeating-linear-gradient(0deg, rgba(115, 91, 64, .018) 0 1px, transparent 1px 4px),
+		linear-gradient(165deg, #fffdf8, #f4ecdf);
+	box-shadow: inset 0 1px 0 #fff, 0 8px 20px rgba(75, 53, 34, .12);
+	color: var(--portal-ink);
+}
+
+.advit-portal-dashboard .advit-portal-head h1 {
+	color: #493024;
+}
+
+.advit-portal-dashboard .advit-portal-head p {
+	color: var(--portal-muted);
+}
+
+.advit-portal-dashboard .advit-portal-head > a {
+	display: inline-flex;
+	min-height: 42px;
+	align-items: center;
+	justify-content: center;
+	padding: 9px 16px;
+	border: 1px solid #342118;
+	border-radius: 10px;
+	background: linear-gradient(180deg, #654633, #40271c);
+	box-shadow: inset 0 1px 0 rgba(255, 239, 211, .24), 0 4px 0 #2c1b13, 0 8px 14px rgba(58, 38, 24, .18);
+	color: #fff4e0;
+	text-decoration: none;
+	transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.advit-portal-dashboard .advit-portal-head > a:hover {
+	transform: translateY(2px);
+	box-shadow: inset 0 1px 0 rgba(255, 239, 211, .24), 0 2px 0 #2c1b13, 0 5px 10px rgba(58, 38, 24, .18);
+}
+
+.advit-portal-dashboard .advit-portal-eyebrow {
+	color: #a8782e;
+}
+
+.advit-portal-dashboard .advit-portal-profile,
+.advit-portal-dashboard .advit-portal-kpi,
+.advit-portal-dashboard .advit-portal-card {
+	border-color: rgba(150, 124, 92, .24);
+	background:
+		linear-gradient(155deg, rgba(255, 255, 255, .7), transparent 58%),
+		linear-gradient(145deg, #fffdf8, var(--portal-paper));
+	box-shadow: inset 0 1px 0 #fff, 0 7px 18px rgba(74, 52, 33, .09), 0 2px 3px rgba(74, 52, 33, .06);
+}
+
+.advit-portal-dashboard .advit-portal-profile {
+	border-radius: 15px;
+}
+
+.advit-portal-dashboard .advit-portal-avatar {
+	border: 2px solid #dec58f;
+	background: linear-gradient(145deg, #f5ead3, #e5d3b2);
+	box-shadow: inset 0 1px 2px rgba(255, 255, 255, .9), 0 4px 10px rgba(74, 52, 33, .12);
+	color: #493024;
+}
+
+.advit-portal-dashboard .advit-portal-kpi {
+	border-radius: 16px;
+	transition: transform .22s ease, box-shadow .22s ease;
+}
+
+.advit-portal-dashboard .advit-portal-kpi span {
+	color: var(--portal-muted);
+}
+
+.advit-portal-dashboard .advit-portal-kpi strong,
+.advit-portal-dashboard .advit-portal-card h2,
+.advit-portal-dashboard .advit-target-score {
+	color: #493024;
+}
+
+.advit-portal-dashboard .advit-portal-card {
+	border-radius: 17px;
+}
+
+.advit-portal-dashboard .advit-target-card,
+.advit-portal-dashboard .advit-payment-lock-card {
+	border-color: rgba(185, 140, 62, .42);
+	background:
+		radial-gradient(ellipse at 100% 0%, rgba(238, 206, 145, .22), transparent 42%),
+		linear-gradient(145deg, #fffdf7, #f5ead4);
+}
+
+.advit-portal-dashboard .advit-portal-button,
+.advit-portal-dashboard .advit-role-login-submit {
+	border: 1px solid #9a6f2d;
+	border-radius: 10px;
+	background: linear-gradient(180deg, #f0d28e, #d8ad5a);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 3px 0 #a77a34, 0 7px 12px rgba(105, 75, 34, .14);
+	color: #382719;
+	transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.advit-portal-dashboard .advit-portal-button:hover,
+.advit-portal-dashboard .advit-role-login-submit:hover {
+	transform: translateY(2px);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 1px 0 #a77a34, 0 4px 8px rgba(105, 75, 34, .14);
+}
+
+.advit-portal-dashboard .advit-portal-links a {
+	border-color: rgba(150, 124, 92, .3);
+	background: linear-gradient(160deg, #fffefa, #f4ead9);
+	box-shadow: inset 0 1px 0 #fff, 0 3px 8px rgba(74, 52, 33, .07);
+	color: #58402c;
+}
+
+.advit-portal-dashboard .advit-portal-form label {
+	color: #625346;
+}
+
+.advit-portal-dashboard .advit-portal-form input,
+.advit-portal-dashboard .advit-portal-form select,
+.advit-portal-dashboard .advit-portal-form textarea,
+.advit-portal-dashboard .advit-profile-file-label {
+	border-color: #d7c7ac;
+	border-radius: 9px;
+	background: #fffefa;
+	box-shadow: inset 0 1px 3px rgba(74, 52, 33, .06);
+	color: #403127;
+}
+
+.advit-portal-dashboard .advit-portal-form input:focus,
+.advit-portal-dashboard .advit-portal-form select:focus,
+.advit-portal-dashboard .advit-portal-form textarea:focus,
+.advit-portal-dashboard .advit-profile-file-label:focus-within {
+	border-color: #b98c46;
+	outline: 3px solid rgba(185, 140, 70, .2);
+	outline-offset: 1px;
+}
+
+.advit-portal-dashboard .advit-portal-table {
+	border-collapse: separate;
+	border-spacing: 0;
+	color: #493c30;
+}
+
+.advit-portal-dashboard .advit-portal-table th {
+	background: #f1e7d7;
+	color: #614a34;
+	font-size: .76rem;
+	letter-spacing: .045em;
+	text-transform: uppercase;
+}
+
+.advit-portal-dashboard .advit-portal-table th,
+.advit-portal-dashboard .advit-portal-table td {
+	border-bottom-color: #e9decc;
+}
+
+.advit-portal-dashboard .advit-portal-table tbody tr:nth-child(even) {
+	background: rgba(242, 232, 215, .42);
+}
+
+.advit-portal-dashboard .advit-chart {
+	border-bottom-color: #dfd1bb;
+}
+
+.advit-portal-dashboard .advit-income-bar {
+	background: linear-gradient(180deg, #e7c77f, #b27b32);
+}
+
+.advit-portal-dashboard .advit-expense-bar {
+	background: linear-gradient(180deg, #96745a, #523a2a);
+}
+
+.advit-portal-dashboard .advit-chart-legend {
+	color: var(--portal-muted);
+}
+
+.advit-portal-dashboard .advit-chart-legend span::before {
+	background: #b27b32;
+}
+
+.advit-portal-dashboard .advit-chart-legend span + span::before {
+	background: #523a2a;
+}
+
+.advit-role-login {
+	border-color: #ddcba9;
+	border-top-color: #b98c46;
+	border-radius: 20px;
+	background: linear-gradient(155deg, #fffdf8, #f5ecde);
+	box-shadow: inset 0 1px 0 #fff, 0 22px 54px rgba(71, 48, 30, .16);
+}
+
+.advit-role-login .advit-role-login-submit {
+	border-color: #9a6f2d;
+	background: linear-gradient(180deg, #f0d28e, #d8ad5a);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 3px 0 #a77a34;
+	color: #382719;
+}
+
+.advit-portal-dashboard .advit-portal-toast {
+	border-color: #d3b36e;
+	border-radius: 14px;
+	background: linear-gradient(145deg, #fffdf6, #f4e7ca);
+	box-shadow: inset 0 1px 0 #fff, 0 14px 36px rgba(62, 42, 25, .22);
+	color: #493024;
+	animation: advit-toast-enter .32s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.advit-portal-dashboard .advit-portal-toast.is-dismissed {
+	animation: none;
+}
+
+@keyframes advit-toast-enter {
+	from { opacity: 0; transform: translateY(14px) scale(.98); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.advit-portal-dashboard .advit-portal-kpi:hover {
+		transform: perspective(900px) rotateX(2deg) rotateY(-2deg) translateY(-4px);
+		box-shadow: inset 0 1px 0 #fff, 0 16px 30px rgba(74, 52, 33, .16), 0 3px 5px rgba(74, 52, 33, .08);
+	}
+}
+
+@media (max-width: 980px) {
+	.advit-portal-dashboard .advit-dashboard-shell {
+		grid-template-columns: 220px minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 760px) {
+	.advit-portal-dashboard {
+		border-radius: 22px;
+	}
+
+	.advit-portal-dashboard .advit-dashboard-shell {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.advit-portal-dashboard .advit-dashboard-sidebar {
+		gap: 12px;
+		border-radius: 17px;
+	}
+
+	.advit-portal-dashboard .advit-dashboard-nav {
+		scrollbar-width: thin;
+		scrollbar-color: rgba(238, 210, 158, .5) transparent;
+	}
+
+	.advit-portal-dashboard .advit-dashboard-nav a {
+		min-height: 42px;
+		padding-inline: 12px;
+	}
+
+	.advit-portal-dashboard .advit-portal-head {
+		align-items: flex-start;
+		border-radius: 15px;
+	}
+
+	.advit-portal-dashboard .advit-portal-head > a {
+		min-height: 40px;
+	}
+
+	.advit-portal-dashboard .advit-portal-table-wrap {
+		border: 1px solid #e6dac7;
+		border-radius: 11px;
+		background: #fffefa;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.advit-portal-dashboard .advit-dashboard-nav a,
+	.advit-portal-dashboard .advit-portal-head > a,
+	.advit-portal-dashboard .advit-portal-button,
+	.advit-portal-dashboard .advit-role-login-submit,
+	.advit-portal-dashboard .advit-portal-kpi,
+	.advit-portal-dashboard .advit-portal-toast {
+		transition: none !important;
+		animation: none !important;
+	}
+}
+
+.advit-portal-dashboard .advit-dashboard-user {
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.advit-dashboard-user-avatar-wrap {
+	display: grid;
+	flex: 0 0 58px;
+	justify-items: center;
+	gap: 5px;
+}
+
+.advit-portal-dashboard .advit-dashboard-user-avatar {
+	width: 54px;
+	height: 54px;
+}
+
+.advit-portal-dashboard .advit-profile-photo-form {
+	display: grid;
+	justify-items: center;
+	gap: 3px;
+	margin: 0;
+	padding: 0;
+}
+
+.advit-profile-change-control {
+	position: relative;
+	display: inline-flex;
+	min-height: 25px;
+	align-items: center;
+	justify-content: center;
+	padding: 2px 9px;
+	border: 1px solid rgba(255, 232, 188, .48);
+	border-radius: 999px;
+	background: linear-gradient(180deg, #f8e6bb, #dfc181);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .76), 0 2px 5px rgba(27, 16, 10, .22);
+	color: #493024;
+	font-size: .7rem;
+	font-weight: 800;
+	line-height: 1;
+	cursor: pointer;
+	transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.advit-profile-change-control:hover {
+	transform: translateY(1px);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .76), 0 1px 3px rgba(27, 16, 10, .2);
+}
+
+.advit-profile-change-control:focus-within {
+	outline: 2px solid #fff0c8;
+	outline-offset: 2px;
+}
+
+.advit-profile-change-control input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.advit-profile-photo-form small {
+	max-width: 108px;
+	color: #d7c3a5;
+	font-size: .58rem;
+	line-height: 1.2;
+	text-align: center;
+}
+
+.advit-profile-photo-form.is-uploading .advit-profile-change-control {
+	cursor: progress;
+	opacity: .68;
+}
+
+@media (max-width: 760px) {
+	.advit-portal-dashboard .advit-dashboard-user {
+		align-items: center;
+	}
+
+	.advit-dashboard-user-avatar-wrap {
+		flex-basis: 58px;
+	}
+
+	.advit-portal-dashboard .advit-dashboard-signout {
+		margin-top: 0;
+		padding-top: 8px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.advit-profile-change-control {
+		transition: none !important;
+	}
+}

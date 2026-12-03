@@ -1,5 +1,23 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.8]
+### Changed
+- Email activation links now sign students in and open a limited student dashboard until ADVIT approves their registration.
+- Mobile dropdown navigation toggles open and closed from its parent link or visible chevron, while retaining a mobile link to the parent page.
+- PTE and IELTS countdown cards support independent color and corner-radius customization from Website Manager.
+
+## [1.9.7]
+### Changed
+- Public interior pages now share a premium editorial banner with clear page hierarchy, decorative detail, and a Home breadcrumb while retaining their configured content.
+
+## [1.9.6]
+### Added
+- Bright gold upcoming-class countdown cards on PTE and IELTS pages, reusing the existing countdown behavior and adapting to mobile layouts.
+
+## [1.9.5]
+### Changed
+- Refined the public website with warm paper surfaces, tactile cards and buttons, premium navigation, page banners, and a leather-inspired footer while preserving existing content and brand settings.
+
 ## [1.9.4]
 ### Changed
 - Homepage configurable sections now render as responsive grids; teacher, Wall of Fame, resource, classroom/online, and blog cards use the intended column layouts.

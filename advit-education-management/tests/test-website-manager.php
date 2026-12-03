@@ -241,6 +241,34 @@ advit_assert( 'bottom-right' === $hero_settings['skill_card_desktop_position'] &
 $default_hero_settings = Advit_Website_Schema::sanitize_hero( array() );
 advit_assert( false === $default_hero_settings['show_destination_chips'], 'Hero destination chips are hidden by default' );
 
+$page_defaults = Advit_Website_Schema::get_defaults()['pages'];
+$course_pages  = Advit_Website_Schema::sanitize_pages(
+	array(
+		'pte'   => array_merge(
+			$page_defaults['pte'],
+			array(
+				'class_start_enabled' => '1',
+				'class_start_title'   => '<b>New PTE batch</b>',
+				'class_start_at'      => '2027-01-15T10:30',
+				'class_start_background_color' => 'not-a-color',
+				'class_start_tile_background_color' => '#123456',
+				'class_start_card_radius' => 40,
+			)
+		),
+		'ielts' => array_merge(
+			$page_defaults['ielts'],
+			array(
+				'class_start_enabled' => '0',
+				'class_start_at'      => 'not-a-date',
+			)
+		),
+	)
+);
+advit_assert( true === $course_pages['pte']['class_start_enabled'] && 'New PTE batch' === $course_pages['pte']['class_start_title'], 'Upcoming PTE class settings are sanitized and retain the visibility toggle' );
+advit_assert( '2027-01-15T10:30' === $course_pages['pte']['class_start_at'] && '' === $course_pages['ielts']['class_start_at'], 'Course countdown dates accept valid Nepal-local times and reject invalid values' );
+advit_assert( false === $course_pages['ielts']['class_start_enabled'], 'IELTS class countdown can be hidden independently' );
+advit_assert( '#fff4bd' === $course_pages['pte']['class_start_background_color'] && '#123456' === $course_pages['pte']['class_start_tile_background_color'] && 32 === $course_pages['pte']['class_start_card_radius'], 'Countdown design colors are sanitized and card radius is capped' );
+
 // SVG upload rejection test.
 $svg_post            = new WP_Post();
 $svg_post->ID        = 99;
