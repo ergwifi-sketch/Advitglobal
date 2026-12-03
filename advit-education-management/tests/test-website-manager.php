@@ -191,6 +191,10 @@ $home_card_settings = Advit_Website_Schema::sanitize_home_sections(
 			'enabled'    => '1',
 			'card_count' => 7,
 			'columns'    => 4,
+			'card_style' => 'gradient',
+		),
+		'why_advit' => array(
+			'card_style' => 'bordered',
 		),
 		'custom_cards' => array(
 			'enabled'    => '1',
@@ -212,6 +216,7 @@ $home_card_settings = Advit_Website_Schema::sanitize_home_sections(
 advit_assert( 3 === $home_card_settings['course_cards']['card_count'] && 5 === $home_card_settings['course_cards']['pte_package_count'], 'Program and PTE package card counts are independently editable' );
 advit_assert( 4 === $home_card_settings['course_cards']['pte_package_columns'] && 'Updated PTE packages' === $home_card_settings['course_cards']['pte_package_title'], 'PTE package layout and heading are editable' );
 advit_assert( 7 === $home_card_settings['pte_resources']['card_count'] && 4 === $home_card_settings['pte_resources']['columns'], 'PTE resource card count and columns are editable' );
+advit_assert( 'gradient' === $home_card_settings['pte_resources']['card_style'] && 'bordered' === $home_card_settings['why_advit']['card_style'], 'Homepage card designs accept the gradient and bordered presets' );
 advit_assert( 12 === $home_card_settings['custom_cards']['card_count'] && 4 === $home_card_settings['custom_cards']['columns'], 'Custom card count is safely capped and columns are configurable' );
 advit_assert( 1 === count( $home_card_settings['custom_cards']['items'] ) && 'Study in Australia' === $home_card_settings['custom_cards']['items'][0]['title'], 'Custom homepage cards retain valid content and drop untitled cards' );
 $many_phone_numbers = array_map(
@@ -344,6 +349,23 @@ $GLOBALS['advit_test_options'] = array(
 $refreshed = Advit_Website_Store::get_all();
 advit_assert( 'My saved headline' === $refreshed['hero']['headline'], 'Stale settings cache refresh preserves saved custom copy' );
 advit_assert( 'Duolingo English Test Preparation' === $refreshed['pages']['duolingo']['title'], 'Empty stored page settings refill from current defaults' );
+
+$GLOBALS['advit_test_options'] = array(
+	Advit_Website_Store::OPTION_KEY => array(
+		'schema_version' => 9,
+		'pages' => array( 'about' => array( 'blocks' => array() ) ),
+		'home_sections' => array(
+			'teachers' => array( 'columns' => 4 ),
+			'wall_of_fame' => array( 'columns' => 4 ),
+			'blog_posts' => array( 'columns' => 3 ),
+		),
+	),
+	Advit_Website_Store::CACHE_OPTION => array( 'schema_version' => 9 ),
+);
+$upgraded = Advit_Website_Store::get_all();
+advit_assert( 4 === count( $upgraded['pages']['about']['blocks'] ), 'Schema upgrade seeds the requested About team demo cards when none exist' );
+advit_assert( 3 === $upgraded['home_sections']['teachers']['columns'] && 3 === $upgraded['home_sections']['wall_of_fame']['columns'], 'Schema upgrade defaults teacher and Wall of Fame grids to three columns' );
+advit_assert( 2 === $upgraded['home_sections']['blog_posts']['columns'], 'Schema upgrade sets the homepage blog grid to two columns' );
 
 $GLOBALS['advit_test_options']    = array();
 $GLOBALS['advit_test_theme_mods'] = array(

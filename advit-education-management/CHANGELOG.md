@@ -1,5 +1,11 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.1]
+### Changed
+- Website Manager defaults use three columns for teacher profiles and Wall of Fame cards, and two columns for homepage blog posts.
+- Homepage card style settings accept standard, compact, featured, bordered, and gradient designs.
+- Schema upgrade seeds clearly marked About Us demo team profiles and migrates legacy homepage column defaults.
+
 ## [1.9.0]
 ### Added
 - Responsive role-based dashboard navigation and persistent profile photos in the dashboard sidebar.

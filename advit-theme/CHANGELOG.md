@@ -1,5 +1,12 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.4]
+### Changed
+- Homepage configurable sections now render as responsive grids; teacher, Wall of Fame, resource, classroom/online, and blog cards use the intended column layouts.
+- Added five selectable homepage card treatments: standard, compact, featured, bordered, and gradient.
+- Added premium responsive teacher directory cards and About Us team profiles with clearly marked demo content.
+- Homepage section titles use the ADVIT navy-and-gold treatment, and PTE resource cards use inset landscape thumbnails.
+
 ## [1.9.3]
 ### Changed
 - The header account action reads “Dashboard” on student/staff dashboard pages; signed-in visitors can still sign out from the dashboard itself.

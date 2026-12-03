@@ -658,24 +658,30 @@ class Advit_Website_Admin {
 						</p>
 						<?php if ( isset( $sec['card_count'] ) ) : ?>
 							<p>
-								<label><?php esc_html_e( 'Maximum cards to show', 'advit-ems' ); ?></label>
+								<label><?php echo 'teachers' === $key ? esc_html__( 'Maximum teacher profiles to show (homepage & directory)', 'advit-ems' ) : esc_html__( 'Maximum cards to show', 'advit-ems' ); ?></label>
 								<input type="number" min="1" max="12" name="<?php echo esc_attr( $pfx ); ?>[card_count]" value="<?php echo esc_attr( (string) $sec['card_count'] ); ?>" <?php echo esc_attr( $disabled ); ?> />
+								<?php if ( 'teachers' === $key ) : ?><span class="description"><?php esc_html_e( 'This controls the number of profiles on the homepage and Our Teachers page.', 'advit-ems' ); ?></span><?php endif; ?>
 							</p>
 							<p>
-								<label><?php esc_html_e( 'Desktop columns', 'advit-ems' ); ?></label>
+								<label><?php echo 'wall_of_fame' === $key ? esc_html__( 'Wall of Fame desktop columns', 'advit-ems' ) : ( 'blog_posts' === $key ? esc_html__( 'Blog post desktop columns', 'advit-ems' ) : esc_html__( 'Desktop columns', 'advit-ems' ) ); ?></label>
 								<select name="<?php echo esc_attr( $pfx ); ?>[columns]" <?php echo esc_attr( $disabled ); ?>>
 									<?php for ( $columns = 1; $columns <= 4; ++$columns ) : ?>
 										<option value="<?php echo esc_attr( (string) $columns ); ?>" <?php selected( (int) ( $sec['columns'] ?? 3 ), $columns ); ?>><?php echo esc_html( (string) $columns ); ?></option>
 									<?php endfor; ?>
 								</select>
+								<?php if ( 'wall_of_fame' === $key ) : ?><span class="description"><?php esc_html_e( 'Choose how many result cards appear in each desktop row.', 'advit-ems' ); ?></span><?php endif; ?>
+								<?php if ( 'blog_posts' === $key ) : ?><span class="description"><?php esc_html_e( 'Blog posts are shown in two columns by default; change the count for desktop layouts.', 'advit-ems' ); ?></span><?php endif; ?>
 							</p>
 							<p>
-								<label><?php esc_html_e( 'Card design', 'advit-ems' ); ?></label>
+								<label><?php echo 'blog_posts' === $key ? esc_html__( 'Blog post card design', 'advit-ems' ) : esc_html__( 'Card design', 'advit-ems' ); ?></label>
 								<select name="<?php echo esc_attr( $pfx ); ?>[card_style]" <?php echo esc_attr( $disabled ); ?>>
 									<option value="standard" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'standard' ); ?>><?php esc_html_e( 'Standard', 'advit-ems' ); ?></option>
 									<option value="compact" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'compact' ); ?>><?php esc_html_e( 'Compact', 'advit-ems' ); ?></option>
 									<option value="featured" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'featured' ); ?>><?php esc_html_e( 'Featured', 'advit-ems' ); ?></option>
+									<option value="bordered" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'bordered' ); ?>><?php esc_html_e( 'Bordered', 'advit-ems' ); ?></option>
+									<option value="gradient" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'gradient' ); ?>><?php esc_html_e( 'Gradient', 'advit-ems' ); ?></option>
 								</select>
+								<?php if ( 'blog_posts' === $key ) : ?><span class="description"><?php esc_html_e( 'Choose one of five styles: standard, compact, featured, bordered, or gradient.', 'advit-ems' ); ?></span><?php endif; ?>
 							</p>
 							<?php if ( 'course_cards' === $key && isset( $sec['pte_package_columns'] ) ) : ?>
 								<p>
@@ -698,6 +704,18 @@ class Advit_Website_Admin {
 									</label>
 								</p>
 							<?php endif; ?>
+						<?php endif; ?>
+						<?php if ( 'why_advit' === $key ) : ?>
+							<p class="advit-col-span-2">
+								<label><?php esc_html_e( 'Highlight card design', 'advit-ems' ); ?></label>
+								<select name="<?php echo esc_attr( $pfx ); ?>[card_style]" <?php echo esc_attr( $disabled ); ?>>
+									<option value="standard" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'standard' ); ?>><?php esc_html_e( 'Standard', 'advit-ems' ); ?></option>
+									<option value="compact" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'compact' ); ?>><?php esc_html_e( 'Compact', 'advit-ems' ); ?></option>
+									<option value="featured" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'featured' ); ?>><?php esc_html_e( 'Featured', 'advit-ems' ); ?></option>
+									<option value="bordered" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'bordered' ); ?>><?php esc_html_e( 'Bordered', 'advit-ems' ); ?></option>
+									<option value="gradient" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'gradient' ); ?>><?php esc_html_e( 'Gradient', 'advit-ems' ); ?></option>
+								</select>
+							</p>
 						<?php endif; ?>
 					</div>
 

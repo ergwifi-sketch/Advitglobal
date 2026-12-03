@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 9;
+	public const SCHEMA_VERSION = 10;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -381,6 +381,37 @@ class Advit_Website_Schema {
 			);
 		}
 
+		$pages['about']['blocks'] = array(
+			array(
+				'heading'      => 'Aarav Sharma',
+				'content'      => '<p class="advit-team-role">Chief Executive Officer</p><p>Leads ADVIT Global Education with a focus on transparent learning systems, learner outcomes, and long-term growth.</p>',
+				'image_id'     => 0,
+				'button_label' => '',
+				'button_url'   => '',
+			),
+			array(
+				'heading'      => 'Srijana Karki',
+				'content'      => '<p class="advit-team-role">Managing Director</p><p>Oversees academic quality, institute operations, and the consistent delivery of ADVIT coaching programs.</p>',
+				'image_id'     => 0,
+				'button_label' => '',
+				'button_url'   => '',
+			),
+			array(
+				'heading'      => 'Rohan Thapa',
+				'content'      => '<p class="advit-team-role">Academic & Student Support Lead</p><p>Coordinates student support, class planning, progress reviews, and communication across learning teams.</p>',
+				'image_id'     => 0,
+				'button_label' => '',
+				'button_url'   => '',
+			),
+			array(
+				'heading'      => 'Pragya Shrestha',
+				'content'      => '<p class="advit-team-role">Human Resources & Administration</p><p>Supports staff wellbeing, recruitment, administration, and a positive learning environment for every learner.</p>',
+				'image_id'     => 0,
+				'button_label' => '',
+				'button_url'   => '',
+			),
+		);
+
 		return array(
 			'schema_version' => self::SCHEMA_VERSION,
 			'announcements'  => array(
@@ -507,7 +538,7 @@ class Advit_Website_Schema {
 					'button_label' => 'View All Teachers',
 					'button_url'   => '/our-teachers/',
 					'card_count'   => 4,
-					'columns'      => 4,
+					'columns'      => 3,
 					'card_style'   => 'compact',
 				),
 				'wall_of_fame'     => array(
@@ -518,7 +549,7 @@ class Advit_Website_Schema {
 					'button_label' => 'Share a Verified Result',
 					'button_url'   => '/testimonials/',
 					'card_count'   => 4,
-					'columns'      => 4,
+					'columns'      => 3,
 					'card_style'   => 'compact',
 				),
 				'why_advit'        => array(
@@ -528,6 +559,7 @@ class Advit_Website_Schema {
 					'body'         => 'Explore practical support options available through ADVIT.',
 					'button_label' => 'Talk to our team',
 					'button_url'   => '/contact-us/',
+					'card_style'   => 'standard',
 					'items'        => array(
 						array( 'icon' => 'book', 'title' => 'PTE-focused preparation', 'body' => 'Practice across all four PTE skills with structured guidance.' ),
 						array( 'icon' => 'laptop', 'title' => 'Flexible class options', 'body' => 'Ask about classroom and live online learning modes.' ),
@@ -626,7 +658,7 @@ class Advit_Website_Schema {
 					'button_label' => 'Read all articles',
 					'button_url'   => '/blog-news/',
 					'card_count'   => 3,
-					'columns'      => 3,
+					'columns'      => 2,
 					'card_style'   => 'compact',
 				),
 				'final_cta'        => array(
@@ -1083,7 +1115,7 @@ class Advit_Website_Schema {
 					$src['card_style'] ?? $def['card_style'],
 					'enum',
 					array(
-						'choices' => array( 'standard', 'compact', 'featured' ),
+						'choices' => array( 'standard', 'compact', 'featured', 'bordered', 'gradient' ),
 						'default' => $def['card_style'],
 					)
 				);
@@ -1101,6 +1133,14 @@ class Advit_Website_Schema {
 				$row['course'] = self::sanitize_field( $src['course'] ?? $def['course'], 'text', array( 'max_len' => 100 ) );
 			}
 			if ( 'why_advit' === $key ) {
+				$row['card_style'] = self::sanitize_field(
+					$src['card_style'] ?? $def['card_style'],
+					'enum',
+					array(
+						'choices' => array( 'standard', 'compact', 'featured', 'bordered', 'gradient' ),
+						'default' => $def['card_style'],
+					)
+				);
 				$items = array();
 				if ( isset( $src['items'] ) && is_array( $src['items'] ) ) {
 					foreach ( array_slice( $src['items'], 0, 8 ) as $item ) {

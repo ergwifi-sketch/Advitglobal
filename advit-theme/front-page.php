@@ -414,7 +414,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 								?>
 								<article class="advit-card advit-card-layout__item advit-pte-resource-card">
 									<?php if ( has_post_thumbnail() ) : ?>
-										<a class="advit-pte-resource-image" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php the_post_thumbnail( 'medium', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></a>
+										<a class="advit-pte-resource-image" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php the_post_thumbnail( 'large', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></a>
 									<?php endif; ?>
 									<div class="advit-pte-resource-content">
 										<?php if ( '' !== $advit_resource_category ) : ?><span class="advit-card-tag"><?php echo esc_html( $advit_resource_category ); ?></span><?php endif; ?>
@@ -495,6 +495,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 		case 'teachers':
 			$advit_teacher_count = max( 1, min( 12, (int) ( $advit_sec['card_count'] ?? 3 ) ) );
 			$advit_teacher_columns = max( 1, min( 4, (int) ( $advit_sec['columns'] ?? 3 ) ) );
+			$advit_teacher_style = sanitize_html_class( (string) ( $advit_sec['card_style'] ?? 'standard' ) );
 			$advit_teacher_query = new WP_Query(
 				array(
 					'post_type' => 'advit_teacher',
@@ -512,7 +513,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
 					</div>
 					<?php if ( $advit_teacher_query->have_posts() ) : ?>
-						<div class="advit-grid-configurable advit-teacher-grid" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_teacher_columns ); ?>">
+						<div class="advit-grid-configurable advit-teacher-grid advit-card-layout--<?php echo esc_attr( $advit_teacher_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_teacher_columns ); ?>">
 							<?php while ( $advit_teacher_query->have_posts() ) : $advit_teacher_query->the_post(); ?>
 								<?php
 								$advit_teacher_demo = '1' === (string) get_post_meta( get_the_ID(), '_advit_teacher_demo', true );
@@ -549,6 +550,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 		case 'wall_of_fame':
 			$advit_wall_count = max( 1, min( 12, (int) ( $advit_sec['card_count'] ?? 3 ) ) );
 			$advit_wall_columns = max( 1, min( 4, (int) ( $advit_sec['columns'] ?? 3 ) ) );
+			$advit_wall_style = sanitize_html_class( (string) ( $advit_sec['card_style'] ?? 'standard' ) );
 			$advit_wall_query = new WP_Query(
 				array(
 					'post_type' => 'advit_testimonial',
@@ -581,7 +583,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
 					</div>
 					<?php if ( $advit_wall_query->have_posts() ) : ?>
-						<div class="advit-grid-configurable advit-wall-grid" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_wall_columns ); ?>">
+						<div class="advit-grid-configurable advit-wall-grid advit-card-layout--<?php echo esc_attr( $advit_wall_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_wall_columns ); ?>">
 							<?php while ( $advit_wall_query->have_posts() ) : $advit_wall_query->the_post(); ?>
 								<?php
 								$advit_wall_demo = '1' === (string) get_post_meta( get_the_ID(), '_advit_testimonial_demo', true );
@@ -629,6 +631,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 
 		case 'why_advit':
 			$advit_highlights = isset( $advit_sec['items'] ) && is_array( $advit_sec['items'] ) ? $advit_sec['items'] : array();
+			$advit_highlight_style = sanitize_html_class( (string) ( $advit_sec['card_style'] ?? 'standard' ) );
 			?>
 			<section class="advit-section advit-why-section">
 				<div class="advit-container">
@@ -637,7 +640,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
 					</div>
 					<?php if ( $advit_highlights ) : ?>
-						<div class="advit-why-grid">
+						<div class="advit-why-grid advit-card-layout--<?php echo esc_attr( $advit_highlight_style ); ?>">
 							<?php foreach ( $advit_highlights as $advit_highlight ) : ?>
 								<article class="advit-why-card">
 									<span class="advit-why-icon"><?php echo advit_theme_icon_svg( (string) ( $advit_highlight['icon'] ?? 'book' ) ); ?></span>

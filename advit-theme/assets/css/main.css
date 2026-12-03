@@ -1404,6 +1404,7 @@ button.advit-class-calendar-day.is-selected {
 
 .advit-grid-configurable,
 .advit-package-grid.advit-card-layout {
+	display: grid;
 	grid-template-columns: repeat(var(--advit-card-columns, 3), minmax(0, 1fr));
 }
 
@@ -1798,6 +1799,44 @@ button.advit-class-calendar-day.is-selected {
 	}
 }
 
+.advit-card-layout--compact .advit-card,
+.advit-card-layout--compact .advit-package-card,
+.advit-card-layout--compact .advit-wall-card,
+.advit-card-layout--compact .advit-why-card,
+.advit-card-layout--compact .advit-teacher-directory-card {
+	padding: 16px;
+	border-radius: 12px;
+}
+
+.advit-card-layout--featured .advit-card,
+.advit-card-layout--featured .advit-package-card,
+.advit-card-layout--featured .advit-wall-card,
+.advit-card-layout--featured .advit-why-card,
+.advit-card-layout--featured .advit-teacher-directory-card {
+	border-color: rgba(149, 107, 0, 0.48);
+	box-shadow: 0 16px 36px rgba(10, 31, 68, 0.14);
+}
+
+.advit-card-layout--bordered .advit-card,
+.advit-card-layout--bordered .advit-package-card,
+.advit-card-layout--bordered .advit-wall-card,
+.advit-card-layout--bordered .advit-why-card,
+.advit-card-layout--bordered .advit-teacher-directory-card {
+	border: 2px solid rgba(149, 107, 0, 0.48);
+	background: #fff;
+	box-shadow: 0 8px 22px rgba(10, 31, 68, 0.07);
+}
+
+.advit-card-layout--gradient .advit-card,
+.advit-card-layout--gradient .advit-package-card,
+.advit-card-layout--gradient .advit-wall-card,
+.advit-card-layout--gradient .advit-why-card,
+.advit-card-layout--gradient .advit-teacher-directory-card {
+	border-color: rgba(149, 107, 0, 0.28);
+	background: linear-gradient(145deg, #fff 0%, #fffaf0 55%, #f1f5ff 100%);
+	box-shadow: 0 12px 30px rgba(10, 31, 68, 0.1);
+}
+
 .advit-globe-canvas {
 	position: absolute;
 	inset: 0;
@@ -1922,6 +1961,24 @@ button.advit-class-calendar-day.is-selected {
 	margin-bottom: 10px;
 }
 
+.home .advit-section-head h2 {
+	display: table;
+	max-width: 100%;
+	padding: 9px 16px;
+	border: 1px solid rgba(149, 107, 0, 0.3);
+	border-left: 4px solid var(--advit-accent);
+	border-radius: 12px;
+	background: linear-gradient(110deg, #eef3fb 0%, #fff8e6 100%);
+	box-shadow: 0 8px 20px rgba(10, 31, 68, 0.09);
+	color: var(--advit-navy);
+	transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.home .advit-section-head h2:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 12px 26px rgba(10, 31, 68, 0.14);
+}
+
 .advit-section-head p {
 	color: var(--advit-muted);
 	margin: 0;
@@ -1991,20 +2048,22 @@ button.advit-class-calendar-day.is-selected {
 }
 
 .advit-pte-resource-card {
-	padding: 0;
+	padding: 18px;
 	overflow: hidden;
-	gap: 0;
+	gap: 14px;
 }
 
 .advit-grid-configurable.advit-pte-resource-grid {
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 20px;
 }
 
 .advit-pte-resource-image {
 	display: block;
-	height: 120px;
+	width: 100%;
+	aspect-ratio: 16 / 9;
 	overflow: hidden;
+	border-radius: 12px;
 	background: var(--advit-surface-alt);
 }
 
@@ -2020,7 +2079,7 @@ button.advit-class-calendar-day.is-selected {
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 12px;
-	padding: 18px 20px 20px;
+	padding: 0;
 }
 
 .advit-pte-resource-content h3 {
@@ -2985,6 +3044,14 @@ button.advit-class-calendar-day.is-selected {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
+	.advit-grid-configurable:not(.advit-pte-resource-grid) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.advit-teacher-directory-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
 	.advit-portal-choice-grid,
 	.advit-package-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3084,6 +3151,14 @@ button.advit-class-calendar-day.is-selected {
 
 	.advit-grid-configurable.advit-pte-resource-grid {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.advit-grid-configurable:not(.advit-pte-resource-grid) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.advit-teacher-directory-grid {
+		grid-template-columns: 1fr;
 	}
 
 	.advit-booking-form .advit-portal-form {
@@ -3578,6 +3653,131 @@ button.advit-class-calendar-day.is-selected {
 	gap: 18px;
 }
 
+.advit-teacher-directory-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	align-items: stretch;
+	gap: 20px;
+}
+
+.advit-teacher-directory-card {
+	overflow: hidden;
+	gap: 14px;
+	padding: 16px;
+	border-radius: 18px;
+	transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.advit-teacher-directory-card:hover {
+	transform: translateY(-4px);
+	border-color: rgba(149, 107, 0, 0.42);
+	box-shadow: 0 20px 40px rgba(10, 31, 68, 0.14);
+}
+
+.advit-teacher-directory-card .advit-teacher-profile {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 9px;
+}
+
+.advit-teacher-directory-card .advit-teacher-photo {
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	border: 0;
+	border-radius: 12px;
+	box-shadow: none;
+}
+
+.advit-teacher-directory-card .advit-teacher-photo img {
+	object-position: center 28%;
+}
+
+.advit-teacher-directory-card .advit-teacher-profile h3 {
+	margin: 2px 0 0;
+	font-size: 1.15rem;
+}
+
+.advit-teacher-directory-card .advit-teacher-profile .advit-card-tag {
+	margin: 0;
+}
+
+.advit-teacher-directory-card .advit-teacher-meta {
+	margin: auto 0 0;
+	padding-top: 12px;
+	border-top: 1px solid var(--advit-border);
+	line-height: 1.55;
+}
+
+.advit-team-section {
+	background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
+}
+
+.advit-team-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 18px;
+}
+
+.advit-team-card {
+	overflow: hidden;
+	border: 1px solid rgba(10, 31, 68, 0.12);
+	border-radius: 18px;
+	background: #ffffff;
+	box-shadow: 0 14px 34px rgba(10, 31, 68, 0.09);
+	transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.advit-team-card:hover {
+	transform: translateY(-5px);
+	border-color: rgba(149, 107, 0, 0.48);
+	box-shadow: 0 22px 44px rgba(10, 31, 68, 0.15);
+}
+
+.advit-team-photo {
+	aspect-ratio: 4 / 4.25;
+	overflow: hidden;
+	background: linear-gradient(145deg, #eaf1ff, #cbd8ec);
+}
+
+.advit-team-photo img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center top;
+	transition: transform 220ms ease;
+}
+
+.advit-team-card:hover .advit-team-photo img {
+	transform: scale(1.035);
+}
+
+.advit-team-card-content {
+	padding: 18px;
+	text-align: center;
+}
+
+.advit-team-card-content h3 {
+	margin: 0 0 7px;
+	font-size: 1.08rem;
+}
+
+.advit-team-card-content p {
+	margin: 6px 0 0;
+	color: var(--advit-muted);
+	font-size: 0.86rem;
+	line-height: 1.55;
+}
+
+.advit-team-card-content .advit-team-role {
+	margin: 0 0 8px;
+	color: var(--advit-accent);
+	font-size: 0.76rem;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
 .advit-teacher-card {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -3803,10 +4003,6 @@ button.advit-class-calendar-day.is-selected {
 	margin-bottom: 9px;
 }
 
-.advit-submenu-toggle {
-	display: none;
-}
-
 .advit-nav-list .sub-menu .advit-menu-icon-pte > a::before,
 .advit-nav-list .sub-menu .advit-menu-icon-ielts > a::before,
 .advit-nav-list .sub-menu .advit-menu-icon-duolingo > a::before,
@@ -3846,6 +4042,10 @@ button.advit-class-calendar-day.is-selected {
 
 @media (max-width: 980px) {
 	.advit-why-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.advit-team-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
@@ -3889,6 +4089,10 @@ button.advit-class-calendar-day.is-selected {
 	}
 
 	.advit-why-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.advit-team-grid {
 		grid-template-columns: 1fr;
 	}
 

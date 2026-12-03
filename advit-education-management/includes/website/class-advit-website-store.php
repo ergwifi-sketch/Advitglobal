@@ -56,6 +56,33 @@ class Advit_Website_Store {
 
 		$defaults = Advit_Website_Schema::get_defaults();
 		$stored   = get_option( self::OPTION_KEY, array() );
+		$stored_schema_version = is_array( $stored ) ? (int) ( $stored['schema_version'] ?? get_option( self::SCHEMA_OPTION, 0 ) ) : 0;
+		if ( is_array( $stored ) && ! empty( $stored ) && $stored_schema_version < Advit_Website_Schema::SCHEMA_VERSION ) {
+			$stored['pages'] = isset( $stored['pages'] ) && is_array( $stored['pages'] ) ? $stored['pages'] : array();
+			$stored['pages']['about'] = isset( $stored['pages']['about'] ) && is_array( $stored['pages']['about'] ) ? $stored['pages']['about'] : array();
+			$about_blocks = $stored['pages']['about']['blocks'] ?? array();
+			if ( empty( $about_blocks ) ) {
+				$stored['pages']['about']['blocks'] = $defaults['pages']['about']['blocks'];
+			}
+
+			$stored['home_sections'] = isset( $stored['home_sections'] ) && is_array( $stored['home_sections'] ) ? $stored['home_sections'] : array();
+			$column_defaults = array(
+				'teachers' => array( 4, 3 ),
+				'wall_of_fame' => array( 4, 3 ),
+				'blog_posts' => array( 3, 2 ),
+			);
+			foreach ( $column_defaults as $section_key => $column_change ) {
+				$stored['home_sections'][ $section_key ] = isset( $stored['home_sections'][ $section_key ] ) && is_array( $stored['home_sections'][ $section_key ] ) ? $stored['home_sections'][ $section_key ] : array();
+				if ( $column_change[0] === (int) ( $stored['home_sections'][ $section_key ]['columns'] ?? 0 ) ) {
+					$stored['home_sections'][ $section_key ]['columns'] = $column_change[1];
+				}
+			}
+
+			$stored['schema_version'] = Advit_Website_Schema::SCHEMA_VERSION;
+			update_option( self::OPTION_KEY, $stored, false );
+			update_option( self::SCHEMA_OPTION, Advit_Website_Schema::SCHEMA_VERSION, false );
+		}
+
 		if ( ! is_array( $stored ) || empty( $stored ) ) {
 			$merged = self::merge_legacy_customizer_into( $defaults );
 		} else {
