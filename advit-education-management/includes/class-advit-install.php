@@ -596,6 +596,7 @@ class Advit_Install {
 		$sql_booking_events = "CREATE TABLE {$booking_events_table} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			event_type varchar(24) NOT NULL,
+			exam_type varchar(32) NOT NULL DEFAULT 'general',
 			title varchar(160) NOT NULL,
 			description text,
 			event_date date NOT NULL,
@@ -618,6 +619,7 @@ class Advit_Install {
 			event_id bigint(20) unsigned NOT NULL,
 			user_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			event_type varchar(24) NOT NULL,
+			exam_type varchar(32) NOT NULL DEFAULT 'general',
 			full_name varchar(160) NOT NULL,
 			email varchar(160) NOT NULL,
 			phone varchar(40) NOT NULL DEFAULT '',

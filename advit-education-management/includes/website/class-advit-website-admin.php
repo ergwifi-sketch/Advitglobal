@@ -834,6 +834,20 @@ class Advit_Website_Admin {
 							<p class="advit-col-span-2"><label><?php esc_html_e( 'Form description', 'advit-ems' ); ?><textarea rows="2" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[exam_body]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $sec['exam_body'] ?? '' ) ); ?></textarea></label></p>
 							<p><label><?php esc_html_e( 'Preferred-date field label', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[exam_date_label]" value="<?php echo esc_attr( (string) ( $sec['exam_date_label'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
 						</div>
+						<h4><?php esc_html_e( 'IELTS official exam-date assistance', 'advit-ems' ); ?></h4>
+						<div class="advit-grid-2">
+							<p><label><?php esc_html_e( 'Form title', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[ielts_exam_title]" value="<?php echo esc_attr( (string) ( $sec['ielts_exam_title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							<p><label><?php esc_html_e( 'Submit button label', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[ielts_exam_button_label]" value="<?php echo esc_attr( (string) ( $sec['ielts_exam_button_label'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							<p class="advit-col-span-2"><label><?php esc_html_e( 'Form description', 'advit-ems' ); ?><textarea rows="2" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[ielts_exam_body]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $sec['ielts_exam_body'] ?? '' ) ); ?></textarea></label></p>
+							<p><label><?php esc_html_e( 'Preferred-date field label', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[ielts_exam_date_label]" value="<?php echo esc_attr( (string) ( $sec['ielts_exam_date_label'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+						</div>
+						<h4><?php esc_html_e( 'Duolingo English Test date assistance', 'advit-ems' ); ?></h4>
+						<div class="advit-grid-2">
+							<p><label><?php esc_html_e( 'Form title', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[duolingo_exam_title]" value="<?php echo esc_attr( (string) ( $sec['duolingo_exam_title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							<p><label><?php esc_html_e( 'Submit button label', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[duolingo_exam_button_label]" value="<?php echo esc_attr( (string) ( $sec['duolingo_exam_button_label'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							<p class="advit-col-span-2"><label><?php esc_html_e( 'Form description', 'advit-ems' ); ?><textarea rows="2" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[duolingo_exam_body]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $sec['duolingo_exam_body'] ?? '' ) ); ?></textarea></label></p>
+							<p><label><?php esc_html_e( 'Preferred-date field label', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[duolingo_exam_date_label]" value="<?php echo esc_attr( (string) ( $sec['duolingo_exam_date_label'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+						</div>
 						<h4><?php esc_html_e( 'Class request form', 'advit-ems' ); ?></h4>
 						<div class="advit-grid-2">
 							<p><label><?php esc_html_e( 'Form title', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[class_title]" value="<?php echo esc_attr( (string) ( $sec['class_title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
@@ -849,7 +863,12 @@ class Advit_Website_Admin {
 							<p class="advit-col-span-2"><label><?php esc_html_e( 'Form description', 'advit-ems' ); ?><textarea rows="2" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[demo_body]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $sec['demo_body'] ?? '' ) ); ?></textarea></label></p>
 							<p><label><?php esc_html_e( 'Preferred-date field label', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[demo_date_label]" value="<?php echo esc_attr( (string) ( $sec['demo_date_label'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
 						</div>
-						<p class="description"><?php esc_html_e( 'Configure actual available days and appointment times in ADVIT EMS → Booking Requests. These forms collect requests; staff must confirm every appointment and external exam booking.', 'advit-ems' ); ?></p>
+						<h4><?php esc_html_e( 'PTE, IELTS & Duolingo practice-test calendar card', 'advit-ems' ); ?></h4>
+						<div class="advit-grid-2">
+							<p><label><?php esc_html_e( 'Card title', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[mock_test_title]" value="<?php echo esc_attr( (string) ( $sec['mock_test_title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							<p class="advit-col-span-2"><label><?php esc_html_e( 'Card description', 'advit-ems' ); ?><textarea rows="2" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[mock_test_body]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $sec['mock_test_body'] ?? '' ) ); ?></textarea></label></p>
+						</div>
+						<p class="description"><?php esc_html_e( 'Configure appointment days/times in ADVIT EMS → Booking Requests, and mock-test dates, categories, seats, and fees in ADVIT EMS → Event Schedule. Official external exam dates are requests only until the provider confirms them.', 'advit-ems' ); ?></p>
 					<?php endif; ?>
 
 					<?php if ( 'why_advit' === $key ) : ?>

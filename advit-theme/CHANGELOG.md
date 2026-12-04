@@ -1,5 +1,10 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.26]
+### Changed
+- Homepage exam booking cards now offer IELTS and Duolingo official-date assistance plus a shared PTE/IELTS/Duolingo practice calendar.
+- The mock-test page explains that official exam reservations require provider confirmation.
+
 ## [1.9.25]
 ### Added
 - One floating WhatsApp contact selector, icon-led Contact Us cards, and consistent dimensional styling for page and section headings.

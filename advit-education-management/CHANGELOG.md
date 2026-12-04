@@ -1,5 +1,17 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.34]
+### Added
+- PTE, IELTS, and Duolingo categories for staff-scheduled mock-test dates, shown in public calendars and Reception booking records.
+- Separate IELTS and Duolingo official-date assistance cards; these collect requests for staff follow-up and do not claim provider-confirmed reservations.
+### Changed
+- The public mock-test calendar and booking instructions now cover PTE, IELTS, and Duolingo practice dates.
+
+## [1.9.33]
+### Changed
+- Calendar date selection now opens the event details with available seats, fee, and a clear Book Now option.
+- Visitors can submit booking requests without creating an account; name and contact details are saved for Reception review.
+
 ## [1.9.32]
 ### Added
 - Student-account-gated event booking with clickable available calendar dates, server-verified student identity, and a Reception/Super Admin booking-request panel.

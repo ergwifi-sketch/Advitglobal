@@ -1,6 +1,6 @@
 <?php
 /**
- * Focused tests for the public event-calendar booking gate.
+ * Focused tests for public event-calendar booking requests.
  *
  * Run standalone: php advit-education-management/tests/test-event-booking-calendar.php
  *
@@ -23,20 +23,52 @@ class WP_User {
 class Advit_Test_WPDB {
 	public string $prefix = 'wp_';
 	public string $last_error = '';
+	public int $insert_id = 0;
 	public array $events = array();
+	public array $inserted_booking = array();
+	public string $inserted_table = '';
 
 	public function prepare( string $query, $arguments = null ): string {
 		return $query;
 	}
 
 	public function get_results( string $query ): array {
+		if ( str_contains( $query, 'LEFT JOIN' ) && $this->inserted_booking ) {
+			$booking = (object) $this->inserted_booking;
+			$booking->id = $this->insert_id;
+			$booking->title = $this->events[0]->title;
+			$booking->event_date = $this->events[0]->event_date;
+			$booking->start_time = $this->events[0]->start_time;
+			return array( $booking );
+		}
 		return $this->events;
+	}
+
+	public function get_row( string $query ): ?object {
+		return $this->events[0] ?? null;
+	}
+
+	public function get_var( string $query ): int {
+		if ( str_contains( $query, "status IN ('pending','confirmed')" ) || str_contains( $query, 'email=' ) ) {
+			return 0;
+		}
+		return $this->inserted_booking ? 1 : 0;
+	}
+
+	public function query( string $query ): int {
+		return 1;
+	}
+
+	public function insert( string $table, array $data, array $format ): int {
+		$this->inserted_table = $table;
+		$this->inserted_booking = $data;
+		$this->insert_id = 99;
+		return 1;
 	}
 }
 
 $GLOBALS['advit_test_logged_in'] = false;
 $GLOBALS['advit_test_user'] = new WP_User();
-$GLOBALS['advit_test_user_meta'] = array();
 $GLOBALS['advit_test_clock'] = new DateTimeImmutable( 'now', new DateTimeZone( 'Asia/Kathmandu' ) );
 $test_event_date = $GLOBALS['advit_test_clock']->modify( '+7 days' );
 $GLOBALS['wpdb'] = new Advit_Test_WPDB();
@@ -44,6 +76,7 @@ $GLOBALS['wpdb']->events = array(
 	(object) array(
 		'id' => 41,
 		'event_type' => 'mock_test',
+		'exam_type' => 'ielts',
 		'title' => 'December Mock Test',
 		'description' => 'Timed practice test.',
 		'event_date' => $test_event_date->format( 'Y-m-d' ),
@@ -74,6 +107,9 @@ function absint( $value ): int {
 }
 
 function current_time( string $type ): string {
+	if ( 'mysql' === $type ) {
+		return $GLOBALS['advit_test_clock']->format( 'Y-m-d H:i:s' );
+	}
 	return $GLOBALS['advit_test_clock']->format( $type );
 }
 
@@ -82,7 +118,10 @@ function wp_timezone(): DateTimeZone {
 }
 
 function get_option( string $key ): string {
-	return 'time_format' === $key ? 'g:i a' : 'F j, Y';
+	if ( 'time_format' === $key ) {
+		return 'g:i a';
+	}
+	return 'admin_email' === $key ? 'admin@example.test' : 'F j, Y';
 }
 
 function wp_date( string $format, int $timestamp, ?DateTimeZone $timezone = null ): string {
@@ -129,6 +168,10 @@ function get_permalink(): string {
 	return 'https://example.test/free-mock-tests/';
 }
 
+function is_user_logged_in(): bool {
+	return $GLOBALS['advit_test_logged_in'];
+}
+
 function home_url( string $path = '/' ): string {
 	return 'https://example.test' . $path;
 }
@@ -159,20 +202,8 @@ function add_query_arg( $key, $value = null, ?string $url = null ): string {
 		. ( isset( $parts['fragment'] ) ? '#' . $parts['fragment'] : '' );
 }
 
-function is_user_logged_in(): bool {
-	return $GLOBALS['advit_test_logged_in'];
-}
-
 function wp_get_current_user(): WP_User {
 	return $GLOBALS['advit_test_user'];
-}
-
-function get_user_meta( int $user_id, string $key, bool $single = false ): string {
-	return (string) ( $GLOBALS['advit_test_user_meta'][ $key ] ?? '' );
-}
-
-function wp_logout_url( string $redirect = '' ): string {
-	return 'https://example.test/logout/?redirect_to=' . rawurlencode( $redirect );
 }
 
 function admin_url( string $path = '' ): string {
@@ -191,7 +222,56 @@ function wp_die( string $message, string $title = '', array $args = array() ): v
 	throw new RuntimeException( $message );
 }
 
+function sanitize_text_field( string $value ): string {
+	return trim( strip_tags( $value ) );
+}
+
+function sanitize_email( string $value ): string {
+	return trim( $value );
+}
+
+function sanitize_textarea_field( string $value ): string {
+	return trim( strip_tags( $value ) );
+}
+
+function is_email( string $value ): bool {
+	return false !== filter_var( $value, FILTER_VALIDATE_EMAIL );
+}
+
+function esc_url_raw( string $url ): string {
+	return $url;
+}
+
+function wp_validate_redirect( string $url, string $fallback = '' ): string {
+	return str_starts_with( $url, 'https://example.test/' ) ? $url : $fallback;
+}
+
+function check_admin_referer( string $action, string $query_arg = '_wpnonce' ): bool {
+	return true;
+}
+
+function wp_safe_redirect( string $url ): void {
+	$GLOBALS['advit_test_redirect'] = $url;
+}
+
+function get_users( array $args = array() ): array {
+	return $GLOBALS['advit_test_reception_users'];
+}
+
+function wp_mail( $to, string $subject, string $message, array $headers = array() ): bool {
+	$GLOBALS['advit_test_mails'][] = array(
+		'to' => $to,
+		'subject' => $subject,
+	);
+	return true;
+}
+
+function advit_audit( string $action, string $object_type, int $object_id, array $details = array() ): void {
+	$GLOBALS['advit_test_audit'][] = $action;
+}
+
 require_once __DIR__ . '/../includes/class-advit-event-bookings.php';
+require_once __DIR__ . '/../includes/class-advit-bookings.php';
 
 $failures = array();
 $_GET = array(
@@ -200,24 +280,21 @@ $_GET = array(
 	'advit_event_id' => '41',
 );
 $guest_markup = Advit_Event_Bookings::render_calendar( array( 'type' => 'mock_test' ) );
-if ( ! str_contains( $guest_markup, 'advit_event_id=41' ) || ! str_contains( $guest_markup, '#advit-event-card-41' ) ) {
-	$failures[] = 'available calendar dates should link to their event request card';
+if ( ! str_contains( $guest_markup, 'advit_event_id=41' ) || ! str_contains( $guest_markup, '#advit-event-card-41' ) || ! str_contains( $guest_markup, 'advit-event-card__booking" open' ) ) {
+	$failures[] = 'available calendar dates should open their selected booking card';
 }
-if ( ! str_contains( $guest_markup, 'Create student account' ) || ! str_contains( $guest_markup, 'auth=register' ) || str_contains( $guest_markup, 'name="full_name"' ) ) {
-	$failures[] = 'visitors should be asked to create an account instead of submitting anonymous identity fields';
+if ( ! str_contains( $guest_markup, '18 seats left' ) || ! str_contains( $guest_markup, 'NPR 1,500.00' ) || ! str_contains( $guest_markup, '>Book Now</summary>' ) || ! str_contains( $guest_markup, 'IELTS mock test' ) ) {
+	$failures[] = 'selected dates should show test category, remaining seats, fee, and a Book Now option';
+}
+if ( ! str_contains( $guest_markup, 'name="full_name"' ) || ! str_contains( $guest_markup, 'name="email"' ) || ! str_contains( $guest_markup, 'name="phone"' ) || str_contains( $guest_markup, 'Create student account' ) ) {
+	$failures[] = 'guests should be able to submit their contact details without registering';
 }
 
 $GLOBALS['advit_test_logged_in'] = true;
 $GLOBALS['advit_test_user']->roles = array( 'advit_student' );
-$GLOBALS['advit_test_user_meta']['advit_email_verified'] = '1';
-$GLOBALS['advit_test_user_meta']['advit_portal_status'] = 'pending_verification';
-$GLOBALS['advit_test_user_meta']['advit_phone'] = '+977 9800000000';
 $student_markup = Advit_Event_Bookings::render_calendar( array( 'type' => 'mock_test' ) );
-if ( ! str_contains( $student_markup, 'Booking as Test Student (student@example.test)' ) || ! str_contains( $student_markup, 'name="phone"' ) ) {
-	$failures[] = 'verified students should see a booking form populated from their account';
-}
-if ( str_contains( $student_markup, 'name="full_name"' ) || str_contains( $student_markup, 'name="email"' ) ) {
-	$failures[] = 'booking identity must not be supplied by editable form fields';
+if ( ! str_contains( $student_markup, 'Book Now' ) || ! str_contains( $student_markup, 'name="full_name"' ) || ! str_contains( $student_markup, 'name="email"' ) ) {
+	$failures[] = 'logged-in and guest visitors should both be able to book without an account gate';
 }
 
 $GLOBALS['wpdb']->events[0]->is_demo = 1;
@@ -225,10 +302,74 @@ $demo_markup = Advit_Event_Bookings::render_calendar( array( 'type' => 'mock_tes
 if ( str_contains( $demo_markup, 'advit-event-calendar__day-link' ) || ! str_contains( $demo_markup, 'DEMO PREVIEW — NOT BOOKABLE' ) ) {
 	$failures[] = 'demo previews should remain non-bookable and absent from clickable dates';
 }
+$practice_calendar = Advit_Bookings::render_form(
+	array(
+		'type' => 'mock_test',
+		'form_id' => 'practice-test-dates',
+		'title' => 'Book Practice Test Dates',
+		'description' => 'See seats and fees.',
+		'collapsible' => true,
+	)
+);
+if ( ! str_contains( $practice_calendar, '<summary><strong>Book Practice Test Dates</strong>' ) || ! str_contains( $practice_calendar, 'advit-event-calendar-title-mock_test' ) ) {
+	$failures[] = 'homepage mock-test booking cards should expand the categorized date calendar';
+}
 
 if ( $failures ) {
 	fwrite( STDERR, 'Failed: ' . implode( '; ', $failures ) . PHP_EOL );
 	exit( 1 );
 }
 
-echo "[PASS] Event calendar date selection and student-account gates behave as expected.\n";
+$reception_user = new WP_User();
+$reception_user->user_email = 'reception@example.test';
+$GLOBALS['advit_test_reception_users'] = array( $reception_user );
+$GLOBALS['advit_test_mails'] = array();
+$GLOBALS['advit_test_audit'] = array();
+$GLOBALS['advit_test_redirect'] = '';
+$_POST = array(
+	'event_id' => '41',
+	'booking_return_url' => add_query_arg( array( 'event_month' => $test_event_date->format( 'n' ), 'event_year' => $test_event_date->format( 'Y' ) ), 'https://example.test/free-mock-tests/' ),
+	'full_name' => 'Guest Student',
+	'email' => 'guest@example.test',
+	'phone' => '+977 9800000000',
+	'message' => 'Please confirm my seat.',
+);
+$GLOBALS['wpdb']->events[0]->is_demo = 0;
+register_shutdown_function(
+	static function (): void {
+		$booking = $GLOBALS['wpdb']->inserted_booking;
+		$mails = $GLOBALS['advit_test_mails'];
+		$redirect = $GLOBALS['advit_test_redirect'];
+		$GLOBALS['advit_test_user']->roles = array( 'advit_receptionist' );
+		ob_start();
+		Advit_Event_Bookings::render_reception_panel();
+		$reception_panel = (string) ob_get_clean();
+		$admin_notified = is_array( $mails[0]['to'] ?? null ) && in_array( 'admin@example.test', $mails[0]['to'], true );
+		$reception_notified = 'reception@example.test' === ( $mails[1]['to'] ?? '' );
+		$visitor_notified = 'guest@example.test' === ( $mails[2]['to'] ?? '' );
+		$passed = 0 === (int) ( $booking['user_id'] ?? -1 )
+			&& 'wp_advit_event_bookings' === $GLOBALS['wpdb']->inserted_table
+			&& 'Guest Student' === ( $booking['full_name'] ?? '' )
+			&& 'guest@example.test' === ( $booking['email'] ?? '' )
+			&& 'ielts' === ( $booking['exam_type'] ?? '' )
+			&& '+977 9800000000' === ( $booking['phone'] ?? '' )
+			&& '1500.00' === $booking['amount_due']
+			&& 'pending' === ( $booking['status'] ?? '' )
+			&& 3 === count( $mails )
+			&& $admin_notified
+			&& $reception_notified
+			&& $visitor_notified
+			&& str_contains( $reception_panel, 'Guest Student' )
+			&& str_contains( $reception_panel, 'December Mock Test' )
+			&& str_contains( $reception_panel, 'IELTS mock test' )
+			&& str_contains( $redirect, 'advit_event_booking=sent' )
+			&& str_contains( $redirect, 'event_month=' )
+			&& str_contains( $redirect, 'event_year=' );
+		if ( ! $passed ) {
+			fwrite( STDERR, "Failed: guest booking should be saved as pending, notify Admin/Reception/student, and return to the selected month.\n" );
+			exit( 1 );
+		}
+		echo "[PASS] Guest bookings save event details and notify Admin, Reception, and the visitor.\n";
+	}
+);
+Advit_Event_Bookings::handle_submission();

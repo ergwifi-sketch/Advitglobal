@@ -39,18 +39,20 @@ class Advit_Bookings {
 			'advit_booking_request'
 		);
 		$fixed_type = sanitize_key( (string) $atts['type'] );
-		if ( ! in_array( $fixed_type, array( 'consultation', 'exam_booking', 'class_request', 'demo_session' ), true ) ) {
+		if ( ! in_array( $fixed_type, array( 'consultation', 'exam_booking', 'class_request', 'demo_session', 'mock_test' ), true ) ) {
 			$fixed_type = '';
 		}
 		$form_id = sanitize_key( (string) $atts['form_id'] );
 		$title = sanitize_text_field( (string) $atts['title'] );
 		$description = sanitize_textarea_field( (string) $atts['description'] );
 		$collapsible = in_array( $atts['collapsible'], array( true, 1, '1', 'true', 'yes' ), true );
-		if ( 'demo_session' === $fixed_type && class_exists( 'Advit_Event_Bookings' ) ) {
-			$calendar = Advit_Event_Bookings::render_calendar( array( 'type' => 'demo_session' ) );
+		if ( in_array( $fixed_type, array( 'demo_session', 'mock_test' ), true ) && class_exists( 'Advit_Event_Bookings' ) ) {
+			$calendar = Advit_Event_Bookings::render_calendar( array( 'type' => $fixed_type ) );
 			if ( $collapsible ) {
-				$heading = '' !== $title ? $title : __( 'Choose an available demo-class date', 'advit-ems' );
-				$open = isset( $_GET['advit_event_booking'] ) ? ' open' : '';
+				$default_heading = 'mock_test' === $fixed_type ? __( 'Choose an available mock-test date', 'advit-ems' ) : __( 'Choose an available demo-class date', 'advit-ems' );
+				$heading = '' !== $title ? $title : $default_heading;
+				$event_type = isset( $_GET['advit_event_type'] ) && is_string( $_GET['advit_event_type'] ) ? sanitize_key( wp_unslash( $_GET['advit_event_type'] ) ) : '';
+				$open = $event_type === $fixed_type ? ' open' : '';
 				return '<details class="advit-form-disclosure advit-form-disclosure--events"' . $open . '><summary><strong>' . esc_html( $heading ) . '</strong><span>' . esc_html( $description ) . '</span></summary>' . $calendar . '</details>';
 			}
 			return $calendar;
@@ -238,9 +240,8 @@ class Advit_Bookings {
 			self::redirect_public( 'unavailable', $form_id, $return_url );
 		}
 		$type_labels = array(
-			'exam_booking' => __( 'PTE exam-date assistance request', 'advit-ems' ),
-			'class_request' => __( 'PTE class information request', 'advit-ems' ),
-
+			'exam_booking' => sprintf( __( 'Official %s exam-date assistance request', 'advit-ems' ), '' !== $course ? $course : __( 'test', 'advit-ems' ) ),
+			'class_request' => __( 'Class information request', 'advit-ems' ),
 			'consultation' => __( 'Education consultation', 'advit-ems' ),
 		);
 		$type_label = $type_labels[ $type ];
@@ -269,14 +270,28 @@ class Advit_Bookings {
 		$admin_recipients = array_unique( array_filter( array( sanitize_email( (string) get_option( 'admin_email', '' ) ), 'advitglobaleducation@gmail.com' ) ) );
 		$admin_message = sprintf( "New ADVIT booking request\n\nName: %s\nEmail: %s\nPhone: %s\nRequested date/time: %s %s\nRequest: %s\n\nStatus: Pending staff confirmation.", $full_name, $email, $phone, $date, $time, $purpose );
 		$admin_mail_sent = wp_mail( $admin_recipients, __( 'New ADVIT booking request', 'advit-ems' ), $admin_message );
+		$reception_recipients = array();
+		foreach ( get_users( array( 'role' => 'advit_receptionist', 'number' => 200 ) ) as $reception_user ) {
+			$reception_email = sanitize_email( (string) $reception_user->user_email );
+			if ( is_email( $reception_email ) ) {
+				$reception_recipients[] = $reception_email;
+			}
+		}
+		$reception_recipients = array_values( array_unique( $reception_recipients ) );
+		$reception_mail_sent = ! empty( $reception_recipients );
+		foreach ( $reception_recipients as $reception_recipient ) {
+			if ( ! wp_mail( $reception_recipient, __( 'New exam-date assistance request', 'advit-ems' ), $admin_message ) ) {
+				$reception_mail_sent = false;
+			}
+		}
 		$student_mail_sent = wp_mail(
 			$email,
 			__( 'ADVIT received your appointment request', 'advit-ems' ),
 			sprintf( "Hello %s,\n\nWe received your request for %s at %s.\nRequest: %s\n\nThis is not a confirmed appointment. ADVIT staff will contact you after reviewing the requested time.", $full_name, $date, $time, $purpose )
 		);
-		if ( ! $admin_mail_sent || ! $student_mail_sent ) {
-			error_log( 'ADVIT booking notification email failed for request ID ' . $request_id . '. Admin sent=' . ( $admin_mail_sent ? 'yes' : 'no' ) . '; requester sent=' . ( $student_mail_sent ? 'yes' : 'no' ) . '.' );
-			advit_audit( 'booking_request_email_failed', 'bookings', $request_id, array( 'admin_mail_sent' => (bool) $admin_mail_sent, 'requester_mail_sent' => (bool) $student_mail_sent ) );
+		if ( ! $admin_mail_sent || ! $reception_mail_sent || ! $student_mail_sent ) {
+			error_log( 'ADVIT booking notification email failed for request ID ' . $request_id . '. Admin sent=' . ( $admin_mail_sent ? 'yes' : 'no' ) . '; Reception sent=' . ( $reception_mail_sent ? 'yes' : 'no' ) . '; requester sent=' . ( $student_mail_sent ? 'yes' : 'no' ) . '.' );
+			advit_audit( 'booking_request_email_failed', 'bookings', $request_id, array( 'admin_mail_sent' => (bool) $admin_mail_sent, 'reception_mail_sent' => (bool) $reception_mail_sent, 'reception_recipient_count' => count( $reception_recipients ), 'requester_mail_sent' => (bool) $student_mail_sent ) );
 			self::redirect_public( 'notification_error', $form_id, $return_url );
 		}
 		advit_audit( 'booking_request_submitted', 'bookings', $request_id, array( 'booking_date' => $date ) );

@@ -463,6 +463,33 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 										'date_label' => (string) ( $advit_sec['demo_date_label'] ?? '' ),
 										'collapsible' => true,
 									),
+									array(
+										'type' => 'exam_booking',
+										'form_id' => 'ielts-exam',
+										'title' => (string) ( $advit_sec['ielts_exam_title'] ?? '' ),
+										'description' => (string) ( $advit_sec['ielts_exam_body'] ?? '' ),
+										'course' => 'IELTS',
+										'button_label' => (string) ( $advit_sec['ielts_exam_button_label'] ?? '' ),
+										'date_label' => (string) ( $advit_sec['ielts_exam_date_label'] ?? '' ),
+										'collapsible' => true,
+									),
+									array(
+										'type' => 'exam_booking',
+										'form_id' => 'duolingo-exam',
+										'title' => (string) ( $advit_sec['duolingo_exam_title'] ?? '' ),
+										'description' => (string) ( $advit_sec['duolingo_exam_body'] ?? '' ),
+										'course' => 'Duolingo English Test',
+										'button_label' => (string) ( $advit_sec['duolingo_exam_button_label'] ?? '' ),
+										'date_label' => (string) ( $advit_sec['duolingo_exam_date_label'] ?? '' ),
+										'collapsible' => true,
+									),
+									array(
+										'type' => 'mock_test',
+										'form_id' => 'practice-test-dates',
+										'title' => (string) ( $advit_sec['mock_test_title'] ?? '' ),
+										'description' => (string) ( $advit_sec['mock_test_body'] ?? '' ),
+										'collapsible' => true,
+									),
 								) as $advit_booking_form
 							) {
 								echo Advit_Bookings::render_form( $advit_booking_form );

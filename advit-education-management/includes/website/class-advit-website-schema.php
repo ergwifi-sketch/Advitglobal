@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 18;
+	public const SCHEMA_VERSION = 19;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -237,10 +237,10 @@ class Advit_Website_Schema {
 				'default_intro' => 'Illustrative feedback samples for IELTS, PTE, and other online coaching programs.',
 			),
 			'mock_tests'        => array(
-				'label'         => 'PTE & IELTS Mock Tests',
+				'label'         => 'PTE, IELTS & Duolingo Mock Tests',
 				'slug'          => 'free-mock-tests',
 				'template'      => 'templates/template-mock-tests.php',
-				'default_title' => 'PTE & IELTS Mock Tests',
+				'default_title' => 'PTE, IELTS & Duolingo Mock Tests',
 				'default_intro' => 'Browse published mock-test dates and submit a request. Staff confirms your seat and provides payment instructions.',
 			),
 			'ielts_band_estimator' => array(
@@ -560,14 +560,22 @@ class Advit_Website_Schema {
 				'booking_requests' => array(
 					'enabled'      => true,
 					'order'        => 2,
-					'title'        => 'PTE Exam-Date & Class Requests',
-					'body'         => 'Send a request for PTE exam-date assistance or ask about joining a class. A request is not a confirmed booking; our team will contact you to confirm details.',
+					'title'        => 'IELTS, PTE & Duolingo Test Dates',
+					'body'         => 'Request official exam-date assistance or book an available practice mock test. Official test dates are subject to provider confirmation.',
 					'button_label' => '',
 					'button_url'   => '',
 					'exam_title'   => 'PTE Exam-Date Assistance',
 					'exam_body'    => 'Tell us when you are hoping to take PTE Academic. Our team will help you review the next steps; official exam dates are subject to provider availability.',
 					'exam_button_label' => 'Request Exam-Date Help',
 					'exam_date_label' => 'Preferred date to discuss exam booking',
+					'ielts_exam_title' => 'IELTS Exam-Date Assistance',
+					'ielts_exam_body' => 'Request help checking IELTS official test dates. Our team will follow up; submitting this request does not reserve or confirm a provider test slot.',
+					'ielts_exam_button_label' => 'Request IELTS Date Help',
+					'ielts_exam_date_label' => 'Preferred date to discuss IELTS booking',
+					'duolingo_exam_title' => 'Duolingo English Test Date Assistance',
+					'duolingo_exam_body' => 'Request help preparing for a Duolingo English Test date. Our team will follow up; this request does not reserve or confirm an official test slot.',
+					'duolingo_exam_button_label' => 'Request Duolingo Date Help',
+					'duolingo_exam_date_label' => 'Preferred date to discuss Duolingo booking',
 					'class_title'  => 'Request a PTE Class',
 					'class_body'   => 'Ask about available PTE class options and share a suitable time for our team to contact you.',
 					'class_button_label' => 'Request Class Information',
@@ -576,6 +584,8 @@ class Advit_Website_Schema {
 					'demo_body'    => 'Choose an available day and time to request a trial session. ADVIT staff will contact you to confirm the final schedule.',
 					'demo_button_label' => 'Request Demo Session',
 					'demo_date_label' => 'Preferred demo session date',
+					'mock_test_title' => 'Book a PTE, IELTS or Duolingo Practice Test',
+					'mock_test_body' => 'Choose an available published date to see its test type, fee and remaining seats. Requests remain pending until ADVIT confirms availability.',
 					'course'       => 'PTE Academic',
 				),
 				'teachers'         => array(
@@ -1327,13 +1337,13 @@ class Advit_Website_Schema {
 				);
 			}
 			if ( 'booking_requests' === $key ) {
-				foreach ( array( 'exam_title', 'exam_button_label', 'class_title', 'class_button_label', 'demo_title', 'demo_button_label' ) as $field ) {
+				foreach ( array( 'exam_title', 'exam_button_label', 'ielts_exam_title', 'ielts_exam_button_label', 'duolingo_exam_title', 'duolingo_exam_button_label', 'class_title', 'class_button_label', 'demo_title', 'demo_button_label', 'mock_test_title' ) as $field ) {
 					$row[ $field ] = self::sanitize_field( $src[ $field ] ?? $def[ $field ], 'text', array( 'max_len' => 100 ) );
 				}
-				foreach ( array( 'exam_body', 'class_body', 'demo_body' ) as $field ) {
+				foreach ( array( 'exam_body', 'ielts_exam_body', 'duolingo_exam_body', 'class_body', 'demo_body', 'mock_test_body' ) as $field ) {
 					$row[ $field ] = self::sanitize_field( $src[ $field ] ?? $def[ $field ], 'textarea', array( 'max_len' => 500 ) );
 				}
-				foreach ( array( 'exam_date_label', 'class_date_label', 'demo_date_label' ) as $field ) {
+				foreach ( array( 'exam_date_label', 'ielts_exam_date_label', 'duolingo_exam_date_label', 'class_date_label', 'demo_date_label' ) as $field ) {
 					$row[ $field ] = self::sanitize_field( $src[ $field ] ?? $def[ $field ], 'text', array( 'max_len' => 100 ) );
 				}
 				$row['course'] = self::sanitize_field( $src['course'] ?? $def['course'], 'text', array( 'max_len' => 100 ) );

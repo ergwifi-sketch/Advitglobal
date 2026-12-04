@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: PTE & IELTS Mock Tests
+ * Template Name: PTE, IELTS & Duolingo Mock Tests
  *
  * @package Advit_Theme
  */
@@ -42,8 +42,8 @@ get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'moc
 			<p><?php esc_html_e( 'IELTS official scoring details:', 'advit-theme' ); ?> <a href="https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'IELTS band-score calculation and rounding', 'advit-theme' ); ?></a></p>
 		</div>
 		<div>
-			<h2><?php esc_html_e( 'Book a paid mock test', 'advit-theme' ); ?></h2>
-			<p><?php esc_html_e( 'Select a published date. Your request is not confirmed until staff checks availability and contacts you about payment.', 'advit-theme' ); ?></p>
+			<h2><?php esc_html_e( 'Book a PTE, IELTS or Duolingo mock test', 'advit-theme' ); ?></h2>
+			<p><?php esc_html_e( 'Select a published test date to see its test type, fee and remaining seats. Your request is not confirmed until staff checks availability and contacts you about payment.', 'advit-theme' ); ?></p>
 			<?php echo do_shortcode( '[advit_event_calendar type="mock_test"]' ); ?>
 		</div>
 	</div>

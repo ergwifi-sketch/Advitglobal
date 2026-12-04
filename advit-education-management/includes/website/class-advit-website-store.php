@@ -98,6 +98,26 @@ class Advit_Website_Store {
 					}
 				}
 			}
+			if ( $stored_schema_version < 19 && isset( $stored['home_sections']['booking_requests'] ) && is_array( $stored['home_sections']['booking_requests'] ) ) {
+				$booking_section = &$stored['home_sections']['booking_requests'];
+				if ( 'PTE Exam-Date & Class Requests' === ( $booking_section['title'] ?? '' ) ) {
+					$booking_section['title'] = 'IELTS, PTE & Duolingo Test Dates';
+				}
+				if ( 'Send a request for PTE exam-date assistance or ask about joining a class. A request is not a confirmed booking; our team will contact you to confirm details.' === ( $booking_section['body'] ?? '' ) ) {
+					$booking_section['body'] = 'Request official exam-date assistance or book an available practice mock test. Official test dates are subject to provider confirmation.';
+				}
+				unset( $booking_section );
+			}
+			if ( $stored_schema_version < 19 && isset( $stored['pages']['mock_tests'] ) && is_array( $stored['pages']['mock_tests'] ) ) {
+				$mock_tests_page = &$stored['pages']['mock_tests'];
+				if ( 'PTE & IELTS Mock Tests' === ( $mock_tests_page['title'] ?? '' ) ) {
+					$mock_tests_page['title'] = 'PTE, IELTS & Duolingo Mock Tests';
+				}
+				if ( 'PTE & IELTS Mock Tests | ADVIT Global Education' === ( $mock_tests_page['seo_title'] ?? '' ) ) {
+					$mock_tests_page['seo_title'] = 'PTE, IELTS & Duolingo Mock Tests | ADVIT Global Education';
+				}
+				unset( $mock_tests_page );
+			}
 
 			$stored['schema_version'] = Advit_Website_Schema::SCHEMA_VERSION;
 			update_option( self::OPTION_KEY, $stored, false );

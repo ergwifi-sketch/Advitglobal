@@ -82,7 +82,7 @@ class Advit_Demo_Importer {
 			'our-teachers' => 'Our Teachers',
 			'success-stories' => 'Success Stories',
 			'testimonials' => 'Student Testimonials',
-			'free-mock-tests'      => 'PTE & IELTS Mock Tests',
+			'free-mock-tests'      => 'PTE, IELTS & Duolingo Mock Tests',
 			'ielts-band-estimator' => 'IELTS Band Estimator',
 			'ielts-to-pte-calculator' => 'IELTS to PTE Calculator',
 			'blog-news' => 'Blog',
