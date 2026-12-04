@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.20]
+### Fixed
+- Student, administration, accounts, staff, and reception dashboards now keep the sidebar within the viewport and allow independent mouse-wheel scrolling.
+
 ## [1.9.19]
 ### Added
 - In-dashboard student notification bell with unread count, notification links, and mark-all-read support.

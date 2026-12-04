@@ -1090,6 +1090,37 @@
 	text-decoration: none;
 }
 
+@media (min-width: 761px) {
+	.advit-dashboard-sidebar {
+		max-height: calc(100vh - 48px);
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-gutter: stable;
+		scrollbar-width: thin;
+		scrollbar-color: rgba(150, 124, 92, .65) transparent;
+	}
+
+	.advit-dashboard-sidebar::-webkit-scrollbar {
+		width: 8px;
+	}
+
+	.advit-dashboard-sidebar::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	.advit-dashboard-sidebar::-webkit-scrollbar-thumb {
+		border: 2px solid transparent;
+		border-radius: 999px;
+		background: rgba(150, 124, 92, .65);
+		background-clip: padding-box;
+	}
+
+	.advit-dashboard-nav {
+		padding-right: 2px;
+	}
+}
+
 .advit-dashboard-main {
 	min-width: 0;
 }
