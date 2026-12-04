@@ -1,5 +1,10 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.31]
+### Changed
+- Reorganized the counsellor university form into a full-width responsive panel, with the shortlist and application progress in balanced cards below.
+- Improved empty-state guidance and reduced wasted desktop space in the study-abroad workspace.
+
 ## [1.9.30]
 ### Added
 - Reception daily register with date, type, outcome, and name filters, editable remarks, summary counts, and print-ready reports.

@@ -3735,11 +3735,64 @@
 	color: #173455;
 }
 
+.advit-abroad-admin-form-panel,
+.advit-abroad-admin-panel {
+	min-width: 0;
+	padding: 20px;
+	border: 1px solid #e8dfd1;
+	border-radius: 16px;
+	background: linear-gradient(145deg, #fffefa, #f8f2e8);
+	box-shadow: 0 8px 22px rgba(74, 52, 33, .06);
+}
+
+.advit-abroad-admin-form-panel {
+	margin-top: 22px;
+}
+
+.advit-abroad-admin-form-panel > h3,
+.advit-abroad-admin-panel > h3 {
+	margin: 0 0 16px;
+}
+
+.advit-abroad-admin-form-panel .advit-portal-form {
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 14px 16px;
+}
+
+.advit-abroad-admin-form-panel .advit-abroad-form-help {
+	grid-column: 1 / -1;
+	margin: 0;
+	padding: 12px 14px;
+	border-left: 3px solid #c3954e;
+	border-radius: 0 9px 9px 0;
+	background: #f5eddf;
+	color: #665744;
+	line-height: 1.55;
+}
+
+.advit-abroad-admin-form-panel .advit-portal-button {
+	justify-self: start;
+}
+
 .advit-abroad-admin-columns {
 	display: grid;
-	grid-template-columns: minmax(250px, .7fr) minmax(0, 1.7fr);
-	gap: 24px;
-	margin: 24px 0;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px;
+	margin: 20px 0 28px;
+}
+
+.advit-abroad-admin-panel {
+	overflow: hidden;
+}
+
+.advit-abroad-empty-state {
+	margin: 0;
+	padding: 18px;
+	border: 1px dashed #d8c8ad;
+	border-radius: 12px;
+	background: rgba(255, 255, 255, .62);
+	color: #6b5b48;
+	line-height: 1.6;
 }
 
 .advit-abroad-admin h3 {
@@ -3780,6 +3833,10 @@
 
 @media (max-width: 900px) {
 	.advit-abroad-university-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.advit-abroad-admin-form-panel .advit-portal-form {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
@@ -3829,6 +3886,21 @@
 	.advit-abroad-help {
 		align-items: flex-start;
 		flex-direction: column;
+	}
+
+	.advit-abroad-admin {
+		padding: 18px;
+	}
+
+	.advit-abroad-admin-form-panel,
+	.advit-abroad-admin-panel {
+		padding: 16px;
+	}
+}
+
+@media (max-width: 480px) {
+	.advit-abroad-admin-form-panel .advit-portal-form {
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
 

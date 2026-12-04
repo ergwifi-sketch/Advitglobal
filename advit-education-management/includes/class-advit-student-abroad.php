@@ -262,40 +262,42 @@ class Advit_Student_Abroad {
 			<h2 id="advit-abroad-admin-title"><?php esc_html_e( 'Study-abroad applications', 'advit-ems' ); ?></h2>
 			<p><?php esc_html_e( 'Manage the university shortlist, application milestones, private document reviews, and counselling requests.', 'advit-ems' ); ?></p>
 			<?php self::render_admin_notice(); ?>
+			<div class="advit-abroad-admin-form-panel">
+				<h3><?php esc_html_e( 'Add a university or eligible course record', 'advit-ems' ); ?></h3>
+				<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php wp_nonce_field( 'advit_abroad_add_university' ); ?><input type="hidden" name="action" value="advit_abroad_add_university">
+					<label><?php esc_html_e( 'University name', 'advit-ems' ); ?><input name="name" maxlength="180" required></label>
+					<label><?php esc_html_e( 'Country', 'advit-ems' ); ?><select name="country" required><?php foreach ( Advit_Website_Schema::get_study_tools_defaults() as $country_data ) : ?><option value="<?php echo esc_attr( (string) $country_data['name'] ); ?>"><?php echo esc_html( (string) $country_data['name'] ); ?></option><?php endforeach; ?></select></label>
+					<label><?php esc_html_e( 'Course name (required to appear in the course finder)', 'advit-ems' ); ?><input name="course_name" maxlength="180"></label>
+					<label><?php esc_html_e( 'Program areas (optional)', 'advit-ems' ); ?><input name="program_areas" maxlength="255"></label>
+					<label><?php esc_html_e( 'Minimum GPA (optional)', 'advit-ems' ); ?><input type="number" name="minimum_gpa" min="0" max="100" step="0.01"></label>
+					<label><?php esc_html_e( 'GPA scale maximum', 'advit-ems' ); ?><select name="gpa_scale_max"><option value="4">4.0</option><option value="5">5.0</option><option value="10">10.0</option><option value="100">100</option></select></label>
+					<label><?php esc_html_e( 'Minimum IELTS overall (optional)', 'advit-ems' ); ?><input type="number" name="minimum_ielts" min="1" max="9" step="0.5"></label>
+					<label><?php esc_html_e( 'Minimum PTE Academic overall (optional)', 'advit-ems' ); ?><input type="number" name="minimum_pte" min="10" max="90" step="1"></label>
+					<label><?php esc_html_e( 'Maximum acceptable study gap in years (optional)', 'advit-ems' ); ?><input type="number" name="max_study_gap_years" min="0" max="50" step="1"></label>
+					<label><?php esc_html_e( 'Official HTTPS website (optional)', 'advit-ems' ); ?><input type="url" name="website_url" maxlength="500" placeholder="https://"></label>
+					<label><?php esc_html_e( 'Short description (optional)', 'advit-ems' ); ?><textarea name="description" rows="2" maxlength="500"></textarea></label>
+					<p class="description advit-abroad-form-help"><?php esc_html_e( 'For course-finder results, add a course name and at least one verified IELTS/PTE minimum. Students must enter GPA using the same scale shown here. Leave unknown criteria blank; do not guess.', 'advit-ems' ); ?></p>
+					<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Save university', 'advit-ems' ); ?></button>
+				</form>
+			</div>
 			<div class="advit-abroad-admin-columns">
-				<div>
-					<h3><?php esc_html_e( 'Add a university or eligible course record', 'advit-ems' ); ?></h3>
-					<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-						<?php wp_nonce_field( 'advit_abroad_add_university' ); ?><input type="hidden" name="action" value="advit_abroad_add_university">
-						<label><?php esc_html_e( 'University name', 'advit-ems' ); ?><input name="name" maxlength="180" required></label>
-						<label><?php esc_html_e( 'Country', 'advit-ems' ); ?><select name="country" required><?php foreach ( Advit_Website_Schema::get_study_tools_defaults() as $country_data ) : ?><option value="<?php echo esc_attr( (string) $country_data['name'] ); ?>"><?php echo esc_html( (string) $country_data['name'] ); ?></option><?php endforeach; ?></select></label>
-						<label><?php esc_html_e( 'Course name (required to appear in the course finder)', 'advit-ems' ); ?><input name="course_name" maxlength="180"></label>
-						<label><?php esc_html_e( 'Program areas (optional)', 'advit-ems' ); ?><input name="program_areas" maxlength="255"></label>
-						<label><?php esc_html_e( 'Minimum GPA (optional)', 'advit-ems' ); ?><input type="number" name="minimum_gpa" min="0" max="100" step="0.01"></label>
-						<label><?php esc_html_e( 'GPA scale maximum', 'advit-ems' ); ?><select name="gpa_scale_max"><option value="4">4.0</option><option value="5">5.0</option><option value="10">10.0</option><option value="100">100</option></select></label>
-						<label><?php esc_html_e( 'Minimum IELTS overall (optional)', 'advit-ems' ); ?><input type="number" name="minimum_ielts" min="1" max="9" step="0.5"></label>
-						<label><?php esc_html_e( 'Minimum PTE Academic overall (optional)', 'advit-ems' ); ?><input type="number" name="minimum_pte" min="10" max="90" step="1"></label>
-						<label><?php esc_html_e( 'Maximum acceptable study gap in years (optional)', 'advit-ems' ); ?><input type="number" name="max_study_gap_years" min="0" max="50" step="1"></label>
-						<label><?php esc_html_e( 'Official HTTPS website (optional)', 'advit-ems' ); ?><input type="url" name="website_url" maxlength="500" placeholder="https://"></label>
-						<label><?php esc_html_e( 'Short description (optional)', 'advit-ems' ); ?><textarea name="description" rows="2" maxlength="500"></textarea></label>
-						<p class="description"><?php esc_html_e( 'For course-finder results, add a course name and at least one verified IELTS/PTE minimum. Students must enter GPA using the same scale shown here. Leave unknown criteria blank; do not guess.', 'advit-ems' ); ?></p>
-						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Save university', 'advit-ems' ); ?></button>
-					</form>
+				<section class="advit-abroad-admin-panel">
 					<h3><?php esc_html_e( 'University shortlist', 'advit-ems' ); ?></h3>
-					<?php if ( empty( $universities ) ) : ?><p><?php esc_html_e( 'No universities have been added yet.', 'advit-ems' ); ?></p><?php else : ?>
+					<?php if ( empty( $universities ) ) : ?><p class="advit-abroad-empty-state"><?php esc_html_e( 'No universities have been added yet. Add a verified university above to make it available in the course finder.', 'advit-ems' ); ?></p><?php else : ?>
 						<ul class="advit-abroad-admin-list"><?php foreach ( $universities as $university ) : ?><li><span><strong><?php echo esc_html( $university->name . ( '' !== (string) $university->course_name ? ' · ' . $university->course_name : '' ) ); ?></strong><small><?php echo esc_html( $university->country . ' · ' . ( $university->is_active ? __( 'Published', 'advit-ems' ) : __( 'Hidden', 'advit-ems' ) ) ); ?><?php if ( null !== $university->minimum_ielts || null !== $university->minimum_pte ) : ?> · <?php echo esc_html( ( null !== $university->minimum_ielts ? 'IELTS ' . $university->minimum_ielts : '' ) . ( null !== $university->minimum_ielts && null !== $university->minimum_pte ? ' / ' : '' ) . ( null !== $university->minimum_pte ? 'PTE ' . $university->minimum_pte : '' ) ); ?><?php endif; ?></small></span><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'advit_abroad_toggle_university_' . (int) $university->id ); ?><input type="hidden" name="action" value="advit_abroad_toggle_university"><input type="hidden" name="university_id" value="<?php echo esc_attr( (string) $university->id ); ?>"><input type="hidden" name="active" value="<?php echo esc_attr( $university->is_active ? '0' : '1' ); ?>"><button class="button" type="submit"><?php echo esc_html( $university->is_active ? __( 'Hide', 'advit-ems' ) : __( 'Publish', 'advit-ems' ) ); ?></button></form></li><?php endforeach; ?></ul>
 					<?php endif; ?>
-				</div>
-				<div>
+				</section>
+				<section class="advit-abroad-admin-panel">
 					<h3><?php esc_html_e( 'Student application progress', 'advit-ems' ); ?></h3>
-					<?php if ( empty( $applications ) ) : ?><p><?php esc_html_e( 'No student applications have been started.', 'advit-ems' ); ?></p><?php else : ?>
+					<?php if ( empty( $applications ) ) : ?><p class="advit-abroad-empty-state"><?php esc_html_e( 'No student applications have been started. Once a student starts an application, its current milestone will appear here.', 'advit-ems' ); ?></p><?php else : ?>
 						<div class="advit-portal-table-wrap"><table class="advit-portal-table"><thead><tr><th><?php esc_html_e( 'Student / university', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Program / intake', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Current milestone', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Update', 'advit-ems' ); ?></th></tr></thead><tbody>
 							<?php foreach ( $applications as $application ) : ?>
 								<tr><td><?php echo esc_html( (string) $application->full_name . ' (' . (string) $application->student_code . ')' ); ?><br><strong><?php echo esc_html( $application->university_name . ' · ' . $application->country ); ?></strong></td><td><?php echo esc_html( $application->program . ' · ' . $application->intake ); ?></td><td><?php echo esc_html( self::STAGES[ $application->stage ] ?? __( 'Profile & plan', 'advit-ems' ) ); ?></td><td><form class="advit-abroad-inline-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'advit_abroad_update_application_' . (int) $application->id ); ?><input type="hidden" name="action" value="advit_abroad_update_application"><input type="hidden" name="application_id" value="<?php echo esc_attr( (string) $application->id ); ?>"><select name="stage" aria-label="<?php echo esc_attr( sprintf( __( 'Milestone for %s', 'advit-ems' ), $application->university_name ) ); ?>"><?php foreach ( self::STAGES as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>" <?php selected( $application->stage, $key ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select><button class="button" type="submit"><?php esc_html_e( 'Save', 'advit-ems' ); ?></button></form></td></tr>
 							<?php endforeach; ?>
 						</tbody></table></div>
 					<?php endif; ?>
-				</div>
+				</section>
 			</div>
 			<h3><?php esc_html_e( 'Document review queue', 'advit-ems' ); ?></h3>
 			<?php if ( empty( $documents ) ) : ?><p><?php esc_html_e( 'No documents are waiting for review.', 'advit-ems' ); ?></p><?php else : ?>
