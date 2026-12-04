@@ -1,0 +1,139 @@
+<?php
+/**
+ * Focused tests for frontend portal dashboard links.
+ *
+ * Run standalone: php advit-education-management/tests/test-portal-dashboard-routes.php
+ *
+ * @package Advit_EMS
+ */
+
+declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+	define( 'ABSPATH', __DIR__ . '/../../' );
+}
+
+class WP_User {
+	public int $ID = 33;
+	public array $roles = array( 'administrator' );
+}
+
+class WP_Error {}
+
+$GLOBALS['advit_test_pages'] = array();
+$GLOBALS['advit_test_page_id'] = 1;
+$GLOBALS['advit_test_rewrite_flushed'] = false;
+
+function is_user_logged_in(): bool {
+	return true;
+}
+
+function wp_get_current_user(): WP_User {
+	return $GLOBALS['advit_test_user'];
+}
+
+function sanitize_key( string $value ): string {
+	return strtolower( preg_replace( '/[^a-zA-Z0-9_-]/', '', $value ) );
+}
+
+function __( string $text, string $domain = 'default' ): string {
+	return $text;
+}
+
+function esc_html__( string $text, string $domain = 'default' ): string {
+	return $text;
+}
+
+function esc_url( string $url ): string {
+	return $url;
+}
+
+function get_page_by_path( string $slug ): ?object {
+	return $GLOBALS['advit_test_pages'][ $slug ] ?? null;
+}
+
+function wp_insert_post( array $post, bool $wp_error = false ) {
+	$id = $GLOBALS['advit_test_page_id']++;
+	$post['ID'] = $id;
+	$GLOBALS['advit_test_pages'][ $post['post_name'] ] = (object) $post;
+	return $id;
+}
+
+function wp_update_post( array $post, bool $wp_error = false ) {
+	foreach ( $GLOBALS['advit_test_pages'] as $page ) {
+		if ( $page->ID === $post['ID'] ) {
+			foreach ( $post as $key => $value ) {
+				if ( 'ID' !== $key ) {
+					$page->{$key} = $value;
+				}
+			}
+			return $page->ID;
+		}
+	}
+	return 0;
+}
+
+function is_wp_error( $value ): bool {
+	return $value instanceof WP_Error;
+}
+
+function flush_rewrite_rules( bool $hard = true ): void {
+	$GLOBALS['advit_test_rewrite_flushed'] = true;
+}
+
+function has_shortcode( string $content, string $tag ): bool {
+	return false !== strpos( $content, '[' . $tag );
+}
+
+function get_permalink( object $page ): string {
+	return 'https://example.test/' . $page->post_name . '/';
+}
+
+function home_url( string $path = '/' ): string {
+	return 'https://example.test' . $path;
+}
+
+require_once __DIR__ . '/../includes/class-advit-portals.php';
+
+$GLOBALS['advit_test_user'] = new WP_User();
+$failures = array();
+
+$admin_login = Advit_Portals::render_login( array( 'portal' => 'admin' ) );
+if ( false === strpos( $admin_login, 'href="https://example.test/role-dashboard/"' ) ) {
+	$failures[] = 'signed-in administrators should get the role dashboard URL';
+}
+if ( empty( $GLOBALS['advit_test_rewrite_flushed'] ) || ! isset( $GLOBALS['advit_test_pages']['role-dashboard'] ) ) {
+	$failures[] = 'a missing admin dashboard page should be created and rewrite rules refreshed';
+}
+if ( '[advit_portal_dashboard]' !== $GLOBALS['advit_test_pages']['role-dashboard']->post_content ) {
+	$failures[] = 'a newly created dashboard page should contain the dashboard shortcode';
+}
+
+$GLOBALS['advit_test_pages']['role-dashboard']->post_content = 'Existing dashboard introduction';
+$GLOBALS['advit_test_pages']['role-dashboard']->post_status = 'draft';
+$admin_login = Advit_Portals::render_login( array( 'portal' => 'admin' ) );
+if ( 'Existing dashboard introduction' . "\n\n" . '[advit_portal_dashboard]' !== $GLOBALS['advit_test_pages']['role-dashboard']->post_content ) {
+	$failures[] = 'an existing dashboard page should keep its content and receive the missing shortcode';
+}
+if ( 'publish' !== $GLOBALS['advit_test_pages']['role-dashboard']->post_status ) {
+	$failures[] = 'an existing dashboard page should be published so signed-in users can open it';
+}
+if ( false === strpos( $admin_login, 'href="https://example.test/role-dashboard/"' ) ) {
+	$failures[] = 'an existing dashboard page should still be the button destination';
+}
+
+$GLOBALS['advit_test_user']->roles = array( 'advit_student' );
+$student_login = Advit_Portals::render_login( array( 'portal' => 'student' ) );
+if ( false === strpos( $student_login, 'href="https://example.test/student-dashboard/"' ) ) {
+	$failures[] = 'signed-in students should get their own dashboard URL';
+}
+if ( ! isset( $GLOBALS['advit_test_pages']['student-dashboard'] ) ) {
+	$failures[] = 'a missing student dashboard page should also be created';
+}
+
+if ( $failures ) {
+	fwrite( STDERR, 'Failed: ' . implode( ', ', $failures ) . PHP_EOL );
+	exit( 1 );
+}
+
+echo "6 portal-dashboard checks passed." . PHP_EOL;

@@ -105,7 +105,7 @@ class Advit_Reception_Inquiries {
 				<?php endif; ?>
 			</div>
 			<p><?php esc_html_e( 'Record student contact details, course interest and date-wise follow-up notes in one place.', 'advit-ems' ); ?></p>
-			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry details saved.', 'advit-ems' ); ?></div><?php elseif ( 'followup' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up note added.', 'advit-ems' ); ?></div><?php elseif ( 'scheduled' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up added to the schedule.', 'advit-ems' ); ?></div><?php elseif ( 'completed' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up marked complete.', 'advit-ems' ); ?></div><?php elseif ( 'archived' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry archived. Super Admin can restore it later.', 'advit-ems' ); ?></div><?php elseif ( 'restored' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry restored to the active list.', 'advit-ems' ); ?></div><?php endif; ?>
+			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry details saved.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $notice ) : ?><div class="advit-management-notice is-warning" role="alert"><?php esc_html_e( 'The inquiry was saved, but Super Admin could not be notified. Check that a Super Admin account is active and try again.', 'advit-ems' ); ?></div><?php elseif ( 'followup' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up note added.', 'advit-ems' ); ?></div><?php elseif ( 'scheduled' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up added to the schedule.', 'advit-ems' ); ?></div><?php elseif ( 'completed' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up marked complete.', 'advit-ems' ); ?></div><?php elseif ( 'archived' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry archived. Super Admin can restore it later.', 'advit-ems' ); ?></div><?php elseif ( 'restored' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry restored to the active list.', 'advit-ems' ); ?></div><?php endif; ?>
 
 			<?php if ( ! $view_archived ) : ?>
 				<?php self::render_crm_overview( $crm, $scheduled_tasks, $statuses, $task_types ); ?>
@@ -347,6 +347,10 @@ class Advit_Reception_Inquiries {
 			wp_die( esc_html__( 'The inquiry could not be saved. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		advit_audit( $id ? 'reception_inquiry_updated' : 'reception_inquiry_created', 'inquiries', $record_id, array( 'status' => $status, 'inquiry_date' => $date ) );
+		if ( 0 === $id ) {
+			$notified = Advit_Reception_Workspace::notify_super_admins_new_inquiry( $name, $course );
+			self::redirect( $notified ? 'saved' : 'notification_failed' );
+		}
 		self::redirect( 'saved' );
 	}
 

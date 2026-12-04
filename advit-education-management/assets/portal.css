@@ -459,35 +459,59 @@
 
 .advit-finance-nav {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
-	overflow-x: auto;
-	padding: 7px;
-	border: 1px solid #e3e9f2;
-	border-radius: 13px;
-	background: rgba(255, 255, 255, .76);
-	scrollbar-width: thin;
+	padding: 10px;
+	border: 1px solid rgba(150, 124, 92, .3);
+	border-radius: 15px;
+	background: linear-gradient(145deg, rgba(255, 253, 248, .96), rgba(240, 230, 214, .92));
+	box-shadow: inset 0 1px 0 #fff, 0 7px 18px rgba(74, 52, 33, .07);
 }
 
 .advit-finance-nav a {
-	flex: 0 0 auto;
-	padding: 9px 13px;
-	border-radius: 9px;
+	display: inline-flex;
+	min-height: 44px;
+	min-width: 0;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 9px;
+	padding: 8px 13px;
+	border: 1px solid rgba(150, 124, 92, .26);
+	border-radius: 11px;
+	background: linear-gradient(155deg, #fffefa, #f8f0e2);
+	box-shadow: inset 0 1px 0 #fff, 0 3px 8px rgba(74, 52, 33, .06);
 	color: #493c30;
 	font-size: .88rem;
 	font-weight: 750;
 	text-decoration: none;
-	white-space: nowrap;
+	line-height: 1.3;
+	transition: border-color .18s ease, background .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.advit-finance-nav a svg {
+	width: 18px;
+	height: 18px;
+	flex: 0 0 18px;
+	color: #916d3b;
 }
 
 .advit-finance-nav a:hover,
-.advit-finance-nav a:focus-visible {
-	background: #f1e7d7;
+.advit-finance-nav a:focus-visible,
+.advit-finance-nav a.is-active,
+.advit-finance-nav a[aria-current="location"] {
+	border-color: #b98c46;
+	background: linear-gradient(145deg, #fff7e6, #f0dfbc);
 	color: #0a1f44;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 5px 12px rgba(105, 75, 34, .12);
+}
+
+.advit-finance-nav a:hover {
+	transform: translateY(-1px);
 }
 
 .advit-finance-nav a:focus-visible {
-	outline: 3px solid rgba(185, 140, 70, .4);
-	outline-offset: 2px;
+	outline: 3px solid rgba(185, 140, 70, .36);
+	outline-offset: 3px;
 }
 
 .advit-finance-data-note {
@@ -614,6 +638,47 @@
 
 .advit-finance-receivables {
 	scroll-margin-top: 20px;
+}
+
+@media (max-width: 1100px) {
+	.advit-finance-nav {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+	}
+
+	.advit-finance-stat-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.advit-finance-chart-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 760px) {
+	.advit-finance-nav {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 7px;
+		padding: 8px;
+	}
+
+	.advit-finance-nav a {
+		justify-content: flex-start;
+		padding: 8px 10px;
+		font-size: .82rem;
+	}
+}
+
+@media (max-width: 420px) {
+	.advit-finance-nav {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 540px) {
+	.advit-finance-stat-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .advit-finance-footnote,
@@ -1207,6 +1272,8 @@
 	--portal-paper: #fffaf1;
 	--portal-ink: #403127;
 	--portal-muted: #817568;
+	box-sizing: border-box;
+	width: 100%;
 	max-width: 1540px;
 	margin: clamp(16px, 3vw, 38px) auto;
 	padding: clamp(12px, 2.4vw, 30px);
@@ -2315,8 +2382,31 @@
 	scroll-margin-top: 24px;
 }
 
-.advit-dashboard-profile-card > p {
+.advit-dashboard-profile-content > p {
 	color: #59697f;
+}
+
+.advit-dashboard-profile-heading {
+	margin-bottom: 16px;
+}
+
+.advit-dashboard-profile-toggle {
+	display: flex;
+	width: 100%;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.advit-dashboard-profile-toggle:focus-visible {
+	outline-color: #b88628;
 }
 
 .advit-dashboard-profile-card .advit-profile-photo-form {
@@ -2368,6 +2458,10 @@
 }
 
 .advit-profile-photo-content[hidden] {
+	display: none !important;
+}
+
+.advit-dashboard-profile-content[hidden] {
 	display: none !important;
 }
 
@@ -3757,5 +3851,308 @@
 		width: 30px;
 		height: 30px;
 		flex-basis: 30px;
+	}
+}
+
+@media (max-width: 760px) {
+	.advit-portal-dashboard .advit-dashboard-main,
+	.advit-portal-dashboard .advit-dashboard-main > *,
+	.advit-portal-dashboard .advit-dashboard-main .advit-portal-card {
+		box-sizing: border-box;
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	.advit-portal-dashboard .advit-finance-nav {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		overflow: visible;
+	}
+
+	.advit-portal-dashboard .advit-finance-nav a {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		justify-content: center;
+		overflow-wrap: anywhere;
+		text-align: center;
+		white-space: normal;
+	}
+
+	.advit-portal-dashboard .advit-management-table-wrap {
+		max-width: 100%;
+		overflow-x: auto;
+	}
+}
+
+@media (max-width: 360px) {
+	.advit-portal-dashboard .advit-finance-nav {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.advit-portal-dashboard,
+.advit-portal-dashboard *,
+.advit-portal-dashboard *::before,
+.advit-portal-dashboard *::after {
+	box-sizing: border-box;
+}
+
+.advit-portal-dashboard {
+	width: 100%;
+	max-width: min(1540px, 100%);
+	overflow-x: clip;
+}
+
+.advit-portal-dashboard .advit-dashboard-shell,
+.advit-portal-dashboard .advit-dashboard-main,
+.advit-portal-dashboard .advit-dashboard-main > *,
+.advit-portal-dashboard .advit-portal-grid,
+.advit-portal-dashboard .advit-portal-card,
+.advit-portal-dashboard .advit-portal-kpi,
+.advit-portal-dashboard .advit-finance-dashboard,
+.advit-portal-dashboard .advit-finance-overview,
+.advit-portal-dashboard .advit-finance-stat-grid,
+.advit-portal-dashboard .advit-finance-chart-grid,
+.advit-portal-dashboard .advit-management-panel,
+.advit-portal-dashboard .advit-management-table-wrap,
+.advit-portal-dashboard .advit-portal-table-wrap {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.advit-portal-dashboard .advit-portal-grid {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+
+.advit-portal-dashboard .advit-management-table-wrap,
+.advit-portal-dashboard .advit-portal-table-wrap {
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+}
+
+.advit-portal-dashboard .advit-finance-section-heading {
+	flex-wrap: wrap;
+}
+
+.advit-portal-dashboard .advit-finance-section-heading > * {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.advit-portal-dashboard .advit-finance-section-heading p {
+	overflow-wrap: anywhere;
+}
+
+.advit-portal-dashboard .advit-finance-stat-grid > *,
+.advit-portal-dashboard .advit-finance-chart-grid > * {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.advit-dashboard-guide {
+	border-color: rgba(182, 143, 85, .3);
+	background: linear-gradient(135deg, #fffdfa, #f8f2e8);
+}
+
+.advit-dashboard-guide h2 {
+	margin: 5px 0 7px;
+	color: #352a1e;
+}
+
+.advit-dashboard-guide > p {
+	margin: 0 0 12px;
+	color: #665a4a;
+}
+
+.advit-dashboard-guide details > summary {
+	width: fit-content;
+	color: #755222;
+	font-weight: 750;
+	cursor: pointer;
+}
+
+.advit-dashboard-guide ol {
+	display: grid;
+	gap: 12px;
+	margin: 14px 0 0;
+	padding-left: 22px;
+}
+
+.advit-dashboard-guide li {
+	padding-left: 3px;
+	color: #50483e;
+}
+
+.advit-dashboard-guide li a {
+	color: #76521e;
+	font-weight: 750;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+
+.advit-dashboard-guide li span {
+	display: block;
+	margin-top: 3px;
+	color: #716758;
+	font-size: .9rem;
+}
+
+.advit-daily-register .advit-daily-kpis {
+	margin: 16px 0;
+}
+
+.advit-daily-print {
+	flex: 0 0 auto;
+}
+
+.advit-message-layout {
+	display: grid;
+	grid-template-columns: minmax(210px, .7fr) minmax(0, 1.3fr);
+	gap: 16px;
+	margin-top: 16px;
+}
+
+.advit-message-thread-list,
+.advit-message-thread {
+	min-width: 0;
+	padding: 15px;
+	border: 1px solid #e8dfd1;
+	border-radius: 14px;
+	background: #fffdfa;
+}
+
+.advit-message-thread-list h3,
+.advit-message-thread h3 {
+	margin: 0 0 12px;
+	color: #352a1e;
+	font-size: 1.05rem;
+}
+
+.advit-message-thread-list > ul {
+	display: grid;
+	gap: 8px;
+	max-height: 360px;
+	overflow-y: auto;
+	margin: 0 0 14px;
+	padding: 0;
+	list-style: none;
+}
+
+.advit-message-thread-list > ul > li > a {
+	display: grid;
+	gap: 4px;
+	padding: 10px;
+	border: 1px solid #ece4d8;
+	border-radius: 10px;
+	color: #50483e;
+	text-decoration: none;
+}
+
+.advit-message-thread-list > ul > li.is-selected > a {
+	border-color: #b98c46;
+	background: #fff5df;
+}
+
+.advit-message-thread-list > ul > li > a span,
+.advit-message-thread-list > ul > li > a small {
+	color: #756a5c;
+	font-size: .82rem;
+}
+
+.advit-message-thread > ol {
+	display: grid;
+	gap: 10px;
+	max-height: 360px;
+	overflow-y: auto;
+	margin: 0 0 14px;
+	padding: 0;
+	list-style: none;
+}
+
+.advit-message-thread > ol > li {
+	padding: 12px;
+	border: 1px solid #e8dfd1;
+	border-radius: 12px;
+	background: #fff;
+}
+
+.advit-message-thread > ol > li.is-mine {
+	border-color: #d7c08f;
+	background: #fff8e9;
+}
+
+.advit-message-thread > ol > li > time {
+	float: right;
+	color: #827765;
+	font-size: .75rem;
+}
+
+.advit-message-thread > ol > li > p {
+	margin: 8px 0 0;
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+
+@media (max-width: 680px) {
+	.advit-message-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.advit-daily-register .advit-management-heading {
+		align-items: flex-start;
+		flex-wrap: wrap;
+	}
+}
+
+@media print {
+	body * {
+		visibility: hidden !important;
+	}
+
+	#advit-dashboard-daily-register,
+	#advit-dashboard-daily-register * {
+		visibility: visible !important;
+	}
+
+	#advit-dashboard-daily-register {
+		position: absolute !important;
+		top: 0;
+		left: 0;
+		width: 100% !important;
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		border: 0 !important;
+		box-shadow: none !important;
+		background: #fff !important;
+		color: #000 !important;
+	}
+
+	#advit-dashboard-daily-register .no-print {
+		display: none !important;
+	}
+
+	#advit-dashboard-daily-register .advit-portal-table-wrap {
+		max-height: none !important;
+		overflow: visible !important;
+	}
+
+	#advit-dashboard-daily-register table {
+		width: 100% !important;
+		border-collapse: collapse !important;
+	}
+
+	#advit-dashboard-daily-register th,
+	#advit-dashboard-daily-register td {
+		padding: 6px !important;
+		border: 1px solid #777 !important;
+		color: #000 !important;
+		background: #fff !important;
+	}
+
+	#advit-dashboard-daily-register a {
+		color: #000 !important;
+		text-decoration: none !important;
 	}
 }

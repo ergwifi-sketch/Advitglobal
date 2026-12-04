@@ -134,11 +134,15 @@
 	const navToggle = document.querySelector('.advit-nav-toggle');
 	const primaryNav = document.getElementById('advit-primary-nav');
 	if (navToggle && primaryNav) {
+		const mobileNavClose = primaryNav.querySelector('.advit-nav-close');
+		const mobileMenuQuery = window.matchMedia('(max-width: 980px)');
 		const setMobileNavState = function (isOpen) {
-			primaryNav.classList.toggle('is-open', isOpen);
-			navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-			navToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Toggle navigation menu');
-			if (!isOpen) {
+			const shouldOpen = isOpen && mobileMenuQuery.matches;
+			primaryNav.classList.toggle('is-open', shouldOpen);
+			document.body.classList.toggle('advit-mobile-nav-open', shouldOpen);
+			navToggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+			navToggle.setAttribute('aria-label', shouldOpen ? 'Close navigation menu' : 'Toggle navigation menu');
+			if (!shouldOpen) {
 				primaryNav.querySelectorAll('.menu-item-has-children.is-open').forEach(function (item) {
 					item.classList.remove('is-open');
 					const submenuToggle = item.querySelector(':scope > .advit-submenu-toggle');
@@ -155,10 +159,23 @@
 			setMobileNavState(!primaryNav.classList.contains('is-open'));
 		});
 
+		if (mobileNavClose) {
+			mobileNavClose.addEventListener('click', function () {
+				setMobileNavState(false);
+				navToggle.focus();
+			});
+		}
+
 		document.addEventListener('keydown', function (event) {
 			if (event.key === 'Escape' && primaryNav.classList.contains('is-open')) {
 				setMobileNavState(false);
 				navToggle.focus();
+			}
+		});
+
+		window.addEventListener('resize', function () {
+			if (!mobileMenuQuery.matches && primaryNav.classList.contains('is-open')) {
+				setMobileNavState(false);
 			}
 		});
 
@@ -172,12 +189,10 @@
 			}
 		});
 
-		primaryNav.querySelectorAll('.advit-nav-list a').forEach(function (link) {
-			link.addEventListener('click', function () {
-				if (window.matchMedia('(max-width: 980px)').matches && !link.closest('.menu-item-has-children')) {
-					setMobileNavState(false);
-				}
-			});
+		primaryNav.addEventListener('click', function (event) {
+			const link = event.target.closest('a');
+			if (!link || !primaryNav.contains(link) || !mobileMenuQuery.matches) return;
+			setMobileNavState(false);
 		});
 	}
 
@@ -223,9 +238,8 @@
 			setExpanded(!item.classList.contains('is-open'));
 		});
 		link.addEventListener('click', function (event) {
-			if (dropdownOnly || window.matchMedia('(max-width: 980px)').matches) {
+			if (dropdownOnly) {
 				event.preventDefault();
-				setExpanded(!item.classList.contains('is-open'));
 			}
 		});
 	});

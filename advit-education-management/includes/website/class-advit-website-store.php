@@ -439,6 +439,18 @@ function advit_get_home_sections(): array {
 			return (int) ( $a['order'] ?? 99 ) <=> (int) ( $b['order'] ?? 99 );
 		}
 	);
+	if ( isset( $sections['classroom_online'], $sections['teachers'] ) ) {
+		$section_keys = array_keys( $sections );
+		$classroom_index = array_search( 'classroom_online', $section_keys, true );
+		$teacher_index = array_search( 'teachers', $section_keys, true );
+		if ( false !== $classroom_index && false !== $teacher_index && $classroom_index > $teacher_index ) {
+			$classroom_section = $sections['classroom_online'];
+			unset( $sections['classroom_online'] );
+			$sections = array_slice( $sections, 0, $teacher_index, true )
+				+ array( 'classroom_online' => $classroom_section )
+				+ array_slice( $sections, $teacher_index, null, true );
+		}
+	}
 	return $sections;
 }
 

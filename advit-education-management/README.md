@@ -11,7 +11,7 @@ Custom WordPress plugin powering the business logic, database schema, RBAC permi
 1. In WordPress, upload the `advit-core-<version>.zip` file from **Plugins → Add New → Upload Plugin**. WordPress extracts the plugin folder automatically.
 2. Activate **Advit Core** in WordPress Admin (`Plugins`).
 3. On activation:
-   - Custom tables for student, staff, public/reception inquiry and follow-up, staff attendance, payroll, batch, finance, study-abroad universities/applications/private documents/counselling, learning-task, test, task-progress, calendar, and staff-calendar assignment records are created via `dbDelta`.
+   - Custom tables for student, staff, public/reception inquiry and follow-up, Reception daily registers and private messages, staff attendance, payroll, batch, finance, study-abroad universities/applications/private documents/counselling, learning-task, test, task-progress, calendar, and staff-calendar assignment records are created via `dbDelta`.
    - Custom roles (`advit_super_admin`, `advit_finance_admin`, `advit_staff_admin`, `advit_teacher`, `advit_student`) and capabilities (`advit_website_view`, `advit_website_edit`) are registered.
    - Any existing legacy theme Customizer settings (`advit_*`) are migrated once into `advit_site_settings`.
 4. Optional: open **ADVIT EMS → Demo Import** and run **Import demo pages and content**. The importer adds missing starter pages and sample content without replacing existing page content, settings, or menu items.
@@ -26,6 +26,9 @@ Demo testimonials, staff profiles, student records, test results, and class sche
 - Browser push requires HTTPS, PHP cURL/OpenSSL/mbstring, and the bundled Web Push library. Native notifications can arrive while a browser is closed, subject to browser/OS support and notification settings. The dashboard can play a short sound while open; websites cannot force audio while the browser is closed.
 - Reception can add and manage student inquiries, filter them by inquiry date, and record dated follow-up notes in the Reception dashboard. Archive is reversible, with restore reserved for Super Admin.
 - The Reception dashboard includes an admission CRM overview: lead-source breakdown, New → Contacted → Application submitted → Interview → Enrolled/Closed pipeline, and a visual application tracker. Reception can schedule dated lead calls, messages, document collection, and meetings, then mark reminders complete; the CRM uses saved inquiry records.
+- Reception also has a daily register for student visits and inquiries, with searchable date/type/outcome filters, remarks, live counts, editing, and print-ready reports. New inquiries add an in-dashboard notification for Super Admin (no email is sent).
+- Reception and Super Admin can exchange private dashboard messages in shared conversation threads; Super Admin can reply from the dashboard inbox.
+- Each portal dashboard includes a role-specific quick-start guide to help new staff learn the available sections and workflows.
 - Reception records staff attendance by date and status, with optional check-in/out; Super Admin can review the attendance records.
 - Staff salary and payroll details are available only to Super Admin/WordPress administrators. Recurring monthly salary schedules, month-specific salary records, due dates, allowances, employee expenses, deductions, payments, balances, and monthly totals are kept separate from general finance views.
 - The Accounts dashboard summarizes verified student payments and approved office expenses for the current year, outstanding paid-course balances, pending QR payment reviews, and finance reports. Charts use saved records; the dashboard does not invent cash/bank balances, vendor payables, or general-ledger data that ADVIT does not track.
@@ -66,4 +69,5 @@ php advit-education-management/tests/test-staff-calendar-authorization.php
 php advit-education-management/tests/test-finance-dashboard-charts.php
 php advit-education-management/tests/test-student-abroad-access.php
 php advit-education-management/tests/test-reception-crm.php
+php advit-education-management/tests/test-reception-workspace.php
 ```

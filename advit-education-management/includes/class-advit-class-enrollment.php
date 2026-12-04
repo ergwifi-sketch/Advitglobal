@@ -17,6 +17,48 @@ class Advit_Class_Enrollment {
 		add_action( 'admin_post_advit_review_class_request', array( __CLASS__, 'handle_review' ) );
 	}
 
+	public static function batch_occupancy( int $batch_id, string $batch_name ): int {
+		global $wpdb;
+		$students_table = $wpdb->prefix . 'advit_students';
+		$requests_table = $wpdb->prefix . 'advit_class_enrollment_requests';
+		$student_count_result = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$students_table}
+				WHERE batch_code = %s AND archived = 0 AND status = 'active'
+				AND (remarks IS NULL OR remarks NOT LIKE %s)",
+				$batch_name,
+				'%DEMO DATA%'
+			)
+		);
+		if ( '' !== $wpdb->last_error ) {
+			error_log( 'ADVIT batch occupancy student query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'The batch capacity could not be checked. Please try again or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		$unassigned_requests_result = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT r.student_id)
+				FROM {$requests_table} r
+				INNER JOIN {$students_table} s ON s.id = r.student_id
+				WHERE r.batch_id = %d AND r.status IN ('pending', 'approved')
+				AND s.archived = 0 AND s.status = 'active'
+				AND (s.remarks IS NULL OR s.remarks NOT LIKE %s)
+				AND COALESCE(s.batch_code, '') <> %s",
+				$batch_id,
+				'%DEMO DATA%',
+				$batch_name
+			)
+		);
+		if ( '' !== $wpdb->last_error ) {
+			error_log( 'ADVIT batch occupancy request query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'The batch capacity could not be checked. Please try again or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		return (int) $student_count_result + (int) $unassigned_requests_result;
+	}
+
+	public static function student_can_join_batch( string $current_batch, string $requested_batch ): bool {
+		return '' === $current_batch || $current_batch === $requested_batch;
+	}
+
 	public static function render_schedule_page( array $attributes ): string {
 		$mode = sanitize_key( $attributes['mode'] ?? '' );
 		if ( ! in_array( $mode, array( 'classroom', 'online' ), true ) ) {
@@ -76,16 +118,25 @@ class Advit_Class_Enrollment {
 	private static function render_batches( string $mode, int $student_id ): void {
 		global $wpdb;
 		$today = current_time( 'Y-m-d' );
+		$student_batch = (string) $wpdb->get_var(
+			$wpdb->prepare( "SELECT batch_code FROM {$wpdb->prefix}advit_students WHERE id = %d LIMIT 1", $student_id )
+		);
 		$table = $wpdb->prefix . 'advit_batches';
 		$request_table = $wpdb->prefix . 'advit_class_enrollment_requests';
 		$batches = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT b.*,
-					(SELECT COUNT(*) FROM {$request_table} r WHERE r.batch_id = b.id AND r.status IN ('pending','approved'))
-					+ (SELECT COUNT(*) FROM {$wpdb->prefix}advit_students s WHERE s.batch_code = b.name AND s.archived = 0 AND s.status = 'active' AND (s.remarks IS NULL OR s.remarks NOT LIKE %s)) AS request_count
+					(SELECT COUNT(*) FROM {$wpdb->prefix}advit_students s WHERE s.batch_code = b.name AND s.archived = 0 AND s.status = 'active' AND (s.remarks IS NULL OR s.remarks NOT LIKE %s))
+					+ (SELECT COUNT(DISTINCT r.student_id) FROM {$request_table} r
+						INNER JOIN {$wpdb->prefix}advit_students s ON s.id = r.student_id
+						WHERE r.batch_id = b.id AND r.status IN ('pending','approved')
+						AND s.archived = 0 AND s.status = 'active'
+						AND (s.remarks IS NULL OR s.remarks NOT LIKE %s)
+						AND COALESCE(s.batch_code, '') <> b.name) AS request_count
 				FROM {$table} b
 				WHERE b.status = 'active' AND b.delivery_mode = %s AND b.end_date >= %s
 				ORDER BY b.start_date ASC, b.start_time ASC, b.name ASC",
+				'%DEMO DATA%',
 				'%DEMO DATA%',
 				$mode,
 				$today
@@ -104,13 +155,20 @@ class Advit_Class_Enrollment {
 		foreach ( $batches as $batch ) {
 			$request = $wpdb->get_row(
 				$wpdb->prepare(
-					"SELECT status, requested_start_date FROM {$request_table} WHERE student_id = %d AND batch_id = %d LIMIT 1",
+					"SELECT CASE WHEN r.status = 'approved' AND COALESCE(s.batch_code, '') <> b.name THEN 'cancelled' ELSE r.status END AS status,
+						r.requested_start_date
+					FROM {$request_table} r
+					INNER JOIN {$wpdb->prefix}advit_students s ON s.id = r.student_id
+					INNER JOIN {$wpdb->prefix}advit_batches b ON b.id = r.batch_id
+					WHERE r.student_id = %d AND r.batch_id = %d LIMIT 1",
 					$student_id,
 					(int) $batch->id
 				)
 			);
 			$seats_left = max( 0, (int) $batch->capacity - (int) $batch->request_count );
-			$can_request = empty( $batch->is_demo ) && ( ! $request || 'rejected' === $request->status ) && $seats_left > 0;
+			$is_assigned_to_batch = $student_batch === (string) $batch->name;
+			$request_closed = $request && in_array( $request->status, array( 'rejected', 'cancelled' ), true );
+			$can_request = empty( $batch->is_demo ) && '' === $student_batch && ( ! $request || $request_closed ) && $seats_left > 0;
 			?>
 			<article class="advit-class-batch-card">
 				<div class="advit-class-batch-heading">
@@ -137,7 +195,11 @@ class Advit_Class_Enrollment {
 						<div><span><?php esc_html_e( 'Meeting access', 'advit-ems' ); ?></span><strong><?php esc_html_e( 'Shared only after approval', 'advit-ems' ); ?></strong></div>
 					<?php endif; ?>
 				</div>
-				<?php if ( $request && 'rejected' !== $request->status ) : ?>
+				<?php if ( $is_assigned_to_batch ) : ?>
+					<div class="advit-class-notice" role="status"><?php esc_html_e( 'You are already assigned to this batch. The schedule and any online access are available in your Student Dashboard.', 'advit-ems' ); ?></div>
+				<?php elseif ( '' !== $student_batch ) : ?>
+					<div class="advit-class-notice"><?php esc_html_e( 'You are already assigned to another batch. Contact ADVIT staff to move you before this class request can be approved.', 'advit-ems' ); ?></div>
+				<?php elseif ( $request && ! $request_closed ) : ?>
 					<div class="advit-class-notice">
 						<?php
 						if ( 'approved' === $request->status ) {
@@ -253,9 +315,11 @@ class Advit_Class_Enrollment {
 		global $wpdb;
 		$requests = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT r.status, r.requested_start_date, b.name, b.delivery_mode, b.class_days, b.start_time, b.end_time, b.location, b.join_url
+				"SELECT CASE WHEN r.status = 'approved' AND COALESCE(s.batch_code, '') <> b.name THEN 'cancelled' ELSE r.status END AS status,
+					r.requested_start_date, b.name, b.delivery_mode, b.class_days, b.start_time, b.end_time, b.location, b.join_url
 				FROM {$wpdb->prefix}advit_class_enrollment_requests r
 				INNER JOIN {$wpdb->prefix}advit_batches b ON b.id = r.batch_id
+					INNER JOIN {$wpdb->prefix}advit_students s ON s.id = r.student_id
 				WHERE r.student_id = %d
 				ORDER BY r.created_at DESC",
 				$student_id
@@ -276,9 +340,7 @@ class Advit_Class_Enrollment {
 						<td><?php echo esc_html( self::format_date( (string) $request->requested_start_date ) ); ?></td>
 						<td><?php echo esc_html( ucfirst( (string) $request->status ) ); ?></td>
 						<td>
-							<?php if ( 'approved' !== $request->status ) : ?>
-								<?php esc_html_e( 'Available after staff approval', 'advit-ems' ); ?>
-							<?php else : ?>
+							<?php if ( 'approved' === $request->status ) : ?>
 								<strong><?php echo esc_html( (string) $request->class_days . ' · ' . self::format_time( (string) $request->start_time ) . ' – ' . self::format_time( (string) $request->end_time ) ); ?></strong><br>
 								<?php if ( 'online' === $request->delivery_mode && '' !== (string) $request->join_url ) : ?>
 									<a href="<?php echo esc_url( (string) $request->join_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join online class', 'advit-ems' ); ?></a>
@@ -287,6 +349,12 @@ class Advit_Class_Enrollment {
 								<?php else : ?>
 									<?php esc_html_e( 'Contact ADVIT reception for access details.', 'advit-ems' ); ?>
 								<?php endif; ?>
+							<?php elseif ( 'cancelled' === $request->status ) : ?>
+								<?php esc_html_e( 'This request was cancelled because your batch assignment changed.', 'advit-ems' ); ?>
+							<?php elseif ( 'rejected' === $request->status ) : ?>
+								<?php esc_html_e( 'This request was declined. You can choose another available batch or contact ADVIT.', 'advit-ems' ); ?>
+							<?php else : ?>
+								<?php esc_html_e( 'Available after staff approval', 'advit-ems' ); ?>
 							<?php endif; ?>
 						</td>
 					</tr>
@@ -304,7 +372,8 @@ class Advit_Class_Enrollment {
 		}
 		$notice = isset( $_GET['class_request'] ) && is_string( $_GET['class_request'] ) ? sanitize_key( wp_unslash( $_GET['class_request'] ) ) : '';
 		$rows = $wpdb->get_results(
-			"SELECT r.id, r.status, r.requested_start_date, r.created_at, s.full_name, s.email, b.name AS batch_name, b.delivery_mode, b.class_days, b.start_time, b.end_time
+			"SELECT r.id, r.status, r.requested_start_date, r.created_at, s.full_name, s.email, s.batch_code AS current_batch,
+				b.name AS batch_name, b.delivery_mode, b.class_days, b.start_time, b.end_time
 			FROM {$wpdb->prefix}advit_class_enrollment_requests r
 			INNER JOIN {$wpdb->prefix}advit_students s ON s.id = r.student_id
 			INNER JOIN {$wpdb->prefix}advit_batches b ON b.id = r.batch_id
@@ -314,7 +383,12 @@ class Advit_Class_Enrollment {
 		?>
 		<div class="advit-portal-card">
 			<h2><?php esc_html_e( 'Class enrollment requests', 'advit-ems' ); ?></h2>
-			<?php if ( 'reviewed' === $notice ) : ?><p class="advit-class-notice" role="status"><?php esc_html_e( 'The class request was reviewed and the student was notified.', 'advit-ems' ); ?></p><?php elseif ( 'review_email_failed' === $notice ) : ?><p class="advit-class-notice" role="alert"><?php esc_html_e( 'The request decision was saved, but the student notification email could not be sent. Check the site mail configuration and contact the student directly.', 'advit-ems' ); ?></p><?php endif; ?>
+			<?php if ( 'reviewed' === $notice ) : ?><p class="advit-class-notice" role="status"><?php esc_html_e( 'The request was reviewed, the student was added to the batch, and the student was notified.', 'advit-ems' ); ?></p>
+			<?php elseif ( 'review_email_failed' === $notice ) : ?><p class="advit-class-notice" role="alert"><?php esc_html_e( 'The request and batch assignment were saved, but the student notification email could not be sent. Check site mail settings and contact the student directly.', 'advit-ems' ); ?></p>
+			<?php elseif ( 'student_batch_conflict' === $notice ) : ?><p class="advit-class-notice" role="alert"><?php esc_html_e( 'The student is already assigned to another batch. Move them from Batch roster first, then approve this request.', 'advit-ems' ); ?></p>
+			<?php elseif ( 'batch_full' === $notice ) : ?><p class="advit-class-notice" role="alert"><?php esc_html_e( 'This batch is now over capacity. Free a place or increase its capacity before approving this request.', 'advit-ems' ); ?></p>
+			<?php elseif ( 'student_unavailable' === $notice ) : ?><p class="advit-class-notice" role="alert"><?php esc_html_e( 'This student is no longer active. Update the student record before approving the request.', 'advit-ems' ); ?></p>
+			<?php elseif ( 'batch_unavailable' === $notice ) : ?><p class="advit-class-notice" role="alert"><?php esc_html_e( 'This batch is no longer active. Reopen or replace the batch before approving the request.', 'advit-ems' ); ?></p><?php endif; ?>
 			<?php if ( empty( $rows ) ) : ?>
 				<p><?php esc_html_e( 'There are no class enrollment requests yet.', 'advit-ems' ); ?></p>
 			<?php else : ?>
@@ -324,7 +398,7 @@ class Advit_Class_Enrollment {
 					<?php foreach ( $rows as $row ) : ?>
 						<tr>
 							<td><strong><?php echo esc_html( (string) $row->full_name ); ?></strong><br><a href="mailto:<?php echo esc_attr( (string) $row->email ); ?>"><?php echo esc_html( (string) $row->email ); ?></a></td>
-							<td><?php echo esc_html( (string) $row->batch_name ); ?></td>
+							<td><?php echo esc_html( (string) $row->batch_name ); ?><?php if ( '' !== (string) $row->current_batch && (string) $row->current_batch !== (string) $row->batch_name ) : ?><br><small><?php printf( esc_html__( 'Currently assigned to: %s', 'advit-ems' ), esc_html( (string) $row->current_batch ) ); ?></small><?php endif; ?></td>
 							<td><?php echo esc_html( self::format_date( (string) $row->requested_start_date ) ); ?></td>
 							<td><?php echo esc_html( (string) $row->class_days . ' · ' . self::format_time( (string) $row->start_time ) . ' – ' . self::format_time( (string) $row->end_time ) ); ?></td>
 							<td><?php echo esc_html( ucfirst( (string) $row->delivery_mode ) ); ?></td>
@@ -360,7 +434,7 @@ class Advit_Class_Enrollment {
 		check_admin_referer( 'advit_request_class_session_' . $batch_id );
 		$user = wp_get_current_user();
 		$student = self::student_record( (int) $user->ID );
-		if ( ! $student ) {
+		if ( ! $student || ( is_string( $student->remarks ) && false !== stripos( $student->remarks, 'DEMO DATA' ) ) ) {
 			wp_die( esc_html__( 'An approved and linked student account is required to request a class.', 'advit-ems' ), '', array( 'response' => 403 ) );
 		}
 
@@ -375,36 +449,50 @@ class Advit_Class_Enrollment {
 		if ( ! $batch || ! self::valid_scheduled_date( $batch, $requested_date ) ) {
 			self::redirect_request_notice( 'invalid_date', $batch ? (string) $batch->delivery_mode : 'classroom' );
 		}
+		if ( '' !== (string) $student->batch_code ) {
+			self::redirect_request_notice( 'already_enrolled', (string) $batch->delivery_mode );
+		}
 		$request_table = $wpdb->prefix . 'advit_class_enrollment_requests';
+		$now = current_time( 'mysql' );
+		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+			wp_die( esc_html__( 'Unable to start your class request. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		$locked_student = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT id, batch_code, status, archived, remarks FROM {$wpdb->prefix}advit_students WHERE id = %d FOR UPDATE",
+				(int) $student->id
+			)
+		);
+		if ( ! $locked_student || 'active' !== $locked_student->status || (int) $locked_student->archived !== 0 || ( is_string( $locked_student->remarks ) && false !== stripos( $locked_student->remarks, 'DEMO DATA' ) ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			wp_die( esc_html__( 'Your student record is no longer active. Please contact ADVIT reception.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$batch = $wpdb->get_row(
+			$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}advit_batches WHERE id = %d AND status = 'active' AND is_demo = 0 FOR UPDATE", $batch_id )
+		);
+		if ( ! $batch || ! self::valid_scheduled_date( $batch, $requested_date ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			self::redirect_request_notice( 'invalid_date', $batch ? (string) $batch->delivery_mode : 'classroom' );
+		}
+		if ( '' !== (string) $locked_student->batch_code ) {
+			$wpdb->query( 'ROLLBACK' );
+			self::redirect_request_notice( 'already_enrolled', (string) $batch->delivery_mode );
+		}
 		$existing = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, status FROM {$request_table} WHERE student_id = %d AND batch_id = %d LIMIT 1",
+				"SELECT id, status FROM {$request_table} WHERE student_id = %d AND batch_id = %d FOR UPDATE",
 				(int) $student->id,
 				$batch_id
 			)
 		);
-		if ( $existing && 'rejected' !== $existing->status ) {
+		if ( $existing && ! in_array( $existing->status, array( 'rejected', 'cancelled' ), true ) ) {
+			$wpdb->query( 'ROLLBACK' );
 			self::redirect_request_notice( 'already_requested', (string) $batch->delivery_mode );
 		}
-		$active_requests = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$request_table} WHERE batch_id = %d AND status IN ('pending','approved')",
-				$batch_id
-			)
-		);
-		$active_students = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->prefix}advit_students WHERE batch_code = %s AND archived = 0 AND status = 'active' AND (remarks IS NULL OR remarks NOT LIKE %s)",
-				(string) $batch->name,
-				'%DEMO DATA%'
-			)
-		);
-		$active_requests += $active_students;
-		if ( $active_requests >= (int) $batch->capacity ) {
+		if ( self::batch_occupancy( $batch_id, (string) $batch->name ) >= (int) $batch->capacity ) {
+			$wpdb->query( 'ROLLBACK' );
 			self::redirect_request_notice( 'batch_full', (string) $batch->delivery_mode );
 		}
-
-		$now = current_time( 'mysql' );
 		if ( $existing ) {
 			$saved = $wpdb->update(
 				$request_table,
@@ -431,8 +519,14 @@ class Advit_Class_Enrollment {
 			);
 		}
 		if ( false === $saved ) {
-			error_log( 'ADVIT class enrollment request failed: ' . $wpdb->last_error );
+			$db_error = $wpdb->last_error;
+			$wpdb->query( 'ROLLBACK' );
+			error_log( 'ADVIT class enrollment request failed: ' . $db_error );
 			wp_die( esc_html__( 'We could not save your class request. Please try again or contact ADVIT.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		if ( false === $wpdb->query( 'COMMIT' ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			wp_die( esc_html__( 'Your class request could not be completed. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 
 		$request_id = $existing ? (int) $existing->id : (int) $wpdb->insert_id;
@@ -472,7 +566,9 @@ class Advit_Class_Enrollment {
 		$table = $wpdb->prefix . 'advit_class_enrollment_requests';
 		$request = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT r.*, s.full_name, s.email, s.user_id, b.name AS batch_name, b.delivery_mode, b.join_url, b.location, b.class_days, b.start_time, b.end_time
+				"SELECT r.*, s.full_name, s.email, s.user_id, s.batch_code, s.status AS student_status, s.archived, s.remarks,
+					b.name AS batch_name, b.delivery_mode, b.join_url, b.location, b.class_days, b.start_time, b.end_time,
+					b.status AS batch_status, b.is_demo, b.capacity
 				FROM {$table} r
 				INNER JOIN {$wpdb->prefix}advit_students s ON s.id = r.student_id
 				INNER JOIN {$wpdb->prefix}advit_batches b ON b.id = r.batch_id
@@ -483,21 +579,101 @@ class Advit_Class_Enrollment {
 		if ( ! $request || 'pending' !== $request->status ) {
 			wp_die( esc_html__( 'This class request is no longer pending.', 'advit-ems' ), '', array( 'response' => 409 ) );
 		}
-		$updated = $wpdb->update(
-			$table,
-			array(
-				'status' => $decision,
-				'reviewed_by' => get_current_user_id(),
-				'reviewed_at' => current_time( 'mysql' ),
-				'updated_at' => current_time( 'mysql' ),
-			),
-			array( 'id' => $request_id, 'status' => 'pending' )
-		);
-		if ( false === $updated ) {
-			wp_die( esc_html__( 'Unable to update the class request. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
-		}
-		if ( 0 === $updated ) {
-			wp_die( esc_html__( 'This class request was already reviewed.', 'advit-ems' ), '', array( 'response' => 409 ) );
+		$now = current_time( 'mysql' );
+		if ( 'approved' === $decision ) {
+			if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+				wp_die( esc_html__( 'Unable to start the class approval. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
+			$student = $wpdb->get_row(
+				$wpdb->prepare(
+					"SELECT id, batch_code, status, archived, remarks FROM {$wpdb->prefix}advit_students WHERE id = %d FOR UPDATE",
+					(int) $request->student_id
+				)
+			);
+			$batch = $wpdb->get_row(
+				$wpdb->prepare(
+					"SELECT id, name, status, is_demo, capacity FROM {$wpdb->prefix}advit_batches WHERE id = %d FOR UPDATE",
+					(int) $request->batch_id
+				)
+			);
+			$locked_request = $wpdb->get_row(
+				$wpdb->prepare( "SELECT id, status FROM {$table} WHERE id = %d FOR UPDATE", $request_id )
+			);
+			if ( ! $batch || 'active' !== $batch->status || (int) $batch->is_demo !== 0 ) {
+				$wpdb->query( 'ROLLBACK' );
+				self::redirect_review_notice( 'batch_unavailable' );
+			}
+			if ( ! $locked_request || 'pending' !== $locked_request->status ) {
+				$wpdb->query( 'ROLLBACK' );
+				wp_die( esc_html__( 'This class request was already reviewed.', 'advit-ems' ), '', array( 'response' => 409 ) );
+			}
+			if ( ! $student || 'active' !== $student->status || (int) $student->archived !== 0 || ( is_string( $student->remarks ) && false !== stripos( $student->remarks, 'DEMO DATA' ) ) ) {
+				$wpdb->query( 'ROLLBACK' );
+				self::redirect_review_notice( 'student_unavailable' );
+			}
+			$current_batch = (string) $student->batch_code;
+			if ( ! self::student_can_join_batch( $current_batch, (string) $batch->name ) ) {
+				$wpdb->query( 'ROLLBACK' );
+				self::redirect_review_notice( 'student_batch_conflict' );
+			}
+			if ( self::batch_occupancy( (int) $batch->id, (string) $batch->name ) > (int) $batch->capacity ) {
+				$wpdb->query( 'ROLLBACK' );
+				self::redirect_review_notice( 'batch_full' );
+			}
+			if ( '' === $current_batch ) {
+				$assigned = $wpdb->query(
+					$wpdb->prepare(
+						"UPDATE {$wpdb->prefix}advit_students SET batch_code = %s, updated_at = %s
+						WHERE id = %d AND COALESCE(batch_code, '') = %s",
+						(string) $batch->name,
+						$now,
+						(int) $student->id,
+						$current_batch
+					)
+				);
+				if ( false === $assigned || 1 !== $assigned ) {
+					$wpdb->query( 'ROLLBACK' );
+					wp_die( esc_html__( 'The student could not be assigned to this batch. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+				}
+			}
+			$updated = $wpdb->update(
+				$table,
+				array(
+					'status' => $decision,
+					'reviewed_by' => get_current_user_id(),
+					'reviewed_at' => $now,
+					'updated_at' => $now,
+				),
+				array( 'id' => $request_id, 'status' => 'pending' )
+			);
+			if ( false === $updated || 1 !== $updated ) {
+				$wpdb->query( 'ROLLBACK' );
+				wp_die( esc_html__( 'Unable to approve the request and assign the student. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
+			if ( false === $wpdb->query( 'COMMIT' ) ) {
+				$wpdb->query( 'ROLLBACK' );
+				wp_die( esc_html__( 'The class approval could not be completed. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
+			if ( '' === $current_batch ) {
+				advit_audit( 'student_batch_assigned', 'students', (int) $student->id, array( 'batch_code' => (string) $batch->name, 'source' => 'class_request_approval' ) );
+			}
+		} else {
+			$updated = $wpdb->update(
+				$table,
+				array(
+					'status' => $decision,
+					'reviewed_by' => get_current_user_id(),
+					'reviewed_at' => $now,
+					'updated_at' => $now,
+				),
+				array( 'id' => $request_id, 'status' => 'pending' )
+			);
+			if ( false === $updated ) {
+				wp_die( esc_html__( 'Unable to update the class request. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
+			if ( 0 === $updated ) {
+				wp_die( esc_html__( 'This class request was already reviewed.', 'advit-ems' ), '', array( 'response' => 409 ) );
+			}
 		}
 		advit_audit( 'class_enrollment_' . $decision, 'courses', $request_id, array( 'student_id' => (int) $request->student_id, 'batch_id' => (int) $request->batch_id ) );
 
@@ -521,11 +697,15 @@ class Advit_Class_Enrollment {
 		if ( ! $email_sent ) {
 			error_log( 'ADVIT class request decision email failed for request #' . $request_id );
 		}
+		self::redirect_review_notice( $email_sent ? 'reviewed' : 'review_email_failed' );
+	}
+
+	private static function redirect_review_notice( string $notice ): void {
 		$return_to = isset( $_POST['return_to'] ) && is_string( $_POST['return_to'] ) ? wp_unslash( $_POST['return_to'] ) : '';
 		$dashboard = get_page_by_path( 'role-dashboard' );
 		$fallback = $dashboard ? get_permalink( $dashboard ) : home_url( '/' );
 		$return_url = wp_validate_redirect( $return_to, $fallback );
-		wp_safe_redirect( add_query_arg( 'class_request', $email_sent ? 'reviewed' : 'review_email_failed', $return_url ) );
+		wp_safe_redirect( add_query_arg( 'class_request', $notice, $return_url ) );
 		exit;
 	}
 
@@ -535,6 +715,7 @@ class Advit_Class_Enrollment {
 			'submitted' => __( 'Your request was sent. ADVIT staff will review it and email you with an update.', 'advit-ems' ),
 			'email_failed' => __( 'Your request was saved, but an email notification could not be sent. Please contact ADVIT reception if you do not hear back.', 'advit-ems' ),
 			'already_requested' => __( 'You already have a pending or approved request for this batch.', 'advit-ems' ),
+			'already_enrolled' => __( 'You are already assigned to a batch. Contact ADVIT staff if you need to change groups.', 'advit-ems' ),
 			'batch_full' => __( 'This batch has reached its current capacity.', 'advit-ems' ),
 			'invalid_date' => __( 'Choose one of the highlighted future class dates.', 'advit-ems' ),
 			'reviewed' => __( 'The class request has been reviewed.', 'advit-ems' ),
@@ -552,7 +733,7 @@ class Advit_Class_Enrollment {
 		global $wpdb;
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, full_name, email FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND archived = 0 AND status = 'active' LIMIT 1",
+				"SELECT id, full_name, email, batch_code, remarks FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND archived = 0 AND status = 'active' LIMIT 1",
 				$user_id
 			)
 		);

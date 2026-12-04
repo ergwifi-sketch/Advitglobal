@@ -25,6 +25,7 @@ require_once __DIR__ . '/../includes/class-advit-class-enrollment.php';
 
 $validate_date = new ReflectionMethod( 'Advit_Class_Enrollment', 'valid_scheduled_date' );
 $validate_date->setAccessible( true );
+$can_join_batch = new ReflectionMethod( 'Advit_Class_Enrollment', 'student_can_join_batch' );
 $today = new DateTimeImmutable( current_time( 'Y-m-d' ), wp_timezone() );
 $first_date = $today->modify( '+1 day' );
 $second_date = $first_date->modify( '+1 day' );
@@ -46,6 +47,9 @@ $assertions = array(
 		),
 		$today->modify( '-1 day' )->format( 'Y-m-d' )
 	),
+	'allows an unassigned student to join a batch' => $can_join_batch->invoke( null, '', 'IELTS Sunday' ),
+	'allows an already assigned student to remain in the same batch' => $can_join_batch->invoke( null, 'IELTS Sunday', 'IELTS Sunday' ),
+	'requires an explicit roster move from a different batch' => ! $can_join_batch->invoke( null, 'PTE Morning', 'IELTS Sunday' ),
 );
 
 $failed = array();

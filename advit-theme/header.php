@@ -15,6 +15,8 @@ $advit_logo_id      = (int) ( $advit_brand['logo_id'] ?? 0 );
 $advit_logo_url     = $advit_logo_id > 0 ? wp_get_attachment_image_url( $advit_logo_id, 'medium' ) : ADVIT_THEME_URI . '/assets/images/advit-logo.png';
 $advit_portals_page = get_page_by_path( 'portals' );
 $advit_portals_url  = $advit_portals_page ? get_permalink( $advit_portals_page ) : home_url( '/portals/' );
+$advit_portal_link_url = is_user_logged_in() ? advit_theme_current_user_dashboard_url() : $advit_portals_url;
+$advit_portal_link_label = is_user_logged_in() ? __( 'Dashboard', 'advit-theme' ) : __( 'ADVIT Portals', 'advit-theme' );
 $advit_login_page   = get_page_by_path( 'student-login' );
 $advit_login_url    = $advit_login_page ? get_permalink( $advit_login_page ) : home_url( '/student-login/' );
 $advit_dashboard_page = is_page( array( 'student-dashboard', 'role-dashboard' ) );
@@ -67,6 +69,12 @@ $advit_auth_label     = is_user_logged_in()
 		</button>
 
 		<nav id="advit-primary-nav" class="advit-nav" aria-label="<?php esc_attr_e( 'Primary Navigation', 'advit-theme' ); ?>">
+			<div class="advit-mobile-nav-head">
+				<strong><?php esc_html_e( 'Menu', 'advit-theme' ); ?></strong>
+				<button type="button" class="advit-nav-close" aria-label="<?php esc_attr_e( 'Close navigation menu', 'advit-theme' ); ?>">
+					<span aria-hidden="true">&times;</span>
+				</button>
+			</div>
 			<?php
 			if ( has_nav_menu( 'primary' ) ) {
 				wp_nav_menu(
@@ -96,6 +104,9 @@ $advit_auth_label     = is_user_logged_in()
 					<li class="menu-item-has-children"><a href="<?php echo esc_url( advit_theme_resolve_url( '/free-mock-tests/' ) ); ?>"><?php esc_html_e( 'Tools', 'advit-theme' ); ?></a>
 						<ul class="sub-menu">
 							<li><a href="<?php echo esc_url( advit_theme_resolve_url( '/free-mock-tests/' ) ); ?>"><?php esc_html_e( 'Mock Tests & Practice Tools', 'advit-theme' ); ?></a></li>
+							<li><a href="<?php echo esc_url( home_url( '/free-mock-tests/#cost-visa-calculator' ) ); ?>"><?php esc_html_e( 'Cost & Visa Fund Calculator', 'advit-theme' ); ?></a></li>
+							<li><a href="<?php echo esc_url( home_url( '/free-mock-tests/#document-checklists' ) ); ?>"><?php esc_html_e( 'Document Checklists', 'advit-theme' ); ?></a></li>
+							<li><a href="<?php echo esc_url( home_url( '/free-mock-tests/#eligibility-course-finder' ) ); ?>"><?php esc_html_e( 'Eligibility & Course Finder', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/ielts-band-estimator/' ) ); ?>"><?php esc_html_e( 'IELTS Band Estimator', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/ielts-to-pte-calculator/' ) ); ?>"><?php esc_html_e( 'IELTS to PTE Calculator', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/#pte-learning-materials' ) ); ?>"><?php esc_html_e( 'Learning Resources', 'advit-theme' ); ?></a></li>
@@ -103,7 +114,7 @@ $advit_auth_label     = is_user_logged_in()
 						</ul>
 					</li>
 					<li><a href="<?php echo esc_url( home_url( '/blog-news/' ) ); ?>"><?php esc_html_e( 'Blog', 'advit-theme' ); ?></a></li>
-					<li class="menu-item-has-children"><a href="#" data-advit-dropdown-only="1"><?php esc_html_e( 'About Us', 'advit-theme' ); ?></a>
+					<li class="menu-item-has-children"><a href="<?php echo esc_url( home_url( '/about-us/' ) ); ?>"><?php esc_html_e( 'About Us', 'advit-theme' ); ?></a>
 						<ul class="sub-menu">
 							<li><a href="<?php echo esc_url( home_url( '/about-us/' ) ); ?>"><?php esc_html_e( 'About Us', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/our-teachers/' ) ); ?>"><?php esc_html_e( 'Our Teachers', 'advit-theme' ); ?></a></li>
@@ -111,7 +122,7 @@ $advit_auth_label     = is_user_logged_in()
 						</ul>
 					</li>
 					<li><a href="<?php echo esc_url( home_url( '/contact-us/' ) ); ?>"><?php esc_html_e( 'Contact Us', 'advit-theme' ); ?></a></li>
-					<li class="advit-nav-portal-item"><a href="<?php echo esc_url( $advit_portals_url ); ?>"><?php esc_html_e( 'ADVIT Portals', 'advit-theme' ); ?></a></li>
+					<li class="advit-nav-portal-item"><a href="<?php echo esc_url( $advit_portal_link_url ); ?>"><?php echo esc_html( $advit_portal_link_label ); ?></a></li>
 				</ul>
 				<?php
 			}

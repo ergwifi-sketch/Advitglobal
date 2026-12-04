@@ -55,6 +55,8 @@ class Advit_Install {
 		$reception_inquiries_table = $wpdb->prefix . 'advit_reception_inquiries';
 		$reception_followups_table = $wpdb->prefix . 'advit_reception_followups';
 		$reception_followup_tasks_table = $wpdb->prefix . 'advit_reception_followup_tasks';
+		$reception_daily_log_table = $wpdb->prefix . 'advit_reception_daily_log';
+		$reception_messages_table = $wpdb->prefix . 'advit_reception_messages';
 		$staff_attendance_table = $wpdb->prefix . 'advit_staff_attendance';
 		$staff_salary_rates_table = $wpdb->prefix . 'advit_staff_salary_rates';
 		$staff_payroll_table = $wpdb->prefix . 'advit_staff_payroll';
@@ -194,6 +196,41 @@ class Advit_Install {
 			KEY inquiry_status (inquiry_id,status)
 		) {$charset_collate};";
 
+		$sql_reception_daily_log = "CREATE TABLE {$reception_daily_log_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			entry_date date NOT NULL,
+			entry_type varchar(24) NOT NULL DEFAULT 'inquiry',
+			full_name varchar(160) NOT NULL,
+			phone varchar(40) NOT NULL DEFAULT '',
+			course_interest varchar(120) NOT NULL DEFAULT '',
+			purpose varchar(500) NOT NULL DEFAULT '',
+			outcome varchar(24) NOT NULL DEFAULT 'follow_up',
+			remarks text,
+			created_by bigint(20) unsigned NOT NULL,
+			updated_by bigint(20) unsigned NOT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY entry_date (entry_date),
+			KEY type_outcome_date (entry_type,outcome,entry_date),
+			KEY phone (phone)
+		) {$charset_collate};";
+
+		$sql_reception_messages = "CREATE TABLE {$reception_messages_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			thread_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			sender_id bigint(20) unsigned NOT NULL,
+			recipient_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			subject varchar(160) NOT NULL DEFAULT '',
+			message text NOT NULL,
+			is_read tinyint(1) NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY thread_created (thread_id,created_at),
+			KEY recipient_read (recipient_id,is_read,created_at),
+			KEY sender_created (sender_id,created_at)
+		) {$charset_collate};";
+
 		$sql_staff_attendance = "CREATE TABLE {$staff_attendance_table} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			staff_user_id bigint(20) unsigned NOT NULL,
@@ -273,6 +310,12 @@ class Advit_Install {
 			name varchar(180) NOT NULL,
 			country varchar(100) NOT NULL,
 			program_areas varchar(255) NOT NULL DEFAULT '',
+			course_name varchar(180) NOT NULL DEFAULT '',
+			minimum_gpa decimal(5,2) NULL DEFAULT NULL,
+			gpa_scale_max decimal(5,2) NULL DEFAULT NULL,
+			minimum_ielts decimal(3,1) NULL DEFAULT NULL,
+			minimum_pte decimal(4,1) NULL DEFAULT NULL,
+			max_study_gap_years smallint(5) unsigned NULL DEFAULT NULL,
 			description text,
 			website_url varchar(500) NOT NULL DEFAULT '',
 			is_active tinyint(1) NOT NULL DEFAULT 1,
@@ -281,6 +324,7 @@ class Advit_Install {
 			updated_at datetime NOT NULL,
 			PRIMARY KEY (id),
 			KEY active_country (is_active,country),
+			KEY country_course (country,course_name),
 			KEY name (name)
 		) {$charset_collate};";
 
@@ -729,6 +773,8 @@ class Advit_Install {
 		dbDelta( $sql_reception_inquiries );
 		dbDelta( $sql_reception_followups );
 		dbDelta( $sql_reception_followup_tasks );
+		dbDelta( $sql_reception_daily_log );
+		dbDelta( $sql_reception_messages );
 		dbDelta( $sql_staff_attendance );
 		dbDelta( $sql_staff_salary_rates );
 		dbDelta( $sql_staff_payroll );

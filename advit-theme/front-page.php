@@ -632,15 +632,60 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			break;
 
 		case 'advit_message':
+			$advit_message_fonts = array(
+				'system-sans'    => 'system-ui, -apple-system, "Segoe UI", sans-serif',
+				'geometric-sans' => '"Avenir Next", "Segoe UI", sans-serif',
+				'classic-serif'  => 'Georgia, "Times New Roman", serif',
+			);
+			$advit_message_font = $advit_message_fonts[ (string) ( $advit_sec['message_font_family'] ?? 'geometric-sans' ) ] ?? $advit_message_fonts['geometric-sans'];
+			$advit_message_colors = array(
+				'section' => sanitize_hex_color( (string) ( $advit_sec['section_background_color'] ?? '#f1eadf' ) ) ?: '#f1eadf',
+				'panel_start' => sanitize_hex_color( (string) ( $advit_sec['panel_background_start'] ?? '#0a1f44' ) ) ?: '#0a1f44',
+				'panel_end' => sanitize_hex_color( (string) ( $advit_sec['panel_background_end'] ?? '#163c77' ) ) ?: '#163c77',
+				'text' => sanitize_hex_color( (string) ( $advit_sec['message_text_color'] ?? '#e7edf7' ) ) ?: '#e7edf7',
+				'kicker' => sanitize_hex_color( (string) ( $advit_sec['message_kicker_color'] ?? '#e7b943' ) ) ?: '#e7b943',
+				'photo_border' => sanitize_hex_color( (string) ( $advit_sec['image_border_color'] ?? '#e7b943' ) ) ?: '#e7b943',
+				'button_background' => sanitize_hex_color( (string) ( $advit_sec['button_background_color'] ?? '#a77800' ) ) ?: '#a77800',
+				'button_text' => sanitize_hex_color( (string) ( $advit_sec['button_text_color'] ?? '#ffffff' ) ) ?: '#ffffff',
+			);
+			$advit_message_style = implode(
+				';',
+				array(
+					'--advit-md-section-bg:' . $advit_message_colors['section'],
+					'--advit-md-panel-start:' . $advit_message_colors['panel_start'],
+					'--advit-md-panel-end:' . $advit_message_colors['panel_end'],
+					'--advit-md-text-color:' . $advit_message_colors['text'],
+					'--advit-md-kicker-color:' . $advit_message_colors['kicker'],
+					'--advit-md-button-bg:' . $advit_message_colors['button_background'],
+					'--advit-md-button-color:' . $advit_message_colors['button_text'],
+					'--advit-md-button-size:' . max( 12, min( 24, (int) ( $advit_sec['button_text_size'] ?? 16 ) ) ) . 'px',
+					'--advit-md-font-family:' . $advit_message_font,
+					'--advit-md-text-size:' . max( 14, min( 28, (int) ( $advit_sec['message_text_size'] ?? 19 ) ) ) . 'px',
+					'--advit-md-photo-border-color:' . $advit_message_colors['photo_border'],
+					'--advit-md-photo-border-width:' . max( 0, min( 12, (int) ( $advit_sec['image_border_width'] ?? 3 ) ) ) . 'px',
+					'--advit-md-photo-radius:' . max( 0, min( 60, (int) ( $advit_sec['image_border_radius'] ?? 22 ) ) ) . 'px',
+					'--advit-md-photo-position:' . ( in_array( (string) ( $advit_sec['image_object_position'] ?? 'center' ), array( 'center', 'top', 'bottom', 'left', 'right' ), true ) ? (string) $advit_sec['image_object_position'] : 'center' ),
+				)
+			);
+			$advit_message_side = in_array( (string) ( $advit_sec['image_side'] ?? 'right' ), array( 'left', 'right' ), true ) ? (string) $advit_sec['image_side'] : 'right';
+			$advit_message_mobile_position = 'top' === (string) ( $advit_sec['mobile_image_position'] ?? 'bottom' ) ? 'top' : 'bottom';
+			$advit_message_photo_style = in_array( (string) ( $advit_sec['image_style'] ?? 'glow' ), array( 'none', 'frame', 'glow' ), true ) ? (string) $advit_sec['image_style'] : 'glow';
+			$advit_message_image_id = ! empty( $advit_sec['image_enabled'] ) ? absint( $advit_sec['image_id'] ?? 0 ) : 0;
+			$advit_message_image = $advit_message_image_id > 0
+				? wp_get_attachment_image( $advit_message_image_id, 'large', false, array( 'class' => 'advit-md-message__photo-image', 'loading' => 'lazy', 'decoding' => 'async' ) )
+				: '';
 			?>
-			<section class="advit-section advit-section-alt">
+			<section class="advit-section advit-section-alt advit-md-message advit-md-message--image-<?php echo esc_attr( $advit_message_side ); ?> advit-md-message--mobile-<?php echo esc_attr( $advit_message_mobile_position ); ?>" style="<?php echo esc_attr( $advit_message_style ); ?>">
 				<div class="advit-container">
-					<div class="advit-cta-band">
-						<div>
-							<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'], __( 'A note from our team', 'advit-theme' ) ); ?>
+					<div class="advit-cta-band advit-md-message__panel<?php echo $advit_message_image ? ' advit-md-message__panel--with-photo advit-md-message__photo-style-' . esc_attr( $advit_message_photo_style ) : ''; ?>">
+						<div class="advit-md-message__content">
+							<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'], (string) ( $advit_sec['kicker'] ?? '' ) ); ?>
+							<?php if ( ! empty( $advit_sec['button_label'] ) ) : ?>
+								<a class="advit-btn advit-btn-primary advit-md-message__button" href="<?php echo esc_url( advit_theme_resolve_url( (string) ( $advit_sec['button_url'] ?? '/contact-us/' ) ) ); ?>"><?php echo esc_html( (string) $advit_sec['button_label'] ); ?></a>
+							<?php endif; ?>
 						</div>
-						<?php if ( ! empty( $advit_sec['button_label'] ) ) : ?>
-							<a class="advit-btn advit-btn-primary" href="<?php echo esc_url( advit_theme_resolve_url( (string) ( $advit_sec['button_url'] ?? '/contact-us/' ) ) ); ?>"><?php echo esc_html( (string) $advit_sec['button_label'] ); ?></a>
+						<?php if ( $advit_message_image ) : ?>
+							<figure class="advit-md-message__photo"><?php echo $advit_message_image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Generated by wp_get_attachment_image with an attachment ID. ?></figure>
 						<?php endif; ?>
 					</div>
 				</div>

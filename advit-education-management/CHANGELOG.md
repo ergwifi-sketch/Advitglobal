@@ -1,5 +1,50 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.30]
+### Added
+- Reception daily register with date, type, outcome, and name filters, editable remarks, summary counts, and print-ready reports.
+- Reception-to-Super-Admin dashboard conversations with shared unread inbox and reply support.
+- Super Admin dashboard notifications for new Reception inquiries (in-dashboard only).
+- Role-specific quick-start guides across student, Reception, Accounts, staff, and admin dashboards.
+
+## [1.9.29]
+### Added
+- Admins and authorized staff can view real batch rosters, search active students, assign or move students, and remove students from batches.
+- Class batches can be assigned to an ADVIT teacher from the dashboard.
+### Fixed
+- Approving a class request now enrolls the student into that batch, prevents accidental cross-batch assignment, and keeps capacity counts accurate.
+- Demo batches no longer appear in staff learning selectors or accept staff learning actions.
+- Batch schedules use the site-local date when deciding which classes run today.
+
+## [1.9.28]
+### Fixed
+- Prevented dashboard content and wide management tables from creating page-wide horizontal scrolling across roles and screen sizes.
+
+## [1.9.27]
+### Added
+- Admin-managed destination cost references and document checklists for eight study-abroad destinations.
+- Cost and visa-funds calculator with NPR exchange-rate conversion and staff-managed course eligibility finder.
+- Course-level minimum GPA, IELTS/PTE, and study-gap criteria in the university directory.
+- Homepage MD-message portrait controls and configurable page-banner media and visual styling.
+- Page intro/tagline visibility, font, size, and text color are configurable per page.
+
+## [1.9.26]
+### Fixed
+- Desktop dashboards stay within the available page width, and finance cards and charts reflow at narrower desktop sizes.
+
+## [1.9.25]
+### Fixed
+- Admin and student portal links now create a missing dashboard page or add the dashboard shortcode to an existing page before linking to it.
+
+## [1.9.24]
+### Changed
+- The homepage classroom and online learning section appears before the teacher profiles section, including on existing saved layouts.
+
+## [1.9.23]
+### Changed
+- All role-based dashboards can collapse or expand the My Profile panel from its plus/minus heading.
+- Dashboard sections and accounts navigation fit narrow mobile screens; management tables scroll within their own section.
+
 ## [1.9.22]
 ### Added
 - Administrators can choose the mobile corner position of the homepage/PTE hero globe.

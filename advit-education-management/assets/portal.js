@@ -1,6 +1,12 @@
 (function () {
 	'use strict';
 
+	document.querySelectorAll('[data-advit-print]').forEach(function (button) {
+		button.addEventListener('click', function () {
+			window.print();
+		});
+	});
+
 	document.querySelectorAll('[data-advit-toast]').forEach(function (toast) {
 		window.setTimeout(function () {
 			toast.classList.add('is-dismissed');
@@ -74,6 +80,48 @@
 		});
 	});
 
+	document.querySelectorAll('[data-advit-dashboard-profile-toggle]').forEach(function (toggle) {
+		const panelId = toggle.getAttribute('aria-controls');
+		const panel = panelId && document.getElementById(panelId);
+		const icon = toggle.querySelector('[data-advit-dashboard-profile-icon]');
+		if (!panel) return;
+
+		const setProfilePanelOpen = function (isOpen) {
+			panel.hidden = !isOpen;
+			toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+			if (icon) icon.textContent = isOpen ? '−' : '+';
+		};
+
+		toggle.addEventListener('click', function () {
+			setProfilePanelOpen(panel.hidden);
+		});
+
+		const profileLink = document.querySelector('.advit-dashboard-nav a[href="#advit-dashboard-profile"]');
+		if (profileLink) {
+			profileLink.addEventListener('click', function () {
+				setProfilePanelOpen(true);
+			});
+		}
+
+		if (window.location.hash === '#advit-dashboard-profile') {
+			setProfilePanelOpen(true);
+		}
+	});
+
+	document.querySelectorAll('.advit-finance-nav').forEach(function (navigation) {
+		const links = Array.from(navigation.querySelectorAll('a[href^="#"]'));
+		links.forEach(function (link) {
+			link.addEventListener('click', function () {
+				links.forEach(function (item) {
+					item.classList.remove('is-active');
+					item.removeAttribute('aria-current');
+				});
+				link.classList.add('is-active');
+				link.setAttribute('aria-current', 'location');
+			});
+		});
+	});
+
 	document.querySelectorAll('[data-profile-photo-preview]').forEach(function (preview) {
 		preview.addEventListener('error', function () {
 			preview.hidden = true;
@@ -141,6 +189,7 @@
 			const daily = (data.classDays || '').trim().toLowerCase() === 'daily';
 			setValue('batch_name', data.className);
 			setValue('course_slug', data.classCourse || 'pte');
+			setValue('teacher_id', data.classTeacherId || '0');
 			setValue('class_days', daily ? '' : data.classDays);
 			setValue('class_days_mode', daily ? 'daily' : 'weekdays');
 			setValue('start_time', data.classStartTime);

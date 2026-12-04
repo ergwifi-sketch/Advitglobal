@@ -48,6 +48,9 @@ get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'moc
 		</div>
 	</div>
 </section>
+<?php if ( shortcode_exists( 'advit_study_abroad_tools' ) ) : ?>
+	<?php echo do_shortcode( '[advit_study_abroad_tools]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The plugin shortcode returns escaped markup. ?>
+<?php endif; ?>
 <?php
 get_template_part( 'template-parts/content-blocks', null, array( 'page_key' => 'mock_tests' ) );
 get_footer();

@@ -70,7 +70,7 @@ class Advit_Student_Abroad {
 			)
 		);
 		$universities = $wpdb->get_results(
-			"SELECT id, name, country, program_areas, description, website_url FROM {$wpdb->prefix}advit_abroad_universities WHERE is_active = 1 ORDER BY country, name LIMIT 60"
+			"SELECT id, name, country, course_name, program_areas, description, website_url FROM {$wpdb->prefix}advit_abroad_universities WHERE is_active = 1 ORDER BY country, name, course_name LIMIT 60"
 		);
 		$documents = $wpdb->get_results(
 			$wpdb->prepare(
@@ -128,7 +128,7 @@ class Advit_Student_Abroad {
 					<form class="advit-portal-form advit-abroad-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<?php wp_nonce_field( 'advit_abroad_create_application' ); ?>
 						<input type="hidden" name="action" value="advit_abroad_create_application">
-						<label><?php esc_html_e( 'Choose a listed university (optional)', 'advit-ems' ); ?><select name="university_id"><option value="0"><?php esc_html_e( 'I will enter a university below', 'advit-ems' ); ?></option><?php foreach ( $universities as $university ) : ?><option value="<?php echo esc_attr( (string) $university->id ); ?>"><?php echo esc_html( $university->name . ' · ' . $university->country ); ?></option><?php endforeach; ?></select></label>
+						<label><?php esc_html_e( 'Choose a listed university (optional)', 'advit-ems' ); ?><select name="university_id"><option value="0"><?php esc_html_e( 'I will enter a university below', 'advit-ems' ); ?></option><?php foreach ( $universities as $university ) : ?><option value="<?php echo esc_attr( (string) $university->id ); ?>"><?php echo esc_html( $university->name . ( '' !== (string) $university->course_name ? ' · ' . $university->course_name : '' ) . ' · ' . $university->country ); ?></option><?php endforeach; ?></select></label>
 						<label><?php esc_html_e( 'University name (if not listed)', 'advit-ems' ); ?><input name="university_name" maxlength="180"></label>
 						<label><?php esc_html_e( 'Destination country (if not listed)', 'advit-ems' ); ?><input name="country" maxlength="100" value="<?php echo esc_attr( (string) $student->target_country ); ?>"></label>
 						<label><?php esc_html_e( 'Program / course', 'advit-ems' ); ?><input name="program" maxlength="180" required></label>
@@ -246,7 +246,7 @@ class Advit_Student_Abroad {
 			return;
 		}
 		global $wpdb;
-		$universities = $wpdb->get_results( "SELECT id, name, country, program_areas, website_url, is_active FROM {$wpdb->prefix}advit_abroad_universities ORDER BY country, name LIMIT 100" );
+		$universities = $wpdb->get_results( "SELECT id, name, country, course_name, program_areas, website_url, minimum_gpa, gpa_scale_max, minimum_ielts, minimum_pte, max_study_gap_years, is_active FROM {$wpdb->prefix}advit_abroad_universities ORDER BY country, name, course_name LIMIT 100" );
 		$applications = $wpdb->get_results(
 			"SELECT a.*, s.full_name, s.student_code FROM {$wpdb->prefix}advit_abroad_applications a LEFT JOIN {$wpdb->prefix}advit_students s ON s.id = a.student_record_id ORDER BY a.updated_at DESC LIMIT 100"
 		);
@@ -264,19 +264,26 @@ class Advit_Student_Abroad {
 			<?php self::render_admin_notice(); ?>
 			<div class="advit-abroad-admin-columns">
 				<div>
-					<h3><?php esc_html_e( 'Add a university to the student shortlist', 'advit-ems' ); ?></h3>
+					<h3><?php esc_html_e( 'Add a university or eligible course record', 'advit-ems' ); ?></h3>
 					<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<?php wp_nonce_field( 'advit_abroad_add_university' ); ?><input type="hidden" name="action" value="advit_abroad_add_university">
 						<label><?php esc_html_e( 'University name', 'advit-ems' ); ?><input name="name" maxlength="180" required></label>
-						<label><?php esc_html_e( 'Country', 'advit-ems' ); ?><input name="country" maxlength="100" required></label>
+						<label><?php esc_html_e( 'Country', 'advit-ems' ); ?><select name="country" required><?php foreach ( Advit_Website_Schema::get_study_tools_defaults() as $country_data ) : ?><option value="<?php echo esc_attr( (string) $country_data['name'] ); ?>"><?php echo esc_html( (string) $country_data['name'] ); ?></option><?php endforeach; ?></select></label>
+						<label><?php esc_html_e( 'Course name (required to appear in the course finder)', 'advit-ems' ); ?><input name="course_name" maxlength="180"></label>
 						<label><?php esc_html_e( 'Program areas (optional)', 'advit-ems' ); ?><input name="program_areas" maxlength="255"></label>
+						<label><?php esc_html_e( 'Minimum GPA (optional)', 'advit-ems' ); ?><input type="number" name="minimum_gpa" min="0" max="100" step="0.01"></label>
+						<label><?php esc_html_e( 'GPA scale maximum', 'advit-ems' ); ?><select name="gpa_scale_max"><option value="4">4.0</option><option value="5">5.0</option><option value="10">10.0</option><option value="100">100</option></select></label>
+						<label><?php esc_html_e( 'Minimum IELTS overall (optional)', 'advit-ems' ); ?><input type="number" name="minimum_ielts" min="1" max="9" step="0.5"></label>
+						<label><?php esc_html_e( 'Minimum PTE Academic overall (optional)', 'advit-ems' ); ?><input type="number" name="minimum_pte" min="10" max="90" step="1"></label>
+						<label><?php esc_html_e( 'Maximum acceptable study gap in years (optional)', 'advit-ems' ); ?><input type="number" name="max_study_gap_years" min="0" max="50" step="1"></label>
 						<label><?php esc_html_e( 'Official HTTPS website (optional)', 'advit-ems' ); ?><input type="url" name="website_url" maxlength="500" placeholder="https://"></label>
 						<label><?php esc_html_e( 'Short description (optional)', 'advit-ems' ); ?><textarea name="description" rows="2" maxlength="500"></textarea></label>
+						<p class="description"><?php esc_html_e( 'For course-finder results, add a course name and at least one verified IELTS/PTE minimum. Students must enter GPA using the same scale shown here. Leave unknown criteria blank; do not guess.', 'advit-ems' ); ?></p>
 						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Save university', 'advit-ems' ); ?></button>
 					</form>
 					<h3><?php esc_html_e( 'University shortlist', 'advit-ems' ); ?></h3>
 					<?php if ( empty( $universities ) ) : ?><p><?php esc_html_e( 'No universities have been added yet.', 'advit-ems' ); ?></p><?php else : ?>
-						<ul class="advit-abroad-admin-list"><?php foreach ( $universities as $university ) : ?><li><span><strong><?php echo esc_html( $university->name ); ?></strong><small><?php echo esc_html( $university->country . ' · ' . ( $university->is_active ? __( 'Published', 'advit-ems' ) : __( 'Hidden', 'advit-ems' ) ) ); ?></small></span><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'advit_abroad_toggle_university_' . (int) $university->id ); ?><input type="hidden" name="action" value="advit_abroad_toggle_university"><input type="hidden" name="university_id" value="<?php echo esc_attr( (string) $university->id ); ?>"><input type="hidden" name="active" value="<?php echo esc_attr( $university->is_active ? '0' : '1' ); ?>"><button class="button" type="submit"><?php echo esc_html( $university->is_active ? __( 'Hide', 'advit-ems' ) : __( 'Publish', 'advit-ems' ) ); ?></button></form></li><?php endforeach; ?></ul>
+						<ul class="advit-abroad-admin-list"><?php foreach ( $universities as $university ) : ?><li><span><strong><?php echo esc_html( $university->name . ( '' !== (string) $university->course_name ? ' · ' . $university->course_name : '' ) ); ?></strong><small><?php echo esc_html( $university->country . ' · ' . ( $university->is_active ? __( 'Published', 'advit-ems' ) : __( 'Hidden', 'advit-ems' ) ) ); ?><?php if ( null !== $university->minimum_ielts || null !== $university->minimum_pte ) : ?> · <?php echo esc_html( ( null !== $university->minimum_ielts ? 'IELTS ' . $university->minimum_ielts : '' ) . ( null !== $university->minimum_ielts && null !== $university->minimum_pte ? ' / ' : '' ) . ( null !== $university->minimum_pte ? 'PTE ' . $university->minimum_pte : '' ) ); ?><?php endif; ?></small></span><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'advit_abroad_toggle_university_' . (int) $university->id ); ?><input type="hidden" name="action" value="advit_abroad_toggle_university"><input type="hidden" name="university_id" value="<?php echo esc_attr( (string) $university->id ); ?>"><input type="hidden" name="active" value="<?php echo esc_attr( $university->is_active ? '0' : '1' ); ?>"><button class="button" type="submit"><?php echo esc_html( $university->is_active ? __( 'Hide', 'advit-ems' ) : __( 'Publish', 'advit-ems' ) ); ?></button></form></li><?php endforeach; ?></ul>
 					<?php endif; ?>
 				</div>
 				<div>
@@ -500,11 +507,36 @@ class Advit_Student_Abroad {
 		$name = self::post_string( 'name' );
 		$country = self::post_string( 'country' );
 		$program_areas = self::post_string( 'program_areas' );
+		$course_name = self::post_string( 'course_name' );
+		$minimum_gpa_raw = self::post_string( 'minimum_gpa' );
+		$gpa_scale_raw = self::post_string( 'gpa_scale_max' );
+		$minimum_ielts_raw = self::post_string( 'minimum_ielts' );
+		$minimum_pte_raw = self::post_string( 'minimum_pte' );
+		$max_gap_raw = self::post_string( 'max_study_gap_years' );
+		$minimum_gpa = '' === $minimum_gpa_raw ? null : ( is_numeric( $minimum_gpa_raw ) ? (float) $minimum_gpa_raw : -1.0 );
+		$gpa_scale_max = '' === $gpa_scale_raw ? 4.0 : ( is_numeric( $gpa_scale_raw ) ? (float) $gpa_scale_raw : 0.0 );
+		$minimum_ielts = '' === $minimum_ielts_raw ? null : ( is_numeric( $minimum_ielts_raw ) ? (float) $minimum_ielts_raw : -1.0 );
+		$minimum_pte = '' === $minimum_pte_raw ? null : ( is_numeric( $minimum_pte_raw ) ? (float) $minimum_pte_raw : -1.0 );
+		$max_study_gap = '' === $max_gap_raw ? null : ( is_numeric( $max_gap_raw ) ? (int) $max_gap_raw : -1 );
 		$description = isset( $_POST['description'] ) && is_string( $_POST['description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['description'] ) ) : '';
 		$raw_url = self::post_string( 'website_url' );
 		$website_url = '' !== $raw_url ? esc_url_raw( $raw_url ) : '';
 		$url_parts = '' !== $website_url ? wp_parse_url( $website_url ) : array();
-		if ( '' === $name || '' === $country || strlen( $name ) > 180 || strlen( $country ) > 100 || strlen( $program_areas ) > 255 || strlen( $description ) > 500 || ( '' !== $raw_url && ( ! $url_parts || 'https' !== strtolower( (string) ( $url_parts['scheme'] ?? '' ) ) || empty( $url_parts['host'] ) ) ) ) {
+		$gpa_scales = array( 4.0, 5.0, 10.0, 100.0 );
+		$allowed_countries = array_column( Advit_Website_Schema::get_study_tools_defaults(), 'name' );
+		$has_course_criteria = null !== $minimum_gpa || null !== $minimum_ielts || null !== $minimum_pte || null !== $max_study_gap;
+		if (
+			'' === $name || ! in_array( $country, $allowed_countries, true ) || strlen( $name ) > 180 || strlen( $country ) > 100 ||
+			strlen( $program_areas ) > 255 || strlen( $course_name ) > 180 || strlen( $description ) > 500 ||
+			( '' !== $raw_url && ( ! $url_parts || 'https' !== strtolower( (string) ( $url_parts['scheme'] ?? '' ) ) || empty( $url_parts['host'] ) ) ) ||
+			( null !== $minimum_gpa && ( $minimum_gpa < 0 || ! in_array( $gpa_scale_max, $gpa_scales, true ) || $minimum_gpa > $gpa_scale_max ) ) ||
+			( null !== $minimum_ielts && ( $minimum_ielts < 1 || $minimum_ielts > 9 ) ) ||
+			( null !== $minimum_pte && ( $minimum_pte < 10 || $minimum_pte > 90 ) ) ||
+			( '' !== $max_gap_raw && ! preg_match( '/^\d+$/', $max_gap_raw ) ) ||
+			( null !== $max_study_gap && ( $max_study_gap < 0 || $max_study_gap > 50 ) ) ||
+			( $has_course_criteria && '' === $course_name ) ||
+			( '' !== $course_name && null === $minimum_ielts && null === $minimum_pte )
+		) {
 			self::redirect_admin( 'university_error' );
 		}
 		global $wpdb;
@@ -515,6 +547,12 @@ class Advit_Student_Abroad {
 				'name' => $name,
 				'country' => $country,
 				'program_areas' => $program_areas,
+				'course_name' => $course_name,
+				'minimum_gpa' => $minimum_gpa,
+				'gpa_scale_max' => null !== $minimum_gpa ? $gpa_scale_max : null,
+				'minimum_ielts' => $minimum_ielts,
+				'minimum_pte' => $minimum_pte,
+				'max_study_gap_years' => $max_study_gap,
 				'description' => $description,
 				'website_url' => $website_url,
 				'is_active' => 1,
@@ -522,7 +560,7 @@ class Advit_Student_Abroad {
 				'created_at' => $now,
 				'updated_at' => $now,
 			),
-			array( '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%s' )
+			array( '%s', '%s', '%s', '%s', '%f', '%f', '%f', '%f', '%d', '%s', '%s', '%d', '%d', '%s', '%s' )
 		);
 		if ( false === $inserted ) {
 			error_log( 'ADVIT study-abroad university could not be saved: ' . $wpdb->last_error );

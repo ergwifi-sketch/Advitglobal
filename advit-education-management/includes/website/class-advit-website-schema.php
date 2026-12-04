@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 17;
+	public const SCHEMA_VERSION = 18;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -372,6 +372,17 @@ class Advit_Website_Schema {
 				'title'           => $def['default_title'],
 				'intro'           => $def['default_intro'],
 				'banner_id'       => 0,
+				'banner_video_id' => 0,
+				'banner_background_color' => '#38251c',
+				'banner_background_end_color' => '#573c2b',
+				'banner_text_color' => '#ffffff',
+				'banner_font_family' => 'geometric-sans',
+				'banner_title_size' => 52,
+				'banner_intro_enabled' => true,
+				'banner_intro_size' => 17,
+				'banner_intro_text_color' => '#eef4ff',
+				'banner_intro_font_family' => 'geometric-sans',
+				'banner_effect' => 'glow',
 				'show_on_home'    => in_array( $key, $homepage_programs, true ),
 				'home_card_icon'  => $program_icons[ $key ] ?? 'book',
 				'blocks'          => array(),
@@ -569,7 +580,7 @@ class Advit_Website_Schema {
 				),
 				'teachers'         => array(
 					'enabled'      => true,
-					'order'        => 3,
+					'order'        => 4,
 					'title'        => 'Meet Your PTE Teachers',
 					'body'         => 'Learn about the instructors supporting your preparation. Demo profiles are clearly marked until verified staff profiles are added.',
 					'button_label' => 'View All Teachers',
@@ -580,7 +591,7 @@ class Advit_Website_Schema {
 				),
 				'wall_of_fame'     => array(
 					'enabled'      => true,
-					'order'        => 4,
+					'order'        => 5,
 					'title'        => 'ADVIT Wall of Fame',
 					'body'         => 'Student scores are shown only when verified and approved for public display. Demo cards are samples, not real results.',
 					'button_label' => 'Share a Verified Result',
@@ -591,7 +602,7 @@ class Advit_Website_Schema {
 				),
 				'why_advit'        => array(
 					'enabled'      => true,
-					'order'        => 5,
+					'order'        => 6,
 					'title'        => 'A clearer path to your next step',
 					'body'         => 'Explore practical support options available through ADVIT.',
 					'button_label' => 'Talk to our team',
@@ -606,7 +617,7 @@ class Advit_Website_Schema {
 				),
 				'classroom_online' => array(
 					'enabled'      => true,
-					'order'        => 6,
+					'order'        => 3,
 					'title'        => 'Classroom & Live Online Flexibility',
 					'body'         => 'Choose in-person or online preparation. Confirm the current schedule and learning resources with ADVIT before enrolling.',
 					'button_label' => 'Compare Batch Modes',
@@ -680,12 +691,32 @@ class Advit_Website_Schema {
 					),
 				),
 				'advit_message'    => array(
-					'enabled'      => true,
-					'order'        => 8,
-					'title'        => 'A message from ADVIT Global',
-					'body'         => 'Every learner has a different destination. We are here to help you prepare with clarity, build confidence, and choose your next step with care.',
-					'button_label' => 'Talk to our team',
-					'button_url'   => '/contact-us/',
+					'enabled'                    => true,
+					'order'                      => 8,
+					'title'                      => 'A message from ADVIT Global',
+					'kicker'                     => 'A note from our team',
+					'body'                       => 'Every learner has a different destination. We are here to help you prepare with clarity, build confidence, and choose your next step with care.',
+					'button_label'               => 'Talk to our team',
+					'button_url'                 => '/contact-us/',
+					'image_id'                   => 0,
+					'image_enabled'              => true,
+					'image_side'                 => 'right',
+					'mobile_image_position'      => 'bottom',
+					'image_object_position'      => 'center',
+					'image_style'                => 'glow',
+					'image_border_width'         => 3,
+					'image_border_color'         => '#e7b943',
+					'image_border_radius'        => 22,
+					'section_background_color'   => '#f1eadf',
+					'panel_background_start'     => '#0a1f44',
+					'panel_background_end'       => '#163c77',
+					'message_text_color'         => '#e7edf7',
+					'message_kicker_color'       => '#e7b943',
+					'message_text_size'          => 19,
+					'message_font_family'        => 'geometric-sans',
+					'button_background_color'    => '#a77800',
+					'button_text_color'          => '#ffffff',
+					'button_text_size'           => 16,
 				),
 				'blog_posts'       => array(
 					'enabled'      => true,
@@ -720,6 +751,7 @@ class Advit_Website_Schema {
 				),
 			),
 			'pages'          => $pages,
+			'study_tools'    => self::get_study_tools_defaults(),
 			'contact'        => array(
 				'phone'         => '9849027548',
 				'phone_numbers' => array( '9849027548' ),
@@ -859,6 +891,39 @@ class Advit_Website_Schema {
 	}
 
 	/**
+	 * Default admin-managed data for study-abroad tools.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function get_study_tools_defaults(): array {
+		$countries = array(
+			'australia'      => array( 'name' => 'Australia', 'currency' => 'AUD' ),
+			'united_kingdom' => array( 'name' => 'United Kingdom', 'currency' => 'GBP' ),
+			'canada'         => array( 'name' => 'Canada', 'currency' => 'CAD' ),
+			'united_states'  => array( 'name' => 'United States', 'currency' => 'USD' ),
+			'new_zealand'    => array( 'name' => 'New Zealand', 'currency' => 'NZD' ),
+			'ireland'        => array( 'name' => 'Ireland', 'currency' => 'EUR' ),
+			'germany'        => array( 'name' => 'Germany', 'currency' => 'EUR' ),
+			'japan'          => array( 'name' => 'Japan', 'currency' => 'JPY' ),
+		);
+		$defaults = array();
+		foreach ( $countries as $key => $country ) {
+			$defaults[ $key ] = array_merge(
+				$country,
+				array(
+					'annual_living_funds'   => 0,
+					'annual_tuition_estimate' => 0,
+					'additional_funds'      => 0,
+					'source_url'            => '',
+					'verified_date'         => '',
+					'documents'             => array(),
+				)
+			);
+		}
+		return $defaults;
+	}
+
+	/**
 	 * Validate and sanitize a single typed value.
 	 *
 	 * @param mixed                $value Raw input value.
@@ -931,6 +996,9 @@ class Advit_Website_Schema {
 			case 'attachment_id':
 				return self::sanitize_image_attachment_id( (int) $value );
 
+			case 'video_attachment_id':
+				return self::sanitize_video_attachment_id( (int) $value );
+
 			default:
 				return sanitize_text_field( (string) $value );
 		}
@@ -983,6 +1051,24 @@ class Advit_Website_Schema {
 			return 0;
 		}
 		return $attachment_id;
+	}
+
+	/**
+	 * Validate that an attachment is a supported video file.
+	 *
+	 * @param int $attachment_id Attachment post ID.
+	 * @return int Validated ID or 0.
+	 */
+	public static function sanitize_video_attachment_id( int $attachment_id ): int {
+		if ( $attachment_id <= 0 || ! function_exists( 'get_post_mime_type' ) ) {
+			return 0;
+		}
+		$post = get_post( $attachment_id );
+		if ( ! ( $post instanceof WP_Post ) || 'attachment' !== $post->post_type ) {
+			return 0;
+		}
+		$mime = strtolower( (string) get_post_mime_type( $attachment_id ) );
+		return in_array( $mime, array( 'video/mp4', 'video/webm', 'video/ogg' ), true ) ? $attachment_id : 0;
 	}
 
 	/**
@@ -1281,6 +1367,28 @@ class Advit_Website_Schema {
 				}
 				$row['items'] = $items;
 			}
+			if ( 'advit_message' === $key ) {
+				$row['kicker'] = self::sanitize_field( $src['kicker'] ?? $def['kicker'], 'text', array( 'max_len' => 80 ) );
+				$row['image_id'] = self::sanitize_field( $src['image_id'] ?? $def['image_id'], 'attachment_id' );
+				$row['image_enabled'] = self::sanitize_field( $src['image_enabled'] ?? $def['image_enabled'], 'boolean' );
+				$row['image_side'] = self::sanitize_field( $src['image_side'] ?? $def['image_side'], 'enum', array( 'choices' => array( 'left', 'right' ), 'default' => $def['image_side'] ) );
+				$row['mobile_image_position'] = self::sanitize_field( $src['mobile_image_position'] ?? $def['mobile_image_position'], 'enum', array( 'choices' => array( 'top', 'bottom' ), 'default' => $def['mobile_image_position'] ) );
+				$row['image_object_position'] = self::sanitize_field( $src['image_object_position'] ?? $def['image_object_position'], 'enum', array( 'choices' => array( 'center', 'top', 'bottom', 'left', 'right' ), 'default' => $def['image_object_position'] ) );
+				$row['image_style'] = self::sanitize_field( $src['image_style'] ?? $def['image_style'], 'enum', array( 'choices' => array( 'none', 'frame', 'glow' ), 'default' => $def['image_style'] ) );
+				$row['image_border_width'] = self::sanitize_field( $src['image_border_width'] ?? $def['image_border_width'], 'int_range', array( 'min' => 0, 'max' => 12 ) );
+				$row['image_border_color'] = self::sanitize_field( $src['image_border_color'] ?? $def['image_border_color'], 'hex_color', array( 'default' => $def['image_border_color'] ) );
+				$row['image_border_radius'] = self::sanitize_field( $src['image_border_radius'] ?? $def['image_border_radius'], 'int_range', array( 'min' => 0, 'max' => 60 ) );
+				$row['section_background_color'] = self::sanitize_field( $src['section_background_color'] ?? $def['section_background_color'], 'hex_color', array( 'default' => $def['section_background_color'] ) );
+				$row['panel_background_start'] = self::sanitize_field( $src['panel_background_start'] ?? $def['panel_background_start'], 'hex_color', array( 'default' => $def['panel_background_start'] ) );
+				$row['panel_background_end'] = self::sanitize_field( $src['panel_background_end'] ?? $def['panel_background_end'], 'hex_color', array( 'default' => $def['panel_background_end'] ) );
+				$row['message_text_color'] = self::sanitize_field( $src['message_text_color'] ?? $def['message_text_color'], 'hex_color', array( 'default' => $def['message_text_color'] ) );
+				$row['message_kicker_color'] = self::sanitize_field( $src['message_kicker_color'] ?? $def['message_kicker_color'], 'hex_color', array( 'default' => $def['message_kicker_color'] ) );
+				$row['message_text_size'] = self::sanitize_field( $src['message_text_size'] ?? $def['message_text_size'], 'int_range', array( 'min' => 14, 'max' => 28 ) );
+				$row['message_font_family'] = self::sanitize_field( $src['message_font_family'] ?? $def['message_font_family'], 'enum', array( 'choices' => array( 'system-sans', 'geometric-sans', 'classic-serif' ), 'default' => $def['message_font_family'] ) );
+				$row['button_background_color'] = self::sanitize_field( $src['button_background_color'] ?? $def['button_background_color'], 'hex_color', array( 'default' => $def['button_background_color'] ) );
+				$row['button_text_color'] = self::sanitize_field( $src['button_text_color'] ?? $def['button_text_color'], 'hex_color', array( 'default' => $def['button_text_color'] ) );
+				$row['button_text_size'] = self::sanitize_field( $src['button_text_size'] ?? $def['button_text_size'], 'int_range', array( 'min' => 12, 'max' => 24 ) );
+			}
 			if ( in_array( $key, array( 'classroom_online', 'custom_cards' ), true ) ) {
 				$row['items'] = self::sanitize_home_card_items( $src['items'] ?? array() );
 			}
@@ -1391,6 +1499,29 @@ class Advit_Website_Schema {
 				'title'           => self::sanitize_field( $src['title'] ?? $def['title'], 'text', array( 'max_len' => 160 ) ),
 				'intro'           => self::sanitize_field( $src['intro'] ?? $def['intro'], 'textarea', array( 'max_len' => 600 ) ),
 				'banner_id'       => self::sanitize_field( $src['banner_id'] ?? 0, 'attachment_id' ),
+				'banner_video_id' => self::sanitize_field( $src['banner_video_id'] ?? 0, 'video_attachment_id' ),
+				'banner_background_color' => self::sanitize_field( $src['banner_background_color'] ?? $def['banner_background_color'], 'hex_color', array( 'default' => $def['banner_background_color'] ) ),
+				'banner_background_end_color' => self::sanitize_field( $src['banner_background_end_color'] ?? $def['banner_background_end_color'], 'hex_color', array( 'default' => $def['banner_background_end_color'] ) ),
+				'banner_text_color' => self::sanitize_field( $src['banner_text_color'] ?? $def['banner_text_color'], 'hex_color', array( 'default' => $def['banner_text_color'] ) ),
+				'banner_font_family' => self::sanitize_field(
+					$src['banner_font_family'] ?? $def['banner_font_family'],
+					'enum',
+					array( 'choices' => array( 'system-sans', 'geometric-sans', 'classic-serif' ), 'default' => $def['banner_font_family'] )
+				),
+				'banner_title_size' => self::sanitize_field( $src['banner_title_size'] ?? $def['banner_title_size'], 'int_range', array( 'min' => 28, 'max' => 72 ) ),
+				'banner_intro_enabled' => self::sanitize_field( $src['banner_intro_enabled'] ?? $def['banner_intro_enabled'], 'boolean' ),
+				'banner_intro_size' => self::sanitize_field( $src['banner_intro_size'] ?? $def['banner_intro_size'], 'int_range', array( 'min' => 14, 'max' => 36 ) ),
+				'banner_intro_text_color' => self::sanitize_field( $src['banner_intro_text_color'] ?? $def['banner_intro_text_color'], 'hex_color', array( 'default' => $def['banner_intro_text_color'] ) ),
+				'banner_intro_font_family' => self::sanitize_field(
+					$src['banner_intro_font_family'] ?? $def['banner_intro_font_family'],
+					'enum',
+					array( 'choices' => array( 'system-sans', 'geometric-sans', 'classic-serif' ), 'default' => $def['banner_intro_font_family'] )
+				),
+				'banner_effect' => self::sanitize_field(
+					$src['banner_effect'] ?? $def['banner_effect'],
+					'enum',
+					array( 'choices' => array( 'none', 'glow', 'grid', 'scanlines' ), 'default' => $def['banner_effect'] )
+				),
 				'show_on_home'    => self::sanitize_field( $src['show_on_home'] ?? false, 'boolean' ),
 				'home_card_icon'  => self::sanitize_field(
 					$src['home_card_icon'] ?? 'book',
@@ -1425,6 +1556,53 @@ class Advit_Website_Schema {
 			$clean[ $page_key ] = $clean_page;
 		}
 
+		return $clean;
+	}
+
+	/**
+	 * Sanitize country-specific calculator figures and checklist entries.
+	 *
+	 * @param array<string, mixed> $raw Raw tool settings.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function sanitize_study_tools( array $raw ): array {
+		$defaults = self::get_study_tools_defaults();
+		$clean    = array();
+		foreach ( $defaults as $key => $def ) {
+			$src = isset( $raw[ $key ] ) && is_array( $raw[ $key ] ) ? $raw[ $key ] : array();
+			$source_url = self::sanitize_field( $src['source_url'] ?? '', 'url' );
+			$source_parts = '' !== $source_url ? parse_url( $source_url ) : false;
+			if ( ! is_array( $source_parts ) || 'https' !== strtolower( (string) ( $source_parts['scheme'] ?? '' ) ) || empty( $source_parts['host'] ) ) {
+				$source_url = '';
+			}
+			$verified_date = self::sanitize_field( $src['verified_date'] ?? '', 'text', array( 'max_len' => 10 ) );
+			if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $verified_date ) || ! checkdate( (int) substr( $verified_date, 5, 2 ), (int) substr( $verified_date, 8, 2 ), (int) substr( $verified_date, 0, 4 ) ) ) {
+				$verified_date = '';
+			}
+			$raw_documents = $src['documents'] ?? array();
+			if ( is_string( $raw_documents ) ) {
+				$raw_documents = preg_split( '/\r\n|\r|\n/', $raw_documents ) ?: array();
+			}
+			$documents = array();
+			if ( is_array( $raw_documents ) ) {
+				foreach ( array_slice( $raw_documents, 0, 30 ) as $document ) {
+					$document = self::sanitize_field( $document, 'text', array( 'max_len' => 160 ) );
+					if ( '' !== $document ) {
+						$documents[] = $document;
+					}
+				}
+			}
+			$clean[ $key ] = array(
+				'name'                    => $def['name'],
+				'currency'                => $def['currency'],
+				'annual_living_funds'     => self::sanitize_field( $src['annual_living_funds'] ?? 0, 'float_range', array( 'min' => 0, 'max' => 1000000000 ) ),
+				'annual_tuition_estimate' => self::sanitize_field( $src['annual_tuition_estimate'] ?? 0, 'float_range', array( 'min' => 0, 'max' => 1000000000 ) ),
+				'additional_funds'        => self::sanitize_field( $src['additional_funds'] ?? 0, 'float_range', array( 'min' => 0, 'max' => 1000000000 ) ),
+				'source_url'              => $source_url,
+				'verified_date'           => $verified_date,
+				'documents'               => $documents,
+			);
+		}
 		return $clean;
 	}
 
@@ -1629,6 +1807,9 @@ class Advit_Website_Schema {
 				}
 			}
 			$result['pages'] = self::sanitize_pages( $decoded['pages'] );
+		}
+		if ( isset( $decoded['study_tools'] ) && is_array( $decoded['study_tools'] ) ) {
+			$result['study_tools'] = self::sanitize_study_tools( $decoded['study_tools'] );
 		}
 		if ( isset( $decoded['contact'] ) && is_array( $decoded['contact'] ) ) {
 			$allowed_contact = array_keys( $defaults['contact'] );

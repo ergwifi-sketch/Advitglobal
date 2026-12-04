@@ -25,10 +25,11 @@ class Advit_Website_Admin {
 			'hero'          => __( '2. Hero & Destinations', 'advit-ems' ),
 			'home_sections' => __( '3. Homepage Sections', 'advit-ems' ),
 			'pages'         => __( '4. Pages', 'advit-ems' ),
-			'contact'       => __( '5. Contact & Social', 'advit-ems' ),
-			'brand'         => __( '6. Brand & Design', 'advit-ems' ),
-			'menus_footer'  => __( '7. Menus & Footer', 'advit-ems' ),
-			'cpts'          => __( '8. Testimonials, Teachers & Stories', 'advit-ems' ),
+			'study_tools'   => __( '5. Study Abroad Tools', 'advit-ems' ),
+			'contact'       => __( '6. Contact & Social', 'advit-ems' ),
+			'brand'         => __( '7. Brand & Design', 'advit-ems' ),
+			'menus_footer'  => __( '8. Menus & Footer', 'advit-ems' ),
+			'cpts'          => __( '9. Testimonials, Teachers & Stories', 'advit-ems' ),
 		);
 	}
 
@@ -133,6 +134,9 @@ class Advit_Website_Admin {
 								break;
 							case 'pages':
 								self::render_pages_tab( $settings['pages'] ?? array(), $page_defs, $active_pg, $can_edit );
+								break;
+							case 'study_tools':
+								self::render_study_tools_tab( $settings['study_tools'] ?? array(), $can_edit );
 								break;
 							case 'contact':
 								self::render_contact_tab( $settings['contact'] ?? array(), $can_edit );
@@ -647,7 +651,7 @@ class Advit_Website_Admin {
 								<button type="button" class="button button-small advit-move-up" title="<?php esc_attr_e( 'Move up', 'advit-ems' ); ?>">↑</button>
 								<button type="button" class="button button-small advit-move-down" title="<?php esc_attr_e( 'Move down', 'advit-ems' ); ?>">↓</button>
 							<?php endif; ?>
-							<label><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[enabled]" value="1" <?php checked( ! empty( $sec['enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Show Section', 'advit-ems' ); ?></label>
+							<label><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[enabled]" value="1" <?php checked( ! empty( $sec['enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php echo 'advit_message' === $key ? esc_html__( 'Show MD message on all devices', 'advit-ems' ) : esc_html__( 'Show Section', 'advit-ems' ); ?></label>
 						</div>
 					</div>
 					<input type="hidden" class="advit-order-input" name="<?php echo esc_attr( $pfx ); ?>[order]" value="<?php echo esc_attr( (string) ( $sec['order'] ?? 1 ) ); ?>" />
@@ -667,6 +671,9 @@ class Advit_Website_Admin {
 							<label><?php esc_html_e( 'Section Body', 'advit-ems' ); ?></label>
 							<textarea rows="2" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[body]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $sec['body'] ?? '' ) ); ?></textarea>
 						</p>
+						<?php if ( 'advit_message' === $key ) : ?>
+							<p><label><?php esc_html_e( 'Small label above title', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[kicker]" value="<?php echo esc_attr( (string) ( $sec['kicker'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+						<?php endif; ?>
 						<?php if ( isset( $sec['card_count'] ) ) : ?>
 							<p>
 								<label><?php echo 'teachers' === $key ? esc_html__( 'Maximum teacher profiles to show (homepage & directory)', 'advit-ems' ) : esc_html__( 'Maximum cards to show', 'advit-ems' ); ?></label>
@@ -733,6 +740,62 @@ class Advit_Website_Admin {
 						<summary><?php esc_html_e( 'Section heading design', 'advit-ems' ); ?></summary>
 						<?php self::render_home_heading_design_fields( $pfx . '[heading_design]', (array) ( $sec['heading_design'] ?? array() ), $disabled ); ?>
 					</details>
+					<?php if ( 'advit_message' === $key ) : ?>
+						<details class="advit-home-heading-settings" open>
+							<summary><?php esc_html_e( 'MD message photo and section design', 'advit-ems' ); ?></summary>
+							<div class="advit-grid-2">
+								<p class="advit-col-span-2">
+									<label><input type="hidden" name="<?php echo esc_attr( $pfx ); ?>[image_enabled]" value="0" /><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[image_enabled]" value="1" <?php checked( ! empty( $sec['image_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Show the MD photo', 'advit-ems' ); ?></label>
+									<?php self::render_media_picker( $pfx . '[image_id]', (int) ( $sec['image_id'] ?? 0 ), $can_edit ); ?>
+								</p>
+								<p><label><?php esc_html_e( 'Photo side on desktop/tablet', 'advit-ems' ); ?>
+									<select name="<?php echo esc_attr( $pfx ); ?>[image_side]" <?php echo esc_attr( $disabled ); ?>>
+										<option value="right" <?php selected( (string) ( $sec['image_side'] ?? 'right' ), 'right' ); ?>><?php esc_html_e( 'Right of message', 'advit-ems' ); ?></option>
+										<option value="left" <?php selected( (string) ( $sec['image_side'] ?? 'right' ), 'left' ); ?>><?php esc_html_e( 'Left of message', 'advit-ems' ); ?></option>
+									</select>
+								</label></p>
+								<p><label><?php esc_html_e( 'Photo placement on mobile', 'advit-ems' ); ?>
+									<select name="<?php echo esc_attr( $pfx ); ?>[mobile_image_position]" <?php echo esc_attr( $disabled ); ?>>
+										<option value="top" <?php selected( (string) ( $sec['mobile_image_position'] ?? 'bottom' ), 'top' ); ?>><?php esc_html_e( 'Above the message', 'advit-ems' ); ?></option>
+										<option value="bottom" <?php selected( (string) ( $sec['mobile_image_position'] ?? 'bottom' ), 'bottom' ); ?>><?php esc_html_e( 'Below the message', 'advit-ems' ); ?></option>
+									</select>
+								</label></p>
+								<p><label><?php esc_html_e( 'Photo crop / focus', 'advit-ems' ); ?>
+									<select name="<?php echo esc_attr( $pfx ); ?>[image_object_position]" <?php echo esc_attr( $disabled ); ?>>
+										<?php foreach ( array( 'center' => __( 'Center', 'advit-ems' ), 'top' => __( 'Top', 'advit-ems' ), 'bottom' => __( 'Bottom', 'advit-ems' ), 'left' => __( 'Left', 'advit-ems' ), 'right' => __( 'Right', 'advit-ems' ) ) as $position => $label ) : ?>
+											<option value="<?php echo esc_attr( $position ); ?>" <?php selected( (string) ( $sec['image_object_position'] ?? 'center' ), $position ); ?>><?php echo esc_html( $label ); ?></option>
+										<?php endforeach; ?>
+									</select>
+								</label></p>
+								<p><label><?php esc_html_e( 'Photo frame effect', 'advit-ems' ); ?>
+									<select name="<?php echo esc_attr( $pfx ); ?>[image_style]" <?php echo esc_attr( $disabled ); ?>>
+										<option value="glow" <?php selected( (string) ( $sec['image_style'] ?? 'glow' ), 'glow' ); ?>><?php esc_html_e( 'Gold glow', 'advit-ems' ); ?></option>
+										<option value="frame" <?php selected( (string) ( $sec['image_style'] ?? 'glow' ), 'frame' ); ?>><?php esc_html_e( 'Simple frame', 'advit-ems' ); ?></option>
+										<option value="none" <?php selected( (string) ( $sec['image_style'] ?? 'glow' ), 'none' ); ?>><?php esc_html_e( 'No frame', 'advit-ems' ); ?></option>
+									</select>
+								</label></p>
+								<p><label><?php esc_html_e( 'Photo border width (px)', 'advit-ems' ); ?><input type="number" min="0" max="12" name="<?php echo esc_attr( $pfx ); ?>[image_border_width]" value="<?php echo esc_attr( (string) ( $sec['image_border_width'] ?? 3 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Photo border color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[image_border_color]" value="<?php echo esc_attr( (string) ( $sec['image_border_color'] ?? '#e7b943' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Photo corner radius (px)', 'advit-ems' ); ?><input type="number" min="0" max="60" name="<?php echo esc_attr( $pfx ); ?>[image_border_radius]" value="<?php echo esc_attr( (string) ( $sec['image_border_radius'] ?? 22 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Message text size (px)', 'advit-ems' ); ?><input type="number" min="14" max="28" name="<?php echo esc_attr( $pfx ); ?>[message_text_size]" value="<?php echo esc_attr( (string) ( $sec['message_text_size'] ?? 19 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Message font family', 'advit-ems' ); ?>
+									<select name="<?php echo esc_attr( $pfx ); ?>[message_font_family]" <?php echo esc_attr( $disabled ); ?>>
+										<option value="system-sans" <?php selected( (string) ( $sec['message_font_family'] ?? 'geometric-sans' ), 'system-sans' ); ?>><?php esc_html_e( 'System Sans', 'advit-ems' ); ?></option>
+										<option value="geometric-sans" <?php selected( (string) ( $sec['message_font_family'] ?? 'geometric-sans' ), 'geometric-sans' ); ?>><?php esc_html_e( 'Geometric Sans', 'advit-ems' ); ?></option>
+										<option value="classic-serif" <?php selected( (string) ( $sec['message_font_family'] ?? 'geometric-sans' ), 'classic-serif' ); ?>><?php esc_html_e( 'Classic Serif', 'advit-ems' ); ?></option>
+									</select>
+								</label></p>
+								<p><label><?php esc_html_e( 'Message text color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[message_text_color]" value="<?php echo esc_attr( (string) ( $sec['message_text_color'] ?? '#e7edf7' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Small label color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[message_kicker_color]" value="<?php echo esc_attr( (string) ( $sec['message_kicker_color'] ?? '#e7b943' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Button background color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[button_background_color]" value="<?php echo esc_attr( (string) ( $sec['button_background_color'] ?? '#a77800' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Button text color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[button_text_color]" value="<?php echo esc_attr( (string) ( $sec['button_text_color'] ?? '#ffffff' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Button text size (px)', 'advit-ems' ); ?><input type="number" min="12" max="24" name="<?php echo esc_attr( $pfx ); ?>[button_text_size]" value="<?php echo esc_attr( (string) ( $sec['button_text_size'] ?? 16 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Section outer background', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[section_background_color]" value="<?php echo esc_attr( (string) ( $sec['section_background_color'] ?? '#f1eadf' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Message panel background start', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[panel_background_start]" value="<?php echo esc_attr( (string) ( $sec['panel_background_start'] ?? '#0a1f44' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+								<p><label><?php esc_html_e( 'Message panel background end', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[panel_background_end]" value="<?php echo esc_attr( (string) ( $sec['panel_background_end'] ?? '#163c77' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							</div>
+						</details>
+					<?php endif; ?>
 					<?php if ( 'course_cards' === $key ) : ?>
 						<details class="advit-home-heading-settings">
 							<summary><?php esc_html_e( 'PTE packages heading design', 'advit-ems' ); ?></summary>
@@ -1054,13 +1117,57 @@ class Advit_Website_Admin {
 				<td><input type="text" class="large-text" name="<?php echo esc_attr( $pfx ); ?>[title]" value="<?php echo esc_attr( (string) ( $pg['title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
 			</tr>
 			<tr>
-				<th><label><?php esc_html_e( 'Intro Text', 'advit-ems' ); ?></label></th>
+				<th><label><?php esc_html_e( 'Tagline / Intro Text', 'advit-ems' ); ?></label></th>
 				<td><textarea rows="3" class="large-text" name="<?php echo esc_attr( $pfx ); ?>[intro]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $pg['intro'] ?? '' ) ); ?></textarea></td>
 			</tr>
 			<tr>
 				<th><label><?php esc_html_e( 'Banner Image', 'advit-ems' ); ?></label></th>
 				<td>
 					<?php self::render_media_picker( $pfx . '[banner_id]', (int) ( $pg['banner_id'] ?? 0 ), $can_edit ); ?>
+				</td>
+			</tr>
+			<tr>
+				<th><label><?php esc_html_e( 'Banner Background Video', 'advit-ems' ); ?></label></th>
+				<td>
+					<?php self::render_video_picker( $pfx . '[banner_video_id]', (int) ( $pg['banner_video_id'] ?? 0 ), $can_edit ); ?>
+					<p class="description"><?php esc_html_e( 'Choose an MP4, WebM, or OGG video. The image above is used as the video poster/fallback.', 'advit-ems' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th><label><?php esc_html_e( 'Banner Design', 'advit-ems' ); ?></label></th>
+				<td>
+					<div class="advit-grid-2">
+						<p><label><?php esc_html_e( 'Background start color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[banner_background_color]" value="<?php echo esc_attr( (string) ( $pg['banner_background_color'] ?? '#38251c' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+						<p><label><?php esc_html_e( 'Background end color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[banner_background_end_color]" value="<?php echo esc_attr( (string) ( $pg['banner_background_end_color'] ?? '#573c2b' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+						<p><label><?php esc_html_e( 'Banner text color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[banner_text_color]" value="<?php echo esc_attr( (string) ( $pg['banner_text_color'] ?? '#ffffff' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+						<p><label><?php esc_html_e( 'Font family', 'advit-ems' ); ?>
+							<select name="<?php echo esc_attr( $pfx ); ?>[banner_font_family]" <?php echo esc_attr( $disabled ); ?>>
+								<option value="system-sans" <?php selected( (string) ( $pg['banner_font_family'] ?? 'geometric-sans' ), 'system-sans' ); ?>><?php esc_html_e( 'System Sans', 'advit-ems' ); ?></option>
+								<option value="geometric-sans" <?php selected( (string) ( $pg['banner_font_family'] ?? 'geometric-sans' ), 'geometric-sans' ); ?>><?php esc_html_e( 'Geometric Sans', 'advit-ems' ); ?></option>
+								<option value="classic-serif" <?php selected( (string) ( $pg['banner_font_family'] ?? 'geometric-sans' ), 'classic-serif' ); ?>><?php esc_html_e( 'Classic Serif', 'advit-ems' ); ?></option>
+							</select>
+						</label></p>
+						<p><label><?php esc_html_e( 'Title size (px)', 'advit-ems' ); ?><input type="number" min="28" max="72" name="<?php echo esc_attr( $pfx ); ?>[banner_title_size]" value="<?php echo esc_attr( (string) ( $pg['banner_title_size'] ?? 52 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+						<p><label><?php esc_html_e( 'Tagline text color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $pfx ); ?>[banner_intro_text_color]" value="<?php echo esc_attr( (string) ( $pg['banner_intro_text_color'] ?? '#eef4ff' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+						<p><label><?php esc_html_e( 'Tagline font family', 'advit-ems' ); ?>
+							<select name="<?php echo esc_attr( $pfx ); ?>[banner_intro_font_family]" <?php echo esc_attr( $disabled ); ?>>
+								<option value="system-sans" <?php selected( (string) ( $pg['banner_intro_font_family'] ?? 'geometric-sans' ), 'system-sans' ); ?>><?php esc_html_e( 'System Sans', 'advit-ems' ); ?></option>
+								<option value="geometric-sans" <?php selected( (string) ( $pg['banner_intro_font_family'] ?? 'geometric-sans' ), 'geometric-sans' ); ?>><?php esc_html_e( 'Geometric Sans', 'advit-ems' ); ?></option>
+								<option value="classic-serif" <?php selected( (string) ( $pg['banner_intro_font_family'] ?? 'geometric-sans' ), 'classic-serif' ); ?>><?php esc_html_e( 'Classic Serif', 'advit-ems' ); ?></option>
+							</select>
+						</label></p>
+						<p><label><?php esc_html_e( 'Tagline size (px)', 'advit-ems' ); ?><input type="number" min="14" max="36" name="<?php echo esc_attr( $pfx ); ?>[banner_intro_size]" value="<?php echo esc_attr( (string) ( $pg['banner_intro_size'] ?? 17 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+						<p><label><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[banner_intro_enabled]" value="1" <?php checked( ! empty( $pg['banner_intro_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Show tagline / intro text', 'advit-ems' ); ?></label></p>
+						<p><label><?php esc_html_e( 'Background effect', 'advit-ems' ); ?>
+							<select name="<?php echo esc_attr( $pfx ); ?>[banner_effect]" <?php echo esc_attr( $disabled ); ?>>
+								<option value="glow" <?php selected( (string) ( $pg['banner_effect'] ?? 'glow' ), 'glow' ); ?>><?php esc_html_e( 'Ambient glow', 'advit-ems' ); ?></option>
+								<option value="grid" <?php selected( (string) ( $pg['banner_effect'] ?? 'glow' ), 'grid' ); ?>><?php esc_html_e( 'Neon grid', 'advit-ems' ); ?></option>
+								<option value="scanlines" <?php selected( (string) ( $pg['banner_effect'] ?? 'glow' ), 'scanlines' ); ?>><?php esc_html_e( 'Scan lines', 'advit-ems' ); ?></option>
+								<option value="none" <?php selected( (string) ( $pg['banner_effect'] ?? 'glow' ), 'none' ); ?>><?php esc_html_e( 'No effect', 'advit-ems' ); ?></option>
+							</select>
+						</label></p>
+					</div>
+					<p class="description"><?php esc_html_e( 'The Portals page intro stays on one line on wide screens and wraps naturally on mobile.', 'advit-ems' ); ?></p>
 				</td>
 			</tr>
 			<?php if ( in_array( $active_pg, array( 'pte', 'ielts', 'duolingo', 'education_consulting', 'other_courses' ), true ) ) : ?>
@@ -1166,6 +1273,7 @@ class Advit_Website_Admin {
 				foreach ( $blocks as $bi => $block ) {
 					self::render_page_block_row( $active_pg, (int) $bi, $block, $can_edit );
 				}
+
 			endif;
 			?>
 		</div>
@@ -1175,6 +1283,39 @@ class Advit_Website_Admin {
 				<?php self::render_page_block_row( $active_pg, '__INDEX__', array( 'heading' => '', 'content' => '', 'image_id' => 0, 'button_label' => '', 'button_url' => '' ), true ); ?>
 			</script>
 		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Render verified study-abroad budgeting figures and conditional document checklists.
+	 *
+	 * @param array<string, mixed> $countries Country settings.
+	 * @param bool                 $can_edit  Edit permission.
+	 * @return void
+	 */
+	private static function render_study_tools_tab( array $countries, bool $can_edit ): void {
+		$defaults = Advit_Website_Schema::get_study_tools_defaults();
+		$disabled = $can_edit ? '' : 'disabled';
+		?>
+		<h2><?php esc_html_e( 'Study Abroad Cost, Visa Funds & Document Checklists', 'advit-ems' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Enter only figures and document requirements checked against official sources. The public calculator labels these as estimates; exchange rates are fetched from ExchangeRate-API and are updated daily.', 'advit-ems' ); ?></p>
+		<?php foreach ( $defaults as $key => $default ) : ?>
+			<?php $country = isset( $countries[ $key ] ) && is_array( $countries[ $key ] ) ? array_merge( $default, $countries[ $key ] ) : $default; ?>
+			<details class="advit-repeater-row" <?php echo 'australia' === $key || 'united_kingdom' === $key ? 'open' : ''; ?>>
+				<summary><strong><?php echo esc_html( $default['name'] . ' (' . $default['currency'] . ')' ); ?></strong></summary>
+				<div class="advit-grid-2" style="margin-top:14px">
+					<p><label><?php esc_html_e( 'Annual living-funds reference', 'advit-ems' ); ?><input type="number" min="0" step="0.01" class="widefat" name="study_tools[<?php echo esc_attr( $key ); ?>][annual_living_funds]" value="<?php echo esc_attr( (string) $country['annual_living_funds'] ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+					<p><label><?php esc_html_e( 'Estimated tuition per year', 'advit-ems' ); ?><input type="number" min="0" step="0.01" class="widefat" name="study_tools[<?php echo esc_attr( $key ); ?>][annual_tuition_estimate]" value="<?php echo esc_attr( (string) $country['annual_tuition_estimate'] ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+					<p><label><?php esc_html_e( 'Additional one-time funds (optional)', 'advit-ems' ); ?><input type="number" min="0" step="0.01" class="widefat" name="study_tools[<?php echo esc_attr( $key ); ?>][additional_funds]" value="<?php echo esc_attr( (string) $country['additional_funds'] ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+					<p><label><?php esc_html_e( 'Official source URL (HTTPS)', 'advit-ems' ); ?><input type="url" class="widefat" name="study_tools[<?php echo esc_attr( $key ); ?>][source_url]" value="<?php echo esc_attr( (string) $country['source_url'] ); ?>" placeholder="https://" <?php echo esc_attr( $disabled ); ?> /></label></p>
+					<p><label><?php esc_html_e( 'Last verified date', 'advit-ems' ); ?><input type="date" name="study_tools[<?php echo esc_attr( $key ); ?>][verified_date]" value="<?php echo esc_attr( (string) $country['verified_date'] ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+					<p class="advit-col-span-2"><label><?php esc_html_e( 'Document checklist (one requirement per line)', 'advit-ems' ); ?>
+						<textarea rows="5" class="widefat" name="study_tools[<?php echo esc_attr( $key ); ?>][documents]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( implode( "\n", (array) $country['documents'] ) ); ?></textarea>
+					</label></p>
+				</div>
+				<p class="description"><?php esc_html_e( 'Currency is fixed for the selected destination. A zero amount or empty checklist means that value has not yet been verified and entered.', 'advit-ems' ); ?></p>
+			</details>
+		<?php endforeach; ?>
 		<?php
 	}
 
@@ -1568,6 +1709,34 @@ class Advit_Website_Admin {
 	}
 
 	/**
+	 * Render a wp.media picker restricted to video attachments.
+	 *
+	 * @param string $input_name    Field name.
+	 * @param int    $attachment_id Current attachment ID.
+	 * @param bool   $can_edit      Edit permission.
+	 * @return void
+	 */
+	private static function render_video_picker( string $input_name, int $attachment_id, bool $can_edit ): void {
+		$video_url = $attachment_id > 0 ? wp_get_attachment_url( $attachment_id ) : '';
+		?>
+		<div class="advit-video-picker">
+			<input type="hidden" class="advit-video-id" name="<?php echo esc_attr( $input_name ); ?>" value="<?php echo esc_attr( (string) $attachment_id ); ?>" />
+			<div class="advit-video-preview">
+				<?php if ( $video_url ) : ?>
+					<video src="<?php echo esc_url( $video_url ); ?>" controls muted preload="metadata" style="max-width:240px;max-height:100px"></video>
+				<?php else : ?>
+					<span class="advit-media-placeholder"><?php esc_html_e( 'No video selected', 'advit-ems' ); ?></span>
+				<?php endif; ?>
+			</div>
+			<?php if ( $can_edit ) : ?>
+				<button type="button" class="button advit-video-select"><?php esc_html_e( 'Select Video', 'advit-ems' ); ?></button>
+				<button type="button" class="button-link advit-video-clear"><?php esc_html_e( 'Clear Video', 'advit-ems' ); ?></button>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Render simple link repeater row.
 	 *
 	 * @param string               $base     Field prefix.
@@ -1629,6 +1798,12 @@ class Advit_Website_Admin {
 				$raw   = isset( $_POST['home_sections'] ) && is_array( $_POST['home_sections'] ) ? wp_unslash( $_POST['home_sections'] ) : array();
 				$clean = Advit_Website_Schema::sanitize_home_sections( $raw );
 				Advit_Website_Store::save_section( 'home_sections', $clean );
+				break;
+
+			case 'study_tools':
+				$raw   = isset( $_POST['study_tools'] ) && is_array( $_POST['study_tools'] ) ? wp_unslash( $_POST['study_tools'] ) : array();
+				$clean = Advit_Website_Schema::sanitize_study_tools( $raw );
+				Advit_Website_Store::save_section( 'study_tools', $clean );
 				break;
 
 			case 'pages':
@@ -1786,6 +1961,9 @@ class Advit_Website_Admin {
 		}
 		if ( 'contact' === $tab ) {
 			return home_url( '/contact-us/' );
+		}
+		if ( 'study_tools' === $tab ) {
+			return home_url( '/free-mock-tests/#cost-visa-calculator' );
 		}
 		return home_url( '/' );
 	}

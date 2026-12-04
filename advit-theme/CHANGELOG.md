@@ -1,5 +1,29 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.24]
+### Added
+- Responsive ADVIT portal cards and customizable page banners with optional video backgrounds.
+- Portal tagline can be hidden or independently styled for size, font, and color.
+- Editable, hideable MD message and portrait layouts for desktop and mobile.
+- Study-abroad calculator, destination checklists, and course finder links under Tools.
+
+## [1.9.23]
+### Changed
+- The primary menu shows ADVIT Portals for signed-out visitors and routes signed-in users to their role-specific dashboard.
+
+## [1.9.22]
+### Fixed
+- Selecting any mobile navigation link now closes the drawer; submenu arrows remain available to expand nested links.
+- About Us parent links navigate to the About page instead of only toggling its dropdown.
+
+## [1.9.21]
+### Changed
+- On mobile, the homepage hero image and globe appear before the headline and description.
+
+## [1.9.20]
+### Changed
+- Mobile navigation opens as a left-side drawer with a dimmed backdrop, close button, outside-click, and Escape support.
+
 ## [1.9.19]
 ### Fixed
 - The realistic hero globe defaults to the upper-right on mobile and supports an administrator-selected corner.

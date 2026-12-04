@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.9.19' );
+define( 'ADVIT_THEME_VERSION', '1.9.24' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 
@@ -93,7 +93,7 @@ function advit_theme_normalize_nav_link( array $atts, $menu_item = null, $args =
 add_filter( 'nav_menu_link_attributes', 'advit_theme_normalize_nav_link', 20, 3 );
 
 /**
- * Put the About Us page inside its primary-menu dropdown and disable its parent link.
+ * Put the About Us page inside the primary-menu dropdown and keep the parent link usable.
  *
  * @param array<int, WP_Post> $items Menu items.
  * @param object              $args  Menu arguments.
@@ -124,8 +124,8 @@ function advit_theme_add_about_page_to_primary_submenu( array $items, object $ar
 		return $items;
 	}
 
-	$parent->url     = '#';
-	$parent->classes = array_values( array_unique( array_merge( (array) ( $parent->classes ?? array() ), array( 'advit-dropdown-only' ) ) ) );
+	$parent->url     = $about_url;
+	$parent->classes = array_values( array_diff( (array) ( $parent->classes ?? array() ), array( 'advit-dropdown-only' ) ) );
 	foreach ( $items as $item ) {
 		if (
 			(int) ( $item->menu_item_parent ?? 0 ) === (int) $parent->ID
@@ -157,6 +157,120 @@ function advit_theme_add_about_page_to_primary_submenu( array $items, object $ar
 	return $items;
 }
 add_filter( 'wp_nav_menu_objects', 'advit_theme_add_about_page_to_primary_submenu', 10, 2 );
+
+/**
+ * Add the study-abroad tools to an existing Tools dropdown without duplicating menu entries.
+ *
+ * @param array<int, WP_Post> $items Menu items.
+ * @param object              $args  Menu arguments.
+ * @return array<int, WP_Post>
+ */
+function advit_theme_add_study_tools_to_primary_submenu( array $items, object $args ): array {
+	if ( 'primary' !== ( $args->theme_location ?? '' ) ) {
+		return $items;
+	}
+
+	$parent = null;
+	$parent_index = null;
+	foreach ( $items as $index => $item ) {
+		if ( 0 === (int) ( $item->menu_item_parent ?? 0 ) && 'tools' === strtolower( trim( wp_strip_all_tags( (string) ( $item->title ?? '' ) ) ) ) ) {
+			$parent = $item;
+			$parent_index = $index;
+			break;
+		}
+	}
+	if ( ! $parent || null === $parent_index ) {
+		return $items;
+	}
+
+	$links = array(
+		array( __( 'Cost & Visa Fund Calculator', 'advit-theme' ), home_url( '/free-mock-tests/#cost-visa-calculator' ) ),
+		array( __( 'Document Checklists', 'advit-theme' ), home_url( '/free-mock-tests/#document-checklists' ) ),
+		array( __( 'Eligibility & Course Finder', 'advit-theme' ), home_url( '/free-mock-tests/#eligibility-course-finder' ) ),
+	);
+	$item_ids = array_map( static fn ( $item ): int => (int) ( $item->ID ?? 0 ), $items );
+	$next_id = empty( $item_ids ) ? 1 : max( $item_ids ) + 1;
+	$new_items = array();
+	foreach ( $links as $link ) {
+		$exists = false;
+		foreach ( $items as $item ) {
+			if ( (int) ( $item->menu_item_parent ?? 0 ) === (int) $parent->ID && untrailingslashit( (string) ( $item->url ?? '' ) ) === untrailingslashit( $link[1] ) ) {
+				$exists = true;
+				break;
+			}
+		}
+		if ( $exists ) {
+			continue;
+		}
+		$menu_item = clone $parent;
+		$menu_item->ID = $next_id++;
+		$menu_item->db_id = $menu_item->ID;
+		$menu_item->menu_item_parent = (string) $parent->ID;
+		$menu_item->object_id = 0;
+		$menu_item->object = 'custom';
+		$menu_item->type = 'custom';
+		$menu_item->title = $link[0];
+		$menu_item->url = $link[1];
+		$menu_item->classes = array( 'menu-item' );
+		$menu_item->current = false;
+		$menu_item->current_item_parent = false;
+		$menu_item->current_item_ancestor = false;
+		$new_items[] = $menu_item;
+	}
+	if ( $new_items ) {
+		array_splice( $items, $parent_index + 1, 0, $new_items );
+	}
+	return $items;
+}
+add_filter( 'wp_nav_menu_objects', 'advit_theme_add_study_tools_to_primary_submenu', 15, 2 );
+
+/**
+ * Get the current user's role-based dashboard URL.
+ *
+ * @return string
+ */
+function advit_theme_current_user_dashboard_url(): string {
+	$user = wp_get_current_user();
+	$page_slug = in_array( 'advit_student', (array) $user->roles, true ) ? 'student-dashboard' : 'role-dashboard';
+	$page = get_page_by_path( $page_slug );
+	return $page ? (string) get_permalink( $page ) : home_url( '/' . $page_slug . '/' );
+}
+
+/**
+ * Change the Portals menu item into the signed-in user's dashboard link.
+ *
+ * @param array<int, WP_Post> $items Menu items.
+ * @param object              $args  Menu arguments.
+ * @return array<int, WP_Post>
+ */
+function advit_theme_customize_portal_menu_item( array $items, object $args ): array {
+	if ( 'primary' !== ( $args->theme_location ?? '' ) ) {
+		return $items;
+	}
+
+	$portals_page = get_page_by_path( 'portals' );
+	$is_logged_in = is_user_logged_in();
+	$portal_url = $is_logged_in
+		? advit_theme_current_user_dashboard_url()
+		: ( $portals_page ? (string) get_permalink( $portals_page ) : home_url( '/portals/' ) );
+
+	foreach ( $items as $item ) {
+		$is_portals_item = in_array( 'advit-nav-portal-item', (array) ( $item->classes ?? array() ), true )
+			|| ( $portals_page instanceof WP_Post && isset( $item->object_id ) && (int) $item->object_id === (int) $portals_page->ID );
+		if ( ! $is_portals_item ) {
+			$is_portals_item = 'advit portals' === strtolower( trim( wp_strip_all_tags( (string) ( $item->title ?? '' ) ) ) );
+		}
+		if ( ! $is_portals_item ) {
+			continue;
+		}
+
+		$item->title = $is_logged_in ? __( 'Dashboard', 'advit-theme' ) : __( 'ADVIT Portals', 'advit-theme' );
+		$item->url = $portal_url;
+	}
+
+	return $items;
+}
+add_filter( 'wp_nav_menu_objects', 'advit_theme_customize_portal_menu_item', 20, 2 );
 
 /**
  * Always render the education consulting page with its destination-advisor template.

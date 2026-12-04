@@ -1,0 +1,263 @@
+.advit-study-tools {
+	display: grid;
+	gap: clamp(24px, 4vw, 42px);
+	margin: clamp(34px, 6vw, 72px) 0;
+}
+
+.advit-study-tool {
+	scroll-margin-top: 110px;
+	padding: clamp(20px, 4vw, 38px);
+	border: 1px solid rgba(14, 42, 84, .12);
+	border-radius: 22px;
+	background: linear-gradient(145deg, #fff, #f3f6fb);
+	box-shadow: 0 16px 42px rgba(13, 36, 72, .08);
+}
+
+.advit-study-tool__heading {
+	max-width: 760px;
+	margin-bottom: 22px;
+}
+
+.advit-study-tool__heading > span {
+	color: #916800;
+	font-size: .75rem;
+	font-weight: 800;
+	letter-spacing: .14em;
+}
+
+.advit-study-tool__heading h2 {
+	margin: 8px 0;
+	color: #10294f;
+	font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+
+.advit-study-tool__heading p,
+.advit-study-tool__disclaimer {
+	color: #53647b;
+	line-height: 1.65;
+}
+
+.advit-study-tool__layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1.1fr) minmax(260px, .9fr);
+	gap: 18px;
+	align-items: stretch;
+}
+
+.advit-study-tool__form {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+	padding: clamp(16px, 3vw, 24px);
+	border: 1px solid #dfe6f0;
+	border-radius: 16px;
+	background: #fff;
+}
+
+.advit-study-tool__form label {
+	display: grid;
+	gap: 7px;
+	color: #263a57;
+	font-size: .9rem;
+	font-weight: 700;
+}
+
+.advit-study-tool__form input,
+.advit-study-tool__form select {
+	width: 100%;
+	min-width: 0;
+	min-height: 44px;
+	padding: 9px 11px;
+	border: 1px solid #cbd6e5;
+	border-radius: 9px;
+	background: #fff;
+	color: #172a46;
+	font: inherit;
+}
+
+.advit-study-tool__reference,
+.advit-study-tool__source,
+.advit-study-tool__disclaimer {
+	grid-column: 1 / -1;
+	margin: 0;
+	font-size: .86rem;
+}
+
+.advit-study-tool__source a {
+	color: #0c5d98;
+	font-weight: 700;
+}
+
+.advit-study-tool__result {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 10px;
+	padding: clamp(20px, 3vw, 30px);
+	border: 1px solid rgba(255, 255, 255, .16);
+	border-radius: 16px;
+	background: linear-gradient(145deg, #0b2148, #173e76);
+	color: #fff;
+}
+
+.advit-study-tool__result > span {
+	color: #d3deef;
+	font-size: .9rem;
+}
+
+.advit-study-tool__result > strong {
+	color: #f4cc62;
+	font-size: clamp(1.35rem, 3vw, 2rem);
+	font-variant-numeric: tabular-nums;
+}
+
+.advit-study-tool__result p {
+	margin: 4px 0 0;
+	color: #d3deef;
+	font-size: .82rem;
+	line-height: 1.5;
+}
+
+.advit-study-tool__retry {
+	padding: 8px 12px;
+	border: 1px solid rgba(255,255,255,.35);
+	border-radius: 8px;
+	background: transparent;
+	color: #fff;
+	cursor: pointer;
+}
+
+.advit-study-tool__retry:disabled {
+	opacity: .6;
+	cursor: wait;
+}
+
+.advit-study-tool__disclaimer {
+	margin-top: 18px;
+}
+
+.advit-study-checklist {
+	grid-template-columns: minmax(220px, .45fr) minmax(0, 1fr);
+}
+
+.advit-study-checklist__items {
+	display: grid;
+	gap: 9px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.advit-study-checklist__items li {
+	padding: 10px 12px;
+	border: 1px solid #e0e7f0;
+	border-radius: 9px;
+	background: #f8faff;
+	color: #263a57;
+}
+
+.advit-study-checklist__items label {
+	display: flex;
+	grid-template-columns: auto 1fr;
+	align-items: flex-start;
+	gap: 9px;
+}
+
+.advit-study-checklist__items input {
+	width: 17px;
+	min-height: 17px;
+	margin-top: 2px;
+	accent-color: #916800;
+}
+
+.advit-study-checklist__empty {
+	grid-column: 1 / -1;
+	color: #53647b !important;
+}
+
+.advit-course-finder {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	align-items: end;
+}
+
+.advit-course-finder > button {
+	min-height: 44px;
+}
+
+.advit-course-finder__results {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+	gap: 14px;
+	margin-top: 18px;
+	color: #53647b;
+}
+
+.advit-course-match {
+	padding: 18px;
+	border: 1px solid #dfe6f0;
+	border-radius: 14px;
+	background: #fff;
+	color: #33465f;
+}
+
+.advit-course-match h3 {
+	margin: 0 0 6px;
+	color: #10294f;
+	font-size: 1.05rem;
+}
+
+.advit-course-match p {
+	line-height: 1.6;
+}
+
+.advit-course-match__country {
+	color: #6d5716;
+	font-size: .88rem;
+	font-weight: 700;
+}
+
+.advit-course-match ul {
+	display: grid;
+	gap: 5px;
+	padding-left: 20px;
+	font-size: .88rem;
+}
+
+.advit-course-match a {
+	color: #0c5d98;
+	font-weight: 700;
+}
+
+@media (max-width: 760px) {
+	.advit-study-tool__layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.advit-course-finder {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 520px) {
+	.advit-study-tool {
+		padding: 16px;
+		border-radius: 16px;
+	}
+
+	.advit-study-tool__form,
+	.advit-study-checklist,
+	.advit-course-finder {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.advit-study-tool *,
+	.advit-study-tool *::before,
+	.advit-study-tool *::after {
+		scroll-behavior: auto !important;
+		animation-duration: .01ms !important;
+		transition-duration: .01ms !important;
+	}
+}

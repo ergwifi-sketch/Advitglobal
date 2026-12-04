@@ -886,6 +886,9 @@ class Advit_Demo_Importer {
 		$tools_url  = $tools_page ? get_permalink( $tools_page ) : home_url( '/free-mock-tests/' );
 		$tools_id   = $add_custom( __( 'Tools', 'advit-ems' ), $tools_url );
 		$add_page( 'free-mock-tests', $tools_id, __( 'Mock Tests & Practice Tools', 'advit-ems' ) );
+		$add_custom( __( 'Cost & Visa Fund Calculator', 'advit-ems' ), home_url( '/free-mock-tests/#cost-visa-calculator' ), $tools_id );
+		$add_custom( __( 'Document Checklists', 'advit-ems' ), home_url( '/free-mock-tests/#document-checklists' ), $tools_id );
+		$add_custom( __( 'Eligibility & Course Finder', 'advit-ems' ), home_url( '/free-mock-tests/#eligibility-course-finder' ), $tools_id );
 		$add_page( 'ielts-band-estimator', $tools_id );
 		$add_page( 'ielts-to-pte-calculator', $tools_id );
 		$resources_url = home_url( '/#pte-learning-materials' );

@@ -171,6 +171,20 @@ advit_assert( 2 === count( $contact_settings['whatsapp_numbers'] ), 'WhatsApp re
 advit_assert( 'https://wa.me/9779811111111' === $contact_settings['whatsapp_url'], 'WhatsApp profile URL is editable and sanitized' );
 $home_defaults = Advit_Website_Schema::get_defaults()['home_sections'];
 advit_assert( ! empty( $home_defaults['faq']['enabled'] ) && count( $home_defaults['faq']['items'] ) >= 4, 'Homepage FAQ is enabled with demo answers by default' );
+advit_assert( 3 === $home_defaults['classroom_online']['order'] && 4 === $home_defaults['teachers']['order'], 'Classroom and online modes default before teacher profiles' );
+$GLOBALS['advit_test_options'][ Advit_Website_Store::CACHE_OPTION ] = array(
+	'schema_version' => Advit_Website_Schema::SCHEMA_VERSION,
+	'home_sections' => array(
+		'teachers' => array( 'order' => 3 ),
+		'classroom_online' => array( 'order' => 6 ),
+	),
+);
+$saved_section_order = array_keys( advit_get_home_sections() );
+advit_assert(
+	array_search( 'classroom_online', $saved_section_order, true ) < array_search( 'teachers', $saved_section_order, true ),
+	'Classroom and online modes render before teacher profiles even when saved after them'
+);
+unset( $GLOBALS['advit_test_options'][ Advit_Website_Store::CACHE_OPTION ] );
 $default_heading = $home_defaults['course_cards']['heading_design'];
 advit_assert( 'banner' === $default_heading['style'] && 'auto' === $default_heading['icon'] && '3d' === $default_heading['text_effect'] && '#071a37' === $default_heading['background_start'], 'Homepage headings default to the navy banner, automatic title-specific symbol, and 3D title text' );
 $education_defaults = Advit_Website_Schema::get_defaults()['pages']['education_consulting']['blocks'];
@@ -322,6 +336,35 @@ $png_post->post_type = 'attachment';
 $GLOBALS['advit_test_posts'][100] = $png_post;
 $GLOBALS['advit_test_mimes'][100] = 'image/png';
 advit_assert( 100 === Advit_Website_Schema::sanitize_image_attachment_id( 100 ), 'Attachment sanitiser accepts PNG MIME type' );
+$video_post            = new WP_Post();
+$video_post->ID        = 101;
+$video_post->post_type = 'attachment';
+$GLOBALS['advit_test_posts'][101] = $video_post;
+$GLOBALS['advit_test_mimes'][101] = 'video/mp4';
+advit_assert( 101 === Advit_Website_Schema::sanitize_video_attachment_id( 101 ), 'Video attachment sanitiser accepts MP4 MIME type' );
+advit_assert( 0 === Advit_Website_Schema::sanitize_video_attachment_id( 100 ), 'Video attachment sanitiser rejects image attachments' );
+$portal_banner_settings = Advit_Website_Schema::sanitize_pages(
+	array(
+		'portals' => array(
+			'banner_id' => 100,
+			'banner_video_id' => 101,
+			'banner_background_color' => '#123456',
+			'banner_background_end_color' => 'bad-color',
+			'banner_text_color' => '#abcdef',
+			'banner_font_family' => 'classic-serif',
+			'banner_title_size' => 90,
+			'banner_intro_size' => 10,
+			'banner_intro_enabled' => '0',
+			'banner_intro_text_color' => '#345678',
+			'banner_intro_font_family' => 'system-sans',
+			'banner_effect' => 'invalid',
+		),
+	)
+);
+advit_assert( 100 === $portal_banner_settings['portals']['banner_id'] && 101 === $portal_banner_settings['portals']['banner_video_id'], 'Page banner accepts validated image and video attachments' );
+advit_assert( '#123456' === $portal_banner_settings['portals']['banner_background_color'] && '#573c2b' === $portal_banner_settings['portals']['banner_background_end_color'] && '#abcdef' === $portal_banner_settings['portals']['banner_text_color'], 'Page banner colors are sanitized with safe defaults' );
+advit_assert( 'classic-serif' === $portal_banner_settings['portals']['banner_font_family'] && 72 === $portal_banner_settings['portals']['banner_title_size'] && 14 === $portal_banner_settings['portals']['banner_intro_size'] && 'glow' === $portal_banner_settings['portals']['banner_effect'], 'Page banner font, typography bounds, and visual effect are allowlisted' );
+advit_assert( false === $portal_banner_settings['portals']['banner_intro_enabled'] && '#345678' === $portal_banner_settings['portals']['banner_intro_text_color'] && 'system-sans' === $portal_banner_settings['portals']['banner_intro_font_family'], 'Page tagline visibility, color, and font are independently customizable' );
 $card_image_settings = Advit_Website_Schema::sanitize_home_sections(
 	array(
 		'custom_cards' => array(
@@ -333,6 +376,49 @@ $card_image_settings = Advit_Website_Schema::sanitize_home_sections(
 	)
 );
 advit_assert( 100 === $card_image_settings['custom_cards']['items'][0]['image_id'] && 0 === $card_image_settings['custom_cards']['items'][1]['image_id'], 'Custom card images accept raster attachments and reject SVGs' );
+$message_settings = Advit_Website_Schema::sanitize_home_sections(
+	array(
+		'advit_message' => array(
+			'enabled' => '1',
+			'kicker' => 'Message from our MD',
+			'image_id' => 100,
+			'image_enabled' => '0',
+			'image_side' => 'invalid',
+			'mobile_image_position' => 'top',
+			'image_style' => 'frame',
+			'image_border_width' => 18,
+			'message_text_size' => 40,
+			'message_font_family' => 'classic-serif',
+			'section_background_color' => '#112233',
+		),
+	)
+);
+advit_assert( 'Message from our MD' === $message_settings['advit_message']['kicker'] && 100 === $message_settings['advit_message']['image_id'] && false === $message_settings['advit_message']['image_enabled'], 'MD message supports editable label and hideable raster portrait' );
+advit_assert( 'right' === $message_settings['advit_message']['image_side'] && 'top' === $message_settings['advit_message']['mobile_image_position'] && 'frame' === $message_settings['advit_message']['image_style'], 'MD portrait placement and frame effect use allowlisted values' );
+advit_assert( 12 === $message_settings['advit_message']['image_border_width'] && 28 === $message_settings['advit_message']['message_text_size'] && '#112233' === $message_settings['advit_message']['section_background_color'], 'MD message visual settings enforce safe bounds' );
+$study_tool_settings = Advit_Website_Schema::sanitize_study_tools(
+	array(
+		'australia' => array(
+			'currency' => 'BAD',
+			'annual_living_funds' => '24500.75',
+			'annual_tuition_estimate' => '18000',
+			'additional_funds' => '1000',
+			'source_url' => 'https://immi.example.gov.au/student',
+			'verified_date' => '2026-03-12',
+			'documents' => "Passport\nConfirmation of Enrolment\n<script>bad</script>",
+		),
+		'united_kingdom' => array(
+			'source_url' => 'http://example.test/visa',
+			'verified_date' => '2026-13-40',
+			'documents' => "CAS\nFinancial evidence",
+		),
+		'unknown_country' => array( 'annual_living_funds' => '99' ),
+	)
+);
+advit_assert( 'AUD' === $study_tool_settings['australia']['currency'] && 24500.75 === $study_tool_settings['australia']['annual_living_funds'], 'Study tool currencies are fixed and finance figures are safely numeric' );
+advit_assert( 'https://immi.example.gov.au/student' === $study_tool_settings['australia']['source_url'] && '2026-03-12' === $study_tool_settings['australia']['verified_date'], 'Study tool source links require HTTPS and review dates are validated' );
+advit_assert( array( 'Passport', 'Confirmation of Enrolment', 'bad' ) === $study_tool_settings['australia']['documents'], 'Study tool checklist lines are sanitized and limited to plain text' );
+advit_assert( '' === $study_tool_settings['united_kingdom']['source_url'] && '' === $study_tool_settings['united_kingdom']['verified_date'] && array( 'CAS', 'Financial evidence' ) === $study_tool_settings['united_kingdom']['documents'], 'Invalid study tool sources and dates are rejected while checklist entries remain' );
 
 // 2. Announcement End-Before-Start & Date Validation.
 $ann_errors = array();

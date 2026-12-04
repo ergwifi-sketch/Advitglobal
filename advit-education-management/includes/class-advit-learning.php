@@ -75,7 +75,7 @@ class Advit_Learning {
 		);
 		$calendar_items = is_array( $events ) ? $events : array();
 		$batch_schedule = $batch_code
-			? $wpdb->get_row( $wpdb->prepare( "SELECT class_days, start_time, end_time, start_date, end_date FROM {$wpdb->prefix}advit_batches WHERE name = %s AND status = 'active' LIMIT 1", $batch_code ) )
+			? $wpdb->get_row( $wpdb->prepare( "SELECT name, class_days, start_time, end_time, start_date, end_date, delivery_mode, join_url, location, teacher_id FROM {$wpdb->prefix}advit_batches WHERE name = %s AND status = 'active' AND is_demo = 0 LIMIT 1", $batch_code ) )
 			: null;
 		if ( $batch_schedule && $batch_schedule->class_days && $batch_schedule->start_time ) {
 			$days = array_map( 'strtolower', array_filter( array_map( 'trim', explode( ',', (string) $batch_schedule->class_days ) ) ) );
@@ -158,6 +158,20 @@ class Advit_Learning {
 		}
 		$lesson_templates = get_posts( $template_query );
 		?>
+		<?php if ( $batch_schedule ) : ?>
+			<?php $batch_teacher = $batch_schedule->teacher_id ? get_userdata( (int) $batch_schedule->teacher_id ) : false; ?>
+			<div class="advit-portal-card">
+				<h2><?php esc_html_e( 'My class batch and schedule', 'advit-ems' ); ?></h2>
+				<p><strong><?php echo esc_html( (string) $batch_schedule->name ); ?></strong><?php if ( $batch_teacher ) : ?> · <?php echo esc_html( $batch_teacher->display_name ); ?><?php endif; ?></p>
+				<p><?php echo esc_html( (string) $batch_schedule->class_days . ' · ' . self::format_datetime( (string) ( current_time( 'Y-m-d' ) . ' ' . $batch_schedule->start_time ) ) ); ?>
+					<?php if ( $batch_schedule->start_date || $batch_schedule->end_date ) : ?><br><?php echo esc_html( (string) $batch_schedule->start_date . ' – ' . (string) $batch_schedule->end_date ); ?><?php endif; ?></p>
+				<?php if ( 'online' === $batch_schedule->delivery_mode && '' !== (string) $batch_schedule->join_url ) : ?>
+					<a class="advit-portal-button" href="<?php echo esc_url( (string) $batch_schedule->join_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join online class', 'advit-ems' ); ?></a>
+				<?php elseif ( 'classroom' === $batch_schedule->delivery_mode && '' !== (string) $batch_schedule->location ) : ?>
+					<p><?php esc_html_e( 'Classroom:', 'advit-ems' ); ?> <?php echo esc_html( (string) $batch_schedule->location ); ?></p>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
 		<div class="advit-portal-card">
 			<h2><?php esc_html_e( 'Learning progress by module', 'advit-ems' ); ?></h2>
 			<?php if ( empty( $module_progress ) ) : ?>
@@ -291,13 +305,13 @@ class Advit_Learning {
 		global $wpdb;
 		$user = wp_get_current_user();
 		$teacher_only = in_array( 'advit_teacher', (array) $user->roles, true ) && ! in_array( 'administrator', (array) $user->roles, true ) && ! in_array( 'advit_super_admin', (array) $user->roles, true );
-		$batches_sql = "SELECT id, name, course_slug FROM {$wpdb->prefix}advit_batches WHERE status = 'active'";
+		$batches_sql = "SELECT id, name, course_slug FROM {$wpdb->prefix}advit_batches WHERE status = 'active' AND is_demo = 0";
 		$batches = $teacher_only
 			? $wpdb->get_results( $wpdb->prepare( $batches_sql . ' AND teacher_id = %d ORDER BY name', $user->ID ) )
 			: $wpdb->get_results( $batches_sql . ' ORDER BY name' );
 		$tasks_sql = "SELECT t.id, t.batch_code, t.title, t.module_slug, t.due_at, b.course_slug, COUNT(DISTINCT s.id) AS assigned_count, SUM(CASE WHEN p.status = 'completed' THEN 1 ELSE 0 END) AS completed_count
 			FROM {$wpdb->prefix}advit_learning_tasks t
-			LEFT JOIN {$wpdb->prefix}advit_batches b ON b.name = t.batch_code
+			INNER JOIN {$wpdb->prefix}advit_batches b ON b.name = t.batch_code AND b.status = 'active' AND b.is_demo = 0
 			LEFT JOIN {$wpdb->prefix}advit_students s ON s.batch_code = t.batch_code AND s.archived = 0 AND s.status = 'active' AND s.user_id > 0 AND (s.remarks IS NULL OR s.remarks NOT LIKE '%DEMO DATA%')
 			LEFT JOIN {$wpdb->prefix}advit_task_progress p ON p.task_id = t.id AND p.student_id = s.id";
 		if ( $teacher_only ) {
@@ -305,8 +319,8 @@ class Advit_Learning {
 		}
 		$tasks = $wpdb->get_results( $tasks_sql . ' GROUP BY t.id ORDER BY t.due_at ASC, t.id DESC LIMIT 50' );
 		$events = $teacher_only
-			? $wpdb->get_results( $wpdb->prepare( "SELECT e.title, e.event_type, e.starts_at, e.batch_code FROM {$wpdb->prefix}advit_calendar_events e INNER JOIN {$wpdb->prefix}advit_batches b ON b.name = e.batch_code WHERE b.teacher_id = %d AND e.batch_code <> '' AND e.starts_at >= %s ORDER BY e.starts_at ASC LIMIT 30", $user->ID, current_time( 'mysql' ) ) )
-			: $wpdb->get_results( $wpdb->prepare( "SELECT title, event_type, starts_at, batch_code FROM {$wpdb->prefix}advit_calendar_events WHERE batch_code <> '' AND starts_at >= %s ORDER BY starts_at ASC LIMIT 30", current_time( 'mysql' ) ) );
+			? $wpdb->get_results( $wpdb->prepare( "SELECT e.title, e.event_type, e.starts_at, e.batch_code FROM {$wpdb->prefix}advit_calendar_events e INNER JOIN {$wpdb->prefix}advit_batches b ON b.name = e.batch_code WHERE b.teacher_id = %d AND b.status = 'active' AND b.is_demo = 0 AND e.batch_code <> '' AND e.starts_at >= %s ORDER BY e.starts_at ASC LIMIT 30", $user->ID, current_time( 'mysql' ) ) )
+			: $wpdb->get_results( $wpdb->prepare( "SELECT e.title, e.event_type, e.starts_at, e.batch_code FROM {$wpdb->prefix}advit_calendar_events e INNER JOIN {$wpdb->prefix}advit_batches b ON b.name = e.batch_code WHERE b.status = 'active' AND b.is_demo = 0 AND e.batch_code <> '' AND e.starts_at >= %s ORDER BY e.starts_at ASC LIMIT 30", current_time( 'mysql' ) ) );
 		$can_manage_staff_calendar = self::can_manage_staff_calendar();
 		$is_staff_member = (bool) array_intersect( self::STAFF_CALENDAR_ROLES, (array) $user->roles );
 		$staff_calendar_events = ( $can_manage_staff_calendar || $is_staff_member )
@@ -843,7 +857,7 @@ class Advit_Learning {
 
 	private static function authorized_batch( string $name ): ?object {
 		global $wpdb;
-		$batch = $wpdb->get_row( $wpdb->prepare( "SELECT id, name, course_slug, teacher_id FROM {$wpdb->prefix}advit_batches WHERE name = %s AND status = 'active' LIMIT 1", $name ) );
+		$batch = $wpdb->get_row( $wpdb->prepare( "SELECT id, name, course_slug, teacher_id FROM {$wpdb->prefix}advit_batches WHERE name = %s AND status = 'active' AND is_demo = 0 LIMIT 1", $name ) );
 		if ( ! $batch ) {
 			return null;
 		}
@@ -872,7 +886,7 @@ class Advit_Learning {
 		if ( in_array( 'advit_teacher', $roles, true ) && ! current_user_can( 'manage_options' ) && ! in_array( 'advit_super_admin', $roles, true ) ) {
 			return (bool) $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT id FROM {$wpdb->prefix}advit_batches WHERE name = %s AND teacher_id = %d AND status = 'active' LIMIT 1",
+					"SELECT id FROM {$wpdb->prefix}advit_batches WHERE name = %s AND teacher_id = %d AND status = 'active' AND is_demo = 0 LIMIT 1",
 					$batch_code,
 					$user->ID
 				)

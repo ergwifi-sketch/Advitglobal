@@ -128,6 +128,50 @@
 
 	// WordPress Media uploader restricted to raster images.
 	document.addEventListener('click', function (e) {
+		const videoSelectBtn = e.target.closest('.advit-video-select');
+		if (videoSelectBtn && window.wp && window.wp.media) {
+			const picker = videoSelectBtn.closest('.advit-video-picker');
+			const idInput = picker.querySelector('.advit-video-id');
+			const preview = picker.querySelector('.advit-video-preview');
+
+			const frame = window.wp.media({
+				title: 'Select Video',
+				button: { text: 'Use Video' },
+				library: { type: 'video' },
+				multiple: false
+			});
+
+			frame.on('select', function () {
+				const attachment = frame.state().get('selection').first().toJSON();
+				if (!attachment || !/^video\/(mp4|webm|ogg)$/.test(attachment.mime || '')) {
+					return;
+				}
+				idInput.value = String(attachment.id || 0);
+				preview.innerHTML = '';
+				const video = document.createElement('video');
+				video.src = attachment.url || '';
+				video.controls = true;
+				video.muted = true;
+				video.preload = 'metadata';
+				video.style.maxWidth = '240px';
+				video.style.maxHeight = '100px';
+				preview.appendChild(video);
+				isDirty = true;
+			});
+
+			frame.open();
+			return;
+		}
+
+		const videoClearBtn = e.target.closest('.advit-video-clear');
+		if (videoClearBtn) {
+			const picker = videoClearBtn.closest('.advit-video-picker');
+			picker.querySelector('.advit-video-id').value = '0';
+			picker.querySelector('.advit-video-preview').innerHTML = '<span class="advit-media-placeholder">No video selected</span>';
+			isDirty = true;
+			return;
+		}
+
 		const selectBtn = e.target.closest('.advit-media-select');
 		if (selectBtn && window.wp && window.wp.media) {
 			const picker = selectBtn.closest('.advit-media-picker');
