@@ -1,5 +1,10 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.36]
+### Changed
+- Renamed the homepage booking section to **English Test Dates & Class Requests** and updated its description to cover PTE, IELTS, and Duolingo.
+- Existing saved PTE-only default copy migrates safely while custom website text is preserved.
+
 ## [1.9.35]
 ### Added
 - Reception dashboard now lists public appointment and official exam-date assistance requests with visitor contact details and request status.

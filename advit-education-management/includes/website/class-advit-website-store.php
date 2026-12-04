@@ -118,6 +118,19 @@ class Advit_Website_Store {
 				}
 				unset( $mock_tests_page );
 			}
+			if ( $stored_schema_version < 20 && isset( $stored['home_sections']['booking_requests'] ) && is_array( $stored['home_sections']['booking_requests'] ) ) {
+				$booking_section = &$stored['home_sections']['booking_requests'];
+				if ( in_array( $booking_section['title'] ?? '', array( 'PTE Exam-Date & Class Requests', 'IELTS, PTE & Duolingo Test Dates' ), true ) ) {
+					$booking_section['title'] = 'English Test Dates & Class Requests';
+				}
+				if ( in_array( $booking_section['body'] ?? '', array(
+					'Send a request for PTE exam-date assistance or ask about joining a class. A request is not a confirmed booking; our team will contact you to confirm details.',
+					'Request official exam-date assistance or book an available practice mock test. Official test dates are subject to provider confirmation.',
+				), true ) ) {
+					$booking_section['body'] = 'Request help with PTE, IELTS, or Duolingo test dates, or ask about joining a class. Official test dates require provider confirmation.';
+				}
+				unset( $booking_section );
+			}
 
 			$stored['schema_version'] = Advit_Website_Schema::SCHEMA_VERSION;
 			update_option( self::OPTION_KEY, $stored, false );

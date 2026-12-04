@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 19;
+	public const SCHEMA_VERSION = 20;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -560,8 +560,8 @@ class Advit_Website_Schema {
 				'booking_requests' => array(
 					'enabled'      => true,
 					'order'        => 2,
-					'title'        => 'IELTS, PTE & Duolingo Test Dates',
-					'body'         => 'Request official exam-date assistance or book an available practice mock test. Official test dates are subject to provider confirmation.',
+					'title'        => 'English Test Dates & Class Requests',
+					'body'         => 'Request help with PTE, IELTS, or Duolingo test dates, or ask about joining a class. Official test dates require provider confirmation.',
 					'button_label' => '',
 					'button_url'   => '',
 					'exam_title'   => 'PTE Exam-Date Assistance',

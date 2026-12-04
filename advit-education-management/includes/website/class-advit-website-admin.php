@@ -618,7 +618,7 @@ class Advit_Website_Admin {
 			'band_estimator'   => __( 'IELTS Band Score Estimator', 'advit-ems' ),
 			'course_cards'     => __( 'Course Cards', 'advit-ems' ),
 			'pte_resources'   => __( 'PTE Practice Materials', 'advit-ems' ),
-			'booking_requests' => __( 'PTE Exam & Class Requests', 'advit-ems' ),
+			'booking_requests' => __( 'English Test Dates & Class Requests', 'advit-ems' ),
 			'teachers'         => __( 'Teacher Profiles', 'advit-ems' ),
 			'wall_of_fame'     => __( 'Wall of Fame', 'advit-ems' ),
 			'why_advit'        => __( 'Why ADVIT Highlights', 'advit-ems' ),

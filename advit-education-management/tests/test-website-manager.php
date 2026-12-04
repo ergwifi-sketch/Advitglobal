@@ -505,6 +505,24 @@ advit_assert( 'Duolingo English Test Preparation' === $refreshed['pages']['duoli
 
 $GLOBALS['advit_test_options'] = array(
 	Advit_Website_Store::OPTION_KEY => array(
+		'schema_version' => 19,
+		'home_sections' => array(
+			'booking_requests' => array(
+				'title' => 'PTE Exam-Date & Class Requests',
+				'body' => 'Send a request for PTE exam-date assistance or ask about joining a class. A request is not a confirmed booking; our team will contact you to confirm details.',
+				'class_title' => 'Custom Class Request',
+			),
+		),
+	),
+	Advit_Website_Store::CACHE_OPTION => array( 'schema_version' => 19 ),
+);
+$booking_copy = Advit_Website_Store::get_all()['home_sections']['booking_requests'];
+advit_assert( 'English Test Dates & Class Requests' === $booking_copy['title'], 'Booking heading migration replaces the old PTE-only default' );
+advit_assert( str_contains( $booking_copy['body'], 'PTE, IELTS, or Duolingo' ), 'Booking description migration mentions all supported test categories' );
+advit_assert( 'Custom Class Request' === $booking_copy['class_title'], 'Booking heading migration preserves custom card copy' );
+
+$GLOBALS['advit_test_options'] = array(
+	Advit_Website_Store::OPTION_KEY => array(
 		'schema_version' => 9,
 		'pages' => array( 'about' => array( 'blocks' => array() ) ),
 		'home_sections' => array(
