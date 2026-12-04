@@ -11,7 +11,7 @@ Custom WordPress plugin powering the business logic, database schema, RBAC permi
 1. In WordPress, upload the `advit-core-<version>.zip` file from **Plugins → Add New → Upload Plugin**. WordPress extracts the plugin folder automatically.
 2. Activate **Advit Core** in WordPress Admin (`Plugins`).
 3. On activation:
-   - Custom tables for student, staff, inquiry, batch, finance, attendance, test, learning-task, task-progress, and calendar records are created via `dbDelta`.
+   - Custom tables for student, staff, public/reception inquiry and follow-up, staff attendance, payroll, batch, finance, study-abroad universities/applications/private documents/counselling, learning-task, test, task-progress, calendar, and staff-calendar assignment records are created via `dbDelta`.
    - Custom roles (`advit_super_admin`, `advit_finance_admin`, `advit_staff_admin`, `advit_teacher`, `advit_student`) and capabilities (`advit_website_view`, `advit_website_edit`) are registered.
    - Any existing legacy theme Customizer settings (`advit_*`) are migrated once into `advit_site_settings`.
 4. Optional: open **ADVIT EMS → Demo Import** and run **Import demo pages and content**. The importer adds missing starter pages and sample content without replacing existing page content, settings, or menu items.
@@ -22,7 +22,15 @@ Demo testimonials, staff profiles, student records, test results, and class sche
 - Student registration sends an email activation link; verified students can sign in to a status-only dashboard while awaiting approval. An authorized reviewer can approve or reject the request, and approval assigns a generated student code.
 - Student portal views are limited to the signed-in student's own record and batch assignments. Teachers are limited to their assigned batches; staff/admin access is controlled by the permission matrix.
 - Role dashboards provide responsive section navigation, profile-photo upload beneath the sidebar avatar, persistent image display, and capability-appropriate links to relevant admin screens.
-- Batch learning tasks track per-student completion. Teachers can upload batch materials, schedule class/mock-test events, and view group progress. Batch class schedules and course start/end dates appear in the student calendar.
+- My Profile lets staff and students update their name, phone, and address; email is read-only. Staff can opt into device-specific browser alerts for calendar assignments and reminders from the Staff Calendar panel.
+- Browser push requires HTTPS, PHP cURL/OpenSSL/mbstring, and the bundled Web Push library. Native notifications can arrive while a browser is closed, subject to browser/OS support and notification settings. The dashboard can play a short sound while open; websites cannot force audio while the browser is closed.
+- Reception can add and manage student inquiries, filter them by inquiry date, and record dated follow-up notes in the Reception dashboard. Archive is reversible, with restore reserved for Super Admin.
+- The Reception dashboard includes an admission CRM overview: lead-source breakdown, New → Contacted → Application submitted → Interview → Enrolled/Closed pipeline, and a visual application tracker. Reception can schedule dated lead calls, messages, document collection, and meetings, then mark reminders complete; the CRM uses saved inquiry records.
+- Reception records staff attendance by date and status, with optional check-in/out; Super Admin can review the attendance records.
+- Staff salary and payroll details are available only to Super Admin/WordPress administrators. Recurring monthly salary schedules, month-specific salary records, due dates, allowances, employee expenses, deductions, payments, balances, and monthly totals are kept separate from general finance views.
+- The Accounts dashboard summarizes verified student payments and approved office expenses for the current year, outstanding paid-course balances, pending QR payment reviews, and finance reports. Charts use saved records; the dashboard does not invent cash/bank balances, vendor payables, or general-ledger data that ADVIT does not track.
+- The approved student portal includes study-abroad application trackers with counsellor-managed milestones, an administrator-maintained university shortlist, counselling requests, upcoming published mock-test/demo-session events, and private application documents. Documents are stored in the database, not public media; PDF/JPG/PNG uploads are limited to 4 MB each and 12 documents per application, with downloads restricted to the student and authorized administrators.
+- Batch learning tasks track per-student completion. Teachers can upload batch materials, schedule class/mock-test events, and view group progress. Super Admin can schedule meetings, staff tasks, and other events for one or more named staff members; each assignee sees the schedule on their dashboard and receives email notifications and scheduled reminders.
 - Add public class cards under **ADVIT EMS → Online Classes**. Set a Featured image for the thumbnail, add a daily or weekday schedule and optional dates/times, then place `[advit_online_classes]` on any public page. Demo import adds an **Online Classes** page with this shortcode.
 - Scheduled email reminders rely on working WordPress mail delivery and WP-Cron. Direct WordPress uploads may be publicly reachable; use private file delivery for confidential materials.
 - Finance summaries and charts use entered database records; they do not represent real accounting advice or seed fake transactions.
@@ -31,9 +39,9 @@ Demo testimonials, staff profiles, student records, test results, and class sche
 ## Where Each Website Setting Lives (`ADVIT EMS > Website`)
 - **Tab 1 — Announcements:** Scheduled announcement strip (`Asia/Kathmandu` start/end date-times), color preset, icon, optional CTA link, order, and active toggle.
 - **Tab 2 — Hero & Destinations:** Hero headline, paragraph, CTA buttons, origin city (`Kathmandu` default), destination-chip visibility toggle (hidden by default), 3D scene enable/disable toggle, trail toggle, speed (`slow`/`normal`), study destinations repeater, campaign end time/countdown, and configurable scrolling message.
-- **Tab 3 — Homepage Sections:** Show/hide, up/down reorder, section text, card counts/columns, editable classroom/online cards, and a custom-card repeater with image, label, title, text, and link controls. PTE package count/layout/headings are independent of program-card settings; practice-material cards are WordPress posts in PTE categories.
+- **Tab 3 — Homepage Sections:** Show/hide, up/down reorder, section text, per-section heading style/icon/font/size/height/color/border settings, optional soft 3D title text, card counts/columns, editable classroom/online cards, and a custom-card repeater with image, label, title, text, and link controls. Automatic heading icons match teachers, classes, and materials to relevant symbols. PTE package count/layout/headings/design are independent of program-card settings; practice-material cards are WordPress posts in PTE categories.
 - **Tab 4 — Pages:** Page title, intro, banner image, custom content blocks, and SEO metadata for all 16 public pages. PTE and IELTS pages also have independent countdown visibility, title, Nepal-time start, colors, and card radius settings.
-- **Tab 5 — Contact & Social:** Phone, email, address, WhatsApp, social links, Google Maps embed URL, opening hours.
+- **Tab 5 — Contact & Social:** Phone, email, address, WhatsApp, social links, a Google Maps location/share or Embed URL, and opening hours. Unsupported map links fall back to the configured office address.
 - **Tab 6 — Brand & Design:** Logo, favicon, navy/accent colours, font stack, button style, header style, footer text, and bottom bar links.
 - **Tab 7 — Menus & Footer:** Direct link to `Appearance > Menus` plus 3 editable footer columns.
 - **Tab 8 — Testimonials, Teachers & Stories:** Direct management of `advit_teacher`, `advit_testimonial`, and `advit_story` custom post types. Verified Wall of Fame score-card uploads are displayed only when the testimonial is published, verified, and has public consent.
@@ -52,4 +60,10 @@ Demo testimonials, staff profiles, student records, test results, and class sche
 ```bash
 php advit-education-management/tests/test-website-manager.php
 php advit-education-management/tests/test-plugin-cleanup.php
+php advit-education-management/tests/test-staff-payroll-privacy.php
+php advit-education-management/tests/test-dashboard-management-authorization.php
+php advit-education-management/tests/test-staff-calendar-authorization.php
+php advit-education-management/tests/test-finance-dashboard-charts.php
+php advit-education-management/tests/test-student-abroad-access.php
+php advit-education-management/tests/test-reception-crm.php
 ```

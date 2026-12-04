@@ -86,6 +86,72 @@ function advit_theme_get_contact_data(): array {
 }
 
 /**
+ * Convert a Google Maps location link into a safe embeddable URL.
+ *
+ * @param string $maps_url Configured Google Maps link.
+ * @param string $address  Contact address used when no map link is configured.
+ * @return string
+ */
+function advit_theme_google_maps_embed_url( string $maps_url, string $address = '' ): string {
+	$maps_url = trim( $maps_url );
+	$fallback_url = '' !== trim( $address )
+		? 'https://www.google.com/maps?' . http_build_query( array( 'q' => trim( $address ), 'output' => 'embed' ), '', '&', PHP_QUERY_RFC3986 )
+		: '';
+	if ( '' === $maps_url ) {
+		return $fallback_url;
+	}
+
+	$parts = parse_url( $maps_url );
+	if (
+		! is_array( $parts )
+		|| 'https' !== strtolower( (string) ( $parts['scheme'] ?? '' ) )
+		|| isset( $parts['user'] )
+		|| isset( $parts['pass'] )
+		|| isset( $parts['port'] )
+	) {
+		return $fallback_url;
+	}
+
+	$host = strtolower( (string) ( $parts['host'] ?? '' ) );
+	if ( ! preg_match( '/^(?:(?:www|maps)\.)?google\.(?:com|[a-z]{2}(?:\.[a-z]{2})?)$/', $host ) ) {
+		return $fallback_url;
+	}
+
+	$path = (string) ( $parts['path'] ?? '' );
+	if ( preg_match( '#/maps/(?:d/)?embed(?:/|$)#', $path ) ) {
+		return esc_url( $maps_url );
+	}
+
+	$query = array();
+	parse_str( (string) ( $parts['query'] ?? '' ), $query );
+	$location = '';
+	foreach ( array( 'q', 'query', 'destination', 'daddr', 'll', 'center' ) as $query_key ) {
+		if ( ! empty( $query[ $query_key ] ) && is_string( $query[ $query_key ] ) ) {
+			$location = $query[ $query_key ];
+			break;
+		}
+	}
+
+	if ( '' === $location && preg_match( '#/maps/place/([^/]+)#', $path, $match ) ) {
+		$location = urldecode( $match[1] );
+	}
+
+	if ( '' === $location && preg_match( '#/maps/dir/(?:[^/]+/)?([^/]+)#', $path, $match ) ) {
+		$location = urldecode( $match[1] );
+	}
+
+	if ( '' === $location && preg_match( '/@(-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?)/', $path, $match ) ) {
+		$location = $match[1];
+	}
+
+	if ( '' === $location ) {
+		return $fallback_url;
+	}
+
+	return 'https://www.google.com/maps?' . http_build_query( array( 'q' => $location, 'output' => 'embed' ), '', '&', PHP_QUERY_RFC3986 );
+}
+
+/**
  * Return the configured package CTA URL or a WhatsApp link with package details.
  *
  * @param int $package_id Course package post ID.
@@ -209,8 +275,13 @@ function advit_theme_detect_page_key(): string {
 	$template = (string) get_page_template_slug();
 	$slug     = (string) get_post_field( 'post_name', get_queried_object_id() );
 
+	if ( 'education-consulting' === $slug ) {
+		return 'education_consulting';
+	}
+
 	$tpl_map = array(
 		'templates/template-about.php'            => 'about',
+		'templates/template-education-consulting.php' => 'education_consulting',
 		'templates/template-course-ielts.php'     => 'ielts',
 		'templates/template-course-packages.php'  => 'courses',
 		'templates/template-course-pte.php'       => 'pte',
@@ -325,6 +396,8 @@ function advit_theme_resolve_url( string $url ): string {
  */
 function advit_theme_icon_svg( string $name ): string {
 	switch ( $name ) {
+		case 'graduation-cap':
+			return '<svg width="40" height="40" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 20-10 20 10-20 10L4 17Z"/><path d="M12 21v10c7 5 17 5 24 0V21M44 18v12"/></svg>';
 		case 'megaphone':
 			return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l7 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M18 8a5 5 0 0 1 0 8"/></svg>';
 		case 'calendar':
@@ -335,6 +408,12 @@ function advit_theme_icon_svg( string $name ): string {
 			return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
 		case 'book':
 			return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v14A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 10h8"/></svg>';
+		case 'books':
+			return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H10v17H5.5A2.5 2.5 0 0 0 3 22zM14 4h6v16h-6zM5 7h3M5 10h3M15 8h4M15 11h4M13 20h8"/></svg>';
+		case 'teacher':
+			return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="1.5"/><path d="M8 21h8M12 16v5M7 10l3-3 3 3M10 7v5M15 8h3M15 11h3"/></svg>';
+		case 'computer':
+			return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="14" rx="1.5"/><path d="M8 21h8M12 17v4M2 21h20"/></svg>';
 		case 'laptop':
 			return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="12" rx="1.5"/><path d="M2 20h20l-2-4H4z"/></svg>';
 		case 'clipboard':
@@ -346,4 +425,83 @@ function advit_theme_icon_svg( string $name ): string {
 		default:
 			return '';
 	}
+}
+
+/**
+ * Render a homepage section heading with its saved per-section design.
+ *
+ * @param array<string, mixed> $design Heading appearance settings.
+ * @param string               $title  Heading text.
+ * @param string               $body   Supporting description.
+ * @param string               $kicker Optional text above the heading.
+ * @return void
+ */
+function advit_theme_render_home_section_heading( array $design, string $title, string $body = '', string $kicker = '' ): void {
+	$styles = array( 'banner', 'outline', 'gradient', 'minimal' );
+	$style_value = (string) ( $design['style'] ?? 'banner' );
+	$style = in_array( $style_value, $styles, true ) ? $style_value : 'banner';
+	$icons = array( 'auto', 'graduation-cap', 'book', 'books', 'teacher', 'computer', 'globe', 'award', 'none' );
+	$icon_value = (string) ( $design['icon'] ?? 'auto' );
+	$icon = in_array( $icon_value, $icons, true ) ? $icon_value : 'auto';
+	if ( 'auto' === $icon ) {
+		$heading_text = strtolower( wp_strip_all_tags( $title ) );
+		if ( false !== strpos( $heading_text, 'teacher' ) || false !== strpos( $heading_text, 'instructor' ) ) {
+			$icon = 'teacher';
+		} elseif ( false !== strpos( $heading_text, 'class' ) || false !== strpos( $heading_text, 'exam' ) || false !== strpos( $heading_text, 'schedule' ) ) {
+			$icon = 'computer';
+		} elseif ( false !== strpos( $heading_text, 'material' ) || false !== strpos( $heading_text, 'resource' ) || false !== strpos( $heading_text, 'book' ) ) {
+			$icon = 'books';
+		} else {
+			$icon = 'graduation-cap';
+		}
+	}
+	$text_effect_value = (string) ( $design['text_effect'] ?? '3d' );
+	$text_effect = in_array( $text_effect_value, array( 'flat', '3d' ), true ) ? $text_effect_value : '3d';
+	$font_families = array(
+		'system-sans'    => 'system-ui, -apple-system, "Segoe UI", sans-serif',
+		'geometric-sans' => '"Avenir Next", "Segoe UI", sans-serif',
+		'classic-serif'  => 'Georgia, "Times New Roman", serif',
+	);
+	$font_family = $font_families[ (string) ( $design['font_family'] ?? 'geometric-sans' ) ] ?? $font_families['geometric-sans'];
+	$font_weight_value = (string) ( $design['font_weight'] ?? '800' );
+	$font_weight = in_array( $font_weight_value, array( '500', '600', '700', '800', '900' ), true ) ? $font_weight_value : '800';
+	$font_size = max( 18, min( 56, (int) ( $design['font_size'] ?? 42 ) ) );
+	$height = max( 60, min( 180, (int) ( $design['height'] ?? 104 ) ) );
+	$border_width = max( 0, min( 10, (int) ( $design['border_width'] ?? 3 ) ) );
+	$border_radius = max( 0, min( 48, (int) ( $design['border_radius'] ?? 18 ) ) );
+	$text_color = sanitize_hex_color( (string) ( $design['text_color'] ?? '#ffffff' ) ) ?: '#ffffff';
+	$background_start = sanitize_hex_color( (string) ( $design['background_start'] ?? '#071a37' ) ) ?: '#071a37';
+	$background_end = sanitize_hex_color( (string) ( $design['background_end'] ?? '#123f77' ) ) ?: '#123f77';
+	$border_color = sanitize_hex_color( (string) ( $design['border_color'] ?? '#e7b943' ) ) ?: '#e7b943';
+	$heading_style = implode(
+		';',
+		array(
+			'--advit-home-heading-font-family:' . $font_family,
+			'--advit-home-heading-font-size:' . $font_size . 'px',
+			'--advit-home-heading-font-weight:' . $font_weight,
+			'--advit-home-heading-height:' . $height . 'px',
+			'--advit-home-heading-text-color:' . $text_color,
+			'--advit-home-heading-bg-start:' . $background_start,
+			'--advit-home-heading-bg-end:' . $background_end,
+			'--advit-home-heading-border-color:' . $border_color,
+			'--advit-home-heading-border-width:' . $border_width . 'px',
+			'--advit-home-heading-border-radius:' . $border_radius . 'px',
+		)
+	);
+	?>
+	<div class="advit-section-head advit-home-section-head advit-home-heading--<?php echo esc_attr( $style ); ?>">
+		<?php if ( '' !== trim( $kicker ) ) : ?>
+			<span class="advit-package-kicker"><?php echo esc_html( $kicker ); ?></span>
+		<?php endif; ?>
+		<h2 style="<?php echo esc_attr( $heading_style ); ?>">
+			<?php if ( 'none' !== $icon ) : ?>
+				<span class="advit-home-heading-icon" data-icon="<?php echo esc_attr( $icon ); ?>"><?php echo advit_theme_icon_svg( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon name is allowlisted and returns static SVG. ?></span>
+			<?php endif; ?>
+			<span class="advit-home-heading-title<?php echo '3d' === $text_effect ? ' advit-home-heading-title--3d' : ''; ?>"><?php echo esc_html( $title ); ?></span>
+		</h2>
+		<?php if ( '' !== trim( $body ) ) : ?>
+			<p><?php echo esc_html( $body ); ?></p>
+		<?php endif; ?>
+	</div>
+	<?php
 }

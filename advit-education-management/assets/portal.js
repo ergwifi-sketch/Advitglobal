@@ -7,6 +7,59 @@
 		}, 5500);
 	});
 
+	document.querySelectorAll('[data-advit-select-all-staff]').forEach(function (selectAll) {
+		const form = selectAll.closest('form');
+		if (!form) return;
+		const recipients = Array.from(form.querySelectorAll('[data-advit-staff-recipient]'));
+		selectAll.addEventListener('change', function () {
+			recipients.forEach(function (recipient) {
+				recipient.checked = selectAll.checked;
+			});
+		});
+		recipients.forEach(function (recipient) {
+			recipient.addEventListener('change', function () {
+				selectAll.checked = recipients.length > 0 && recipients.every(function (item) {
+					return item.checked;
+				});
+			});
+		});
+	});
+
+	const passwordPanel = document.querySelector('[data-advit-password-panel]');
+	const passwordToggle = document.querySelector('[data-advit-dashboard-password-toggle]');
+	if (passwordPanel && passwordToggle) {
+		const toggleIcon = passwordToggle.querySelector('[data-advit-toggle-icon]');
+		const setPasswordPanelOpen = function (isOpen) {
+			passwordPanel.hidden = !isOpen;
+			passwordToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+			if (toggleIcon) toggleIcon.textContent = isOpen ? '-' : '+';
+			document.querySelectorAll('.advit-dashboard-nav .is-active').forEach(function (item) {
+				item.classList.remove('is-active');
+			});
+			if (isOpen) {
+				passwordToggle.classList.add('is-active');
+			} else {
+				const overviewLink = document.querySelector('.advit-dashboard-nav a[href="#advit-dashboard-overview"]');
+				if (overviewLink) overviewLink.classList.add('is-active');
+			}
+		};
+
+		setPasswordPanelOpen(!passwordPanel.hidden);
+		passwordToggle.addEventListener('click', function () {
+			setPasswordPanelOpen(passwordPanel.hidden);
+		});
+
+		document.querySelectorAll('.advit-dashboard-nav a').forEach(function (link) {
+			link.addEventListener('click', function () {
+				setPasswordPanelOpen(false);
+				document.querySelectorAll('.advit-dashboard-nav .is-active').forEach(function (item) {
+					item.classList.remove('is-active');
+				});
+				link.classList.add('is-active');
+			});
+		});
+	}
+
 	document.querySelectorAll('[data-profile-photo-preview]').forEach(function (preview) {
 		preview.addEventListener('error', function () {
 			preview.hidden = true;
@@ -19,21 +72,27 @@
 		input.addEventListener('change', function () {
 			const file = input.files && input.files[0];
 			const form = input.closest('.advit-profile-photo-form');
-			const profile = form && form.closest('.advit-dashboard-user');
-			const preview = profile && profile.querySelector('[data-profile-photo-preview]');
-			const fallback = profile && profile.querySelector('[data-profile-photo-fallback]');
 			const status = form && form.querySelector('[data-profile-photo-status]');
+			const maxBytes = Number(input.dataset.maxBytes || 5 * 1024 * 1024);
+			const maxSize = input.dataset.maxSize || '5 MB';
 			if (!file) return;
-			if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-				if (status) status.textContent = 'Choose a JPG, PNG, or WebP image up to 5 MB.';
+			if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+				if (status) status.textContent = 'Choose a JPG, PNG, or WebP image.';
 				input.value = '';
 				return;
 			}
-			if (preview) {
-				preview.src = URL.createObjectURL(file);
-				preview.hidden = false;
+			if (file.size > maxBytes) {
+				if (status) status.textContent = 'Image is too large. Maximum allowed size is ' + maxSize + '.';
+				input.value = '';
+				return;
 			}
-			if (fallback) fallback.hidden = true;
+			const previewUrl = URL.createObjectURL(file);
+			document.querySelectorAll('[data-profile-photo-preview]').forEach(function (preview) {
+				preview.src = previewUrl;
+				preview.hidden = false;
+				const fallback = preview.parentNode && preview.parentNode.querySelector('[data-profile-photo-fallback]');
+				if (fallback) fallback.hidden = true;
+			});
 			if (status) status.textContent = 'Uploading photo…';
 			if (form) {
 				form.classList.add('is-uploading');
@@ -86,4 +145,179 @@
 		}
 		updateDaysRequirement();
 	});
+
+	const pushConfig = window.advitStaffPush;
+	const pushControls = document.querySelector('[data-advit-staff-push]');
+	if (pushConfig && pushControls) {
+		const enableButton = pushControls.querySelector('[data-advit-staff-push-enable]');
+		const disableButton = pushControls.querySelector('[data-advit-staff-push-disable]');
+		const status = pushControls.querySelector('[data-advit-staff-push-status]');
+		const strings = pushConfig.strings || {};
+		const expectedWorkerUrl = new URL(pushConfig.serviceWorkerUrl, window.location.href).href;
+		let audioContext = null;
+
+		const setStatus = function (message, isError) {
+			if (!status) return;
+			status.textContent = message;
+			status.classList.toggle('is-error', Boolean(isError));
+			status.classList.toggle('is-success', Boolean(message) && !isError);
+		};
+
+		const setSubscriptionState = function (enabled) {
+			if (enableButton) enableButton.hidden = enabled;
+			if (disableButton) disableButton.hidden = !enabled;
+		};
+
+		const registrationMatches = function (registration) {
+			const worker = registration.active || registration.waiting || registration.installing;
+			return worker && new URL(worker.scriptURL, window.location.href).href === expectedWorkerUrl;
+		};
+
+		const findWorkerRegistration = async function () {
+			const registrations = await navigator.serviceWorker.getRegistrations();
+			return registrations.find(registrationMatches) || null;
+		};
+
+		const sendPushAction = async function (action, data) {
+			const body = new URLSearchParams(Object.assign({
+				action: action,
+				nonce: pushConfig.nonce
+			}, data || {}));
+			const response = await fetch(pushConfig.ajaxUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+				body: body.toString()
+			});
+			let result;
+			try {
+				result = await response.json();
+			} catch (error) {
+				throw new Error(strings.failed || 'Browser notification setup failed.');
+			}
+			if (!response.ok || !result || result.success !== true) {
+				const message = result && result.data && result.data.message;
+				throw new Error(message || strings.failed || 'Browser notification setup failed.');
+			}
+			return result.data || {};
+		};
+
+		const decodeApplicationServerKey = function (key) {
+			const padding = '='.repeat((4 - key.length % 4) % 4);
+			const base64 = (key + padding).replace(/-/g, '+').replace(/_/g, '/');
+			const raw = window.atob(base64);
+			const bytes = new Uint8Array(raw.length);
+			for (let index = 0; index < raw.length; index += 1) {
+				bytes[index] = raw.charCodeAt(index);
+			}
+			return bytes;
+		};
+
+		const prepareAudio = function () {
+			const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+			if (!AudioContextConstructor) return Promise.resolve(false);
+			try {
+				audioContext = audioContext || new AudioContextConstructor();
+				return audioContext.resume().then(function () {
+					return true;
+				}).catch(function () {
+					return false;
+				});
+			} catch (error) {
+				return Promise.resolve(false);
+			}
+		};
+
+		const playNotificationSound = function () {
+			if (!audioContext || audioContext.state !== 'running' || document.visibilityState !== 'visible') return;
+			const oscillator = audioContext.createOscillator();
+			const gain = audioContext.createGain();
+			const startAt = audioContext.currentTime;
+			oscillator.type = 'sine';
+			oscillator.frequency.setValueAtTime(660, startAt);
+			oscillator.frequency.setValueAtTime(880, startAt + 0.1);
+			gain.gain.setValueAtTime(0.0001, startAt);
+			gain.gain.exponentialRampToValueAtTime(0.12, startAt + 0.015);
+			gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.22);
+			oscillator.connect(gain);
+			gain.connect(audioContext.destination);
+			oscillator.start(startAt);
+			oscillator.stop(startAt + 0.23);
+		};
+
+		if (!pushConfig.ready) {
+			setStatus(strings.unavailable || 'Browser notifications are not available on this site.', true);
+		} else if (!window.isSecureContext || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+			setStatus(strings.unavailable || 'This browser cannot enable push notifications.', true);
+		} else {
+			findWorkerRegistration().then(function (registration) {
+				if (!registration) return;
+				return registration.pushManager.getSubscription().then(function (subscription) {
+					if (subscription) {
+						setSubscriptionState(true);
+						setStatus(strings.enabled || 'Browser notifications are enabled on this device.');
+					}
+				});
+			}).catch(function () {
+				setStatus(strings.failed || 'Could not check this device’s notification settings.', true);
+			});
+
+			navigator.serviceWorker.addEventListener('message', function (event) {
+				if (event.data && event.data.type === 'advit-staff-push') {
+					playNotificationSound();
+				}
+			});
+
+			if (enableButton) {
+				enableButton.addEventListener('click', async function () {
+					setStatus('');
+					await prepareAudio();
+					try {
+						if (Notification.permission === 'denied') {
+							throw new Error(strings.denied || 'Notifications are blocked for this website.');
+						}
+						const permission = Notification.permission === 'granted'
+							? 'granted'
+							: await Notification.requestPermission();
+						if (permission !== 'granted') {
+							throw new Error(strings.permission || 'Allow browser notifications to enable alerts.');
+						}
+						const registration = await navigator.serviceWorker.register(pushConfig.serviceWorkerUrl);
+						let subscription = await registration.pushManager.getSubscription();
+						if (!subscription) {
+							subscription = await registration.pushManager.subscribe({
+								userVisibleOnly: true,
+								applicationServerKey: decodeApplicationServerKey(pushConfig.publicKey)
+							});
+						}
+						await sendPushAction('advit_staff_push_subscribe', {
+							subscription: JSON.stringify(subscription)
+						});
+						setSubscriptionState(true);
+						setStatus(strings.enabled || 'Browser notifications are enabled on this device.');
+					} catch (error) {
+						setStatus(error && error.message ? error.message : (strings.failed || 'Browser notification setup failed.'), true);
+					}
+				});
+			}
+
+			if (disableButton) {
+				disableButton.addEventListener('click', async function () {
+					setStatus('');
+					try {
+						const registration = await findWorkerRegistration();
+						const subscription = registration ? await registration.pushManager.getSubscription() : null;
+						if (subscription) {
+							await sendPushAction('advit_staff_push_unsubscribe', { endpoint: subscription.endpoint });
+							await subscription.unsubscribe();
+						}
+						setSubscriptionState(false);
+						setStatus(strings.disabled || 'Browser notifications are disabled on this device.');
+					} catch (error) {
+						setStatus(error && error.message ? error.message : (strings.failed || 'Could not disable browser notifications.'), true);
+					}
+				});
+			}
+		}
+	}
 })();

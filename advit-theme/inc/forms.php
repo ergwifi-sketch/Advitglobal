@@ -135,6 +135,7 @@ function advit_theme_handle_student_register(): void {
 			'user_pass'    => $password,
 			'display_name' => $full_name,
 			'first_name'   => $full_name,
+			'meta_input'   => array( 'advit_phone' => $phone ),
 			'role'         => 'advit_student',
 		)
 	);
@@ -148,7 +149,6 @@ function advit_theme_handle_student_register(): void {
 		advit_audit( 'student_account_created', 'accounts', (int) $user_id, array( 'role' => 'advit_student', 'email' => $email ) );
 	}
 
-	update_user_meta( $user_id, 'advit_phone', $phone );
 	update_user_meta( $user_id, 'advit_course_interest', $course );
 	update_user_meta( $user_id, 'advit_exam_type', $exam_type );
 	update_user_meta( $user_id, 'advit_target_score', $target_score );
@@ -357,6 +357,7 @@ function advit_theme_handle_google_student_login(): void {
 				'user_pass' => wp_generate_password( 48, true, true ),
 				'display_name' => $name,
 				'first_name' => $name,
+				'meta_input' => array( 'advit_phone' => $phone ),
 				'role' => 'advit_student',
 			)
 		);
@@ -365,7 +366,6 @@ function advit_theme_handle_google_student_login(): void {
 			wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'Your Google account could not be registered. Please use the regular registration form or contact ADVIT.', 'advit-theme' ) ) ), $login_url ) );
 			exit;
 		}
-		update_user_meta( $user_id, 'advit_phone', $phone );
 		update_user_meta( $user_id, 'advit_course_interest', $course );
 		update_user_meta( $user_id, 'advit_exam_type', $exam_type );
 		update_user_meta( $user_id, 'advit_target_score', $target_score );

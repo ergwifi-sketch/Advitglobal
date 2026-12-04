@@ -1,0 +1,18 @@
+{
+	"name": "advit-global-education/advit-core",
+	"description": "Advit Core WordPress plugin dependencies",
+	"type": "wordpress-plugin",
+	"require": {
+		"php": ">=8.2",
+		"ext-curl": "*",
+		"ext-json": "*",
+		"ext-mbstring": "*",
+		"ext-openssl": "*",
+		"minishlink/web-push": "^11.0"
+	},
+	"config": {
+		"optimize-autoloader": true,
+		"platform-check": false,
+		"sort-packages": true
+	}
+}

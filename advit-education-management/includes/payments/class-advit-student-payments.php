@@ -15,9 +15,19 @@ class Advit_Student_Payments {
 
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin_assets' ) );
 		add_action( 'admin_post_advit_submit_student_payment', array( __CLASS__, 'handle_submission' ) );
 		add_action( 'admin_post_advit_save_student_payment_settings', array( __CLASS__, 'handle_save_settings' ) );
 		add_action( 'admin_post_advit_review_student_payment', array( __CLASS__, 'handle_review' ) );
+	}
+
+	public static function enqueue_admin_assets(): void {
+		$screen = get_current_screen();
+		if ( ! $screen || 'advit-ems_page_advit-student-payments' !== $screen->id ) {
+			return;
+		}
+
+		wp_enqueue_media();
 	}
 
 	public static function register_menu(): void {
@@ -158,7 +168,25 @@ class Advit_Student_Payments {
 				<?php wp_nonce_field( 'advit_save_student_payment_settings' ); ?>
 				<input type="hidden" name="action" value="advit_save_student_payment_settings">
 				<p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $settings['enabled'] ) ); ?>> <?php esc_html_e( 'Enable student QR payment submissions', 'advit-ems' ); ?></label></p>
-				<p><label for="advit-payment-qr-url"><?php esc_html_e( 'QR image URL (upload to Media Library and paste its URL)', 'advit-ems' ); ?></label><br><input id="advit-payment-qr-url" name="qr_image_url" type="url" class="regular-text" value="<?php echo esc_attr( $settings['qr_image_url'] ); ?>"></p>
+				<p><label for="advit-payment-qr-url"><?php esc_html_e( 'QR image URL (optional)', 'advit-ems' ); ?></label><br><input id="advit-payment-qr-url" name="qr_image_url" type="url" class="regular-text advit-media-url" value="<?php echo esc_attr( $settings['qr_image_url'] ); ?>"></p>
+				<div class="advit-payment-qr-upload">
+					<div class="advit-media-picker">
+						<input type="hidden" class="advit-media-id" value="0">
+						<div class="advit-media-preview" aria-live="polite">
+							<?php if ( '' !== $settings['qr_image_url'] ) : ?>
+								<img src="<?php echo esc_url( $settings['qr_image_url'] ); ?>" alt="<?php esc_attr_e( 'Payment QR code preview', 'advit-ems' ); ?>">
+							<?php else : ?>
+								<span class="advit-media-placeholder"><?php esc_html_e( 'No QR image selected', 'advit-ems' ); ?></span>
+							<?php endif; ?>
+						</div>
+						<div class="advit-payment-qr-actions">
+							<button type="button" class="button advit-media-select"><?php esc_html_e( 'Upload / Select QR Image', 'advit-ems' ); ?></button>
+							<button type="button" class="button advit-media-clear" <?php disabled( '' === $settings['qr_image_url'] ); ?>><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
+						</div>
+					</div>
+					<p class="description advit-payment-qr-status" data-advit-media-status role="status"><?php echo '' !== $settings['qr_image_url'] ? esc_html__( 'Uploaded', 'advit-ems' ) : esc_html__( 'No QR image uploaded', 'advit-ems' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Upload or choose a QR image from the Media Library. Remove clears it from payment settings but does not delete the file from the Media Library. Save settings to apply changes.', 'advit-ems' ); ?></p>
+				</div>
 				<p><label for="advit-payment-account"><?php esc_html_e( 'Payment account name / wallet', 'advit-ems' ); ?></label><br><input id="advit-payment-account" name="account_name" type="text" class="regular-text" maxlength="120" value="<?php echo esc_attr( $settings['account_name'] ); ?>"></p>
 				<p><label for="advit-payment-instructions"><?php esc_html_e( 'Student instructions', 'advit-ems' ); ?></label><br><textarea id="advit-payment-instructions" name="instructions" class="large-text" rows="3" maxlength="800"><?php echo esc_textarea( $settings['instructions'] ); ?></textarea></p>
 				<?php submit_button( __( 'Save QR Payment Settings', 'advit-ems' ) ); ?>

@@ -15,6 +15,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', __DIR__ . '/../../' );
 }
 
+if ( ! function_exists( 'mb_substr' ) ) {
+	function mb_substr( string $value, int $start, ?int $length = null, ?string $encoding = null ): string {
+		return substr( $value, $start, $length );
+	}
+}
+
 // Lightweight WordPress function shims when running outside a live WP bootstrap.
 if ( ! function_exists( '__' ) ) {
 	$GLOBALS['advit_test_options']    = array();
@@ -165,6 +171,10 @@ advit_assert( 2 === count( $contact_settings['whatsapp_numbers'] ), 'WhatsApp re
 advit_assert( 'https://wa.me/9779811111111' === $contact_settings['whatsapp_url'], 'WhatsApp profile URL is editable and sanitized' );
 $home_defaults = Advit_Website_Schema::get_defaults()['home_sections'];
 advit_assert( ! empty( $home_defaults['faq']['enabled'] ) && count( $home_defaults['faq']['items'] ) >= 4, 'Homepage FAQ is enabled with demo answers by default' );
+$default_heading = $home_defaults['course_cards']['heading_design'];
+advit_assert( 'banner' === $default_heading['style'] && 'auto' === $default_heading['icon'] && '3d' === $default_heading['text_effect'] && '#071a37' === $default_heading['background_start'], 'Homepage headings default to the navy banner, automatic title-specific symbol, and 3D title text' );
+$education_defaults = Advit_Website_Schema::get_defaults()['pages']['education_consulting']['blocks'];
+advit_assert( 3 === count( $education_defaults ) && str_contains( $education_defaults[0]['content'], 'DEMO PROFILE' ), 'Education Consulting defaults include clearly marked destination profiles' );
 $faq_settings = Advit_Website_Schema::sanitize_home_sections(
 	array(
 		'faq' => array(
@@ -215,6 +225,30 @@ $home_card_settings = Advit_Website_Schema::sanitize_home_sections(
 );
 advit_assert( 3 === $home_card_settings['course_cards']['card_count'] && 5 === $home_card_settings['course_cards']['pte_package_count'], 'Program and PTE package card counts are independently editable' );
 advit_assert( 4 === $home_card_settings['course_cards']['pte_package_columns'] && 'Updated PTE packages' === $home_card_settings['course_cards']['pte_package_title'], 'PTE package layout and heading are editable' );
+$heading_settings = Advit_Website_Schema::sanitize_home_sections(
+	array(
+		'pte_resources' => array(
+			'heading_design' => array(
+				'style' => 'gradient',
+				'icon' => 'none',
+				'font_size' => 80,
+				'font_family' => 'classic-serif',
+				'text_color' => 'invalid',
+			),
+		),
+		'course_cards' => array(
+			'pte_heading_design' => array(
+				'style' => 'minimal',
+				'icon' => 'globe',
+				'height' => 130,
+				'border_width' => 5,
+			),
+		),
+	)
+);
+advit_assert( 'gradient' === $heading_settings['pte_resources']['heading_design']['style'] && 'none' === $heading_settings['pte_resources']['heading_design']['icon'], 'Each homepage section accepts its own safe heading preset and icon' );
+advit_assert( 56 === $heading_settings['pte_resources']['heading_design']['font_size'] && '#ffffff' === $heading_settings['pte_resources']['heading_design']['text_color'], 'Homepage heading sizes are capped and invalid colors fall back safely' );
+advit_assert( 'minimal' === $heading_settings['course_cards']['pte_heading_design']['style'] && 130 === $heading_settings['course_cards']['pte_heading_design']['height'], 'PTE package heading design is configurable separately from its section heading' );
 advit_assert( 7 === $home_card_settings['pte_resources']['card_count'] && 4 === $home_card_settings['pte_resources']['columns'], 'PTE resource card count and columns are editable' );
 advit_assert( 'gradient' === $home_card_settings['pte_resources']['card_style'] && 'bordered' === $home_card_settings['why_advit']['card_style'], 'Homepage card designs accept the gradient and bordered presets' );
 advit_assert( 12 === $home_card_settings['custom_cards']['card_count'] && 4 === $home_card_settings['custom_cards']['columns'], 'Custom card count is safely capped and columns are configurable' );
@@ -392,8 +426,19 @@ $GLOBALS['advit_test_options'] = array(
 );
 $upgraded = Advit_Website_Store::get_all();
 advit_assert( 4 === count( $upgraded['pages']['about']['blocks'] ), 'Schema upgrade seeds the requested About team demo cards when none exist' );
+advit_assert( 3 === count( $upgraded['pages']['education_consulting']['blocks'] ), 'Schema upgrade seeds editable country advisor cards when none exist' );
 advit_assert( 3 === $upgraded['home_sections']['teachers']['columns'] && 3 === $upgraded['home_sections']['wall_of_fame']['columns'], 'Schema upgrade defaults teacher and Wall of Fame grids to three columns' );
 advit_assert( 2 === $upgraded['home_sections']['blog_posts']['columns'], 'Schema upgrade sets the homepage blog grid to two columns' );
+
+$saved_education_block = array( array( 'heading' => 'Approved advisor profile' ) );
+$GLOBALS['advit_test_options'] = array(
+	Advit_Website_Store::OPTION_KEY => array(
+		'schema_version' => Advit_Website_Schema::SCHEMA_VERSION - 1,
+		'pages' => array( 'education_consulting' => array( 'blocks' => $saved_education_block ) ),
+	),
+);
+$preserved = Advit_Website_Store::get_all();
+advit_assert( $saved_education_block === $preserved['pages']['education_consulting']['blocks'], 'Schema upgrade preserves existing Education Consulting advisor edits' );
 
 $GLOBALS['advit_test_options']    = array();
 $GLOBALS['advit_test_theme_mods'] = array(

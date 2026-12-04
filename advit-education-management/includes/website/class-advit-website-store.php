@@ -64,6 +64,10 @@ class Advit_Website_Store {
 			if ( empty( $about_blocks ) ) {
 				$stored['pages']['about']['blocks'] = $defaults['pages']['about']['blocks'];
 			}
+			$stored['pages']['education_consulting'] = isset( $stored['pages']['education_consulting'] ) && is_array( $stored['pages']['education_consulting'] ) ? $stored['pages']['education_consulting'] : array();
+			if ( empty( $stored['pages']['education_consulting']['blocks'] ) ) {
+				$stored['pages']['education_consulting']['blocks'] = $defaults['pages']['education_consulting']['blocks'];
+			}
 
 			$stored['home_sections'] = isset( $stored['home_sections'] ) && is_array( $stored['home_sections'] ) ? $stored['home_sections'] : array();
 			$column_defaults = array(
@@ -75,6 +79,23 @@ class Advit_Website_Store {
 				$stored['home_sections'][ $section_key ] = isset( $stored['home_sections'][ $section_key ] ) && is_array( $stored['home_sections'][ $section_key ] ) ? $stored['home_sections'][ $section_key ] : array();
 				if ( $column_change[0] === (int) ( $stored['home_sections'][ $section_key ]['columns'] ?? 0 ) ) {
 					$stored['home_sections'][ $section_key ]['columns'] = $column_change[1];
+				}
+			}
+			if ( $stored_schema_version < 16 ) {
+				foreach ( $stored['home_sections'] as $section_key => $section ) {
+					if ( ! is_array( $section ) ) {
+						continue;
+					}
+					foreach ( array( 'heading_design', 'pte_heading_design' ) as $design_key ) {
+						if ( ! isset( $section[ $design_key ] ) || ! is_array( $section[ $design_key ] ) ) {
+							continue;
+						}
+						$icon = (string) ( $section[ $design_key ]['icon'] ?? 'graduation-cap' );
+						if ( 'graduation-cap' === $icon ) {
+							$stored['home_sections'][ $section_key ][ $design_key ]['icon'] = 'auto';
+						}
+						$stored['home_sections'][ $section_key ][ $design_key ]['text_effect'] = '3d';
+					}
 				}
 			}
 

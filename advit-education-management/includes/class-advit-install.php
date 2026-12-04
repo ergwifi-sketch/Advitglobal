@@ -52,6 +52,19 @@ class Advit_Install {
 		$students_table  = $wpdb->prefix . 'advit_students';
 		$staff_table     = $wpdb->prefix . 'advit_staff';
 		$inquiries_table = $wpdb->prefix . 'advit_inquiries';
+		$reception_inquiries_table = $wpdb->prefix . 'advit_reception_inquiries';
+		$reception_followups_table = $wpdb->prefix . 'advit_reception_followups';
+		$reception_followup_tasks_table = $wpdb->prefix . 'advit_reception_followup_tasks';
+		$staff_attendance_table = $wpdb->prefix . 'advit_staff_attendance';
+		$staff_salary_rates_table = $wpdb->prefix . 'advit_staff_salary_rates';
+		$staff_payroll_table = $wpdb->prefix . 'advit_staff_payroll';
+		$staff_payroll_adjustments_table = $wpdb->prefix . 'advit_staff_payroll_adjustments';
+		$staff_payroll_payments_table = $wpdb->prefix . 'advit_staff_payroll_payments';
+		$abroad_universities_table = $wpdb->prefix . 'advit_abroad_universities';
+		$abroad_applications_table = $wpdb->prefix . 'advit_abroad_applications';
+		$abroad_documents_table = $wpdb->prefix . 'advit_abroad_documents';
+		$abroad_counselling_table = $wpdb->prefix . 'advit_abroad_counselling';
+		$notifications_table = $wpdb->prefix . 'advit_notifications';
 		$audit_table     = $wpdb->prefix . 'advit_audit_logs';
 
 		$sql_students = "CREATE TABLE {$students_table} (
@@ -129,6 +142,217 @@ class Advit_Install {
 			KEY created_at (created_at)
 		) {$charset_collate};";
 
+		$sql_reception_inquiries = "CREATE TABLE {$reception_inquiries_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			full_name varchar(160) NOT NULL,
+			source varchar(32) NOT NULL DEFAULT 'other',
+			phone varchar(40) NOT NULL DEFAULT '',
+			email varchar(160) NOT NULL DEFAULT '',
+			contact_time varchar(80) NOT NULL DEFAULT '',
+			course_interest varchar(120) NOT NULL DEFAULT '',
+			class_mode varchar(40) NOT NULL DEFAULT '',
+			remarks text,
+			inquiry_date date NOT NULL,
+			status varchar(32) NOT NULL DEFAULT 'new',
+			archived tinyint(1) NOT NULL DEFAULT 0,
+			created_by bigint(20) unsigned NOT NULL,
+			updated_by bigint(20) unsigned NOT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY inquiry_date (inquiry_date),
+			KEY archived_status (archived,status),
+			KEY phone (phone)
+		) {$charset_collate};";
+
+		$sql_reception_followups = "CREATE TABLE {$reception_followups_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			inquiry_id bigint(20) unsigned NOT NULL,
+			followup_date date NOT NULL,
+			note text NOT NULL,
+			created_by bigint(20) unsigned NOT NULL,
+			created_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY inquiry_date (inquiry_id,followup_date)
+		) {$charset_collate};";
+
+		$sql_reception_followup_tasks = "CREATE TABLE {$reception_followup_tasks_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			inquiry_id bigint(20) unsigned NOT NULL,
+			due_date date NOT NULL,
+			due_time time DEFAULT NULL,
+			task_type varchar(32) NOT NULL DEFAULT 'call',
+			note varchar(500) NOT NULL DEFAULT '',
+			status varchar(20) NOT NULL DEFAULT 'pending',
+			created_by bigint(20) unsigned NOT NULL,
+			completed_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			completed_at datetime DEFAULT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY due_status (status,due_date,due_time),
+			KEY inquiry_status (inquiry_id,status)
+		) {$charset_collate};";
+
+		$sql_staff_attendance = "CREATE TABLE {$staff_attendance_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			staff_user_id bigint(20) unsigned NOT NULL,
+			attendance_date date NOT NULL,
+			status varchar(20) NOT NULL,
+			check_in time DEFAULT NULL,
+			check_out time DEFAULT NULL,
+			note text,
+			marked_by bigint(20) unsigned NOT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			UNIQUE KEY staff_date (staff_user_id,attendance_date),
+			KEY attendance_date (attendance_date),
+			KEY status (status)
+		) {$charset_collate};";
+
+		$sql_staff_payroll = "CREATE TABLE {$staff_payroll_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			staff_user_id bigint(20) unsigned NOT NULL,
+			pay_month char(7) NOT NULL,
+			base_salary decimal(12,2) NOT NULL DEFAULT 0.00,
+			due_date date DEFAULT NULL,
+			created_by bigint(20) unsigned NOT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			UNIQUE KEY staff_month (staff_user_id,pay_month),
+			KEY pay_month (pay_month)
+		) {$charset_collate};";
+
+		$sql_staff_salary_rates = "CREATE TABLE {$staff_salary_rates_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			staff_user_id bigint(20) unsigned NOT NULL,
+			effective_month char(7) NOT NULL,
+			monthly_salary decimal(12,2) NOT NULL DEFAULT 0.00,
+			due_day tinyint(3) unsigned NOT NULL DEFAULT 5,
+			updated_by bigint(20) unsigned NOT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			UNIQUE KEY staff_effective_month (staff_user_id,effective_month),
+			KEY effective_month (effective_month)
+		) {$charset_collate};";
+
+		$sql_staff_payroll_adjustments = "CREATE TABLE {$staff_payroll_adjustments_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			staff_user_id bigint(20) unsigned NOT NULL,
+			pay_month char(7) NOT NULL,
+			adjustment_type varchar(20) NOT NULL,
+			amount decimal(12,2) NOT NULL,
+			description varchar(255) NOT NULL DEFAULT '',
+			expense_date date NOT NULL,
+			created_by bigint(20) unsigned NOT NULL,
+			created_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY staff_month (staff_user_id,pay_month),
+			KEY expense_date (expense_date)
+		) {$charset_collate};";
+
+		$sql_staff_payroll_payments = "CREATE TABLE {$staff_payroll_payments_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			staff_user_id bigint(20) unsigned NOT NULL,
+			pay_month char(7) NOT NULL,
+			amount decimal(12,2) NOT NULL,
+			paid_date date NOT NULL,
+			note varchar(255) NOT NULL DEFAULT '',
+			recorded_by bigint(20) unsigned NOT NULL,
+			created_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY staff_month (staff_user_id,pay_month),
+			KEY paid_date (paid_date)
+		) {$charset_collate};";
+
+		$sql_abroad_universities = "CREATE TABLE {$abroad_universities_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			name varchar(180) NOT NULL,
+			country varchar(100) NOT NULL,
+			program_areas varchar(255) NOT NULL DEFAULT '',
+			description text,
+			website_url varchar(500) NOT NULL DEFAULT '',
+			is_active tinyint(1) NOT NULL DEFAULT 1,
+			created_by bigint(20) unsigned NOT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY active_country (is_active,country),
+			KEY name (name)
+		) {$charset_collate};";
+
+		$sql_abroad_applications = "CREATE TABLE {$abroad_applications_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			student_user_id bigint(20) unsigned NOT NULL,
+			student_record_id bigint(20) unsigned NOT NULL,
+			university_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			university_name varchar(180) NOT NULL,
+			country varchar(100) NOT NULL,
+			program varchar(180) NOT NULL,
+			intake char(7) NOT NULL,
+			stage varchar(32) NOT NULL DEFAULT 'profile',
+			student_note text,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY student_updated (student_user_id,updated_at),
+			KEY stage (stage),
+			KEY university_id (university_id)
+		) {$charset_collate};";
+
+		$sql_abroad_documents = "CREATE TABLE {$abroad_documents_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			application_id bigint(20) unsigned NOT NULL,
+			student_user_id bigint(20) unsigned NOT NULL,
+			document_type varchar(48) NOT NULL,
+			original_name varchar(255) NOT NULL,
+			mime_type varchar(80) NOT NULL,
+			file_size int(10) unsigned NOT NULL,
+			file_data longtext NOT NULL,
+			review_status varchar(24) NOT NULL DEFAULT 'pending',
+			review_note varchar(500) NOT NULL DEFAULT '',
+			reviewed_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY application_id (application_id),
+			KEY student_user_id (student_user_id),
+			KEY review_status (review_status)
+		) {$charset_collate};";
+
+		$sql_abroad_counselling = "CREATE TABLE {$abroad_counselling_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			student_user_id bigint(20) unsigned NOT NULL,
+			service_type varchar(48) NOT NULL,
+			preferred_date date DEFAULT NULL,
+			preferred_time time DEFAULT NULL,
+			message text,
+			status varchar(24) NOT NULL DEFAULT 'pending',
+			staff_note varchar(500) NOT NULL DEFAULT '',
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY student_created (student_user_id,created_at),
+			KEY status (status)
+		) {$charset_collate};";
+
+		$sql_notifications = "CREATE TABLE {$notifications_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			user_id bigint(20) unsigned NOT NULL,
+			title varchar(160) NOT NULL,
+			message varchar(500) NOT NULL,
+			link varchar(500) NOT NULL DEFAULT '',
+			type varchar(32) NOT NULL DEFAULT 'general',
+			is_read tinyint(1) NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY user_read_created (user_id,is_read,created_at),
+			KEY type (type)
+		) {$charset_collate};";
+
 		$sql_audit = "CREATE TABLE {$audit_table} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			actor_id bigint(20) unsigned NOT NULL DEFAULT 0,
@@ -156,6 +380,8 @@ class Advit_Install {
 		$learning_tasks_table = $wpdb->prefix . 'advit_learning_tasks';
 		$task_progress_table = $wpdb->prefix . 'advit_task_progress';
 		$calendar_events_table = $wpdb->prefix . 'advit_calendar_events';
+		$calendar_event_staff_table = $wpdb->prefix . 'advit_calendar_event_staff';
+		$staff_push_subscriptions_table = $wpdb->prefix . 'advit_staff_push_subscriptions';
 		$tests_table       = $wpdb->prefix . 'advit_tests';
 		$questions_table   = $wpdb->prefix . 'advit_questions';
 		$attempts_table    = $wpdb->prefix . 'advit_test_attempts';
@@ -406,6 +632,31 @@ class Advit_Install {
 			KEY event_type (event_type)
 		) {$charset_collate};";
 
+		$sql_calendar_event_staff = "CREATE TABLE {$calendar_event_staff_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			event_id bigint(20) unsigned NOT NULL,
+			staff_user_id bigint(20) unsigned NOT NULL,
+			assigned_by bigint(20) unsigned NOT NULL,
+			created_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			UNIQUE KEY event_staff (event_id,staff_user_id),
+			KEY staff_event (staff_user_id,event_id)
+		) {$charset_collate};";
+
+		$sql_staff_push_subscriptions = "CREATE TABLE {$staff_push_subscriptions_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			user_id bigint(20) unsigned NOT NULL,
+			endpoint_hash char(64) NOT NULL,
+			endpoint text NOT NULL,
+			p256dh varchar(255) NOT NULL,
+			auth varchar(255) NOT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY endpoint_hash (endpoint_hash),
+			KEY user_id (user_id)
+		) {$charset_collate};";
+
 		$sql_attendance = "CREATE TABLE {$attendance_table} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			student_id bigint(20) unsigned NOT NULL,
@@ -475,6 +726,19 @@ class Advit_Install {
 		dbDelta( $sql_students );
 		dbDelta( $sql_staff );
 		dbDelta( $sql_inquiries );
+		dbDelta( $sql_reception_inquiries );
+		dbDelta( $sql_reception_followups );
+		dbDelta( $sql_reception_followup_tasks );
+		dbDelta( $sql_staff_attendance );
+		dbDelta( $sql_staff_salary_rates );
+		dbDelta( $sql_staff_payroll );
+		dbDelta( $sql_staff_payroll_adjustments );
+		dbDelta( $sql_staff_payroll_payments );
+		dbDelta( $sql_abroad_universities );
+		dbDelta( $sql_abroad_applications );
+		dbDelta( $sql_abroad_documents );
+		dbDelta( $sql_abroad_counselling );
+		dbDelta( $sql_notifications );
 		dbDelta( $sql_audit );
 		dbDelta( $sql_payments );
 		dbDelta( $sql_payment_submissions );
@@ -490,6 +754,8 @@ class Advit_Install {
 		dbDelta( $sql_learning_tasks );
 		dbDelta( $sql_task_progress );
 		dbDelta( $sql_calendar_events );
+		dbDelta( $sql_calendar_event_staff );
+		dbDelta( $sql_staff_push_subscriptions );
 		dbDelta( $sql_attendance );
 		dbDelta( $sql_tests );
 		dbDelta( $sql_questions );

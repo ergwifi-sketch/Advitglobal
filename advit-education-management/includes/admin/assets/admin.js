@@ -4,6 +4,23 @@
 	let isDirty = false;
 	const trackedForm = document.querySelector('form[data-track-dirty="1"]');
 
+	document.addEventListener('click', function (e) {
+		const toggle = e.target.closest('[data-advit-password-toggle]');
+		if (!toggle) {
+			return;
+		}
+
+		const input = document.getElementById(toggle.getAttribute('aria-controls'));
+		if (!input) {
+			return;
+		}
+
+		const isShowing = input.type === 'password';
+		input.type = isShowing ? 'text' : 'password';
+		toggle.setAttribute('aria-pressed', isShowing ? 'true' : 'false');
+		toggle.textContent = isShowing ? toggle.dataset.hideLabel : toggle.dataset.showLabel;
+	});
+
 	if (trackedForm) {
 		trackedForm.addEventListener('input', function () {
 			isDirty = true;
@@ -116,6 +133,9 @@
 			const picker = selectBtn.closest('.advit-media-picker');
 			const idInput = picker.querySelector('.advit-media-id');
 			const preview = picker.querySelector('.advit-media-preview');
+			const wrapper = picker.closest('.advit-payment-qr-upload') || picker;
+			const urlInput = wrapper.querySelector('.advit-media-url');
+			const uploadStatus = wrapper.querySelector('[data-advit-media-status]');
 
 			const frame = window.wp.media({
 				title: (window.advitEmsAdmin && window.advitEmsAdmin.mediaTitle) || 'Select Image',
@@ -130,6 +150,7 @@
 					return;
 				}
 				idInput.value = String(attachment.id || 0);
+				if (urlInput) urlInput.value = attachment.url || '';
 				const imgUrl = (attachment.sizes && attachment.sizes.thumbnail && attachment.sizes.thumbnail.url) || attachment.url;
 				preview.innerHTML = '';
 				const img = document.createElement('img');
@@ -138,6 +159,10 @@
 				img.style.maxHeight = '60px';
 				img.style.borderRadius = '4px';
 				preview.appendChild(img);
+				if (uploadStatus) {
+					uploadStatus.textContent = 'Uploaded';
+					uploadStatus.classList.add('is-uploaded');
+				}
 				isDirty = true;
 			});
 
@@ -148,8 +173,16 @@
 		const clearBtn = e.target.closest('.advit-media-clear');
 		if (clearBtn) {
 			const picker = clearBtn.closest('.advit-media-picker');
+			const wrapper = picker.closest('.advit-payment-qr-upload') || picker;
 			picker.querySelector('.advit-media-id').value = '0';
+			const urlInput = wrapper.querySelector('.advit-media-url');
+			const uploadStatus = wrapper.querySelector('[data-advit-media-status]');
+			if (urlInput) urlInput.value = '';
 			picker.querySelector('.advit-media-preview').innerHTML = '<span class="advit-media-placeholder">No image selected</span>';
+			if (uploadStatus) {
+				uploadStatus.textContent = 'Image removed. Save settings to apply.';
+				uploadStatus.classList.remove('is-uploaded');
+			}
 			isDirty = true;
 		}
 	});

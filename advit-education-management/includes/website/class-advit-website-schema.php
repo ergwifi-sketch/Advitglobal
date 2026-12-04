@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 13;
+	public const SCHEMA_VERSION = 16;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -183,9 +183,9 @@ class Advit_Website_Schema {
 			'education_consulting' => array(
 				'label'         => 'Education Consulting',
 				'slug'          => 'education-consulting',
-				'template'      => 'templates/template-about.php',
+				'template'      => 'templates/template-education-consulting.php',
 				'default_title' => 'Education Consulting & Study-Abroad Guidance',
-				'default_intro' => 'Personalized education consulting to help you explore study destinations, understand application steps, and plan your next move.',
+				'default_intro' => 'Explore study options in Australia, the United Kingdom, and Canada, and get practical support planning your next steps.',
 			),
 			'other_courses'     => array(
 				'label'         => 'Other Courses',
@@ -336,7 +336,6 @@ class Advit_Website_Schema {
 			),
 		);
 	}
-
 	/**
 	 * Complete default website settings structure across all tabs.
 	 *
@@ -425,8 +424,31 @@ class Advit_Website_Schema {
 				'button_url'   => '',
 			),
 		);
+		$pages['education_consulting']['blocks'] = array(
+			array(
+				'heading'      => 'Australia Study Advisor (Demo)',
+				'content'      => '<p><strong>DEMO PROFILE — Replace this sample with approved staff details before publishing.</strong></p><ul><li>Study destination and course planning</li><li>Institution shortlisting and application checklist support</li><li>IELTS/PTE study planning and pre-departure guidance</li></ul><p>Admissions and visa decisions are made by the relevant institutions and authorities.</p>',
+				'image_id'     => 0,
+				'button_label' => 'Contact about Australia',
+				'button_url'   => '/contact-us/',
+			),
+			array(
+				'heading'      => 'United Kingdom Study Advisor (Demo)',
+				'content'      => '<p><strong>DEMO PROFILE — Replace this sample with approved staff details before publishing.</strong></p><ul><li>Study destination and course planning</li><li>University shortlisting and application document checklist support</li><li>IELTS/PTE study planning and pre-departure guidance</li></ul><p>Admission and visa decisions are made by the relevant institutions and authorities.</p>',
+				'image_id'     => 0,
+				'button_label' => 'Contact about the UK',
+				'button_url'   => '/contact-us/',
+			),
+			array(
+				'heading'      => 'Canada Study Advisor (Demo)',
+				'content'      => '<p><strong>DEMO PROFILE — Replace this sample with approved staff details before publishing.</strong></p><ul><li>Study destination and course planning</li><li>College/university shortlisting and application checklist support</li><li>IELTS/PTE study planning and pre-departure guidance</li></ul><p>Admission and visa decisions are made by the relevant institutions and authorities.</p>',
+				'image_id'     => 0,
+				'button_label' => 'Contact about Canada',
+				'button_url'   => '/contact-us/',
+			),
+		);
 
-		return array(
+		$defaults = array(
 			'schema_version' => self::SCHEMA_VERSION,
 			'announcements'  => array(
 				array(
@@ -507,8 +529,8 @@ class Advit_Website_Schema {
 					'columns'      => 3,
 					'pte_package_count' => 4,
 					'pte_package_columns' => 2,
-					'pte_package_kicker' => 'ADVIT SPECIALTY',
-					'pte_package_title' => 'PTE preparation packages',
+					'pte_package_kicker' => '',
+					'pte_package_title' => 'PTE Preparation Packages',
 					'pte_package_body' => 'Compare sample coaching plans. Ask us for the current schedule and fee; every package detail is editable in WordPress.',
 					'card_style'   => 'compact',
 				),
@@ -811,6 +833,28 @@ class Advit_Website_Schema {
 				),
 			),
 		);
+
+		$heading_design = array(
+			'style'             => 'banner',
+			'icon'              => 'auto',
+			'text_effect'       => '3d',
+			'font_family'       => 'geometric-sans',
+			'font_size'         => 42,
+			'font_weight'       => '800',
+			'height'            => 104,
+			'text_color'        => '#ffffff',
+			'background_start'  => '#071a37',
+			'background_end'    => '#123f77',
+			'border_color'      => '#e7b943',
+			'border_width'      => 3,
+			'border_radius'     => 18,
+		);
+		foreach ( array_keys( $defaults['home_sections'] ) as $section_key ) {
+			$defaults['home_sections'][ $section_key ]['heading_design'] = $heading_design;
+		}
+		$defaults['home_sections']['course_cards']['pte_heading_design'] = $heading_design;
+
+		return $defaults;
 	}
 
 	/**
@@ -1103,6 +1147,51 @@ class Advit_Website_Schema {
 	}
 
 	/**
+	 * Sanitize a configurable homepage heading design.
+	 *
+	 * @param array<string, mixed> $raw      Raw heading design.
+	 * @param array<string, mixed> $defaults Default design values.
+	 * @return array<string, mixed>
+	 */
+	private static function sanitize_home_heading_design( array $raw, array $defaults ): array {
+		return array(
+			'style' => self::sanitize_field(
+				$raw['style'] ?? $defaults['style'],
+				'enum',
+				array( 'choices' => array( 'banner', 'outline', 'gradient', 'minimal' ), 'default' => $defaults['style'] )
+			),
+			'icon' => self::sanitize_field(
+				$raw['icon'] ?? $defaults['icon'],
+				'enum',
+				array( 'choices' => array( 'auto', 'graduation-cap', 'book', 'books', 'teacher', 'computer', 'globe', 'award', 'none' ), 'default' => $defaults['icon'] )
+			),
+			'text_effect' => self::sanitize_field(
+				$raw['text_effect'] ?? $defaults['text_effect'],
+				'enum',
+				array( 'choices' => array( 'flat', '3d' ), 'default' => $defaults['text_effect'] )
+			),
+			'font_family' => self::sanitize_field(
+				$raw['font_family'] ?? $defaults['font_family'],
+				'enum',
+				array( 'choices' => array( 'system-sans', 'geometric-sans', 'classic-serif' ), 'default' => $defaults['font_family'] )
+			),
+			'font_size' => self::sanitize_field( $raw['font_size'] ?? $defaults['font_size'], 'int_range', array( 'min' => 18, 'max' => 56 ) ),
+			'font_weight' => self::sanitize_field(
+				$raw['font_weight'] ?? $defaults['font_weight'],
+				'enum',
+				array( 'choices' => array( '500', '600', '700', '800', '900' ), 'default' => $defaults['font_weight'] )
+			),
+			'height' => self::sanitize_field( $raw['height'] ?? $defaults['height'], 'int_range', array( 'min' => 60, 'max' => 180 ) ),
+			'text_color' => self::sanitize_field( $raw['text_color'] ?? $defaults['text_color'], 'hex_color', array( 'default' => $defaults['text_color'] ) ),
+			'background_start' => self::sanitize_field( $raw['background_start'] ?? $defaults['background_start'], 'hex_color', array( 'default' => $defaults['background_start'] ) ),
+			'background_end' => self::sanitize_field( $raw['background_end'] ?? $defaults['background_end'], 'hex_color', array( 'default' => $defaults['background_end'] ) ),
+			'border_color' => self::sanitize_field( $raw['border_color'] ?? $defaults['border_color'], 'hex_color', array( 'default' => $defaults['border_color'] ) ),
+			'border_width' => self::sanitize_field( $raw['border_width'] ?? $defaults['border_width'], 'int_range', array( 'min' => 0, 'max' => 10 ) ),
+			'border_radius' => self::sanitize_field( $raw['border_radius'] ?? $defaults['border_radius'], 'int_range', array( 'min' => 0, 'max' => 48 ) ),
+		);
+	}
+
+	/**
 	 * Sanitize homepage sections settings.
 	 *
 	 * @param array<string, mixed> $raw Raw input.
@@ -1122,6 +1211,10 @@ class Advit_Website_Schema {
 				'button_label' => self::sanitize_field( $src['button_label'] ?? $def['button_label'], 'text', array( 'max_len' => 60 ) ),
 				'button_url'   => self::sanitize_field( $src['button_url'] ?? $def['button_url'], 'url' ),
 			);
+			$row['heading_design'] = self::sanitize_home_heading_design(
+				isset( $src['heading_design'] ) && is_array( $src['heading_design'] ) ? $src['heading_design'] : array(),
+				$def['heading_design']
+			);
 			if ( isset( $def['card_count'] ) ) {
 				$row['card_count'] = self::sanitize_field( $src['card_count'] ?? $def['card_count'], 'int_range', array( 'min' => 1, 'max' => 12 ) );
 				$row['columns'] = self::sanitize_field( $src['columns'] ?? $def['columns'], 'int_range', array( 'min' => 1, 'max' => 4 ) );
@@ -1131,6 +1224,10 @@ class Advit_Website_Schema {
 					$row['pte_package_kicker'] = self::sanitize_field( $src['pte_package_kicker'] ?? $def['pte_package_kicker'], 'text', array( 'max_len' => 80 ) );
 					$row['pte_package_title'] = self::sanitize_field( $src['pte_package_title'] ?? $def['pte_package_title'], 'text', array( 'max_len' => 160 ) );
 					$row['pte_package_body'] = self::sanitize_field( $src['pte_package_body'] ?? $def['pte_package_body'], 'textarea', array( 'max_len' => 600 ) );
+					$row['pte_heading_design'] = self::sanitize_home_heading_design(
+						isset( $src['pte_heading_design'] ) && is_array( $src['pte_heading_design'] ) ? $src['pte_heading_design'] : array(),
+						$def['pte_heading_design']
+					);
 				}
 				$row['card_style'] = self::sanitize_field(
 					$src['card_style'] ?? $def['card_style'],

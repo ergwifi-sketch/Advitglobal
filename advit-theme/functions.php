@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.9.8' );
+define( 'ADVIT_THEME_VERSION', '1.9.17' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 
@@ -17,19 +17,162 @@ require_once ADVIT_THEME_DIR . '/inc/template-tags.php';
 require_once ADVIT_THEME_DIR . '/inc/customizer.php';
 require_once ADVIT_THEME_DIR . '/inc/forms.php';
 
+function advit_theme_login_logo_url(): string {
+	$brand = advit_theme_get_brand_data();
+	$logo_id = (int) ( $brand['logo_id'] ?? 0 );
+	$logo_url = $logo_id > 0 ? wp_get_attachment_image_url( $logo_id, 'full' ) : false;
+	return is_string( $logo_url ) && '' !== $logo_url ? $logo_url : ADVIT_THEME_URI . '/assets/images/advit-logo.png';
+}
+
+function advit_theme_login_branding(): void {
+	$logo_url = esc_url_raw( advit_theme_login_logo_url() );
+	$css = sprintf(
+		'body.login h1 a{background-image:url("%s");background-size:contain;background-position:center;background-repeat:no-repeat;width:180px;height:180px;}',
+		$logo_url
+	);
+	wp_add_inline_style( 'login', $css );
+}
+add_action( 'login_enqueue_scripts', 'advit_theme_login_branding' );
+
+function advit_theme_login_header_url(): string {
+	return home_url( '/' );
+}
+add_filter( 'login_headerurl', 'advit_theme_login_header_url' );
+
+function advit_theme_login_header_text(): string {
+	return __( 'ADVIT Global Education', 'advit-theme' );
+}
+add_filter( 'login_headertext', 'advit_theme_login_header_text' );
+
 /**
  * Normalize same-site links saved in WordPress navigation menus.
  *
  * @param array<string, string> $atts Link attributes.
  * @return array<string, string>
  */
-function advit_theme_normalize_nav_link( array $atts ): array {
+function advit_theme_normalize_nav_link( array $atts, $menu_item = null, $args = null ): array {
+	if (
+		is_object( $args )
+		&& 'primary' === ( $args->theme_location ?? '' )
+		&& is_object( $menu_item )
+		&& 'Learning Resources' === trim( wp_strip_all_tags( (string) ( $menu_item->title ?? '' ) ) )
+	) {
+		$atts['href'] = home_url( '/#pte-learning-materials' );
+		return $atts;
+	}
+
+	if (
+		is_object( $args )
+		&& 'primary' === ( $args->theme_location ?? '' )
+		&& is_object( $menu_item )
+		&& in_array( 'advit-dropdown-only', (array) ( $menu_item->classes ?? array() ), true )
+	) {
+		$atts['href'] = '#';
+		$atts['data-advit-dropdown-only'] = '1';
+		return $atts;
+	}
+
+	if (
+		is_object( $args )
+		&& 'primary' === ( $args->theme_location ?? '' )
+		&& is_object( $menu_item )
+		&& 'Education Consulting' === trim( wp_strip_all_tags( (string) ( $menu_item->title ?? '' ) ) )
+	) {
+		$page = get_page_by_path( 'education-consulting' );
+		if ( $page instanceof WP_Post ) {
+			$atts['href'] = (string) get_permalink( $page );
+			return $atts;
+		}
+	}
+
 	if ( isset( $atts['href'] ) ) {
 		$atts['href'] = advit_theme_resolve_url( $atts['href'] );
 	}
 	return $atts;
 }
-add_filter( 'nav_menu_link_attributes', 'advit_theme_normalize_nav_link', 20 );
+add_filter( 'nav_menu_link_attributes', 'advit_theme_normalize_nav_link', 20, 3 );
+
+/**
+ * Put the About Us page inside its primary-menu dropdown and disable its parent link.
+ *
+ * @param array<int, WP_Post> $items Menu items.
+ * @param object              $args  Menu arguments.
+ * @return array<int, WP_Post>
+ */
+function advit_theme_add_about_page_to_primary_submenu( array $items, object $args ): array {
+	if ( 'primary' !== ( $args->theme_location ?? '' ) ) {
+		return $items;
+	}
+
+	$about_page = get_page_by_path( 'about-us' );
+	if ( ! $about_page instanceof WP_Post ) {
+		return $items;
+	}
+	$about_url   = (string) get_permalink( $about_page );
+	$parent      = null;
+	$parent_index = null;
+
+	foreach ( $items as $index => $item ) {
+		if ( 0 === (int) ( $item->menu_item_parent ?? 0 ) && 'About Us' === trim( wp_strip_all_tags( (string) ( $item->title ?? '' ) ) ) ) {
+			$parent       = $item;
+			$parent_index = $index;
+			break;
+		}
+	}
+
+	if ( ! $parent || null === $parent_index ) {
+		return $items;
+	}
+
+	$parent->url     = '#';
+	$parent->classes = array_values( array_unique( array_merge( (array) ( $parent->classes ?? array() ), array( 'advit-dropdown-only' ) ) ) );
+	foreach ( $items as $item ) {
+		if (
+			(int) ( $item->menu_item_parent ?? 0 ) === (int) $parent->ID
+			&& (
+				(int) ( $item->object_id ?? 0 ) === (int) $about_page->ID
+				|| untrailingslashit( (string) ( $item->url ?? '' ) ) === untrailingslashit( $about_url )
+			)
+		) {
+			return $items;
+		}
+	}
+
+	$item_ids = array_map( static fn ( $item ): int => (int) ( $item->ID ?? 0 ), $items );
+	$about_item = clone $parent;
+	$about_item->ID                    = max( $item_ids ) + 1;
+	$about_item->db_id                 = $about_item->ID;
+	$about_item->menu_item_parent      = (string) $parent->ID;
+	$about_item->object_id             = (int) $about_page->ID;
+	$about_item->object                = 'page';
+	$about_item->type                  = 'post_type';
+	$about_item->title                 = __( 'About Us', 'advit-theme' );
+	$about_item->url                   = $about_url;
+	$about_item->classes               = array( 'menu-item' );
+	$about_item->current               = false;
+	$about_item->current_item_parent   = false;
+	$about_item->current_item_ancestor = false;
+	array_splice( $items, $parent_index + 1, 0, array( $about_item ) );
+
+	return $items;
+}
+add_filter( 'wp_nav_menu_objects', 'advit_theme_add_about_page_to_primary_submenu', 10, 2 );
+
+/**
+ * Always render the education consulting page with its destination-advisor template.
+ *
+ * @param string $template Selected template path.
+ * @return string
+ */
+function advit_theme_education_consulting_template( string $template ): string {
+	if ( ! is_page( 'education-consulting' ) ) {
+		return $template;
+	}
+
+	$education_template = locate_template( 'templates/template-education-consulting.php' );
+	return $education_template ? $education_template : $template;
+}
+add_filter( 'template_include', 'advit_theme_education_consulting_template' );
 
 /**
  * Configure theme supports and navigation menus.

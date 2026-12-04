@@ -2,8 +2,8 @@
 
 Independent WordPress theme and education-management plugin for ADVIT Global Education.
 
-- Theme: **Advit Theme** (`advit-theme`, v1.9.8)
-- Plugin: **Advit Core** (`advit-education-management`, v1.9.5)
+- Theme: **Advit Theme** (`advit-theme`, v1.9.13)
+- Plugin: **Advit Core** (`advit-education-management`, v1.9.12)
 - Requirements: WordPress 6.4+, PHP 8.2+, and MySQL 5.7+ or MariaDB 10.4+
 
 ## Install
@@ -24,9 +24,13 @@ On the next admin page load after Advit Core is installed or updated, older inac
 - Responsive public pages, course templates, mobile navigation, photo-led animated hero, and reduced-motion fallback.
 - Inquiry, admission, student registration, email verification, password reset, and optional Google sign-in.
 - Role-specific student, teacher/staff, reception, accounts, admin, and super-admin dashboards.
+- Reception-owned student inquiry and follow-up tracking plus date-wise staff attendance; Super Admin can review attendance and manage private staff payroll.
+- Super Admin-only recurring salaries, due dates, reimbursements/adjustments, salary payments, balances, and monthly payroll totals.
+- Super Admin staff calendar for assigning meetings and tasks to named staff, with dashboard notifications, email alerts, and scheduled reminders.
 - Batch-wide IELTS/PTE learning tasks, module completion tracking, assigned materials, class schedule, course dates, mock-test events, and email reminders.
 - Finance entry forms and charts based on records entered in WordPress.
 - Editable website content and branding through the Website Manager.
+- Per-section responsive homepage heading styles with independent font, icon, size, background, border, and color controls.
 - PTE study-template demo cards for Describe Image, Essay planning, and Summarize Spoken Text.
 - Student dashboard access control for admin-assigned free or paid enrollment; a paid enrollment unlocks after authorized staff records full payment.
 - The Home/Courses/Programs/Teachers/Tools/Blog/About/Contact menu, a separate ADVIT Portals link, one account action button, and a responsive testimonial carousel.
@@ -63,6 +67,10 @@ Review workflows, privacy controls, backups, mail delivery, and applicable local
 ```powershell
 php advit-education-management\tests\test-class-enrollment.php
 php -d extension=mbstring advit-education-management\tests\test-website-manager.php
+php advit-education-management\tests\test-staff-payroll-privacy.php
+php advit-education-management\tests\test-dashboard-management-authorization.php
+php advit-education-management\tests\test-staff-calendar-authorization.php
+php advit-theme\tests\test-template-tags.php
 ```
 
 The standalone test uses lightweight WordPress/database shims and requires PHP 8.2 or newer with `mbstring`.

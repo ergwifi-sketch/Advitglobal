@@ -16,15 +16,18 @@ class Advit_Account_Management {
 
 	private const MANAGED_ROLES = array(
 		'advit_admin'         => 'ADVIT Admin',
-		'advit_staff_admin'   => 'Staff Admin',
+		'advit_staff_admin'   => 'Staff',
 		'advit_teacher'       => 'Teacher',
-		'advit_finance_admin' => 'Finance Admin',
-		'advit_receptionist'  => 'Receptionist',
+		'advit_finance_admin' => 'Accounts',
+		'advit_receptionist'  => 'Reception',
 	);
 
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ), 20 );
 		add_action( 'admin_post_advit_create_staff_account', array( __CLASS__, 'handle_create' ) );
+		add_action( 'admin_post_advit_send_staff_password_reset', array( __CLASS__, 'handle_send_password_reset' ) );
+		add_action( 'admin_post_advit_update_managed_account_role', array( __CLASS__, 'handle_update_managed_account_role' ) );
+		add_action( 'admin_post_advit_delete_managed_account', array( __CLASS__, 'handle_delete_managed_account' ) );
 		add_action( 'user_register', array( __CLASS__, 'notify_admin_on_user_creation' ), 10, 2 );
 	}
 
@@ -35,8 +38,8 @@ class Advit_Account_Management {
 
 		add_submenu_page(
 			'advit-ems',
-			__( 'ADVIT Staff Accounts', 'advit-ems' ),
-			__( 'Staff Accounts', 'advit-ems' ),
+			__( 'ADVIT Account Management', 'advit-ems' ),
+			__( 'Accounts', 'advit-ems' ),
 			'advit_manage_staff',
 			'advit-staff-accounts',
 			array( __CLASS__, 'render_page' )
@@ -49,6 +52,10 @@ class Advit_Account_Management {
 		}
 
 		$status = isset( $_GET['account_created'] ) && is_string( $_GET['account_created'] ) ? sanitize_key( wp_unslash( $_GET['account_created'] ) ) : '';
+		$error  = isset( $_GET['account_error'] ) && is_string( $_GET['account_error'] ) ? sanitize_key( wp_unslash( $_GET['account_error'] ) ) : '';
+		$reset_status = isset( $_GET['password_reset'] ) && is_string( $_GET['password_reset'] ) ? sanitize_key( wp_unslash( $_GET['password_reset'] ) ) : '';
+		$role_status = isset( $_GET['account_role'] ) && is_string( $_GET['account_role'] ) ? sanitize_key( wp_unslash( $_GET['account_role'] ) ) : '';
+		$delete_status = isset( $_GET['account_deleted'] ) && is_string( $_GET['account_deleted'] ) ? sanitize_key( wp_unslash( $_GET['account_deleted'] ) ) : '';
 		$users = get_users(
 			array(
 				'role__in' => array_keys( self::MANAGED_ROLES ),
@@ -59,18 +66,48 @@ class Advit_Account_Management {
 		);
 		?>
 		<div class="wrap advit-ems-wrap">
-			<h1><?php esc_html_e( 'Staff & Admin Accounts', 'advit-ems' ); ?></h1>
-			<p><?php esc_html_e( 'Create non-student ADVIT portal accounts here. Public visitors cannot create administrator or staff accounts. New users receive a password-setup link, and account details are sent to the ADVIT admin mailbox.', 'advit-ems' ); ?></p>
+			<h1><?php esc_html_e( 'ADVIT Account Management', 'advit-ems' ); ?></h1>
+			<p><?php esc_html_e( 'Create Staff, Accounts, Reception, Teacher, and ADVIT Admin portal accounts. The setup invitation goes to the email address entered for that account; a separate notification goes to the ADVIT admin email. Students register themselves and can be closed from Student Accounts while preserving their records. Super Admin accounts continue to use WordPress Users.', 'advit-ems' ); ?></p>
 			<?php if ( 'sent' === $status ) : ?>
-				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Account created. The user invitation and admin notification were sent.', 'advit-ems' ); ?></p></div>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Account created. The setup invitation was accepted by the site mail service for the email address entered for this staff account. The separate admin notification was accepted for advitglobaleducation@gmail.com. If the staff member cannot find the invitation, ask them to check spam or use Send reset link in Managed ADVIT accounts.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'partial' === $status ) : ?>
 				<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Account created, but one or more notification emails failed. Check the site mail configuration and Audit Logs; the user can use the password-reset page to set a password.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'failed' === $status ) : ?>
-				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'The account could not be created. Check the form and try again.', 'advit-ems' ); ?></p></div>
+				<div class="notice notice-error is-dismissible"><p>
+					<?php
+					if ( 'username_exists' === $error ) {
+						esc_html_e( 'That username is already in use. Choose another username.', 'advit-ems' );
+					} elseif ( 'email_exists' === $error ) {
+						esc_html_e( 'That email address already has an account. Use a different email address.', 'advit-ems' );
+					} elseif ( 'password' === $error ) {
+						esc_html_e( 'Choose an initial password with at least 8 characters.', 'advit-ems' );
+					} else {
+						esc_html_e( 'The account could not be created. Check all required fields and try again.', 'advit-ems' );
+					}
+					?>
+				</p></div>
+			<?php endif; ?>
+			<?php if ( 'sent' === $reset_status ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Password reset link sent to the staff member’s email address.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'failed' === $reset_status ) : ?>
+				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'The password reset email could not be sent. Check the site mail configuration and try again.', 'advit-ems' ); ?></p></div>
+			<?php endif; ?>
+			<?php if ( 'updated' === $role_status ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The account role was updated.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'unchanged' === $role_status ) : ?>
+				<div class="notice notice-info is-dismissible"><p><?php esc_html_e( 'The account already has that role.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'failed' === $role_status ) : ?>
+				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'The account role could not be updated. Refresh and try again.', 'advit-ems' ); ?></p></div>
+			<?php endif; ?>
+			<?php if ( 'success' === $delete_status ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The account was removed.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'failed' === $delete_status ) : ?>
+				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'The account could not be removed. Refresh and try again.', 'advit-ems' ); ?></p></div>
 			<?php endif; ?>
 
 			<div class="advit-ems-card">
 				<h2><?php esc_html_e( 'Create an ADVIT account', 'advit-ems' ); ?></h2>
+				<p><?php esc_html_e( 'Set the initial password and share the username and password securely with the staff member. A password setup/reset link is also sent to their email; passwords are never emailed or logged.', 'advit-ems' ); ?></p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<?php wp_nonce_field( 'advit_create_staff_account' ); ?>
 					<input type="hidden" name="action" value="advit_create_staff_account">
@@ -88,6 +125,18 @@ class Advit_Account_Management {
 							<td><input id="advit-account-email" class="regular-text" type="email" name="user_email" maxlength="100" required></td>
 						</tr>
 						<tr>
+							<th><label for="advit-account-phone"><?php esc_html_e( 'Phone number', 'advit-ems' ); ?></label></th>
+							<td><input id="advit-account-phone" class="regular-text" type="tel" name="phone" maxlength="40" autocomplete="tel" required></td>
+						</tr>
+						<tr>
+							<th><label for="advit-account-password"><?php esc_html_e( 'Initial password', 'advit-ems' ); ?></label></th>
+							<td>
+								<input id="advit-account-password" class="regular-text" type="password" name="user_pass" minlength="8" autocomplete="new-password" required>
+								<p><button type="button" class="button" data-advit-password-toggle aria-controls="advit-account-password" aria-pressed="false" data-show-label="<?php esc_attr_e( 'Show password', 'advit-ems' ); ?>" data-hide-label="<?php esc_attr_e( 'Hide password', 'advit-ems' ); ?>"><?php esc_html_e( 'Show password', 'advit-ems' ); ?></button></p>
+								<p class="description"><?php esc_html_e( 'Use at least 8 characters. Share this password with the staff member securely; do not send it by email.', 'advit-ems' ); ?></p>
+							</td>
+						</tr>
+						<tr>
 							<th><label for="advit-account-role"><?php esc_html_e( 'Portal role', 'advit-ems' ); ?></label></th>
 							<td>
 								<select id="advit-account-role" name="role" required>
@@ -95,30 +144,62 @@ class Advit_Account_Management {
 										<option value="<?php echo esc_attr( $role ); ?>"><?php echo esc_html( $label ); ?></option>
 									<?php endforeach; ?>
 								</select>
-								<p class="description"><?php esc_html_e( 'Full WordPress Administrator and Super Admin roles are intentionally not assignable here. Create those only through WordPress Users while signed in as a trusted site administrator.', 'advit-ems' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Student accounts are created by student registration. Super Admin uses WordPress login and is managed through WordPress Users.', 'advit-ems' ); ?></p>
 							</td>
 						</tr>
 					</table>
-					<p><button type="submit" class="button button-primary"><?php esc_html_e( 'Create account and send setup emails', 'advit-ems' ); ?></button></p>
+					<p><button type="submit" class="button button-primary"><?php esc_html_e( 'Create account and email password setup link', 'advit-ems' ); ?></button></p>
 				</form>
 			</div>
 
 			<div class="advit-ems-card">
 				<h2><?php esc_html_e( 'Managed ADVIT accounts', 'advit-ems' ); ?></h2>
 				<table class="wp-list-table widefat fixed striped">
-					<thead><tr><th><?php esc_html_e( 'Name', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Username', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Email', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Role', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Created', 'advit-ems' ); ?></th></tr></thead>
+					<thead><tr><th><?php esc_html_e( 'Name', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Username', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Email', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Phone', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Role', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Created', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Account actions', 'advit-ems' ); ?></th></tr></thead>
 					<tbody>
 						<?php if ( empty( $users ) ) : ?>
-							<tr><td colspan="5"><?php esc_html_e( 'No managed staff accounts found.', 'advit-ems' ); ?></td></tr>
+							<tr><td colspan="7"><?php esc_html_e( 'No managed staff accounts found.', 'advit-ems' ); ?></td></tr>
 						<?php else : ?>
 							<?php foreach ( $users as $user ) : ?>
 								<?php $role = (string) reset( $user->roles ); ?>
+								<?php $can_change_role = self::can_change_account_role( $user ); ?>
 								<tr>
 									<td><?php echo esc_html( $user->display_name ); ?></td>
 									<td><code><?php echo esc_html( $user->user_login ); ?></code></td>
 									<td><?php echo esc_html( $user->user_email ); ?></td>
-									<td><?php echo esc_html( self::MANAGED_ROLES[ $role ] ?? $role ); ?></td>
+									<td><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_phone', true ) ); ?></td>
+									<td>
+										<?php if ( $can_change_role ) : ?>
+											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+												<?php wp_nonce_field( 'advit_update_managed_account_role_' . (int) $user->ID ); ?>
+												<input type="hidden" name="action" value="advit_update_managed_account_role">
+												<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
+												<select name="role" aria-label="<?php echo esc_attr( sprintf( __( 'Role for %s', 'advit-ems' ), $user->display_name ) ); ?>">
+													<?php foreach ( self::MANAGED_ROLES as $available_role => $label ) : ?>
+														<option value="<?php echo esc_attr( $available_role ); ?>" <?php selected( $role, $available_role ); ?>><?php echo esc_html( $label ); ?></option>
+													<?php endforeach; ?>
+												</select>
+												<button type="submit" class="button"><?php esc_html_e( 'Update role', 'advit-ems' ); ?></button>
+											</form>
+										<?php else : ?>
+											<?php echo esc_html( implode( ', ', array_map( static function ( string $assigned_role ): string { return self::MANAGED_ROLES[ $assigned_role ] ?? $assigned_role; }, (array) $user->roles ) ) ); ?>
+										<?php endif; ?>
+									</td>
 									<td><?php echo esc_html( $user->user_registered ); ?></td>
+									<td>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+											<?php wp_nonce_field( 'advit_send_staff_password_reset_' . (int) $user->ID ); ?>
+											<input type="hidden" name="action" value="advit_send_staff_password_reset">
+											<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
+											<button type="submit" class="button"><?php esc_html_e( 'Send reset link', 'advit-ems' ); ?></button>
+										</form>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Permanently remove this account? This cannot be undone.', 'advit-ems' ) ); ?>');">
+											<?php wp_nonce_field( 'advit_delete_managed_account_' . (int) $user->ID ); ?>
+											<input type="hidden" name="action" value="advit_delete_managed_account">
+											<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
+											<button type="submit" class="button button-link-delete"><?php esc_html_e( 'Remove account', 'advit-ems' ); ?></button>
+										</form>
+									</td>
 								</tr>
 							<?php endforeach; ?>
 						<?php endif; ?>
@@ -141,7 +222,10 @@ class Advit_Account_Management {
 		$raw_login = isset( $_POST['user_login'] ) && is_string( $_POST['user_login'] ) ? wp_unslash( $_POST['user_login'] ) : '';
 		$user_login = sanitize_user( $raw_login, true );
 		$user_email = isset( $_POST['user_email'] ) && is_string( $_POST['user_email'] ) ? sanitize_email( wp_unslash( $_POST['user_email'] ) ) : '';
+		$phone = isset( $_POST['phone'] ) && is_string( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '';
+		$password = isset( $_POST['user_pass'] ) && is_string( $_POST['user_pass'] ) ? wp_unslash( $_POST['user_pass'] ) : '';
 		$role = isset( $_POST['role'] ) && is_string( $_POST['role'] ) ? sanitize_key( wp_unslash( $_POST['role'] ) ) : '';
+		$password_length = strlen( $password ) <= 4096 ? preg_match_all( '/[\s\S]/u', $password ) : false;
 
 		if (
 			'' === $display_name
@@ -149,15 +233,28 @@ class Advit_Account_Management {
 			|| '' === $user_login
 			|| strlen( $user_login ) > 60
 			|| ! validate_username( $user_login )
-			|| username_exists( $user_login )
 			|| ! is_email( $user_email )
-			|| email_exists( $user_email )
+			|| '' === $phone
+			|| strlen( $phone ) > 40
+			|| strlen( $password ) > 4096
+			|| false === $password_length
 			|| ! isset( self::MANAGED_ROLES[ $role ] )
 			|| ! get_role( $role )
 		) {
 			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role ) );
-			wp_safe_redirect( add_query_arg( 'account_created', 'failed', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
-			exit;
+			self::redirect_account_creation( 'failed', 'invalid' );
+		}
+		if ( username_exists( $user_login ) ) {
+			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => 'username_exists' ) );
+			self::redirect_account_creation( 'failed', 'username_exists' );
+		}
+		if ( email_exists( $user_email ) ) {
+			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => 'email_exists' ) );
+			self::redirect_account_creation( 'failed', 'email_exists' );
+		}
+		if ( $password_length < 8 ) {
+			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => 'password_too_short' ) );
+			self::redirect_account_creation( 'failed', 'password' );
 		}
 
 		self::$admin_notification_sent = false;
@@ -165,17 +262,17 @@ class Advit_Account_Management {
 			array(
 				'user_login'   => $user_login,
 				'user_email'   => $user_email,
-				'user_pass'    => wp_generate_password( 40, true, true ),
+				'user_pass'    => $password,
 				'display_name' => $display_name,
 				'first_name'   => $display_name,
+				'meta_input'   => array( 'advit_phone' => $phone ),
 				'role'         => $role,
 			)
 		);
 		if ( is_wp_error( $user_id ) ) {
 			error_log( 'ADVIT account creation failed: ' . $user_id->get_error_message() );
 			advit_audit( 'staff_account_creation_failed', 'accounts', 0, array( 'role' => $role ) );
-			wp_safe_redirect( add_query_arg( 'account_created', 'failed', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
-			exit;
+			self::redirect_account_creation( 'failed', 'invalid' );
 		}
 
 		$user = get_user_by( 'id', (int) $user_id );
@@ -217,22 +314,134 @@ class Advit_Account_Management {
 		exit;
 	}
 
+	public static function handle_send_password_reset(): void {
+		if ( ! self::can_manage_accounts() ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+
+		$user_id = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
+		check_admin_referer( 'advit_send_staff_password_reset_' . $user_id );
+		$user = $user_id > 0 ? get_user_by( 'id', $user_id ) : false;
+		if ( ! $user instanceof WP_User || ! array_intersect( array_keys( self::MANAGED_ROLES ), (array) $user->roles ) ) {
+			wp_die( esc_html__( 'This managed account could not be found.', 'advit-ems' ), '', array( 'response' => 404 ) );
+		}
+
+		$reset_key = get_password_reset_key( $user );
+		$sent = false;
+		if ( ! is_wp_error( $reset_key ) ) {
+			$reset_url = network_site_url(
+				'wp-login.php?action=rp&key=' . rawurlencode( (string) $reset_key ) . '&login=' . rawurlencode( $user->user_login ),
+				'login'
+			);
+			$sent = wp_mail(
+				$user->user_email,
+				sprintf( __( 'Reset your %s portal password', 'advit-ems' ), get_bloginfo( 'name' ) ),
+				sprintf(
+					__( "Hello %1\$s,\n\nAn ADVIT administrator requested a password reset for your account.\nUse this secure, one-time link to choose a new password:\n%2\$s\n\nIf you did not expect this email, you can ignore it.\n", 'advit-ems' ),
+					$user->display_name,
+					$reset_url
+				)
+			);
+		}
+
+		advit_audit( 'staff_password_reset_email_requested', 'accounts', $user_id, array( 'email_sent' => $sent ) );
+		wp_safe_redirect( add_query_arg( 'password_reset', $sent ? 'sent' : 'failed', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+		exit;
+	}
+
+	public static function handle_delete_managed_account(): void {
+		if ( ! self::can_manage_accounts() ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+
+		$user_id = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
+		check_admin_referer( 'advit_delete_managed_account_' . $user_id );
+		$user = $user_id > 0 ? get_user_by( 'id', $user_id ) : false;
+		$managed_user = $user instanceof WP_User && (bool) array_intersect( array_keys( self::MANAGED_ROLES ), (array) $user->roles );
+		$deletable = $managed_user
+			&& $user_id !== get_current_user_id()
+			&& ! user_can( $user, 'manage_options' )
+			&& ! in_array( 'administrator', (array) $user->roles, true )
+			&& ! in_array( 'advit_super_admin', (array) $user->roles, true );
+		if ( ! $deletable ) {
+			wp_die( esc_html__( 'This account cannot be removed here. Super Admin and your current account are protected.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+		$deleted = wp_delete_user( $user_id, get_current_user_id() );
+		advit_audit( 'managed_account_removed', 'accounts', $user_id, array( 'role' => (string) reset( $user->roles ), 'success' => (bool) $deleted ) );
+		wp_safe_redirect( add_query_arg( 'account_deleted', $deleted ? 'success' : 'failed', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+		exit;
+	}
+
+	public static function handle_update_managed_account_role(): void {
+		if ( ! self::can_manage_accounts() ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+
+		$user_id = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
+		check_admin_referer( 'advit_update_managed_account_role_' . $user_id );
+		$user = $user_id > 0 ? get_user_by( 'id', $user_id ) : false;
+		$managed_user = self::is_managed_account( $user );
+		$protected_user = ! self::can_change_account_role( $user );
+		$raw_role = isset( $_POST['role'] ) && is_string( $_POST['role'] ) ? sanitize_key( wp_unslash( $_POST['role'] ) ) : '';
+		if ( ! $managed_user || $protected_user || ! isset( self::MANAGED_ROLES[ $raw_role ] ) || ! get_role( $raw_role ) ) {
+			wp_die( esc_html__( 'This account role cannot be changed here.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+
+		$old_roles = (array) $user->roles;
+		if ( in_array( $raw_role, $old_roles, true ) && 1 === count( $old_roles ) ) {
+			wp_safe_redirect( add_query_arg( 'account_role', 'unchanged', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+			exit;
+		}
+
+		$user->set_role( $raw_role );
+		$updated_user = get_user_by( 'id', $user_id );
+		$updated = $updated_user instanceof WP_User && in_array( $raw_role, (array) $updated_user->roles, true );
+		advit_audit(
+			'managed_account_role_changed',
+			'accounts',
+			$user_id,
+			array(
+				'old_roles' => implode( ',', $old_roles ),
+				'new_role' => $raw_role,
+				'success' => $updated,
+			)
+		);
+		if ( ! $updated ) {
+			error_log( 'ADVIT managed account role update could not be verified for user ID ' . $user_id );
+		}
+
+		wp_safe_redirect( add_query_arg( 'account_role', $updated ? 'updated' : 'failed', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+		exit;
+	}
+
+	private static function redirect_account_creation( string $status, string $error = '' ): void {
+		$args = array( 'account_created' => $status );
+		if ( '' !== $error ) {
+			$args['account_error'] = $error;
+		}
+		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+		exit;
+	}
+
 	public static function notify_admin_on_user_creation( int $user_id, array $userdata = array() ): void {
 		$user = get_user_by( 'id', $user_id );
-		if ( ! $user instanceof WP_User || in_array( 'advit_student', (array) $user->roles, true ) ) {
+		if ( ! $user instanceof WP_User ) {
 			return;
 		}
 
 		$role = (string) reset( $user->roles );
-		$role_label = self::MANAGED_ROLES[ $role ] ?? $role;
+		$role_label = self::MANAGED_ROLES[ $role ] ?? ( 'advit_student' === $role ? __( 'Student', 'advit-ems' ) : $role );
 		$sent = wp_mail(
 			self::NOTIFICATION_EMAIL,
 			__( 'New ADVIT account created', 'advit-ems' ),
 			sprintf(
-				__( "An account was created on the ADVIT website.\n\nName: %1\$s\nUsername: %2\$s\nEmail: %3\$s\nRole: %4\$s\nUser ID: %5\$d\nCreated by user ID: %6\$d\n\nNo password or password-reset link is included in this notification.\n", 'advit-ems' ),
+				__( "An account was created on the ADVIT website.\n\nName: %1\$s\nUsername: %2\$s\nEmail: %3\$s\nPhone: %4\$s\nRole: %5\$s\nUser ID: %6\$d\nCreated by user ID: %7\$d\n\nNo password or password-reset link is included in this notification.\n", 'advit-ems' ),
 				$user->display_name,
 				$user->user_login,
 				$user->user_email,
+				(string) get_user_meta( $user_id, 'advit_phone', true ),
 				$role_label,
 				$user_id,
 				get_current_user_id()
@@ -264,5 +473,22 @@ class Advit_Account_Management {
 
 	private static function can_manage_accounts(): bool {
 		return current_user_can( 'manage_options' ) || current_user_can( 'advit_manage_staff' );
+	}
+
+	private static function is_managed_account( $user ): bool {
+		if ( ! $user instanceof WP_User || empty( $user->roles ) ) {
+			return false;
+		}
+
+		return empty( array_diff( (array) $user->roles, array_keys( self::MANAGED_ROLES ) ) );
+	}
+
+	private static function can_change_account_role( $user ): bool {
+		return self::is_managed_account( $user )
+			&& (int) $user->ID !== get_current_user_id()
+			&& ! user_can( $user, 'manage_options' )
+			&& ! user_can( $user, 'advit_manage_staff' )
+			&& ! in_array( 'administrator', (array) $user->roles, true )
+			&& ! in_array( 'advit_super_admin', (array) $user->roles, true );
 	}
 }

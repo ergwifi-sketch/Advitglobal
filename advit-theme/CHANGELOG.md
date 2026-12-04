@@ -1,5 +1,43 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.17]
+### Fixed
+- Mobile teacher cards now remain in a single-column responsive layout.
+- Mobile navigation has a visible close icon and supports close-on-link, outside-click, and Escape behavior.
+- Learning Resources and Blog now open separate destinations.
+
+## [1.9.16]
+### Changed
+- Native WordPress sign-in and password-reset screens use the configured ADVIT logo, with the theme logo as fallback.
+
+## [1.9.15]
+### Changed
+- Homepage section icons now match teacher, class, and material titles automatically, with manual icon choices still available.
+- Homepage headings default to soft 3D text, which administrators can turn off per heading; the signed-out header action remains “Log in.”
+
+## [1.9.14]
+### Changed
+- The public header account button now says “Log in” for signed-out visitors and opens the default sign-in tab; account creation remains available on the student login page.
+
+## [1.9.13]
+### Added
+- Per-homepage-section heading designs with responsive presets, safe font/color/border controls, and a navy-and-gold graduation-cap default.
+
+### Fixed
+- Homepage section titles now use their individual saved heading design, including the PTE packages title and final calls to action.
+
+## [1.9.12]
+### Fixed
+- Contact page map accepts supported Google Maps share/location URLs and falls back to the configured office address when no map link is set.
+
+## [1.9.11]
+### Changed
+- About Us is available from its dropdown, and Education Consulting has a separate responsive page with admin-editable country advisor and service cards.
+
+## [1.9.9]
+### Changed
+- Student registration stores phone details before account notifications are sent to the ADVIT admin email.
+
 ## [1.9.8]
 ### Changed
 - Email activation links now sign students in and open a limited student dashboard until ADVIT approves their registration.

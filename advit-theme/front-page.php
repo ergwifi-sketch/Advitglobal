@@ -182,11 +182,7 @@ $advit_pte_packages = new WP_Query(
 <?php if ( $advit_pte_packages->have_posts() ) : ?>
 	<section class="advit-section advit-section-alt advit-pte-packages" id="pte-packages">
 		<div class="advit-container">
-			<div class="advit-section-head">
-				<?php if ( '' !== $advit_package_kicker ) : ?><span class="advit-package-kicker"><?php echo esc_html( $advit_package_kicker ); ?></span><?php endif; ?>
-				<h2><?php echo esc_html( $advit_package_title ); ?></h2>
-				<?php if ( '' !== $advit_package_body ) : ?><p><?php echo esc_html( $advit_package_body ); ?></p><?php endif; ?>
-			</div>
+			<?php advit_theme_render_home_section_heading( (array) ( $advit_course_settings['pte_heading_design'] ?? array() ), $advit_package_title, $advit_package_body, $advit_package_kicker ); ?>
 			<div class="advit-package-grid advit-card-layout advit-card-layout--<?php echo esc_attr( $advit_package_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_package_columns ); ?>">
 				<?php
 				while ( $advit_pte_packages->have_posts() ) :
@@ -247,10 +243,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section advit-section-alt" id="band-estimator">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 
 					<form id="advit-band-estimator" class="advit-estimator-box" onsubmit="return false;">
 						<div class="advit-estimator-inputs">
@@ -296,10 +289,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section" id="programs">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 					<?php
 					$advit_course_count = max( 1, min( 12, (int) ( $advit_sec['card_count'] ?? 8 ) ) );
 					$advit_course_columns = max( 1, min( 4, (int) ( $advit_sec['columns'] ?? 3 ) ) );
@@ -387,10 +377,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			<?php if ( $advit_pte_resources instanceof WP_Query && $advit_pte_resources->have_posts() ) : ?>
 				<section class="advit-section advit-section-alt advit-pte-resources" id="pte-learning-materials">
 					<div class="advit-container">
-						<div class="advit-section-head">
-							<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-							<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-						</div>
+						<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 						<?php if ( $advit_pte_categories ) : ?>
 							<nav class="advit-pte-resource-categories" aria-label="<?php esc_attr_e( 'PTE resource categories', 'advit-theme' ); ?>">
 								<?php foreach ( $advit_pte_categories as $advit_pte_category ) : ?>
@@ -439,10 +426,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section advit-section-alt advit-home-booking" id="pte-booking-requests">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 					<div class="advit-grid-2 advit-home-booking-grid">
 						<?php
 						if ( class_exists( 'Advit_Bookings' ) ) {
@@ -508,10 +492,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section advit-teachers-section">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 					<?php if ( $advit_teacher_query->have_posts() ) : ?>
 						<div class="advit-grid-configurable advit-teacher-grid advit-card-layout--<?php echo esc_attr( $advit_teacher_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_teacher_columns ); ?>">
 							<?php while ( $advit_teacher_query->have_posts() ) : $advit_teacher_query->the_post(); ?>
@@ -577,11 +558,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section advit-section-alt advit-wall-section">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<span class="advit-package-kicker"><?php esc_html_e( 'LEARNER ACHIEVEMENTS', 'advit-theme' ); ?></span>
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'], __( 'LEARNER ACHIEVEMENTS', 'advit-theme' ) ); ?>
 					<?php if ( $advit_wall_query->have_posts() ) : ?>
 						<div class="advit-grid-configurable advit-wall-grid advit-card-layout--<?php echo esc_attr( $advit_wall_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_wall_columns ); ?>">
 							<?php while ( $advit_wall_query->have_posts() ) : $advit_wall_query->the_post(); ?>
@@ -635,10 +612,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section advit-why-section">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 					<?php if ( $advit_highlights ) : ?>
 						<div class="advit-why-grid advit-card-layout--<?php echo esc_attr( $advit_highlight_style ); ?>">
 							<?php foreach ( $advit_highlights as $advit_highlight ) : ?>
@@ -662,9 +636,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 				<div class="advit-container">
 					<div class="advit-cta-band">
 						<div>
-							<span class="advit-card-tag"><?php esc_html_e( 'A note from our team', 'advit-theme' ); ?></span>
-							<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-							<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
+							<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'], __( 'A note from our team', 'advit-theme' ) ); ?>
 						</div>
 						<?php if ( ! empty( $advit_sec['button_label'] ) ) : ?>
 							<a class="advit-btn advit-btn-primary" href="<?php echo esc_url( advit_theme_resolve_url( (string) ( $advit_sec['button_url'] ?? '/contact-us/' ) ) ); ?>"><?php echo esc_html( (string) $advit_sec['button_label'] ); ?></a>
@@ -691,10 +663,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 					<?php if ( $advit_blog_query->have_posts() ) : ?>
 						<div class="advit-grid-configurable advit-card-layout--<?php echo esc_attr( $advit_blog_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_blog_columns ); ?>">
 							<?php while ( $advit_blog_query->have_posts() ) : $advit_blog_query->the_post(); ?>
@@ -729,10 +698,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section advit-section-alt">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 					<?php if ( $advit_mode_cards ) : ?>
 						<div class="advit-grid-configurable advit-card-layout--<?php echo esc_attr( $advit_mode_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_mode_columns ); ?>">
 							<?php foreach ( $advit_mode_cards as $advit_mode_card ) : ?>
@@ -787,10 +753,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 					<?php if ( $advit_t_query->have_posts() ) : ?>
 						<div class="advit-testimonial-carousel" data-advit-carousel>
 							<div class="advit-testimonial-track advit-card-layout--<?php echo esc_attr( $advit_testimonial_style ); ?>" data-advit-carousel-track style="--advit-card-columns:<?php echo esc_attr( (string) $advit_testimonial_columns ); ?>;--advit-carousel-card-width:calc((100% - <?php echo esc_attr( (string) ( 20 * ( $advit_testimonial_columns - 1 ) ) ); ?>px) / <?php echo esc_attr( (string) $advit_testimonial_columns ); ?>)">
@@ -861,10 +824,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section advit-section-alt">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 					<div class="advit-faq-list">
 						<?php foreach ( $advit_faqs as $advit_fi => $advit_faq ) : ?>
 							<div class="advit-faq-item">
@@ -889,8 +849,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 				<div class="advit-container">
 					<div class="advit-cta-band">
 						<div>
-							<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-							<p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p>
+							<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 						</div>
 						<?php if ( ! empty( $advit_sec['button_label'] ) ) : ?>
 							<a class="advit-btn advit-btn-primary" href="<?php echo esc_url( advit_theme_resolve_url( (string) ( $advit_sec['button_url'] ?? '/online-admission/' ) ) ); ?>">
@@ -910,10 +869,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section">
 				<div class="advit-container">
-					<div class="advit-section-head">
-						<h2><?php echo esc_html( (string) $advit_sec['title'] ); ?></h2>
-						<?php if ( '' !== (string) ( $advit_sec['body'] ?? '' ) ) : ?><p><?php echo esc_html( (string) $advit_sec['body'] ); ?></p><?php endif; ?>
-					</div>
+					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) ( $advit_sec['body'] ?? '' ) ); ?>
 					<?php if ( $advit_custom_cards ) : ?>
 						<div class="advit-grid-configurable advit-card-layout--<?php echo esc_attr( $advit_custom_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_custom_columns ); ?>">
 							<?php foreach ( $advit_custom_cards as $advit_custom_card ) : ?>

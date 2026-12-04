@@ -79,21 +79,30 @@ class Advit_Student_Approvals {
 								<td><?php echo esc_html( ucfirst( $account_status ) ); ?></td>
 								<td><?php echo esc_html( '' !== $portal_status ? ucfirst( str_replace( '_', ' ', $portal_status ) ) : __( 'Legacy account', 'advit-ems' ) ); ?></td>
 								<td>
-									<?php if ( 'approved' === $portal_status ) : ?>
-										<?php foreach ( array( 'suspend' => __( 'Suspend', 'advit-ems' ), 'reactivate' => __( 'Reactivate', 'advit-ems' ), 'close' => __( 'Close account', 'advit-ems' ) ) as $action => $label ) : ?>
-											<?php if ( ( 'suspend' === $action && 'active' !== $account_status ) || ( 'reactivate' === $action && 'suspended' !== $account_status ) || ( 'close' === $action && 'closed' === $account_status ) ) : ?>
-												<?php continue; ?>
-											<?php endif; ?>
-											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin:0 6px 6px 0">
-												<?php wp_nonce_field( 'advit_manage_student_account_' . $user->ID ); ?>
-												<input type="hidden" name="action" value="advit_manage_student_account">
-												<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
-												<input type="hidden" name="account_action" value="<?php echo esc_attr( $action ); ?>">
-												<button type="submit" class="button <?php echo 'close' === $action ? 'button-link-delete' : ''; ?>"><?php echo esc_html( $label ); ?></button>
-											</form>
-										<?php endforeach; ?>
+									<?php if ( 'closed' === $account_status ) : ?>
+										<span class="description"><?php esc_html_e( 'Portal access is closed.', 'advit-ems' ); ?></span>
 									<?php else : ?>
-										<span class="description"><?php esc_html_e( 'Account actions are available after student approval.', 'advit-ems' ); ?></span>
+										<?php if ( 'approved' === $portal_status ) : ?>
+											<?php foreach ( array( 'suspend' => __( 'Suspend', 'advit-ems' ), 'reactivate' => __( 'Reactivate', 'advit-ems' ) ) as $action => $label ) : ?>
+												<?php if ( ( 'suspend' === $action && 'active' !== $account_status ) || ( 'reactivate' === $action && 'suspended' !== $account_status ) ) : ?>
+													<?php continue; ?>
+												<?php endif; ?>
+												<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin:0 6px 6px 0">
+													<?php wp_nonce_field( 'advit_manage_student_account_' . $user->ID ); ?>
+													<input type="hidden" name="action" value="advit_manage_student_account">
+													<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
+													<input type="hidden" name="account_action" value="<?php echo esc_attr( $action ); ?>">
+													<button type="submit" class="button"><?php echo esc_html( $label ); ?></button>
+												</form>
+											<?php endforeach; ?>
+										<?php endif; ?>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin:0 6px 6px 0" onsubmit="return confirm('<?php echo esc_js( __( 'Close this student account and remove portal access?', 'advit-ems' ) ); ?>');">
+											<?php wp_nonce_field( 'advit_manage_student_account_' . $user->ID ); ?>
+											<input type="hidden" name="action" value="advit_manage_student_account">
+											<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
+											<input type="hidden" name="account_action" value="close">
+											<button type="submit" class="button button-link-delete"><?php esc_html_e( 'Close account', 'advit-ems' ); ?></button>
+										</form>
 									<?php endif; ?>
 								</td>
 							</tr>
@@ -113,7 +122,8 @@ class Advit_Student_Approvals {
 		check_admin_referer( 'advit_manage_student_account_' . $user_id );
 		$action = sanitize_key( wp_unslash( $_POST['account_action'] ?? '' ) );
 		$user = get_user_by( 'id', $user_id );
-		if ( ! $user || ! in_array( 'advit_student', (array) $user->roles, true ) || 'approved' !== (string) get_user_meta( $user_id, 'advit_portal_status', true ) || ! in_array( $action, array( 'suspend', 'reactivate', 'close' ), true ) ) {
+		$portal_status = (string) get_user_meta( $user_id, 'advit_portal_status', true );
+		if ( ! $user || ! in_array( 'advit_student', (array) $user->roles, true ) || ! in_array( $action, array( 'suspend', 'reactivate', 'close' ), true ) || ( 'close' !== $action && 'approved' !== $portal_status ) ) {
 			wp_die( esc_html__( 'Invalid student account action.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
 		$current_status = (string) get_user_meta( $user_id, 'advit_account_status', true );

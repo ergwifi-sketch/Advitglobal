@@ -20,6 +20,10 @@ $advit_whatsapp_numbers = isset( $advit_contact['whatsapp_numbers'] ) && is_arra
 	? $advit_contact['whatsapp_numbers']
 	: array( (string) ( $advit_contact['whatsapp'] ?? '' ) );
 $advit_whatsapp_numbers = array_values( array_filter( array_map( static fn( $number ): string => trim( (string) $number ), $advit_whatsapp_numbers ) ) );
+$advit_maps_embed_url = advit_theme_google_maps_embed_url(
+	(string) ( $advit_contact['maps_url'] ?? '' ),
+	(string) ( $advit_contact['address'] ?? '' )
+);
 ?>
 <section class="advit-section">
 	<div class="advit-container advit-grid-2">
@@ -51,11 +55,11 @@ $advit_whatsapp_numbers = array_values( array_filter( array_map( static fn( $num
 				<?php endif; ?>
 			</div>
 
-			<?php if ( ! empty( $advit_contact['maps_url'] ) ) : ?>
+			<?php if ( '' !== $advit_maps_embed_url ) : ?>
 				<div class="advit-card" style="padding:0;overflow:hidden;">
 					<iframe
 						title="<?php esc_attr_e( 'ADVIT Global Education Location Map', 'advit-theme' ); ?>"
-						src="<?php echo esc_url( $advit_contact['maps_url'] ); ?>"
+						src="<?php echo esc_url( $advit_maps_embed_url ); ?>"
 						width="100%"
 						height="300"
 						style="border:0;"

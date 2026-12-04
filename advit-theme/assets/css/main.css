@@ -722,7 +722,8 @@ button.advit-class-calendar-day.is-selected {
 }
 
 .advit-nav-list .menu-item-has-children:hover > .sub-menu,
-.advit-nav-list .menu-item-has-children:focus-within > .sub-menu {
+.advit-nav-list .menu-item-has-children:focus-within > .sub-menu,
+.advit-nav-list .menu-item-has-children.is-open > .sub-menu {
 	display: block;
 }
 
@@ -1965,7 +1966,7 @@ button.advit-class-calendar-day.is-selected {
 	margin-bottom: 10px;
 }
 
-.home .advit-section-head h2 {
+.home .advit-section-head:not(.advit-home-section-head) h2 {
 	display: table;
 	max-width: 100%;
 	padding: 9px 16px;
@@ -1978,9 +1979,90 @@ button.advit-class-calendar-day.is-selected {
 	transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
-.home .advit-section-head h2:hover {
+.home .advit-section-head:not(.advit-home-section-head) h2:hover {
 	transform: translateY(-2px);
 	box-shadow: 0 12px 26px rgba(10, 31, 68, 0.14);
+}
+
+.home .advit-home-section-head {
+	max-width: 100%;
+}
+
+.home .advit-home-section-head h2 {
+	box-sizing: border-box;
+	display: flex;
+	width: 100%;
+	min-height: var(--advit-home-heading-height, 104px);
+	align-items: center;
+	gap: 18px;
+	margin: 0 0 16px;
+	padding: 18px 26px;
+	border: var(--advit-home-heading-border-width, 3px) solid var(--advit-home-heading-border-color, #e7b943);
+	border-radius: var(--advit-home-heading-border-radius, 18px);
+	background: linear-gradient(110deg, var(--advit-home-heading-bg-start, #071a37), var(--advit-home-heading-bg-end, #123f77));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 28px rgba(7, 26, 55, .18);
+	color: var(--advit-home-heading-text-color, #ffffff);
+	font-family: var(--advit-home-heading-font-family, "Avenir Next", "Segoe UI", sans-serif);
+	font-size: var(--advit-home-heading-font-size, 42px);
+	font-weight: var(--advit-home-heading-font-weight, 800);
+	line-height: 1.12;
+	text-shadow: 0 2px 3px rgba(0, 0, 0, .28);
+	transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.home .advit-home-section-head h2:hover {
+	transform: translateY(-2px);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 18px 34px rgba(7, 26, 55, .24);
+}
+
+.advit-home-heading-icon {
+	display: grid;
+	width: 58px;
+	height: 58px;
+	flex: 0 0 58px;
+	place-items: center;
+	border: 1px solid rgba(255, 224, 142, .75);
+	border-radius: 14px;
+	background: linear-gradient(145deg, #f8d777, #c58a16);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 5px 12px rgba(0, 0, 0, .2);
+	color: #10233f;
+}
+
+.advit-home-heading-icon svg {
+	width: 42px;
+	height: 42px;
+}
+
+.advit-home-heading-title {
+	min-width: 0;
+}
+
+.advit-home-heading-title--3d {
+	text-shadow:
+		0 1px 0 rgba(6, 18, 38, .48),
+		0 2px 0 rgba(6, 18, 38, .36),
+		0 3px 0 rgba(6, 18, 38, .24),
+		0 5px 7px rgba(0, 0, 0, .34);
+}
+
+.home .advit-home-heading--outline h2 {
+	border-style: solid;
+	border-left-width: var(--advit-home-heading-border-width, 3px);
+	background: linear-gradient(110deg, var(--advit-home-heading-bg-start, #071a37), var(--advit-home-heading-bg-end, #123f77));
+	box-shadow: none;
+}
+
+.home .advit-home-heading--gradient h2 {
+	border-style: double;
+	background: linear-gradient(135deg, var(--advit-home-heading-bg-start, #071a37), var(--advit-home-heading-bg-end, #123f77) 70%, #071a37);
+	box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .1), 0 14px 28px rgba(7, 26, 55, .2);
+}
+
+.home .advit-home-heading--minimal h2 {
+	border-width: 0 0 var(--advit-home-heading-border-width, 3px);
+	border-radius: 0;
+	background: linear-gradient(90deg, var(--advit-home-heading-bg-start, #071a37), var(--advit-home-heading-bg-end, #123f77));
+	box-shadow: none;
 }
 
 .advit-section-head p {
@@ -3067,6 +3149,25 @@ button.advit-class-calendar-day.is-selected {
 
 	.advit-nav-toggle {
 		display: inline-flex;
+		position: relative;
+		z-index: 1001;
+	}
+
+	.advit-nav-toggle span {
+		transition: transform 180ms ease, opacity 180ms ease;
+		transform-origin: center;
+	}
+
+	.advit-nav-toggle[aria-expanded="true"] span:nth-child(1) {
+		transform: translateY(7px) rotate(45deg);
+	}
+
+	.advit-nav-toggle[aria-expanded="true"] span:nth-child(2) {
+		opacity: 0;
+	}
+
+	.advit-nav-toggle[aria-expanded="true"] span:nth-child(3) {
+		transform: translateY(-7px) rotate(-45deg);
 	}
 
 	.advit-nav {
@@ -3180,19 +3281,31 @@ button.advit-class-calendar-day.is-selected {
 
 	.advit-grid-configurable,
 	.advit-package-grid.advit-card-layout {
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr) !important;
 	}
 
 	.advit-grid-configurable.advit-pte-resource-grid {
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr) !important;
 	}
 
 	.advit-grid-configurable:not(.advit-pte-resource-grid) {
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr) !important;
 	}
 
 	.advit-teacher-directory-grid {
 		grid-template-columns: 1fr;
+	}
+
+	.advit-teacher-grid,
+	.advit-wall-grid {
+		grid-template-columns: minmax(0, 1fr) !important;
+	}
+
+	.advit-teacher-card,
+	.advit-wall-card {
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
 	}
 
 	.advit-booking-form .advit-portal-form {
@@ -3398,6 +3511,46 @@ button.advit-class-calendar-day.is-selected {
 
 	.advit-dest-chip {
 		font-size: 0.74rem;
+	}
+}
+
+@media (max-width: 760px) {
+	.home .advit-home-section-head h2 {
+		min-height: min(var(--advit-home-heading-height, 104px), 92px);
+		gap: 12px;
+		padding: 14px 16px;
+		font-size: min(var(--advit-home-heading-font-size, 42px), 6vw, 30px);
+	}
+
+	.advit-home-heading-icon {
+		width: 48px;
+		height: 48px;
+		flex-basis: 48px;
+		border-radius: 12px;
+	}
+
+	.advit-home-heading-icon svg {
+		width: 36px;
+		height: 36px;
+	}
+}
+
+@media (max-width: 420px) {
+	.home .advit-home-section-head h2 {
+		gap: 9px;
+		padding: 12px;
+		font-size: min(var(--advit-home-heading-font-size, 42px), 6vw, 25px);
+	}
+
+	.advit-home-heading-icon {
+		width: 42px;
+		height: 42px;
+		flex-basis: 42px;
+	}
+
+	.advit-home-heading-icon svg {
+		width: 31px;
+		height: 31px;
 	}
 }
 
@@ -3753,6 +3906,10 @@ button.advit-class-calendar-day.is-selected {
 	gap: 18px;
 }
 
+.advit-team-grid.advit-education-destination-grid {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .advit-team-card {
 	overflow: hidden;
 	border: 1px solid rgba(10, 31, 68, 0.12);
@@ -4083,6 +4240,10 @@ button.advit-class-calendar-day.is-selected {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
+	.advit-team-grid.advit-education-destination-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
 	.advit-grid-configurable.advit-pte-resource-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
@@ -4127,6 +4288,10 @@ button.advit-class-calendar-day.is-selected {
 	}
 
 	.advit-team-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.advit-team-grid.advit-education-destination-grid {
 		grid-template-columns: 1fr;
 	}
 
@@ -4275,7 +4440,7 @@ body {
 		linear-gradient(145deg, #f3ecdf, #f8f4ec 54%, #eee4d4);
 }
 
-.home .advit-section-head h2 {
+.home .advit-section-head:not(.advit-home-section-head) h2 {
 	border-color: rgba(157, 117, 53, .28);
 	border-left-color: var(--advit-accent);
 	border-radius: 8px 14px 14px 8px;

@@ -3,7 +3,7 @@
  * Plugin Name:       Advit Core
  * Plugin URI:        https://www.advitglobaleducation.com
  * Description:       Complete Education Management System (EMS), RBAC permission matrix, hash-chained audit logs, CPTs, inquiries, and Website Content Manager for ADVIT Global Education.
- * Version:           1.9.5
+ * Version:           1.9.19
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Author:            ADVIT Global Education
@@ -18,11 +18,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_EMS_VERSION', '1.9.5' );
-define( 'ADVIT_EMS_DB_VERSION', '1.9.2' );
+define( 'ADVIT_EMS_VERSION', '1.9.19' );
+define( 'ADVIT_EMS_DB_VERSION', '1.9.8' );
 define( 'ADVIT_EMS_FILE', __FILE__ );
 define( 'ADVIT_EMS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ADVIT_EMS_URL', plugin_dir_url( __FILE__ ) );
+
+$advit_composer_autoload = ADVIT_EMS_DIR . 'vendor/autoload.php';
+if ( is_readable( $advit_composer_autoload ) ) {
+	require_once $advit_composer_autoload;
+}
 
 require_once ADVIT_EMS_DIR . 'includes/class-advit-roles.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-audit.php';
@@ -38,8 +43,13 @@ require_once ADVIT_EMS_DIR . 'includes/class-advit-bookings.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-event-bookings.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-vouchers.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-class-enrollment.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-reception-inquiries.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-staff-attendance.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-staff-payroll.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-student-abroad.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-portals.php';
 require_once ADVIT_EMS_DIR . 'includes/class-advit-learning.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-push-notifications.php';
 require_once ADVIT_EMS_DIR . 'includes/students/class-advit-students.php';
 require_once ADVIT_EMS_DIR . 'includes/payments/class-advit-payments.php';
 require_once ADVIT_EMS_DIR . 'includes/payments/class-advit-student-payments.php';
@@ -79,9 +89,14 @@ function advit_ems_bootstrap(): void {
 	Advit_Event_Bookings::init();
 	Advit_Vouchers::init();
 	Advit_Class_Enrollment::init();
+	Advit_Reception_Inquiries::init();
+	Advit_Staff_Attendance::init();
+	Advit_Staff_Payroll::init();
+	Advit_Student_Abroad::init();
 	Advit_Portals::init();
 	Advit_Student_Payments::init();
 	Advit_Learning::init();
+	Advit_Push_Notifications::init();
 
 	if ( is_admin() ) {
 		Advit_Admin::init();

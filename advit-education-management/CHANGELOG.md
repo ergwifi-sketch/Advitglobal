@@ -1,5 +1,81 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.19]
+### Added
+- In-dashboard student notification bell with unread count, notification links, and mark-all-read support.
+- Stage-wise study-abroad application email and in-app notifications.
+- Document review and counselling status email and in-app notifications.
+
+## [1.9.18]
+### Added
+- Reception dashboard admission CRM overview with lead-source tracking, application/interview milestones, visual pipeline counts, and a live scheduled-follow-up list.
+- Reception can schedule dated calls, messages, document collection, and meetings for active leads, then mark reminders complete.
+- Database migration adds lead source and private follow-up task records without changing existing inquiry or follow-up history.
+
+## [1.9.17]
+### Added
+- Student portal study-abroad planning with multiple university application trackers, visual milestone progress, an administrator-managed university shortlist, counselling requests, upcoming ADVIT events, support links, and dashboard quick actions.
+- Private student application document upload/download and administrator review, with ownership checks and PDF/JPG/PNG uploads limited to 4 MB per file and 12 documents per application.
+- Authorized Super Admin study-abroad workspace for milestone updates, university publishing, document reviews, and counselling follow-up.
+- Study-abroad database tables, portal navigation, responsive dashboard styling, and access-control tests.
+
+## [1.9.16]
+### Changed
+- The Accounts dashboard leads with ADVIT's year-to-date collections, approved expenses, student balances, QR payment reviews, and transaction reporting.
+- Added responsive six-month income-versus-expense and year-to-date expense-category charts, including a pie chart.
+
+## [1.9.15]
+### Changed
+- Clarified that the account setup invitation goes to the staff member's saved email, while the separate admin alert goes to the ADVIT admin mailbox.
+- Managed account roles can be updated by an authorized account manager, with self and privileged accounts protected.
+
+## [1.9.14]
+### Added
+- Staff can opt in to device-specific browser push notifications for assigned calendar events and scheduled reminders; a brief sound plays when the dashboard is open and browser audio is permitted.
+- Authorized staff can upload/select or remove the student QR payment image in ADVIT EMS > Student QR Payments.
+- Staff and students can update their profile name, phone, and address from My Profile; email remains read-only.
+
+### Fixed
+- Dashboard profile-photo uploads no longer fail WordPress’s unrelated default form-action check after the portal’s own authorization and upload validation.
+
+## [1.9.12]
+### Added
+- Super Admin staff calendar assignments for meetings, tasks, and other events, with multi-staff selection by name, dashboard schedules, email notifications, and scheduled reminders.
+- A dedicated staff-calendar assignment table and authorization coverage.
+
+## [1.9.11]
+### Added
+- Per-section homepage title design controls and separate PTE packages heading settings.
+- Reception dashboard inquiry tracking with date filters, editable student details, dated follow-ups, archive, and Super Admin restore.
+- Reception-managed staff attendance with date-wise status and optional check-in/out; Super Admin can review attendance.
+- Super Admin-only recurring staff salary schedules, monthly salary records, dated allowances/expenses/deductions, payment history, due dates, and payroll totals.
+- Responsive, accessible dashboard panels for inquiry, attendance, and private payroll workflows.
+
+## [1.9.10]
+### Changed
+- Task title and instructions each occupy a full-width row inside the batch task card.
+
+## [1.9.9]
+### Added
+- Education Consulting page defaults for Australia, the United Kingdom, and Canada, with customizable demo profiles and service details.
+
+## [1.9.8]
+### Fixed
+- Oversized profile-photo uploads return to the dashboard and display the maximum allowed size instead of an invalid-submission page.
+- Password security settings open from the last sidebar item.
+### Changed
+- Profile-photo format and size guidance is clearer and better spaced in the dashboard sidebar.
+
+## [1.9.7]
+### Changed
+- Account administrators can reveal or hide an initial password, which now requires at least 8 characters.
+
+## [1.9.6]
+### Fixed
+- Profile-photo controls across all dashboards now show the server-aware maximum image size and explain oversized uploads.
+- ADVIT account management now creates named staff roles with phone numbers and initial passwords, emails reset links to users, supports self-service password changes, and allows managers to remove managed accounts.
+- New account notifications now include student registrations and are sent to the configured ADVIT admin email.
+
 ## [1.9.5]
 ### Changed
 - Countdown design settings now customize course-specific colors and card radius in Website Manager.

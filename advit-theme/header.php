@@ -20,10 +20,10 @@ $advit_login_url    = $advit_login_page ? get_permalink( $advit_login_page ) : h
 $advit_dashboard_page = is_page( array( 'student-dashboard', 'role-dashboard' ) );
 $advit_auth_url       = is_user_logged_in()
 	? ( $advit_dashboard_page ? get_permalink() : wp_logout_url( home_url( '/' ) ) )
-	: add_query_arg( 'auth', 'register', $advit_login_url );
+	: $advit_login_url;
 $advit_auth_label     = is_user_logged_in()
 	? ( $advit_dashboard_page ? __( 'Dashboard', 'advit-theme' ) : __( 'Sign out', 'advit-theme' ) )
-	: __( 'Sign up', 'advit-theme' );
+	: __( 'Log in', 'advit-theme' );
 ?>
 <!doctype html>
 <html <?php language_attributes(); ?>>
@@ -98,13 +98,14 @@ $advit_auth_label     = is_user_logged_in()
 							<li><a href="<?php echo esc_url( advit_theme_resolve_url( '/free-mock-tests/' ) ); ?>"><?php esc_html_e( 'Mock Tests & Practice Tools', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/ielts-band-estimator/' ) ); ?>"><?php esc_html_e( 'IELTS Band Estimator', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/ielts-to-pte-calculator/' ) ); ?>"><?php esc_html_e( 'IELTS to PTE Calculator', 'advit-theme' ); ?></a></li>
-							<li><a href="<?php echo esc_url( home_url( '/blog-news/' ) ); ?>"><?php esc_html_e( 'Learning Resources', 'advit-theme' ); ?></a></li>
+							<li><a href="<?php echo esc_url( home_url( '/#pte-learning-materials' ) ); ?>"><?php esc_html_e( 'Learning Resources', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/book-consultation/' ) ); ?>"><?php esc_html_e( 'Book a Consultation', 'advit-theme' ); ?></a></li>
 						</ul>
 					</li>
 					<li><a href="<?php echo esc_url( home_url( '/blog-news/' ) ); ?>"><?php esc_html_e( 'Blog', 'advit-theme' ); ?></a></li>
-					<li class="menu-item-has-children"><a href="<?php echo esc_url( home_url( '/about-us/' ) ); ?>"><?php esc_html_e( 'About Us', 'advit-theme' ); ?></a>
+					<li class="menu-item-has-children"><a href="#" data-advit-dropdown-only="1"><?php esc_html_e( 'About Us', 'advit-theme' ); ?></a>
 						<ul class="sub-menu">
+							<li><a href="<?php echo esc_url( home_url( '/about-us/' ) ); ?>"><?php esc_html_e( 'About Us', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/our-teachers/' ) ); ?>"><?php esc_html_e( 'Our Teachers', 'advit-theme' ); ?></a></li>
 							<li><a href="<?php echo esc_url( home_url( '/success-stories/' ) ); ?>"><?php esc_html_e( 'Success Stories', 'advit-theme' ); ?></a></li>
 						</ul>

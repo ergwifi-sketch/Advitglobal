@@ -134,20 +134,50 @@
 	const navToggle = document.querySelector('.advit-nav-toggle');
 	const primaryNav = document.getElementById('advit-primary-nav');
 	if (navToggle && primaryNav) {
-		navToggle.addEventListener('click', function () {
-			const isOpen = primaryNav.classList.toggle('is-open');
+		const setMobileNavState = function (isOpen) {
+			primaryNav.classList.toggle('is-open', isOpen);
 			navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+			navToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Toggle navigation menu');
 			if (!isOpen) {
 				primaryNav.querySelectorAll('.menu-item-has-children.is-open').forEach(function (item) {
 					item.classList.remove('is-open');
 					const submenuToggle = item.querySelector(':scope > .advit-submenu-toggle');
 					if (submenuToggle) {
-						const link = item.querySelector(':scope > a');
 						submenuToggle.setAttribute('aria-expanded', 'false');
+						const link = item.querySelector(':scope > a');
 						submenuToggle.setAttribute('aria-label', 'Open ' + (link ? link.textContent.trim() : '') + ' menu');
 					}
 				});
 			}
+		};
+
+		navToggle.addEventListener('click', function () {
+			setMobileNavState(!primaryNav.classList.contains('is-open'));
+		});
+
+		document.addEventListener('keydown', function (event) {
+			if (event.key === 'Escape' && primaryNav.classList.contains('is-open')) {
+				setMobileNavState(false);
+				navToggle.focus();
+			}
+		});
+
+		document.addEventListener('click', function (event) {
+			if (
+				primaryNav.classList.contains('is-open')
+				&& !primaryNav.contains(event.target)
+				&& !navToggle.contains(event.target)
+			) {
+				setMobileNavState(false);
+			}
+		});
+
+		primaryNav.querySelectorAll('.advit-nav-list a').forEach(function (link) {
+			link.addEventListener('click', function () {
+				if (window.matchMedia('(max-width: 980px)').matches && !link.closest('.menu-item-has-children')) {
+					setMobileNavState(false);
+				}
+			});
 		});
 	}
 
@@ -165,7 +195,8 @@
 		const hasParentLinkInSubmenu = Array.from(submenu.querySelectorAll('a')).some(function (submenuLink) {
 			return submenuLink.href === link.href;
 		});
-		if (!hasParentLinkInSubmenu) {
+		const dropdownOnly = link.hasAttribute('data-advit-dropdown-only');
+		if (!hasParentLinkInSubmenu && !dropdownOnly) {
 			const overviewItem = document.createElement('li');
 			overviewItem.className = 'advit-mobile-submenu-overview';
 			const overviewLink = document.createElement('a');
@@ -192,7 +223,7 @@
 			setExpanded(!item.classList.contains('is-open'));
 		});
 		link.addEventListener('click', function (event) {
-			if (window.matchMedia('(max-width: 980px)').matches) {
+			if (dropdownOnly || window.matchMedia('(max-width: 980px)').matches) {
 				event.preventDefault();
 				setExpanded(!item.classList.contains('is-open'));
 			}

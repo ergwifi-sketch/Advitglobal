@@ -38,7 +38,7 @@ class Advit_Demo_Importer {
 			'ielts-preparation'    => 'templates/template-course-ielts.php',
 			'pte-preparation'      => 'templates/template-course-pte.php',
 			'duolingo-preparation' => 'templates/template-course-duolingo.php',
-			'education-consulting' => 'templates/template-about.php',
+			'education-consulting' => 'templates/template-education-consulting.php',
 			'other-courses'        => 'templates/template-course-other.php',
 			'australia-pr-guidance' => 'templates/template-australia-pr.php',
 			'canada-pr-guidance'    => 'templates/template-canada-pr.php',
@@ -888,9 +888,8 @@ class Advit_Demo_Importer {
 		$add_page( 'free-mock-tests', $tools_id, __( 'Mock Tests & Practice Tools', 'advit-ems' ) );
 		$add_page( 'ielts-band-estimator', $tools_id );
 		$add_page( 'ielts-to-pte-calculator', $tools_id );
-		$blog_page = get_page_by_path( 'blog-news' );
-		$blog_url  = $blog_page ? get_permalink( $blog_page ) : home_url( '/blog-news/' );
-		$add_custom( __( 'Learning Resources', 'advit-ems' ), $blog_url, $tools_id );
+		$resources_url = home_url( '/#pte-learning-materials' );
+		$add_custom( __( 'Learning Resources', 'advit-ems' ), $resources_url, $tools_id );
 		$add_page( 'book-consultation', $tools_id );
 		$add_page( 'blog-news', 0, __( 'Blog', 'advit-ems' ) );
 		$about_id = $add_page( 'about-us' );

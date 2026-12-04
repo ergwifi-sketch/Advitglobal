@@ -718,6 +718,16 @@ class Advit_Website_Admin {
 							</p>
 						<?php endif; ?>
 					</div>
+					<details class="advit-home-heading-settings">
+						<summary><?php esc_html_e( 'Section heading design', 'advit-ems' ); ?></summary>
+						<?php self::render_home_heading_design_fields( $pfx . '[heading_design]', (array) ( $sec['heading_design'] ?? array() ), $disabled ); ?>
+					</details>
+					<?php if ( 'course_cards' === $key ) : ?>
+						<details class="advit-home-heading-settings">
+							<summary><?php esc_html_e( 'PTE packages heading design', 'advit-ems' ); ?></summary>
+							<?php self::render_home_heading_design_fields( $pfx . '[pte_heading_design]', (array) ( $sec['pte_heading_design'] ?? array() ), $disabled ); ?>
+						</details>
+					<?php endif; ?>
 
 					<?php if ( in_array( $key, array( 'classroom_online', 'custom_cards' ), true ) ) : ?>
 						<?php
@@ -826,6 +836,89 @@ class Advit_Website_Admin {
 					<?php endif; ?>
 				</div>
 			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render configurable homepage heading appearance controls.
+	 *
+	 * @param string               $prefix  Field name prefix.
+	 * @param array<string, mixed> $design  Heading design values.
+	 * @param string               $disabled Disabled attribute.
+	 * @return void
+	 */
+	private static function render_home_heading_design_fields( string $prefix, array $design, string $disabled ): void {
+		?>
+		<div class="advit-grid-2">
+			<p>
+				<label><?php esc_html_e( 'Style preset', 'advit-ems' ); ?>
+					<select name="<?php echo esc_attr( $prefix ); ?>[style]" <?php echo esc_attr( $disabled ); ?>>
+						<?php foreach ( array( 'banner' => __( 'Navy & gold banner', 'advit-ems' ), 'outline' => __( 'Outlined', 'advit-ems' ), 'gradient' => __( 'Layered gradient', 'advit-ems' ), 'minimal' => __( 'Minimal', 'advit-ems' ) ) as $value => $label ) : ?>
+							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( (string) ( $design['style'] ?? 'banner' ), $value ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Symbol', 'advit-ems' ); ?>
+					<select name="<?php echo esc_attr( $prefix ); ?>[icon]" <?php echo esc_attr( $disabled ); ?>>
+						<?php foreach ( array( 'auto' => __( 'Match the title automatically', 'advit-ems' ), 'graduation-cap' => __( 'Graduation cap', 'advit-ems' ), 'book' => __( 'Book', 'advit-ems' ), 'books' => __( 'Books', 'advit-ems' ), 'teacher' => __( 'Teacher', 'advit-ems' ), 'computer' => __( 'Computer / class', 'advit-ems' ), 'globe' => __( 'Globe', 'advit-ems' ), 'award' => __( 'Award', 'advit-ems' ), 'none' => __( 'No symbol', 'advit-ems' ) ) as $value => $label ) : ?>
+							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( (string) ( $design['icon'] ?? 'auto' ), $value ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Title text effect', 'advit-ems' ); ?>
+					<select name="<?php echo esc_attr( $prefix ); ?>[text_effect]" <?php echo esc_attr( $disabled ); ?>>
+						<option value="flat" <?php selected( (string) ( $design['text_effect'] ?? '3d' ), 'flat' ); ?>><?php esc_html_e( 'Flat', 'advit-ems' ); ?></option>
+						<option value="3d" <?php selected( (string) ( $design['text_effect'] ?? '3d' ), '3d' ); ?>><?php esc_html_e( 'Soft 3D', 'advit-ems' ); ?></option>
+					</select>
+				</label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Font family', 'advit-ems' ); ?>
+					<select name="<?php echo esc_attr( $prefix ); ?>[font_family]" <?php echo esc_attr( $disabled ); ?>>
+						<option value="system-sans" <?php selected( (string) ( $design['font_family'] ?? 'geometric-sans' ), 'system-sans' ); ?>><?php esc_html_e( 'System Sans', 'advit-ems' ); ?></option>
+						<option value="geometric-sans" <?php selected( (string) ( $design['font_family'] ?? 'geometric-sans' ), 'geometric-sans' ); ?>><?php esc_html_e( 'Geometric Sans', 'advit-ems' ); ?></option>
+						<option value="classic-serif" <?php selected( (string) ( $design['font_family'] ?? 'geometric-sans' ), 'classic-serif' ); ?>><?php esc_html_e( 'Classic Serif', 'advit-ems' ); ?></option>
+					</select>
+				</label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Font size (px)', 'advit-ems' ); ?><input type="number" min="18" max="56" name="<?php echo esc_attr( $prefix ); ?>[font_size]" value="<?php echo esc_attr( (string) ( $design['font_size'] ?? 42 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Font weight', 'advit-ems' ); ?>
+					<select name="<?php echo esc_attr( $prefix ); ?>[font_weight]" <?php echo esc_attr( $disabled ); ?>>
+						<?php foreach ( array( '500', '600', '700', '800', '900' ) as $weight ) : ?>
+							<option value="<?php echo esc_attr( $weight ); ?>" <?php selected( (string) ( $design['font_weight'] ?? '800' ), $weight ); ?>><?php echo esc_html( $weight ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Banner height (px)', 'advit-ems' ); ?><input type="number" min="60" max="180" name="<?php echo esc_attr( $prefix ); ?>[height]" value="<?php echo esc_attr( (string) ( $design['height'] ?? 104 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Text color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $prefix ); ?>[text_color]" value="<?php echo esc_attr( (string) ( $design['text_color'] ?? '#ffffff' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Background start color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $prefix ); ?>[background_start]" value="<?php echo esc_attr( (string) ( $design['background_start'] ?? '#071a37' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Background end color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $prefix ); ?>[background_end]" value="<?php echo esc_attr( (string) ( $design['background_end'] ?? '#123f77' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Border color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $prefix ); ?>[border_color]" value="<?php echo esc_attr( (string) ( $design['border_color'] ?? '#e7b943' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Border width (px)', 'advit-ems' ); ?><input type="number" min="0" max="10" name="<?php echo esc_attr( $prefix ); ?>[border_width]" value="<?php echo esc_attr( (string) ( $design['border_width'] ?? 3 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+			</p>
+			<p>
+				<label><?php esc_html_e( 'Corner radius (px)', 'advit-ems' ); ?><input type="number" min="0" max="48" name="<?php echo esc_attr( $prefix ); ?>[border_radius]" value="<?php echo esc_attr( (string) ( $design['border_radius'] ?? 18 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+			</p>
 		</div>
 		<?php
 	}
@@ -1139,7 +1232,7 @@ class Advit_Website_Admin {
 			'instagram'     => array( __( 'Instagram URL', 'advit-ems' ), 'url' ),
 			'youtube'       => array( __( 'YouTube URL', 'advit-ems' ), 'url' ),
 			'tiktok'        => array( __( 'TikTok URL', 'advit-ems' ), 'url' ),
-			'maps_url'      => array( __( 'Google Maps Embed URL', 'advit-ems' ), 'url' ),
+			'maps_url'      => array( __( 'Google Maps link or Embed URL', 'advit-ems' ), 'url' ),
 		);
 		?>
 		<h2><?php esc_html_e( 'Contact, Social Media & Map Settings', 'advit-ems' ); ?></h2>
@@ -1168,7 +1261,12 @@ class Advit_Website_Admin {
 			<?php foreach ( $fields as $key => $meta ) : ?>
 				<tr>
 					<th><label for="contact_<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $meta[0] ); ?></label></th>
-					<td><input type="<?php echo esc_attr( $meta[1] ); ?>" id="contact_<?php echo esc_attr( $key ); ?>" name="contact[<?php echo esc_attr( $key ); ?>]" class="regular-text" value="<?php echo esc_attr( (string) ( $contact[ $key ] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+					<td>
+						<input type="<?php echo esc_attr( $meta[1] ); ?>" id="contact_<?php echo esc_attr( $key ); ?>" name="contact[<?php echo esc_attr( $key ); ?>]" class="regular-text" value="<?php echo esc_attr( (string) ( $contact[ $key ] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+						<?php if ( 'maps_url' === $key ) : ?>
+							<p class="description"><?php esc_html_e( 'Paste a Google Maps location/share link or an Embed map URL. For short maps.app.goo.gl links, use Google Maps → Share → Embed a map and paste the map URL.', 'advit-ems' ); ?></p>
+						<?php endif; ?>
+					</td>
 				</tr>
 			<?php endforeach; ?>
 		</table>
