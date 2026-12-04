@@ -15,7 +15,7 @@ $advit_columns = advit_theme_get_menus_footer_data()['columns'] ?? array();
 $advit_phones  = isset( $advit_contact['phone_numbers'] ) && is_array( $advit_contact['phone_numbers'] ) ? $advit_contact['phone_numbers'] : array( (string) ( $advit_contact['phone'] ?? '' ) );
 $advit_phones  = array_values( array_filter( array_map( static fn( $number ): string => trim( (string) $number ), $advit_phones ) ) );
 $advit_wa_list = isset( $advit_contact['whatsapp_numbers'] ) && is_array( $advit_contact['whatsapp_numbers'] ) ? $advit_contact['whatsapp_numbers'] : array( (string) ( $advit_contact['whatsapp'] ?? '' ) );
-$advit_wa_list = array_values( array_filter( array_map( static fn( $number ): string => preg_replace( '/[^0-9]/', '', (string) $number ), $advit_wa_list ) ) );
+$advit_wa_list = advit_theme_normalize_whatsapp_numbers( $advit_wa_list );
 $advit_social_links = array();
 foreach ( array( 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'youtube' => 'YouTube', 'tiktok' => 'TikTok' ) as $advit_social_key => $advit_social_label ) {
 	if ( ! empty( $advit_contact[ $advit_social_key ] ) ) {
@@ -134,17 +134,40 @@ if ( '' !== $advit_whatsapp_url ) {
 
 <?php if ( ! empty( $advit_wa_list ) ) : ?>
 	<div class="advit-whatsapp-floats">
-		<?php foreach ( $advit_wa_list as $advit_wa_index => $advit_wa ) : ?>
-			<a
-				class="advit-whatsapp-float"
-				href="<?php echo esc_url( 'https://wa.me/' . $advit_wa ); ?>"
-				target="_blank"
-				rel="noopener noreferrer"
-				aria-label="<?php echo esc_attr( sprintf( __( 'Chat with ADVIT on WhatsApp number %d', 'advit-theme' ), $advit_wa_index + 1 ) ); ?>"
-			>
+		<?php if ( 1 === count( $advit_wa_list ) ) : ?>
+			<a class="advit-whatsapp-float" href="<?php echo esc_url( advit_theme_get_whatsapp_chat_url( $advit_wa_list[0] ) ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Chat with ADVIT on WhatsApp', 'advit-theme' ); ?>">
 				<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.2L4 20l1.2-4A8.2 8.2 0 1 1 20.2 11.7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.4 7.7c.3-.5.6-.5.9-.5h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.7-.7c.2-.2.4-.2.6-.1l1.7.8c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.9-.4.3-1 .5-1.6.4-1.1-.2-2.4-.9-3.6-2-1.2-1.2-1.9-2.5-2-3.6-.1-.6.1-1.2.4-1.6Z" fill="currentColor"/></svg>
 			</a>
+		<?php else : ?>
+		<button class="advit-whatsapp-float" type="button" data-advit-whatsapp-trigger aria-haspopup="dialog" aria-controls="advit-whatsapp-dialog" aria-expanded="false" aria-label="<?php esc_attr_e( 'Choose a WhatsApp contact', 'advit-theme' ); ?>">
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.2L4 20l1.2-4A8.2 8.2 0 1 1 20.2 11.7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.4 7.7c.3-.5.6-.5.9-.5h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.7-.7c.2-.2.4-.2.6-.1l1.7.8c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.9-.4.3-1 .5-1.6.4-1.1-.2-2.4-.9-3.6-2-1.2-1.2-1.9-2.5-2-3.6-.1-.6.1-1.2.4-1.6Z" fill="currentColor"/></svg>
+		</button>
+		<dialog class="advit-whatsapp-dialog" id="advit-whatsapp-dialog" data-advit-whatsapp-dialog aria-modal="true" aria-labelledby="advit-whatsapp-title">
+			<div class="advit-whatsapp-dialog-inner">
+				<div class="advit-whatsapp-dialog-heading">
+					<div>
+						<span class="advit-whatsapp-dialog-kicker"><?php esc_html_e( 'ADVIT GLOBAL EDUCATION', 'advit-theme' ); ?></span>
+						<h2 id="advit-whatsapp-title"><?php esc_html_e( 'Choose a WhatsApp contact', 'advit-theme' ); ?></h2>
+						<p><?php esc_html_e( 'Select a number to start a WhatsApp conversation with our team.', 'advit-theme' ); ?></p>
+					</div>
+					<button class="advit-whatsapp-dialog-close" type="button" data-advit-whatsapp-close aria-label="<?php esc_attr_e( 'Close contact selector', 'advit-theme' ); ?>">
+						<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+					</button>
+				</div>
+				<nav class="advit-whatsapp-contact-list" aria-label="<?php esc_attr_e( 'WhatsApp contacts', 'advit-theme' ); ?>">
+		<?php foreach ( $advit_wa_list as $advit_wa_index => $advit_wa ) : ?>
+			<a class="advit-whatsapp-contact" href="<?php echo esc_url( advit_theme_get_whatsapp_chat_url( $advit_wa ) ); ?>" target="_blank" rel="noopener noreferrer">
+				<span>
+					<strong><?php echo esc_html( sprintf( __( 'Contact %1$d — WhatsApp (+%2$s)', 'advit-theme' ), $advit_wa_index + 1, $advit_wa ) ); ?></strong>
+					<small><?php esc_html_e( 'Opens a new WhatsApp chat', 'advit-theme' ); ?></small>
+				</span>
+				<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+			</a>
 		<?php endforeach; ?>
+				</nav>
+			</div>
+		</dialog>
+		<?php endif; ?>
 	</div>
 <?php endif; ?>
 

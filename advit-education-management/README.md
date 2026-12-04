@@ -20,6 +20,10 @@ Demo testimonials, staff profiles, student records, test results, and class sche
 
 ## Portal and Registration Notes
 - Student registration sends an email activation link; verified students can sign in to a status-only dashboard while awaiting approval. An authorized reviewer can approve or reject the request, and approval assigns a generated student code.
+- The public event calendar allows verified student accounts to request published, non-demo dates. A paid mock test must have a positive fee and open capacity. A booking remains pending until staff confirms it; no online payment is taken.
+- Event booking dates are clickable and direct visitors to sign in or create a student account. Email verification returns new students to the selected event date. Booking records use the authenticated student's name and email and retain the linked WordPress account.
+- Reception and Super Admin dashboards show student booking details and daily/pending counts. Booking alerts are emailed to the site administrator, every Reception account email, and the student; ensure WordPress mail delivery and at least one valid Reception account are configured.
+- The demo-imported calendar entries remain non-bookable previews. Publish a real date through **ADVIT EMS → Event Schedule** to accept requests.
 - Student portal views are limited to the signed-in student's own record and batch assignments. Teachers are limited to their assigned batches; staff/admin access is controlled by the permission matrix.
 - Role dashboards provide responsive section navigation, profile-photo upload beneath the sidebar avatar, persistent image display, and capability-appropriate links to relevant admin screens.
 - My Profile lets staff and students update their name, phone, and address; email is read-only. Staff can opt into device-specific browser alerts for calendar assignments and reminders from the Staff Calendar panel.
@@ -61,6 +65,7 @@ Demo testimonials, staff profiles, student records, test results, and class sche
 
 ## Running Unit Tests
 ```bash
+php advit-education-management/tests/test-event-booking-calendar.php
 php advit-education-management/tests/test-website-manager.php
 php advit-education-management/tests/test-plugin-cleanup.php
 php advit-education-management/tests/test-staff-payroll-privacy.php

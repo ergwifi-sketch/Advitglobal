@@ -152,6 +152,44 @@ function advit_theme_google_maps_embed_url( string $maps_url, string $address = 
 }
 
 /**
+ * Normalize configured WhatsApp numbers to unique international digits.
+ *
+ * @param array<int, string> $numbers Configured WhatsApp numbers.
+ * @return array<int, string>
+ */
+function advit_theme_normalize_whatsapp_numbers( array $numbers ): array {
+	$normalized = array();
+	foreach ( $numbers as $number ) {
+		$digits = preg_replace( '/[^0-9]/', '', (string) $number );
+		if ( '' !== $digits ) {
+			$normalized[ $digits ] = $digits;
+		}
+	}
+
+	return array_values( $normalized );
+}
+
+/**
+ * Build a WhatsApp chat URL with a prefilled message.
+ *
+ * @param string $number  WhatsApp phone number.
+ * @param string $message Prefilled message.
+ * @return string
+ */
+function advit_theme_get_whatsapp_chat_url( string $number, string $message = '' ): string {
+	$digits = preg_replace( '/[^0-9]/', '', $number );
+	if ( '' === $digits ) {
+		return '';
+	}
+
+	if ( '' === trim( $message ) ) {
+		$message = __( 'Hello ADVIT Global Education, I would like to know more about your courses and services.', 'advit-theme' );
+	}
+
+	return add_query_arg( 'text', $message, 'https://wa.me/' . $digits );
+}
+
+/**
  * Return the configured package CTA URL or a WhatsApp link with package details.
  *
  * @param int $package_id Course package post ID.

@@ -1,5 +1,12 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.25]
+### Added
+- One floating WhatsApp contact selector, icon-led Contact Us cards, and consistent dimensional styling for page and section headings.
+- Account-return links for calendar booking and mobile login-field scrolling that keeps focused credentials visible above the on-screen keyboard.
+### Fixed
+- Sign-in fields on the role dashboard now use full-width, high-contrast styling instead of the browser-default inline layout.
+
 ## [1.9.24]
 ### Added
 - Responsive ADVIT portal cards and customizable page banners with optional video backgrounds.

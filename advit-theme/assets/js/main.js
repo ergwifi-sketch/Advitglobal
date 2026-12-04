@@ -434,6 +434,42 @@
 		});
 	});
 
+	const loginInputs = document.querySelectorAll(
+		'input[autocomplete="username"], input[autocomplete="current-password"], input[name="log"], input[name="pwd"]'
+	);
+	loginInputs.forEach(function (input) {
+		const viewport = window.visualViewport;
+		let scheduled = false;
+		const scrollIntoVisibleArea = function () {
+			scheduled = false;
+			if (document.activeElement !== input) return;
+			const bounds = input.getBoundingClientRect();
+			const visibleTop = viewport ? viewport.offsetTop : 0;
+			const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+			if (bounds.top < visibleTop + 12 || bounds.bottom > visibleBottom - 24) {
+				input.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
+			}
+		};
+		const scheduleScroll = function () {
+			if (scheduled) return;
+			scheduled = true;
+			window.requestAnimationFrame(scrollIntoVisibleArea);
+		};
+		const stopWatchingViewport = function () {
+			if (!viewport) return;
+			viewport.removeEventListener('resize', scheduleScroll);
+			viewport.removeEventListener('scroll', scheduleScroll);
+		};
+		input.addEventListener('focus', function () {
+			window.setTimeout(scheduleScroll, 250);
+			if (viewport) {
+				viewport.addEventListener('resize', scheduleScroll);
+				viewport.addEventListener('scroll', scheduleScroll);
+			}
+		});
+		input.addEventListener('blur', stopWatchingViewport);
+	});
+
 	// 6. Lightweight 3D parallax and card tilt; no WebGL payload.
 	const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 	if (!prefersReducedMotion && canHover) {
@@ -551,4 +587,50 @@
 		if (mode) mode.addEventListener('change', function () { updateClassBatchRequirements(form); });
 		updateClassBatchRequirements(form);
 	});
+
+	const whatsappTriggers = Array.from(document.querySelectorAll('[data-advit-whatsapp-trigger]'));
+	const whatsappDialog = document.querySelector('[data-advit-whatsapp-dialog]');
+	if (whatsappTriggers.length && whatsappDialog) {
+		const closeButton = whatsappDialog.querySelector('[data-advit-whatsapp-close]');
+		const closeDialog = function () {
+			if (typeof whatsappDialog.close === 'function') {
+				whatsappDialog.close();
+			} else {
+				whatsappDialog.removeAttribute('open');
+				whatsappTriggers.forEach(function (trigger) {
+					trigger.setAttribute('aria-expanded', 'false');
+				});
+			}
+		};
+
+		whatsappTriggers.forEach(function (trigger) {
+			trigger.addEventListener('click', function () {
+				if (typeof whatsappDialog.showModal === 'function') {
+					whatsappDialog.showModal();
+				} else {
+					whatsappDialog.setAttribute('open', 'open');
+				}
+				trigger.setAttribute('aria-expanded', 'true');
+			});
+		});
+
+		if (closeButton) closeButton.addEventListener('click', closeDialog);
+		whatsappDialog.addEventListener('close', function () {
+			whatsappTriggers.forEach(function (trigger) {
+				trigger.setAttribute('aria-expanded', 'false');
+			});
+		});
+		whatsappDialog.addEventListener('click', function (event) {
+			const bounds = whatsappDialog.getBoundingClientRect();
+			if (
+				event.target === whatsappDialog
+				&& (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)
+			) {
+				closeDialog();
+			}
+		});
+		whatsappDialog.querySelectorAll('.advit-whatsapp-contact').forEach(function (contact) {
+			contact.addEventListener('click', closeDialog);
+		});
+	}
 })();

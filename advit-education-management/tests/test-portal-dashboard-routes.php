@@ -23,9 +23,10 @@ class WP_Error {}
 $GLOBALS['advit_test_pages'] = array();
 $GLOBALS['advit_test_page_id'] = 1;
 $GLOBALS['advit_test_rewrite_flushed'] = false;
+$GLOBALS['advit_test_logged_in'] = true;
 
 function is_user_logged_in(): bool {
-	return true;
+	return $GLOBALS['advit_test_logged_in'];
 }
 
 function wp_get_current_user(): WP_User {
@@ -85,8 +86,12 @@ function has_shortcode( string $content, string $tag ): bool {
 	return false !== strpos( $content, '[' . $tag );
 }
 
-function get_permalink( object $page ): string {
-	return 'https://example.test/' . $page->post_name . '/';
+function get_permalink( ?object $page = null ): string {
+	return $page ? 'https://example.test/' . $page->post_name . '/' : 'https://example.test/role-dashboard/';
+}
+
+function wp_login_form( array $args = array() ): string {
+	return '<form id="loginform"></form>';
 }
 
 function home_url( string $path = '/' ): string {
@@ -131,9 +136,15 @@ if ( ! isset( $GLOBALS['advit_test_pages']['student-dashboard'] ) ) {
 	$failures[] = 'a missing student dashboard page should also be created';
 }
 
+$GLOBALS['advit_test_logged_in'] = false;
+$guest_dashboard = Advit_Portals::render_dashboard();
+if ( ! str_contains( $guest_dashboard, 'advit-portal-login' ) || ! str_contains( $guest_dashboard, '<form id="loginform">' ) ) {
+	$failures[] = 'signed-out dashboard users should receive the styled, full-width login form wrapper';
+}
+
 if ( $failures ) {
 	fwrite( STDERR, 'Failed: ' . implode( ', ', $failures ) . PHP_EOL );
 	exit( 1 );
 }
 
-echo "6 portal-dashboard checks passed." . PHP_EOL;
+echo "7 portal-dashboard checks passed." . PHP_EOL;

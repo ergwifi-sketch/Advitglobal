@@ -203,6 +203,26 @@
 	margin-top: 22px;
 }
 
+.advit-role-login .advit-portal-form input[name="log"],
+.advit-role-login .advit-portal-form input[name="pwd"] {
+	width: 100%;
+	min-height: 48px;
+	padding: 11px 13px;
+	border: 1px solid #7d899a;
+	border-radius: 9px;
+	background: #e8ecf2;
+	color: #0a1f44;
+	font: inherit;
+}
+
+.advit-role-login .advit-portal-form input[name="log"]:focus,
+.advit-role-login .advit-portal-form input[name="pwd"]:focus {
+	outline: 3px solid rgba(217, 154, 34, .24);
+	border-color: #956b00;
+	background: #fff;
+	scroll-margin-block: 24px;
+}
+
 .advit-role-login .advit-role-login-remember {
 	display: flex;
 	align-items: center;

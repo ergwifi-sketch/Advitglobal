@@ -33,9 +33,32 @@ function sanitize_hex_color( string $color ): ?string {
 	return preg_match( '/^#[a-fA-F0-9]{6}$/', $color ) ? $color : null;
 }
 
+function __( string $text, string $domain = '' ): string {
+	return $text;
+}
+
+function add_query_arg( string $key, string $value, string $url ): string {
+	$separator = false === strpos( $url, '?' ) ? '?' : '&';
+	return $url . $separator . rawurlencode( $key ) . '=' . rawurlencode( $value );
+}
+
 require_once __DIR__ . '/../inc/template-tags.php';
 
 $failures = array();
+$numbers = advit_theme_normalize_whatsapp_numbers( array( '+977 980-123-4567', '9779801234567', '', '  ' ) );
+if ( array( '9779801234567' ) !== $numbers ) {
+	$failures[] = 'WhatsApp numbers should normalize and deduplicate by international digits';
+}
+
+$chat_url = advit_theme_get_whatsapp_chat_url( '+977 980-123-4567', 'I need help' );
+if ( 'https://wa.me/9779801234567?text=I%20need%20help' !== $chat_url ) {
+	$failures[] = 'WhatsApp chat links should use the normalized number and encode the message';
+}
+
+if ( '' !== advit_theme_get_whatsapp_chat_url( 'not a phone number' ) ) {
+	$failures[] = 'WhatsApp chat links should not be generated for numbers without digits';
+}
+
 $default_heading = array();
 ob_start();
 advit_theme_render_home_section_heading( $default_heading, '<script>alert(1)</script>', 'Course details', 'Welcome' );

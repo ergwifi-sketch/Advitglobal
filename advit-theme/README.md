@@ -21,7 +21,10 @@ Custom WordPress theme for **ADVIT Global Education** (`https://www.advitglobale
 - Homepage section order, card counts and columns, classroom/online cards, and custom image/text/link cards are managed in **ADVIT EMS → Website → Homepage Sections**.
 - Every homepage section heading has separate style, icon, font family, size, height, text/background/border color, border-width, and corner-radius controls. Navy-and-gold banner styling with a graduation-cap symbol is the default; responsive presets adapt to smaller screens.
 - The homepage campaign countdown, lower ticker text/colors/font size/animation/device visibility, Wall of Fame card count and up-to-four-column layout, and featured-image thumbnails are managed in **ADVIT EMS → Website**. Blog and PTE resource cards use WordPress featured images and compact responsive layouts; teacher portraits are displayed above their profile details.
-- Student activation emails use WordPress `wp_mail`; verified activation links open the student's status dashboard, with enrollment records remaining unavailable until staff approval.
+- Student activation emails use WordPress `wp_mail`; verified activation links return to an in-progress event booking when applicable or open the student's status dashboard. Enrollment records remain unavailable until staff approval.
+- Published non-demo event dates can be selected from the calendar. Students must sign in with a verified student account to request a place; email verification returns them to the selected date.
+- Sign-in fields use higher-contrast styling across the portal, and on mobile the focused username/password field is scrolled into the visible area as the on-screen keyboard opens.
+- The public footer displays one WhatsApp entry point; visitors can choose a contact when multiple numbers are configured. The Contact Us page presents icon-led contact cards.
 - On mobile, dropdown parent links and their chevrons toggle submenus; a mobile-only overview item keeps each parent page reachable.
 
 ## Theme tests

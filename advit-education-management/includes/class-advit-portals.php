@@ -318,7 +318,7 @@ class Advit_Portals {
 
 	public static function render_dashboard(): string {
 		if ( ! is_user_logged_in() ) {
-			return '<section class="advit-portal"><h1>' . esc_html__( 'Sign in to your ADVIT portal', 'advit-ems' ) . '</h1>' . wp_login_form( array( 'echo' => false, 'redirect' => get_permalink() ) ) . '</section>';
+			return '<section class="advit-portal advit-portal-login"><div class="advit-form-card"><h1>' . esc_html__( 'Sign in to your ADVIT portal', 'advit-ems' ) . '</h1>' . wp_login_form( array( 'echo' => false, 'redirect' => get_permalink() ) ) . '</div></section>';
 		}
 		$user = wp_get_current_user();
 		$roles = (array) $user->roles;
@@ -360,6 +360,7 @@ class Advit_Portals {
 				'steps' => array(
 					array( 'url' => '#advit-dashboard-inquiries', 'title' => __( 'Create and update inquiries', 'advit-ems' ), 'detail' => __( 'Add contact details, course interest, status, remarks, and dated follow-ups in the Admission CRM.', 'advit-ems' ) ),
 					array( 'url' => '#advit-dashboard-daily-register', 'title' => __( 'Keep the daily register current', 'advit-ems' ), 'detail' => __( 'Log office visits, inquiries, and existing student visits. Record outcomes, filter dates, and print the report.', 'advit-ems' ) ),
+					array( 'url' => '#advit-dashboard-event-bookings', 'title' => __( 'Review event date requests', 'advit-ems' ), 'detail' => __( 'Check student details, event dates, phone numbers, notes, and pending booking status.', 'advit-ems' ) ),
 					array( 'url' => '#advit-dashboard-messages', 'title' => __( 'Contact Super Admin', 'advit-ems' ), 'detail' => __( 'Start a private conversation or reply in an existing thread. Super Admin inquiry alerts appear in the dashboard.', 'advit-ems' ) ),
 				),
 			),
@@ -368,6 +369,7 @@ class Advit_Portals {
 				'intro' => __( 'Use the overview and section links to review daily activity, respond to staff, and manage ADVIT operations.', 'advit-ems' ),
 				'steps' => array(
 					array( 'url' => '#advit-dashboard-daily-register', 'title' => __( 'Review today’s reception activity', 'advit-ems' ), 'detail' => __( 'See inquiries, visits, courses, outcomes, and remarks. Filter the register or print the report.', 'advit-ems' ) ),
+					array( 'url' => '#advit-dashboard-event-bookings', 'title' => __( 'Review event date requests', 'advit-ems' ), 'detail' => __( 'Check student details, event dates, phone numbers, notes, and pending booking status.', 'advit-ems' ) ),
 					array( 'url' => '#advit-dashboard-messages', 'title' => __( 'Read and reply to Reception', 'advit-ems' ), 'detail' => __( 'Unread messages are shown in the shared inbox; replies stay in the dashboard conversation.', 'advit-ems' ) ),
 					array( 'url' => '#advit-dashboard-inquiries', 'title' => __( 'Monitor admissions', 'advit-ems' ), 'detail' => __( 'Review new inquiry alerts, update the pipeline, and check follow-up schedules.', 'advit-ems' ) ),
 				),
@@ -597,6 +599,7 @@ class Advit_Portals {
 			<?php if ( in_array( $role, array( 'super_admin', 'reception' ), true ) ) : ?>
 				<?php Advit_Reception_Inquiries::render_panel(); ?>
 				<?php Advit_Reception_Workspace::render_daily_register(); ?>
+				<?php Advit_Event_Bookings::render_reception_panel(); ?>
 				<?php Advit_Reception_Workspace::render_messages_panel(); ?>
 				<?php Advit_Staff_Attendance::render_panel(); ?>
 			<?php endif; ?>
@@ -667,6 +670,7 @@ class Advit_Portals {
 				$items[] = array( 'url' => '#advit-crm-pipeline-title', 'label' => __( 'Application tracking', 'advit-ems' ) );
 				$items[] = array( 'url' => '#advit-crm-followups-title', 'label' => __( 'Follow-up schedule', 'advit-ems' ) );
 				$items[] = array( 'url' => '#advit-dashboard-daily-register', 'label' => __( 'Daily register', 'advit-ems' ) );
+				$items[] = array( 'url' => '#advit-dashboard-event-bookings', 'label' => __( 'Event date requests', 'advit-ems' ) );
 				$items[] = array( 'url' => '#advit-dashboard-messages', 'label' => __( 'Reception messages', 'advit-ems' ) );
 				$items[] = array( 'url' => '#advit-dashboard-attendance', 'label' => __( 'Staff attendance', 'advit-ems' ) );
 			}

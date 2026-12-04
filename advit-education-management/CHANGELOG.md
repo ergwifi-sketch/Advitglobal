@@ -1,5 +1,12 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.32]
+### Added
+- Student-account-gated event booking with clickable available calendar dates, server-verified student identity, and a Reception/Super Admin booking-request panel.
+- Booking notifications to site administrators, Reception user accounts, and the requesting student.
+### Changed
+- Booking records now retain the associated WordPress student account; existing records migrate with no linked account.
+
 ## [1.9.31]
 ### Changed
 - Reorganized the counsellor university form into a full-width responsive panel, with the shortlist and application progress in balanced cards below.

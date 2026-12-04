@@ -85,6 +85,7 @@ function advit_theme_handle_student_register(): void {
 	}
 
 	$redirect_to = isset( $_POST['redirect_to'] ) ? wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['redirect_to'] ) ), home_url( '/student-login/' ) ) : home_url( '/student-login/' );
+	$redirect_after_register = isset( $_POST['redirect_after_register'] ) ? wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['redirect_after_register'] ) ), '' ) : '';
 	$full_name   = isset( $_POST['full_name'] ) ? sanitize_text_field( wp_unslash( $_POST['full_name'] ) ) : '';
 	$email       = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 	$phone       = isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '';
@@ -155,6 +156,9 @@ function advit_theme_handle_student_register(): void {
 	update_user_meta( $user_id, 'advit_target_country', $target_country );
 	update_user_meta( $user_id, 'advit_email_verified', '0' );
 	update_user_meta( $user_id, 'advit_portal_status', 'pending_email_verification' );
+	if ( '' !== $redirect_after_register ) {
+		update_user_meta( $user_id, 'advit_registration_redirect', $redirect_after_register );
+	}
 	update_user_meta( $user_id, 'advit_email_verification_hash', hash( 'sha256', $verification_token ) );
 	update_user_meta( $user_id, 'advit_email_verification_expires', time() + DAY_IN_SECONDS );
 
@@ -171,7 +175,7 @@ function advit_theme_handle_student_register(): void {
 		$email,
 		sprintf( __( 'Verify your %s student account', 'advit-theme' ), $site_name ),
 		sprintf(
-			__( "Hello %1\$s,\n\nPlease verify your email address to continue your ADVIT student registration:\n%2\$s\n\nThis link expires in 24 hours. Clicking it will sign you in and open your student dashboard. Your email must be verified before you can sign in; ADVIT staff approval is still required to unlock student records and learning features.\n", 'advit-theme' ),
+			__( "Hello %1\$s,\n\nPlease verify your email address to continue your ADVIT student registration:\n%2\$s\n\nThis link expires in 24 hours. Clicking it will sign you in and return you to the page you were visiting. Your email must be verified before you can sign in; ADVIT staff approval is still required to unlock student records and learning features.\n", 'advit-theme' ),
 			$full_name,
 			$verify_url
 		)
@@ -214,7 +218,7 @@ function advit_theme_password_reset_redirect( string $redirect_to ): string {
 }
 add_filter( 'lostpassword_redirect', 'advit_theme_password_reset_redirect' );
 
-function advit_theme_open_student_dashboard( int $user_id ): void {
+function advit_theme_open_student_dashboard( int $user_id, string $redirect_to = '' ): void {
 	$user = get_user_by( 'id', $user_id );
 	if ( ! $user || ! in_array( 'advit_student', (array) $user->roles, true ) ) {
 		wp_die( esc_html__( 'The verified account is not a student portal account.', 'advit-theme' ), '', array( 'response' => 403 ) );
@@ -223,6 +227,11 @@ function advit_theme_open_student_dashboard( int $user_id ): void {
 	wp_set_current_user( $user_id );
 	wp_set_auth_cookie( $user_id, true, is_ssl() );
 	do_action( 'wp_login', $user->user_login, $user );
+	$redirect_to = '' !== $redirect_to ? wp_validate_redirect( $redirect_to, '' ) : '';
+	if ( '' !== $redirect_to ) {
+		wp_safe_redirect( $redirect_to );
+		exit;
+	}
 	$dashboard = get_page_by_path( 'student-dashboard' );
 	wp_safe_redirect( $dashboard ? get_permalink( $dashboard ) : home_url( '/student-dashboard/' ) );
 	exit;
@@ -258,7 +267,9 @@ function advit_theme_verify_student_email(): void {
 		(string) get_user_meta( $user_id, 'advit_course_interest', true ),
 		'Email verified; awaiting admin approval.'
 	);
-	advit_theme_open_student_dashboard( (int) $user_id );
+	$registration_redirect = (string) get_user_meta( $user_id, 'advit_registration_redirect', true );
+	delete_user_meta( $user_id, 'advit_registration_redirect' );
+	advit_theme_open_student_dashboard( (int) $user_id, $registration_redirect );
 }
 add_action( 'admin_post_nopriv_advit_verify_student_email', 'advit_theme_verify_student_email' );
 add_action( 'admin_post_advit_verify_student_email', 'advit_theme_verify_student_email' );
@@ -295,6 +306,7 @@ function advit_theme_handle_google_student_login(): void {
 	}
 
 	$login_url = home_url( '/student-login/' );
+	$redirect_to = isset( $_POST['redirect_to'] ) && is_string( $_POST['redirect_to'] ) ? wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['redirect_to'] ) ), '' ) : '';
 	$credential = isset( $_POST['credential'] ) && is_string( $_POST['credential'] ) ? trim( wp_unslash( $_POST['credential'] ) ) : '';
 	$brand = advit_theme_get_brand_data();
 	$client_id = trim( (string) ( $brand['google_client_id'] ?? '' ) );
@@ -372,6 +384,9 @@ function advit_theme_handle_google_student_login(): void {
 		update_user_meta( $user_id, 'advit_target_country', $target_country );
 		update_user_meta( $user_id, 'advit_email_verified', '1' );
 		update_user_meta( $user_id, 'advit_portal_status', 'pending_verification' );
+		if ( '' !== $redirect_to ) {
+			update_user_meta( $user_id, 'advit_registration_redirect', $redirect_to );
+		}
 		if ( class_exists( 'Advit_Inquiries' ) ) {
 			$inquiry = Advit_Inquiries::create(
 				array(
@@ -389,7 +404,9 @@ function advit_theme_handle_google_student_login(): void {
 			}
 		}
 		advit_theme_notify_student_registration( $name, $email, $phone, $course, 'Google email verified; awaiting admin approval.', $target_score, $target_country );
-		advit_theme_open_student_dashboard( (int) $user_id );
+		$registration_redirect = (string) get_user_meta( $user_id, 'advit_registration_redirect', true );
+		delete_user_meta( $user_id, 'advit_registration_redirect' );
+		advit_theme_open_student_dashboard( (int) $user_id, $registration_redirect );
 	}
 
 	$account_status = (string) get_user_meta( $user->ID, 'advit_account_status', true );
@@ -404,7 +421,7 @@ function advit_theme_handle_google_student_login(): void {
 		update_user_meta( $user->ID, 'advit_portal_status', 'pending_verification' );
 	}
 
-	advit_theme_open_student_dashboard( (int) $user->ID );
+	advit_theme_open_student_dashboard( (int) $user->ID, $redirect_to );
 }
 add_action( 'admin_post_nopriv_advit_google_student_login', 'advit_theme_handle_google_student_login' );
 add_action( 'admin_post_advit_google_student_login', 'advit_theme_handle_google_student_login' );

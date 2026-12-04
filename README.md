@@ -2,8 +2,8 @@
 
 Independent WordPress theme and education-management plugin for ADVIT Global Education.
 
-- Theme: **Advit Theme** (`advit-theme`, v1.9.13)
-- Plugin: **Advit Core** (`advit-education-management`, v1.9.12)
+- Theme: **Advit Theme** (`advit-theme`, v1.9.25)
+- Plugin: **Advit Core** (`advit-education-management`, v1.9.32)
 - Requirements: WordPress 6.4+, PHP 8.2+, and MySQL 5.7+ or MariaDB 10.4+
 
 ## Install
@@ -36,6 +36,8 @@ On the next admin page load after Advit Core is installed or updated, older inac
 - The Home/Courses/Programs/Teachers/Tools/Blog/About/Contact menu, a separate ADVIT Portals link, one account action button, and a responsive testimonial carousel.
 - Responsive program cards with title and description columns on desktop, stacking on mobile.
 - Moderated student testimonials, student account suspension/closure controls, QR payment-reference review, staff-confirmed booking requests, and voucher inventory/order workflows.
+- Account-required event calendar bookings with clickable published dates, student identity verification, Reception dashboard records, and administrator/Reception/student email alerts.
+- One floating WhatsApp selector, icon-led contact cards, consistent 3D-style headings, and higher-contrast responsive login forms that keep focused fields visible when the mobile keyboard opens.
 - Editable PTE course packages, teacher profiles, booking requests, campaign ticker, and a Wall of Fame that labels demo material and only shows real PTE results after verification and student consent.
 - Admin-managed non-student accounts with restricted portal roles, password setup links, admin email notifications, and account activity in Audit Logs.
 - Admin-managed classroom and online batch calendars with date ranges, class days/times, capacity and location/meeting details; approved students request highlighted dates, while reception/admin review requests and private online links appear only after approval.
@@ -66,6 +68,7 @@ Review workflows, privacy controls, backups, mail delivery, and applicable local
 
 ```powershell
 php advit-education-management\tests\test-class-enrollment.php
+php advit-education-management\tests\test-event-booking-calendar.php
 php -d extension=mbstring advit-education-management\tests\test-website-manager.php
 php advit-education-management\tests\test-staff-payroll-privacy.php
 php advit-education-management\tests\test-dashboard-management-authorization.php
@@ -77,4 +80,4 @@ The standalone test uses lightweight WordPress/database shims and requires PHP 8
 
 ## Release packages
 
-Run `.\create-release.ps1` from the project root after updating the version headers/constants. The script validates versions and builds only the installable Advit Theme and Advit Core ZIPs, each with the correct top-level folder for WordPress automatic extraction. It removes older versioned ADVIT release ZIPs from the project root and `dist/`. The source folders remain in the repository and are not intended for WordPress upload.
+Run `.\create-release.ps1` from the project root after updating the version headers/constants. The script validates versions and builds `advit-theme-1.9.25.zip` and `advit-core-1.9.32.zip`, each with the correct top-level folder for WordPress automatic extraction. It removes older versioned ADVIT release ZIPs from the project root and `dist/`. The source folders remain in the repository and are not intended for WordPress upload.

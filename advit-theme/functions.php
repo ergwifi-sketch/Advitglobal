@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.9.24' );
+define( 'ADVIT_THEME_VERSION', '1.9.25' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 
@@ -30,7 +30,19 @@ function advit_theme_login_branding(): void {
 		'body.login h1 a{background-image:url("%s");background-size:contain;background-position:center;background-repeat:no-repeat;width:180px;height:180px;}',
 		$logo_url
 	);
+	$css .= 'body.login #login{box-sizing:border-box;width:min(420px,calc(100vw - 32px));max-width:100%;margin:clamp(24px,8vh,80px) auto;}'
+		. 'body.login #loginform{padding:24px;border:1px solid #d4deed;border-top:4px solid #956b00;border-radius:16px;background:#fff;box-shadow:0 18px 42px rgba(10,31,68,.14);}'
+		. 'body.login #loginform p{margin:0 0 16px;}'
+		. 'body.login #loginform label{display:block;color:#15243b;font-size:15px;font-weight:650;}'
+		. 'body.login #loginform input#user_login,body.login #loginform input#user_pass{box-sizing:border-box;display:block;width:100%;min-height:48px;margin:8px 0 0;padding:11px 13px;border:1px solid #7d899a;border-radius:9px;background:#e8ecf2;color:#0a1f44;font:inherit;scroll-margin-block:24px;}'
+		. 'body.login #loginform input#user_login:focus,body.login #loginform input#user_pass:focus{outline:3px solid rgba(149,107,0,.24);border-color:#956b00;background:#fff;}'
+		. 'body.login #loginform .advit-password-field{display:flex;align-items:stretch;gap:8px;width:100%;}'
+		. 'body.login #loginform .advit-password-field input{min-width:0;flex:1;}'
+		. 'body.login #loginform .advit-password-toggle{padding:0 12px;border:1px solid #b8c2d0;border-radius:8px;background:#fff;color:#0a1f44;font:inherit;font-weight:700;}'
+		. 'body.login #loginform .button-primary{min-height:44px;padding:0 20px;border:0;border-radius:9px;background:#0a1f44;color:#fff;font-size:15px;font-weight:700;}'
+		. '@media(max-width:600px){body.login #login{width:calc(100vw - 28px);margin:24px auto;}body.login #loginform{padding:20px;}}';
 	wp_add_inline_style( 'login', $css );
+	wp_enqueue_script( 'advit-theme-login-viewport', ADVIT_THEME_URI . '/assets/js/main.js', array(), ADVIT_THEME_VERSION, true );
 }
 add_action( 'login_enqueue_scripts', 'advit_theme_login_branding' );
 

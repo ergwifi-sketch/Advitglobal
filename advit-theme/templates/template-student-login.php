@@ -72,7 +72,7 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 				</div>
 
 				<?php if ( 'success' === $advit_reg_status ) : ?>
-					<div class="advit-alert advit-alert-success"><strong><?php esc_html_e( 'Verify your email to continue.', 'advit-theme' ); ?></strong> <?php esc_html_e( 'We sent an activation link to your email address. Click it to open your student dashboard. Your account will remain read-only until ADVIT approves your registration.', 'advit-theme' ); ?></div>
+					<div class="advit-alert advit-alert-success"><strong><?php esc_html_e( 'Verify your email to continue.', 'advit-theme' ); ?></strong> <?php esc_html_e( 'We sent an activation link to your email address. Click it to continue to your requested page or student dashboard. Your account will remain read-only until ADVIT approves your registration.', 'advit-theme' ); ?></div>
 				<?php elseif ( 'verified' === $advit_reg_status ) : ?>
 					<div class="advit-alert advit-alert-success"><?php esc_html_e( 'Email verified. Your student account is awaiting ADVIT administrator approval.', 'advit-theme' ); ?></div>
 				<?php elseif ( 'account_exists' === $advit_reg_status ) : ?>
@@ -114,7 +114,8 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<?php wp_nonce_field( 'advit_student_register', 'advit_register_nonce' ); ?>
 						<input type="hidden" name="action" value="advit_student_register" />
-						<input type="hidden" name="redirect_to" value="<?php echo esc_url( $advit_requested_redirect ?: get_permalink() ); ?>" />
+						<input type="hidden" name="redirect_to" value="<?php echo esc_url( $advit_register_url ); ?>" />
+						<input type="hidden" name="redirect_after_register" value="<?php echo esc_url( $advit_requested_redirect ); ?>" />
 						<div class="advit-sr-only" aria-hidden="true">
 							<input type="text" name="advit_hp_website" tabindex="-1" autocomplete="off" />
 						</div>
@@ -170,6 +171,7 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 						<form id="advit-google-login-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 							<?php wp_nonce_field( 'advit_google_student_login', 'advit_google_login_nonce' ); ?>
 							<input type="hidden" name="action" value="advit_google_student_login">
+							<input type="hidden" name="redirect_to" value="<?php echo esc_url( $advit_requested_redirect ); ?>">
 							<input type="hidden" name="credential" value="">
 							<input type="hidden" name="phone" value="">
 							<input type="hidden" name="course_interest" value="">

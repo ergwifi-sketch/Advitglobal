@@ -51,13 +51,19 @@ class Advit_Event_Bookings {
 			$event_args[] = $type;
 		}
 		$events = $wpdb->get_results( $wpdb->prepare( $event_query, $event_args ) );
+		if ( null === $events ) {
+			error_log( 'ADVIT public event calendar query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'The event calendar could not be loaded.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		$booking_user = self::current_student();
 		$event_dates = array();
 		foreach ( $events as $event ) {
 			$event_dates[ $event->event_date ][] = $event;
 		}
 		$prev = $first_day->modify( '-1 month' );
 		$next = $first_day->modify( '+1 month' );
-		$return_url = remove_query_arg( array( 'event_month', 'event_year', 'advit_event_booking', 'advit_event_id' ), is_front_page() ? home_url( '/' ) : ( get_permalink() ?: home_url( '/' ) ) );
+		$return_url = remove_query_arg( array( 'advit_event_booking', 'advit_event_id' ), is_front_page() ? home_url( '/' ) : ( get_permalink() ?: home_url( '/' ) ) );
+		$return_url = add_query_arg( array( 'event_month' => $month, 'event_year' => $year ), $return_url );
 		$status = isset( $_GET['advit_event_booking'] ) && is_string( $_GET['advit_event_booking'] ) ? sanitize_key( wp_unslash( $_GET['advit_event_booking'] ) ) : '';
 		$selected_event = isset( $_GET['advit_event_id'] ) && is_string( $_GET['advit_event_id'] ) ? absint( wp_unslash( $_GET['advit_event_id'] ) ) : 0;
 		$prev_url = add_query_arg( array( 'event_month' => $prev->format( 'n' ), 'event_year' => $prev->format( 'Y' ) ), $return_url );
@@ -75,7 +81,8 @@ class Advit_Event_Bookings {
 			<?php if ( 'sent' === $status ) : ?><div class="advit-alert advit-alert-success" role="status"><?php esc_html_e( 'Your request was received. Staff will confirm availability and contact you about payment; this is not a confirmed booking.', 'advit-ems' ); ?></div>
 			<?php elseif ( 'unavailable' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'That event is full or no longer available. Please choose another date.', 'advit-ems' ); ?></div>
 			<?php elseif ( 'error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'The request could not be submitted. Check your details and try again.', 'advit-ems' ); ?></div>
-			<?php elseif ( 'notification_error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Your request was saved, but email delivery could not be confirmed. Please contact ADVIT to verify it.', 'advit-ems' ); ?></div><?php endif; ?>
+			<?php elseif ( 'notification_error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Your request was saved, but email delivery could not be confirmed. Please contact ADVIT to verify it.', 'advit-ems' ); ?></div>
+			<?php elseif ( 'account_required' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Sign in with a verified student account to request a place.', 'advit-ems' ); ?></div><?php endif; ?>
 			<div class="advit-event-calendar__grid" role="grid" aria-label="<?php echo esc_attr( $first_day->format( 'F Y' ) ); ?>">
 				<?php foreach ( array( __( 'Mon', 'advit-ems' ), __( 'Tue', 'advit-ems' ), __( 'Wed', 'advit-ems' ), __( 'Thu', 'advit-ems' ), __( 'Fri', 'advit-ems' ), __( 'Sat', 'advit-ems' ), __( 'Sun', 'advit-ems' ) ) as $weekday ) : ?><span class="advit-event-calendar__weekday" role="columnheader"><?php echo esc_html( $weekday ); ?></span><?php endforeach; ?>
 				<?php
@@ -85,10 +92,29 @@ class Advit_Event_Bookings {
 					<span class="advit-event-calendar__day is-empty" aria-hidden="true"></span>
 				<?php endfor; ?>
 				<?php for ( $day = 1; $day <= (int) $first_day->format( 't' ); $day++ ) : ?>
-					<?php $date = $first_day->setDate( $year, $month, $day )->format( 'Y-m-d' ); ?>
+					<?php
+					$date = $first_day->setDate( $year, $month, $day )->format( 'Y-m-d' );
+					$calendar_event_id = 0;
+					if ( isset( $event_dates[ $date ] ) ) {
+						foreach ( $event_dates[ $date ] as $day_event ) {
+							$day_remaining = max( 0, (int) $day_event->capacity - (int) $day_event->reserved );
+							if ( self::is_bookable( $day_event, $day_remaining ) ) {
+								$calendar_event_id = (int) $day_event->id;
+								break;
+							}
+						}
+					}
+					?>
 					<span class="advit-event-calendar__day<?php echo isset( $event_dates[ $date ] ) ? ' has-event' : ''; ?><?php echo $date === $today ? ' is-today' : ''; ?>" role="gridcell" aria-label="<?php echo esc_attr( wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ); ?>">
-						<span><?php echo esc_html( (string) $day ); ?></span>
-						<?php if ( isset( $event_dates[ $date ] ) ) : ?><span class="advit-event-calendar__dots" aria-hidden="true"><?php echo esc_html( (string) count( $event_dates[ $date ] ) ); ?></span><?php endif; ?>
+						<?php if ( $calendar_event_id ) : ?>
+							<a class="advit-event-calendar__day-link" href="<?php echo esc_url( add_query_arg( 'advit_event_id', $calendar_event_id, $return_url ) . '#advit-event-card-' . $calendar_event_id ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'View booking options for %s', 'advit-ems' ), wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ) ); ?>">
+								<span><?php echo esc_html( (string) $day ); ?></span>
+								<span class="advit-event-calendar__dots" aria-hidden="true"><?php echo esc_html( (string) count( $event_dates[ $date ] ) ); ?></span>
+							</a>
+						<?php else : ?>
+							<span><?php echo esc_html( (string) $day ); ?></span>
+							<?php if ( isset( $event_dates[ $date ] ) ) : ?><span class="advit-event-calendar__dots" aria-hidden="true"><?php echo esc_html( (string) count( $event_dates[ $date ] ) ); ?></span><?php endif; ?>
+						<?php endif; ?>
 					</span>
 				<?php endfor; ?>
 			</div>
@@ -100,10 +126,12 @@ class Advit_Event_Bookings {
 						<?php
 						$remaining = max( 0, (int) $event->capacity - (int) $event->reserved );
 						$demo_event = ! empty( $event->is_demo );
-						$event_has_not_started = $event->event_date > $today || ( $event->event_date === $today && $event->start_time > current_time( 'H:i:s' ) );
-						$is_bookable = ! $demo_event && $remaining > 0 && $event_has_not_started && ( 'mock_test' !== $event->event_type || (float) $event->fee > 0 );
+						$is_bookable = self::is_bookable( $event, $remaining );
+						$event_return_url = add_query_arg( 'advit_event_id', (int) $event->id, $return_url );
+						$student_login_url = add_query_arg( 'redirect_to', $event_return_url, home_url( '/student-login/' ) );
+						$student_register_url = add_query_arg( 'auth', 'register', $student_login_url );
 						?>
-						<article class="advit-event-card<?php echo $demo_event ? ' is-demo' : ''; ?>">
+						<article class="advit-event-card<?php echo $demo_event ? ' is-demo' : ''; ?>" id="advit-event-card-<?php echo esc_attr( (string) $event->id ); ?>">
 							<div class="advit-event-card__date"><strong><?php echo esc_html( wp_date( 'd', strtotime( $event->event_date ), wp_timezone() ) ); ?></strong><span><?php echo esc_html( wp_date( 'M', strtotime( $event->event_date ), wp_timezone() ) ); ?></span></div>
 							<div class="advit-event-card__content">
 								<p class="advit-event-card__type"><?php echo esc_html( 'mock_test' === $event->event_type ? __( 'PAID MOCK TEST', 'advit-ems' ) : __( 'DEMO CLASS', 'advit-ems' ) ); ?><?php if ( $demo_event ) : ?> <span><?php esc_html_e( 'DEMO PREVIEW — NOT BOOKABLE', 'advit-ems' ); ?></span><?php endif; ?></p>
@@ -113,15 +141,26 @@ class Advit_Event_Bookings {
 								<?php if ( $is_bookable ) : ?>
 									<details class="advit-event-card__booking"<?php echo $selected_event === (int) $event->id ? ' open' : ''; ?>>
 										<summary><?php esc_html_e( 'Request this date', 'advit-ems' ); ?></summary>
-										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-portal-form">
-											<?php wp_nonce_field( 'advit_submit_event_booking_' . (int) $event->id, 'advit_event_booking_nonce' ); ?>
-											<input type="hidden" name="action" value="advit_submit_event_booking"><input type="hidden" name="event_id" value="<?php echo esc_attr( (string) $event->id ); ?>"><input type="hidden" name="booking_return_url" value="<?php echo esc_url( $return_url ); ?>">
-											<label><?php esc_html_e( 'Full name', 'advit-ems' ); ?><input name="full_name" maxlength="160" autocomplete="name" required></label>
-											<label><?php esc_html_e( 'Email address', 'advit-ems' ); ?><input name="email" type="email" maxlength="160" autocomplete="email" required></label>
-											<label><?php esc_html_e( 'Phone / WhatsApp', 'advit-ems' ); ?><input name="phone" type="tel" maxlength="40" autocomplete="tel" required></label>
-											<label><?php esc_html_e( 'Note (optional)', 'advit-ems' ); ?><textarea name="message" rows="2" maxlength="500"></textarea></label>
-											<button class="advit-btn advit-btn-primary" type="submit"><?php esc_html_e( 'Send booking request', 'advit-ems' ); ?></button>
-										</form>
+										<?php if ( $booking_user ) : ?>
+											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-portal-form">
+												<?php wp_nonce_field( 'advit_submit_event_booking_' . (int) $event->id, 'advit_event_booking_nonce' ); ?>
+												<input type="hidden" name="action" value="advit_submit_event_booking"><input type="hidden" name="event_id" value="<?php echo esc_attr( (string) $event->id ); ?>"><input type="hidden" name="booking_return_url" value="<?php echo esc_url( $return_url ); ?>">
+												<p class="advit-event-card__account"><?php echo esc_html( sprintf( __( 'Booking as %1$s (%2$s)', 'advit-ems' ), $booking_user->display_name, $booking_user->user_email ) ); ?></p>
+												<label><?php esc_html_e( 'Phone / WhatsApp', 'advit-ems' ); ?><input name="phone" type="tel" maxlength="40" autocomplete="tel" value="<?php echo esc_attr( (string) get_user_meta( $booking_user->ID, 'advit_phone', true ) ); ?>" required></label>
+												<label><?php esc_html_e( 'Note (optional)', 'advit-ems' ); ?><textarea name="message" rows="2" maxlength="500"></textarea></label>
+												<button class="advit-btn advit-btn-primary" type="submit"><?php esc_html_e( 'Send booking request', 'advit-ems' ); ?></button>
+											</form>
+										<?php else : ?>
+											<div class="advit-event-card__account-gate">
+												<p><?php esc_html_e( 'Sign in with a verified student account to request this date. New students can create an account first; after email verification, you will return here to finish the request.', 'advit-ems' ); ?></p>
+												<?php if ( is_user_logged_in() ) : ?>
+													<a class="advit-btn advit-btn-primary" href="<?php echo esc_url( wp_logout_url( $student_login_url ) ); ?>"><?php esc_html_e( 'Sign out and use a student account', 'advit-ems' ); ?></a>
+												<?php else : ?>
+													<a class="advit-btn advit-btn-primary" href="<?php echo esc_url( $student_register_url ); ?>"><?php esc_html_e( 'Create student account', 'advit-ems' ); ?></a>
+													<a class="advit-btn advit-btn-outline" href="<?php echo esc_url( $student_login_url ); ?>"><?php esc_html_e( 'Sign in', 'advit-ems' ); ?></a>
+												<?php endif; ?>
+											</div>
+										<?php endif; ?>
 									</details>
 								<?php else : ?><p class="advit-event-card__unavailable"><?php echo esc_html( $demo_event ? __( 'Example schedule only; contact ADVIT for real dates.', 'advit-ems' ) : __( 'Fully booked or unavailable.', 'advit-ems' ) ); ?></p><?php endif; ?>
 							</div>
@@ -137,6 +176,57 @@ class Advit_Event_Bookings {
 
 	public static function register_menu(): void {
 		add_submenu_page( 'advit-ems', __( 'Event Schedule', 'advit-ems' ), __( 'Event Schedule', 'advit-ems' ), 'advit_ems_access', 'advit-event-schedule', array( __CLASS__, 'render_admin_page' ) );
+	}
+
+	public static function render_reception_panel(): void {
+		$user = wp_get_current_user();
+		if ( ! array_intersect( array( 'administrator', 'advit_super_admin', 'advit_receptionist' ), (array) $user->roles ) ) {
+			return;
+		}
+
+		global $wpdb;
+		$bookings_table = $wpdb->prefix . 'advit_event_bookings';
+		$events_table = $wpdb->prefix . 'advit_booking_events';
+		$bookings = $wpdb->get_results( "SELECT b.*, e.title, e.event_date, e.start_time FROM {$bookings_table} b LEFT JOIN {$events_table} e ON e.id = b.event_id ORDER BY b.created_at DESC LIMIT 100" );
+		if ( null === $bookings ) {
+			error_log( 'ADVIT reception event bookings query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'Student date booking requests could not be loaded.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+
+		$today_start = current_time( 'Y-m-d' ) . ' 00:00:00';
+		$today_count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$bookings_table} WHERE created_at >= %s", $today_start ) );
+		$pending_count = $wpdb->get_var( "SELECT COUNT(*) FROM {$bookings_table} WHERE status = 'pending'" );
+		if ( null === $today_count || null === $pending_count ) {
+			error_log( 'ADVIT reception event booking totals query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'Student date booking totals could not be loaded.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		?>
+		<section class="advit-portal-card" id="advit-dashboard-event-bookings">
+			<h2><?php esc_html_e( 'Student date booking requests', 'advit-ems' ); ?></h2>
+			<p><?php echo esc_html( sprintf( __( '%1$d requests today · %2$d awaiting review', 'advit-ems' ), (int) $today_count, (int) $pending_count ) ); ?></p>
+			<?php if ( empty( $bookings ) ) : ?>
+				<p><?php esc_html_e( 'No event date requests have been received yet.', 'advit-ems' ); ?></p>
+			<?php else : ?>
+				<div class="advit-portal-table-wrap">
+					<table class="advit-portal-table">
+						<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Event', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Date & time', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Fee / payment', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Note', 'advit-ems' ); ?></th></tr></thead>
+						<tbody>
+							<?php foreach ( $bookings as $booking ) : ?>
+								<tr>
+									<td><strong><?php echo esc_html( $booking->full_name ); ?></strong><br><a href="<?php echo esc_url( 'mailto:' . $booking->email ); ?>"><?php echo esc_html( $booking->email ); ?></a><?php if ( '' !== (string) $booking->phone ) : ?><br><a href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', (string) $booking->phone ) ); ?>"><?php echo esc_html( $booking->phone ); ?></a><?php endif; ?></td>
+									<td><?php echo esc_html( $booking->title ?: __( 'Event unavailable', 'advit-ems' ) ); ?><br><small><?php echo esc_html( 'mock_test' === $booking->event_type ? __( 'Paid mock test', 'advit-ems' ) : __( 'Demo class', 'advit-ems' ) ); ?></small></td>
+									<td><?php echo esc_html( $booking->event_date ? wp_date( get_option( 'date_format' ), strtotime( $booking->event_date ), wp_timezone() ) : '—' ); ?><?php if ( $booking->start_time ) : ?><br><?php echo esc_html( wp_date( get_option( 'time_format' ), strtotime( $booking->event_date . ' ' . $booking->start_time ), wp_timezone() ) ); ?><?php endif; ?></td>
+									<td><?php echo esc_html( 'mock_test' === $booking->event_type ? 'NPR ' . number_format_i18n( (float) $booking->amount_due, 2 ) : __( 'No charge', 'advit-ems' ) ); ?><br><small><?php echo esc_html( ucfirst( str_replace( '_', ' ', (string) $booking->payment_status ) ) ); ?></small></td>
+									<td><?php echo esc_html( ucfirst( str_replace( '_', ' ', (string) $booking->status ) ) ); ?></td>
+									<td><?php echo '' !== (string) $booking->message ? esc_html( $booking->message ) : '—'; ?></td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+			<?php endif; ?>
+		</section>
+		<?php
 	}
 
 	public static function render_admin_page(): void {
@@ -249,12 +339,21 @@ class Advit_Event_Bookings {
 	public static function handle_submission(): void {
 		$event_id = isset( $_POST['event_id'] ) ? absint( wp_unslash( $_POST['event_id'] ) ) : 0;
 		check_admin_referer( 'advit_submit_event_booking_' . $event_id, 'advit_event_booking_nonce' );
-		$return_url = isset( $_POST['booking_return_url'] ) ? esc_url_raw( wp_unslash( $_POST['booking_return_url'] ) ) : home_url( '/' );
-		$name = isset( $_POST['full_name'] ) ? sanitize_text_field( wp_unslash( $_POST['full_name'] ) ) : '';
-		$email = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+		$return_url = isset( $_POST['booking_return_url'] ) ? wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['booking_return_url'] ) ), home_url( '/' ) ) : home_url( '/' );
+		$student = self::current_student();
+		if ( ! $student ) {
+			if ( ! is_user_logged_in() && $event_id > 0 ) {
+				$booking_return_url = add_query_arg( 'advit_event_id', $event_id, $return_url );
+				wp_safe_redirect( add_query_arg( array( 'auth' => 'register', 'redirect_to' => $booking_return_url ), home_url( '/student-login/' ) ) );
+				exit;
+			}
+			self::redirect_public( $return_url, 'account_required', $event_id );
+		}
+		$name = sanitize_text_field( $student->display_name );
+		$email = sanitize_email( $student->user_email );
 		$phone = isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '';
 		$message = isset( $_POST['message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '';
-		if ( 0 === $event_id || '' === $name || strlen( $name ) > 160 || ! is_email( $email ) || strlen( $phone ) > 40 || strlen( $message ) > 500 ) {
+		if ( 0 === $event_id || '' === $name || strlen( $name ) > 160 || ! is_email( $email ) || ! preg_match( '/^[0-9+\s().-]{7,40}$/', $phone ) || strlen( $message ) > 500 ) {
 			self::redirect_public( $return_url, 'error', $event_id );
 		}
 		global $wpdb;
@@ -262,8 +361,7 @@ class Advit_Event_Bookings {
 		$bookings_table = $wpdb->prefix . 'advit_event_bookings';
 		$wpdb->query( 'START TRANSACTION' );
 		$event = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$events_table} WHERE id=%d FOR UPDATE", $event_id ) );
-		$event_has_not_started = $event && ( $event->event_date > current_time( 'Y-m-d' ) || ( $event->event_date === current_time( 'Y-m-d' ) && $event->start_time > current_time( 'H:i:s' ) ) );
-		if ( ! $event || 'published' !== $event->status || ! in_array( $event->event_type, self::TYPES, true ) || ! $event_has_not_started || $event->is_demo || ( 'mock_test' === $event->event_type && (float) $event->fee <= 0 ) ) {
+		if ( ! $event || ! self::is_open_event( $event ) ) {
 			$wpdb->query( 'ROLLBACK' );
 			self::redirect_public( $return_url, 'unavailable', $event_id );
 		}
@@ -278,6 +376,7 @@ class Advit_Event_Bookings {
 			$bookings_table,
 			array(
 				'event_id' => $event_id,
+				'user_id' => (int) $student->ID,
 				'event_type' => $event->event_type,
 				'full_name' => $name,
 				'email' => $email,
@@ -289,9 +388,10 @@ class Advit_Event_Bookings {
 				'created_at' => $now,
 				'updated_at' => $now,
 			),
-			array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+			array( '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
 		if ( false === $inserted ) {
+			error_log( 'ADVIT event booking insert failed: ' . $wpdb->last_error );
 			$wpdb->query( 'ROLLBACK' );
 			self::redirect_public( $return_url, 'error', $event_id );
 		}
@@ -302,16 +402,30 @@ class Advit_Event_Bookings {
 		$amount = 'mock_test' === $event->event_type ? sprintf( 'NPR %s', number_format_i18n( (float) $event->fee, 2 ) ) : __( 'No charge', 'advit-ems' );
 		$headers = array( 'Content-Type: text/plain; charset=UTF-8' );
 		$admin_message = sprintf( "New ADVIT event booking request\n\nName: %s\nEmail: %s\nPhone: %s\nEvent: %s\nFee: %s\nMessage: %s\n\nStatus: Pending — confirm availability and collect payment later.", $name, $email, $phone, $event_label, $amount, $message );
-		$admin_recipients = array_unique( array_filter( array( sanitize_email( (string) get_option( 'admin_email' ) ), 'advitglobaleducation@gmail.com' ) ) );
+		$admin_recipients = array_unique( array_filter( array( sanitize_email( (string) get_option( 'admin_email' ) ), 'advitglobaleducation@gmail.com' ), 'is_email' ) );
 		$admin_mail_sent = wp_mail( $admin_recipients, sprintf( __( 'ADVIT booking request: %s', 'advit-ems' ), $event_label ), $admin_message, $headers );
+		$reception_recipients = array();
+		foreach ( get_users( array( 'role' => 'advit_receptionist', 'number' => 200 ) ) as $reception_user ) {
+			$reception_email = sanitize_email( (string) $reception_user->user_email );
+			if ( is_email( $reception_email ) ) {
+				$reception_recipients[] = $reception_email;
+			}
+		}
+		$reception_recipients = array_values( array_unique( $reception_recipients ) );
+		$reception_mail_sent = ! empty( $reception_recipients );
+		foreach ( $reception_recipients as $reception_recipient ) {
+			if ( ! wp_mail( $reception_recipient, sprintf( __( 'New student booking request: %s', 'advit-ems' ), $event_label ), $admin_message, $headers ) ) {
+				$reception_mail_sent = false;
+			}
+		}
 		$student_mail_sent = wp_mail(
 			$email,
 			__( 'ADVIT received your booking request', 'advit-ems' ),
 			sprintf( "Hello %s,\n\nWe received your request for %s.\nFee: %s\n\nThis is not a confirmed booking. ADVIT staff will contact you to confirm availability and, for mock tests, explain payment. No online payment has been taken.", $name, $event_label, $amount ),
 			$headers
 		);
-		if ( ! $admin_mail_sent || ! $student_mail_sent ) {
-			advit_audit( 'event_booking_email_failed', 'bookings', $booking_id, array( 'admin_mail_sent' => (bool) $admin_mail_sent, 'student_mail_sent' => (bool) $student_mail_sent ) );
+		if ( ! $admin_mail_sent || ! $reception_mail_sent || ! $student_mail_sent ) {
+			advit_audit( 'event_booking_email_failed', 'bookings', $booking_id, array( 'admin_mail_sent' => (bool) $admin_mail_sent, 'reception_mail_sent' => (bool) $reception_mail_sent, 'reception_recipient_count' => count( $reception_recipients ), 'student_mail_sent' => (bool) $student_mail_sent ) );
 			self::redirect_public( $return_url, 'notification_error', $event_id );
 		}
 		self::redirect_public( $return_url, 'sent', $event_id );
@@ -351,6 +465,40 @@ class Advit_Event_Bookings {
 
 	private static function can_manage(): bool {
 		return current_user_can( 'manage_options' ) || ( function_exists( 'advit_user_can' ) && advit_user_can( 'inquiries', 'edit' ) );
+	}
+
+	private static function current_student(): ?WP_User {
+		if ( ! is_user_logged_in() ) {
+			return null;
+		}
+
+		$user = wp_get_current_user();
+		$portal_status = (string) get_user_meta( $user->ID, 'advit_portal_status', true );
+		$account_status = (string) get_user_meta( $user->ID, 'advit_account_status', true );
+		if (
+			! in_array( 'advit_student', (array) $user->roles, true )
+			|| '1' !== (string) get_user_meta( $user->ID, 'advit_email_verified', true )
+			|| in_array( $portal_status, array( 'rejected', 'suspended', 'closed' ), true )
+			|| in_array( $account_status, array( 'suspended', 'closed' ), true )
+		) {
+			return null;
+		}
+
+		return $user;
+	}
+
+	private static function is_bookable( object $event, int $remaining ): bool {
+		return $remaining > 0 && self::is_open_event( $event );
+	}
+
+	private static function is_open_event( object $event ): bool {
+		$event_has_not_started = $event->event_date > current_time( 'Y-m-d' )
+			|| ( $event->event_date === current_time( 'Y-m-d' ) && $event->start_time > current_time( 'H:i:s' ) );
+		return 'published' === $event->status
+			&& in_array( $event->event_type, self::TYPES, true )
+			&& $event_has_not_started
+			&& empty( $event->is_demo )
+			&& ( 'mock_test' !== $event->event_type || (float) $event->fee > 0 );
 	}
 
 }

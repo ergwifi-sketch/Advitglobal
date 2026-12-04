@@ -2580,6 +2580,26 @@ button.advit-class-calendar-day.is-selected {
 	font-weight: 800;
 }
 
+.advit-event-calendar__day-link {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	border-radius: inherit;
+	color: inherit;
+	text-decoration: none;
+}
+
+.advit-event-calendar__day-link:hover {
+	background: rgba(149, 107, 0, 0.1);
+}
+
+.advit-event-calendar__day-link:focus-visible {
+	z-index: 1;
+	outline: 3px solid var(--advit-accent);
+	outline-offset: 2px;
+}
+
 .advit-event-calendar__dots {
 	position: absolute;
 	right: 3px;
@@ -2678,6 +2698,26 @@ button.advit-class-calendar-day.is-selected {
 	font-weight: 700;
 }
 
+.advit-event-card__account,
+.advit-event-card__account-gate {
+	grid-column: 1 / -1;
+}
+
+.advit-event-card__account-gate {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-top: 10px;
+}
+
+.advit-event-card__account-gate p {
+	flex: 1 1 100%;
+	margin: 0;
+	color: var(--advit-muted);
+	font-size: 0.88rem;
+}
+
 .advit-event-card__booking .advit-portal-form textarea,
 .advit-event-card__booking .advit-portal-form button {
 	grid-column: 1 / -1;
@@ -2723,6 +2763,27 @@ button.advit-class-calendar-day.is-selected {
 	box-shadow: 0 18px 42px rgba(10, 31, 68, 0.11);
 }
 
+.advit-portal-login .advit-form-card {
+	max-width: 680px;
+	margin: clamp(24px, 8vh, 80px) auto;
+	padding: clamp(22px, 4vw, 34px);
+	border: 1px solid #d4deed;
+	border-top: 4px solid var(--advit-accent);
+	border-radius: 16px;
+	background: linear-gradient(155deg, #ffffff 0%, #fbfcff 100%);
+	box-shadow: 0 18px 42px rgba(10, 31, 68, 0.11);
+}
+
+.advit-portal-login .advit-form-card > h1 {
+	margin: 0 0 22px;
+	color: var(--advit-navy);
+	font-size: clamp(1.35rem, 4vw, 2rem);
+}
+
+.advit-portal-login #loginform {
+	margin: 0;
+}
+
 .advit-form-card[data-auth-panel="login"] h3,
 .advit-form-card[data-auth-panel="register"] h3 {
 	margin-bottom: 20px;
@@ -2743,28 +2804,34 @@ button.advit-class-calendar-day.is-selected {
 }
 
 .advit-form-card #loginform input[type="text"],
-.advit-form-card #loginform input[type="password"] {
+.advit-form-card #loginform input[type="password"],
+.advit-portal-login #loginform input[type="text"],
+.advit-portal-login #loginform input[type="password"] {
 	display: block;
 	box-sizing: border-box;
 	width: 100%;
 	min-height: 48px;
 	margin-top: 7px;
 	padding: 11px 13px;
-	border: 1px solid #c7d2e3;
+	border: 1px solid #7d899a;
 	border-radius: 9px;
-	background: #ffffff;
-	color: var(--advit-text);
+	background: #e8ecf2;
+	color: #0a1f44;
 	font: inherit;
 	transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .advit-form-card #loginform input[type="text"]:focus,
 .advit-form-card #loginform input[type="password"]:focus,
+.advit-portal-login #loginform input[type="text"]:focus,
+.advit-portal-login #loginform input[type="password"]:focus,
 .advit-field input:focus,
 .advit-field select:focus,
 .advit-field textarea:focus {
-	outline: 3px solid rgba(149, 107, 0, 0.14);
+	outline: 3px solid rgba(149, 107, 0, 0.24);
 	border-color: var(--advit-accent);
+	background: #ffffff;
+	scroll-margin-block: 24px;
 }
 
 .advit-form-card #loginform p.login-remember label {
@@ -2818,6 +2885,19 @@ button.advit-class-calendar-day.is-selected {
 	background: #fffaf0;
 	color: var(--advit-muted);
 	font-weight: 600;
+}
+
+@media (max-width: 640px) {
+	.advit-portal-login {
+		margin: 24px auto;
+		padding-right: 14px;
+		padding-left: 14px;
+	}
+
+	.advit-portal-login .advit-form-card {
+		margin: 18px auto;
+		padding: 22px 18px;
+	}
 }
 
 .advit-auth-create-prompt a {
@@ -3026,10 +3106,6 @@ button.advit-class-calendar-day.is-selected {
 	position: fixed;
 	right: 18px;
 	bottom: 36px;
-	display: flex;
-	flex-direction: column;
-	align-items: flex-end;
-	gap: 8px;
 	z-index: 990;
 }
 
@@ -3039,19 +3115,162 @@ button.advit-class-calendar-day.is-selected {
 	justify-content: center;
 	width: 52px;
 	height: 52px;
+	border: 0;
 	background: #146c43;
 	color: #ffffff;
 	padding: 0;
 	border-radius: 50%;
 	font-weight: 700;
-	text-decoration: none;
+	cursor: pointer;
 	box-shadow: var(--advit-shadow-lg);
+	transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+
+.advit-whatsapp-float:hover {
+	transform: translateY(-3px);
+	background: #0e5a36;
+	box-shadow: 0 12px 28px rgba(8, 41, 28, .3);
+}
+
+.advit-whatsapp-float:focus-visible,
+.advit-whatsapp-dialog-close:focus-visible,
+.advit-whatsapp-contact:focus-visible {
+	outline: 3px solid #d8a94e;
+	outline-offset: 3px;
 }
 
 .advit-whatsapp-float svg {
 	width: 25px;
 	height: 25px;
 	flex: 0 0 auto;
+}
+
+.advit-whatsapp-dialog {
+	position: fixed;
+	inset: 0;
+	width: min(460px, calc(100vw - 32px));
+	max-width: calc(100vw - 32px);
+	max-height: min(640px, calc(100vh - 40px));
+	margin: auto;
+	padding: 0;
+	overflow: auto;
+	border: 1px solid #dce3ed;
+	border-radius: 20px;
+	background: #ffffff;
+	color: #17283e;
+	box-shadow: 0 28px 80px rgba(5, 20, 42, .3);
+}
+
+.advit-whatsapp-dialog::backdrop {
+	background: rgba(9, 22, 42, .62);
+	backdrop-filter: blur(3px);
+}
+
+.advit-whatsapp-dialog-inner {
+	padding: 26px;
+}
+
+.advit-whatsapp-dialog-heading {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 18px;
+	margin-bottom: 20px;
+}
+
+.advit-whatsapp-dialog-kicker {
+	display: block;
+	margin-bottom: 7px;
+	color: #a87420;
+	font-size: .72rem;
+	font-weight: 800;
+	letter-spacing: .12em;
+}
+
+.advit-whatsapp-dialog-heading h2 {
+	margin: 0;
+	color: #17283e;
+	font-size: clamp(1.15rem, 3vw, 1.4rem);
+	line-height: 1.25;
+}
+
+.advit-whatsapp-dialog-heading p {
+	margin: 9px 0 0;
+	color: #5b6b80;
+	font-size: .94rem;
+	line-height: 1.55;
+}
+
+.advit-whatsapp-dialog-close {
+	display: inline-flex;
+	flex: 0 0 38px;
+	align-items: center;
+	justify-content: center;
+	width: 38px;
+	height: 38px;
+	border: 0;
+	border-radius: 50%;
+	background: #eef2f6;
+	color: #34445a;
+	cursor: pointer;
+}
+
+.advit-whatsapp-dialog-close:hover {
+	background: #e2e8ef;
+}
+
+.advit-whatsapp-dialog-close svg {
+	width: 18px;
+	height: 18px;
+}
+
+.advit-whatsapp-contact-list {
+	display: grid;
+	gap: 10px;
+}
+
+.advit-whatsapp-contact {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	min-width: 0;
+	padding: 15px 16px;
+	border: 1px solid #d7e0eb;
+	border-radius: 12px;
+	background: #f8fafc;
+	color: #17283e;
+	text-decoration: none;
+	transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+}
+
+.advit-whatsapp-contact:hover {
+	transform: translateY(-1px);
+	border-color: #9db6d2;
+	background: #f1f6fb;
+}
+
+.advit-whatsapp-contact > span {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.advit-whatsapp-contact strong {
+	overflow-wrap: anywhere;
+	font-size: .98rem;
+}
+
+.advit-whatsapp-contact small {
+	color: #64748b;
+	font-size: .82rem;
+}
+
+.advit-whatsapp-contact > svg {
+	width: 20px;
+	height: 20px;
+	flex: 0 0 auto;
+	color: #146c43;
 }
 
 /* Responsive */
@@ -5334,5 +5553,167 @@ body {
 
 	.advit-page-banner h1 {
 		font-size: clamp(1.9rem, 9vw, 2.8rem);
+	}
+}
+
+.advit-page-banner h1 {
+	width: 100%;
+	max-width: none;
+	text-shadow: 0 1px 0 rgba(255, 255, 255, .22), 0 3px 0 rgba(72, 43, 26, .48), 0 8px 18px rgba(0, 0, 0, .28);
+}
+
+.advit-section h2,
+.advit-section h3,
+.advit-section h4,
+.advit-editor-content h1,
+.advit-editor-content h2,
+.advit-editor-content h3,
+.advit-editor-content h4 {
+	text-shadow: 0 1px 0 rgba(255, 255, 255, .76), 0 2px 0 rgba(10, 31, 68, .1), 0 5px 12px rgba(10, 31, 68, .08);
+}
+
+.advit-contact-details {
+	display: grid;
+	gap: 12px;
+	margin: 0 0 20px;
+}
+
+.advit-contact-card {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr);
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+	margin: 0;
+	padding: 16px 18px;
+	border: 1px solid #dce3ee;
+	border-radius: 14px;
+	background: linear-gradient(135deg, #fff, #f8fafc);
+	box-shadow: 0 5px 16px rgba(10, 31, 68, .05);
+}
+
+.advit-contact-card-icon {
+	display: grid;
+	width: 42px;
+	height: 42px;
+	place-items: center;
+	border: 1px solid #dce3ee;
+	border-radius: 12px;
+	background: #f0f4fa;
+	color: #102c51;
+}
+
+.advit-contact-card-icon--whatsapp {
+	border-color: #b7e5cd;
+	background: #eaf8f0;
+	color: #16a34a;
+}
+
+.advit-contact-card-icon svg {
+	width: 24px;
+	height: 24px;
+}
+
+.advit-contact-card h3 {
+	margin: 0;
+	color: #122541;
+	font-size: 1rem;
+	line-height: 1.35;
+	white-space: nowrap;
+}
+
+.advit-contact-card p {
+	margin: 5px 0 0;
+	color: #596b83;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.advit-contact-card-lines {
+	display: grid;
+	justify-items: start;
+	gap: 2px;
+	margin-top: 5px;
+}
+
+.advit-contact-card-lines a,
+.advit-contact-whatsapp-link {
+	color: #17283e;
+	font-weight: 650;
+	text-decoration: none;
+}
+
+.advit-contact-card-lines a:hover,
+.advit-contact-whatsapp-link:hover {
+	color: #956b00;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.advit-contact-whatsapp-select {
+	margin-top: 5px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: #087c45;
+	font: inherit;
+	font-weight: 700;
+	text-align: left;
+	cursor: pointer;
+}
+
+.advit-contact-whatsapp-select:hover {
+	color: #075d36;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.advit-contact-map {
+	overflow: hidden;
+	padding: 0;
+}
+
+@media (min-width: 981px) {
+	.advit-page-banner h1 {
+		white-space: nowrap;
+	}
+
+	.advit-section-head h2 {
+		width: 100%;
+		max-width: none;
+		font-size: clamp(1.45rem, 2.5vw, 2.1rem);
+		white-space: nowrap;
+	}
+}
+
+@media (max-width: 980px) {
+	.advit-page-banner h1,
+	.advit-section-head h2 {
+		white-space: normal;
+	}
+}
+
+@media (max-width: 480px) {
+	.advit-contact-card {
+		grid-template-columns: 38px minmax(0, 1fr);
+		gap: 11px;
+		padding: 14px;
+	}
+
+	.advit-contact-card-icon {
+		width: 38px;
+		height: 38px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.advit-whatsapp-float,
+	.advit-whatsapp-contact {
+		transition: none;
+	}
+
+	.advit-whatsapp-float:hover,
+	.advit-whatsapp-contact:hover {
+		transform: none;
 	}
 }
