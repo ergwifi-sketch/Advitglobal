@@ -84,7 +84,7 @@ class Advit_Event_Bookings {
 			<?php if ( $show_status && 'sent' === $status ) : ?><div class="advit-alert advit-alert-success" role="status"><?php esc_html_e( 'Your request was received. Staff will confirm availability and contact you about payment; this is not a confirmed booking.', 'advit-ems' ); ?></div>
 			<?php elseif ( $show_status && 'unavailable' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'That event is full or no longer available. Please choose another date.', 'advit-ems' ); ?></div>
 			<?php elseif ( $show_status && 'error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'The request could not be submitted. Check your details and try again.', 'advit-ems' ); ?></div>
-			<?php elseif ( $show_status && 'notification_error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Your request was saved, but email delivery could not be confirmed. Please contact ADVIT to verify it.', 'advit-ems' ); ?></div>
+			<?php elseif ( $show_status && 'notification_error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Your request was saved, but staff notification could not be confirmed. Please contact ADVIT to verify it.', 'advit-ems' ); ?></div>
 			<?php elseif ( $show_status && 'account_required' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'You can request a place without an account. Enter your contact details below.', 'advit-ems' ); ?></div><?php endif; ?>
 			<div class="advit-event-calendar__grid" role="grid" aria-label="<?php echo esc_attr( $first_day->format( 'F Y' ) ); ?>">
 				<?php foreach ( array( __( 'Mon', 'advit-ems' ), __( 'Tue', 'advit-ems' ), __( 'Wed', 'advit-ems' ), __( 'Thu', 'advit-ems' ), __( 'Fri', 'advit-ems' ), __( 'Sat', 'advit-ems' ), __( 'Sun', 'advit-ems' ) ) as $weekday ) : ?><span class="advit-event-calendar__weekday" role="columnheader"><?php echo esc_html( $weekday ); ?></span><?php endforeach; ?>
@@ -389,6 +389,7 @@ class Advit_Event_Bookings {
 		$wpdb->query( 'COMMIT' );
 		advit_audit( 'event_booking_request_submitted', 'bookings', $booking_id, array( 'event_id' => $event_id, 'event_type' => $event->event_type, 'exam_type' => $event->exam_type ) );
 		$event_label = sprintf( '%s — %s %s', $event->title, $event->event_date, substr( $event->start_time, 0, 5 ) );
+		$dashboard_notified = Advit_Reception_Workspace::notify_super_admins_new_event_booking( $name, $event_label . ' (' . self::event_category_label( $event ) . ')' );
 		$amount = 'mock_test' === $event->event_type ? sprintf( 'NPR %s', number_format_i18n( (float) $event->fee, 2 ) ) : __( 'No charge', 'advit-ems' );
 		$headers = array( 'Content-Type: text/plain; charset=UTF-8' );
 		$admin_message = sprintf( "New ADVIT event booking request\n\nName: %s\nEmail: %s\nPhone: %s\nEvent: %s\nFee: %s\nMessage: %s\n\nStatus: Pending — confirm availability and collect payment later.", $name, $email, $phone, $event_label, $amount, $message );
@@ -414,8 +415,8 @@ class Advit_Event_Bookings {
 			sprintf( "Hello %s,\n\nWe received your request for %s.\nFee: %s\n\nThis is not a confirmed booking. ADVIT staff will contact you to confirm availability and, for mock tests, explain payment. No online payment has been taken.", $name, $event_label, $amount ),
 			$headers
 		);
-		if ( ! $admin_mail_sent || ! $reception_mail_sent || ! $student_mail_sent ) {
-			advit_audit( 'event_booking_email_failed', 'bookings', $booking_id, array( 'admin_mail_sent' => (bool) $admin_mail_sent, 'reception_mail_sent' => (bool) $reception_mail_sent, 'reception_recipient_count' => count( $reception_recipients ), 'student_mail_sent' => (bool) $student_mail_sent ) );
+		if ( ! $admin_mail_sent || ! $reception_mail_sent || ! $student_mail_sent || ! $dashboard_notified ) {
+			advit_audit( 'event_booking_notification_failed', 'bookings', $booking_id, array( 'admin_mail_sent' => (bool) $admin_mail_sent, 'reception_mail_sent' => (bool) $reception_mail_sent, 'reception_recipient_count' => count( $reception_recipients ), 'student_mail_sent' => (bool) $student_mail_sent, 'dashboard_notified' => (bool) $dashboard_notified ) );
 			self::redirect_public( $return_url, 'notification_error', $event_id );
 		}
 		self::redirect_public( $return_url, 'sent', $event_id );

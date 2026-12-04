@@ -261,22 +261,46 @@ class Advit_Reception_Workspace {
 	}
 
 	public static function notify_super_admins_new_inquiry( string $student_name, string $course ): bool {
-		$recipients = self::super_admin_ids();
 		$message = sprintf(
 			/* translators: 1: student name, 2: course or interest */
 			__( 'A new inquiry from %1$s about %2$s was recorded. Review it in the dashboard.', 'advit-ems' ),
 			$student_name,
 			'' !== $course ? $course : __( 'an ADVIT program', 'advit-ems' )
 		);
+		return self::notify_super_admins( __( 'New Reception inquiry', 'advit-ems' ), $message, 'reception_inquiry' );
+	}
+
+	public static function notify_super_admins_new_event_booking( string $student_name, string $event_label ): bool {
+		$message = sprintf(
+			/* translators: 1: visitor name, 2: event and date */
+			__( 'A booking request from %1$s for %2$s was received. Review the contact details and request in the dashboard.', 'advit-ems' ),
+			$student_name,
+			$event_label
+		);
+		return self::notify_super_admins( __( 'New test-date booking request', 'advit-ems' ), $message, 'event_booking' );
+	}
+
+	public static function notify_super_admins_new_public_booking( string $student_name, string $request_details ): bool {
+		$message = sprintf(
+			/* translators: 1: visitor name, 2: requested service and preferred time */
+			__( 'A public booking request from %1$s for %2$s was received. Review the contact details in the dashboard.', 'advit-ems' ),
+			$student_name,
+			$request_details
+		);
+		return self::notify_super_admins( __( 'New public booking request', 'advit-ems' ), $message, 'public_booking' );
+	}
+
+	private static function notify_super_admins( string $title, string $message, string $type ): bool {
+		$recipients = self::super_admin_ids();
 		$success = ! empty( $recipients );
 		if ( ! $success ) {
-			error_log( 'ADVIT inquiry notification could not be delivered because no Super Admin accounts were found.' );
+			error_log( 'ADVIT dashboard notification could not be delivered because no Super Admin accounts were found.' );
 		}
 		foreach ( array_unique( array_map( 'absint', (array) $recipients ) ) as $recipient_id ) {
 			if ( $recipient_id < 1 ) {
 				continue;
 			}
-			$success = self::insert_notification( $recipient_id, __( 'New Reception inquiry', 'advit-ems' ), $message, 'reception_inquiry' ) && $success;
+			$success = self::insert_notification( $recipient_id, $title, $message, $type ) && $success;
 		}
 		return $success;
 	}
@@ -422,13 +446,20 @@ class Advit_Reception_Workspace {
 
 	private static function insert_notification( int $user_id, string $title, string $message, string $type ): bool {
 		global $wpdb;
+		$sections = array(
+			'reception_inquiry' => 'inquiries',
+			'reception_message' => 'messages',
+			'public_booking' => 'public-bookings',
+			'event_booking' => 'event-bookings',
+		);
+		$section = $sections[ $type ] ?? 'messages';
 		$inserted = $wpdb->insert(
 			$wpdb->prefix . 'advit_notifications',
 			array(
 				'user_id' => $user_id,
 				'title' => $title,
 				'message' => mb_substr( $message, 0, 500 ),
-				'link' => 'role-dashboard/#' . ( 'reception_inquiry' === $type ? 'advit-dashboard-inquiries' : 'advit-dashboard-messages' ),
+				'link' => 'role-dashboard/#advit-dashboard-' . $section,
 				'type' => $type,
 				'is_read' => 0,
 				'created_at' => current_time( 'mysql' ),

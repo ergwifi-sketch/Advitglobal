@@ -90,7 +90,7 @@ class Advit_Bookings {
 			<?php elseif ( 'error' === $status ) : ?>
 				<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'The request could not be submitted. Check the form and try again.', 'advit-ems' ); ?></div>
 			<?php elseif ( 'notification_error' === $status ) : ?>
-				<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Your request was saved, but email delivery could not be confirmed. Please contact ADVIT to verify it.', 'advit-ems' ); ?></div>
+				<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Your request was saved, but staff notification could not be confirmed. Please contact ADVIT to verify it.', 'advit-ems' ); ?></div>
 			<?php endif; ?>
 			<?php if ( empty( $settings['enabled'] ) ) : ?>
 				<p><?php esc_html_e( 'Online appointment requests are currently unavailable. Please contact ADVIT directly.', 'advit-ems' ); ?></p>
@@ -133,6 +133,51 @@ class Advit_Bookings {
 		<?php if ( $collapsible ) : ?></details><?php endif; ?>
 		<?php
 		return (string) ob_get_clean();
+	}
+
+	public static function render_reception_panel(): void {
+		$user = wp_get_current_user();
+		if ( ! array_intersect( array( 'administrator', 'advit_super_admin', 'advit_receptionist' ), (array) $user->roles ) ) {
+			return;
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'advit_frontdesk_visits';
+		$requests = $wpdb->get_results( "SELECT id, visit_date, visit_time, full_name, email, phone, purpose, status, created_at FROM {$table} WHERE booking_source = 'public' ORDER BY created_at DESC LIMIT 100" );
+		if ( null === $requests ) {
+			error_log( 'ADVIT reception public booking query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'Public booking requests could not be loaded.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		$pending_count = $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE booking_source = 'public' AND status = 'pending'" );
+		if ( null === $pending_count ) {
+			error_log( 'ADVIT reception public booking totals query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'Public booking request totals could not be loaded.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		?>
+		<section class="advit-portal-card" id="advit-dashboard-public-bookings">
+			<h2><?php esc_html_e( 'Public appointment & exam-date requests', 'advit-ems' ); ?></h2>
+			<p><?php echo esc_html( sprintf( __( '%d requests awaiting staff review', 'advit-ems' ), (int) $pending_count ) ); ?></p>
+			<?php if ( empty( $requests ) ) : ?>
+				<p><?php esc_html_e( 'No public appointment or exam-date requests have been received yet.', 'advit-ems' ); ?></p>
+			<?php else : ?>
+				<div class="advit-portal-table-wrap">
+					<table class="advit-portal-table">
+						<thead><tr><th><?php esc_html_e( 'Visitor / student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Request', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Preferred appointment', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th></tr></thead>
+						<tbody>
+							<?php foreach ( $requests as $request ) : ?>
+								<tr>
+									<td><strong><?php echo esc_html( $request->full_name ); ?></strong><br><a href="<?php echo esc_url( 'mailto:' . $request->email ); ?>"><?php echo esc_html( $request->email ); ?></a><?php if ( '' !== (string) $request->phone ) : ?><br><a href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', (string) $request->phone ) ); ?>"><?php echo esc_html( $request->phone ); ?></a><?php endif; ?></td>
+									<td><?php echo esc_html( $request->purpose ); ?></td>
+									<td><?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $request->visit_date ), wp_timezone() ) ); ?><br><?php echo esc_html( wp_date( get_option( 'time_format' ), strtotime( $request->visit_date . ' ' . $request->visit_time ), wp_timezone() ) ); ?></td>
+									<td><?php echo esc_html( ucfirst( str_replace( '_', ' ', (string) $request->status ) ) ); ?></td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+			<?php endif; ?>
+		</section>
+		<?php
 	}
 
 	public static function register_menu(): void {
@@ -267,6 +312,7 @@ class Advit_Bookings {
 			self::redirect_public( 'error', $form_id, $return_url );
 		}
 		$request_id = (int) $wpdb->insert_id;
+		$dashboard_notified = Advit_Reception_Workspace::notify_super_admins_new_public_booking( $full_name, sprintf( '%s · %s %s', $purpose, $date, $time ) );
 		$admin_recipients = array_unique( array_filter( array( sanitize_email( (string) get_option( 'admin_email', '' ) ), 'advitglobaleducation@gmail.com' ) ) );
 		$admin_message = sprintf( "New ADVIT booking request\n\nName: %s\nEmail: %s\nPhone: %s\nRequested date/time: %s %s\nRequest: %s\n\nStatus: Pending staff confirmation.", $full_name, $email, $phone, $date, $time, $purpose );
 		$admin_mail_sent = wp_mail( $admin_recipients, __( 'New ADVIT booking request', 'advit-ems' ), $admin_message );
@@ -289,9 +335,9 @@ class Advit_Bookings {
 			__( 'ADVIT received your appointment request', 'advit-ems' ),
 			sprintf( "Hello %s,\n\nWe received your request for %s at %s.\nRequest: %s\n\nThis is not a confirmed appointment. ADVIT staff will contact you after reviewing the requested time.", $full_name, $date, $time, $purpose )
 		);
-		if ( ! $admin_mail_sent || ! $reception_mail_sent || ! $student_mail_sent ) {
-			error_log( 'ADVIT booking notification email failed for request ID ' . $request_id . '. Admin sent=' . ( $admin_mail_sent ? 'yes' : 'no' ) . '; Reception sent=' . ( $reception_mail_sent ? 'yes' : 'no' ) . '; requester sent=' . ( $student_mail_sent ? 'yes' : 'no' ) . '.' );
-			advit_audit( 'booking_request_email_failed', 'bookings', $request_id, array( 'admin_mail_sent' => (bool) $admin_mail_sent, 'reception_mail_sent' => (bool) $reception_mail_sent, 'reception_recipient_count' => count( $reception_recipients ), 'requester_mail_sent' => (bool) $student_mail_sent ) );
+		if ( ! $admin_mail_sent || ! $reception_mail_sent || ! $student_mail_sent || ! $dashboard_notified ) {
+			error_log( 'ADVIT public booking notification failed for request ID ' . $request_id . '. Admin sent=' . ( $admin_mail_sent ? 'yes' : 'no' ) . '; Reception sent=' . ( $reception_mail_sent ? 'yes' : 'no' ) . '; requester sent=' . ( $student_mail_sent ? 'yes' : 'no' ) . '; Super Admin dashboard notified=' . ( $dashboard_notified ? 'yes' : 'no' ) . '.' );
+			advit_audit( 'booking_request_notification_failed', 'bookings', $request_id, array( 'admin_mail_sent' => (bool) $admin_mail_sent, 'reception_mail_sent' => (bool) $reception_mail_sent, 'reception_recipient_count' => count( $reception_recipients ), 'requester_mail_sent' => (bool) $student_mail_sent, 'dashboard_notified' => (bool) $dashboard_notified ) );
 			self::redirect_public( 'notification_error', $form_id, $return_url );
 		}
 		advit_audit( 'booking_request_submitted', 'bookings', $request_id, array( 'booking_date' => $date ) );

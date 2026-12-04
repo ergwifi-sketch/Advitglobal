@@ -87,6 +87,22 @@ if (
 	$failures[] = 'A new Reception inquiry should create one unread in-dashboard notification per distinct Super Admin';
 }
 
+Advit_Reception_Workspace::notify_super_admins_new_event_booking( 'Guest Student', 'IELTS mock test · 2026-12-10' );
+Advit_Reception_Workspace::notify_super_admins_new_public_booking( 'Visitor Student', 'Official IELTS exam-date assistance · 2026-12-10 10:00' );
+$booking_notifications = array_slice( $GLOBALS['wpdb']->inserts, 2 );
+if (
+	4 !== count( $booking_notifications )
+	|| array( 11, 12, 11, 12 ) !== array_column( array_column( $booking_notifications, 'data' ), 'user_id' )
+	|| 'event_booking' !== $booking_notifications[0]['data']['type']
+	|| false === strpos( $booking_notifications[0]['data']['link'], 'advit-dashboard-event-bookings' )
+	|| false === strpos( $booking_notifications[0]['data']['message'], 'Guest Student' )
+	|| 'public_booking' !== $booking_notifications[2]['data']['type']
+	|| false === strpos( $booking_notifications[2]['data']['link'], 'advit-dashboard-public-bookings' )
+	|| false === strpos( $booking_notifications[2]['data']['message'], 'Visitor Student' )
+) {
+	$failures[] = 'New public and event booking requests should create unread Super Admin alerts that link to the correct dashboard sections';
+}
+
 if ( $failures ) {
 	fwrite( STDERR, 'Failed: ' . implode( '; ', $failures ) . PHP_EOL );
 	exit( 1 );

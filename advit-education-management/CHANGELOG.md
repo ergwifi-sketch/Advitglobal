@@ -1,5 +1,10 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.35]
+### Added
+- Reception dashboard now lists public appointment and official exam-date assistance requests with visitor contact details and request status.
+- New public and event-date bookings create unread Super Admin dashboard notifications linking to their respective request lists.
+
 ## [1.9.34]
 ### Added
 - PTE, IELTS, and Duolingo categories for staff-scheduled mock-test dates, shown in public calendars and Reception booking records.

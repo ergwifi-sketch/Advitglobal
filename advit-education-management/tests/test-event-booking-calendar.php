@@ -27,12 +27,17 @@ class Advit_Test_WPDB {
 	public array $events = array();
 	public array $inserted_booking = array();
 	public string $inserted_table = '';
+	public array $public_requests = array();
+	public array $notifications = array();
 
 	public function prepare( string $query, $arguments = null ): string {
 		return $query;
 	}
 
 	public function get_results( string $query ): array {
+		if ( str_contains( $query, 'advit_frontdesk_visits' ) ) {
+			return $this->public_requests;
+		}
 		if ( str_contains( $query, 'LEFT JOIN' ) && $this->inserted_booking ) {
 			$booking = (object) $this->inserted_booking;
 			$booking->id = $this->insert_id;
@@ -49,6 +54,9 @@ class Advit_Test_WPDB {
 	}
 
 	public function get_var( string $query ): int {
+		if ( str_contains( $query, 'advit_frontdesk_visits' ) ) {
+			return count( $this->public_requests );
+		}
 		if ( str_contains( $query, "status IN ('pending','confirmed')" ) || str_contains( $query, 'email=' ) ) {
 			return 0;
 		}
@@ -60,6 +68,10 @@ class Advit_Test_WPDB {
 	}
 
 	public function insert( string $table, array $data, array $format ): int {
+		if ( 'wp_advit_notifications' === $table ) {
+			$this->notifications[] = $data;
+			return 1;
+		}
 		$this->inserted_table = $table;
 		$this->inserted_booking = $data;
 		$this->insert_id = 99;
@@ -255,6 +267,9 @@ function wp_safe_redirect( string $url ): void {
 }
 
 function get_users( array $args = array() ): array {
+	if ( 'ID' === ( $args['fields'] ?? '' ) ) {
+		return array( 11, 12, 11 );
+	}
 	return $GLOBALS['advit_test_reception_users'];
 }
 
@@ -266,12 +281,19 @@ function wp_mail( $to, string $subject, string $message, array $headers = array(
 	return true;
 }
 
+if ( ! function_exists( 'mb_substr' ) ) {
+	function mb_substr( string $value, int $start, ?int $length = null ): string {
+		return null === $length ? substr( $value, $start ) : substr( $value, $start, $length );
+	}
+}
+
 function advit_audit( string $action, string $object_type, int $object_id, array $details = array() ): void {
 	$GLOBALS['advit_test_audit'][] = $action;
 }
 
 require_once __DIR__ . '/../includes/class-advit-event-bookings.php';
 require_once __DIR__ . '/../includes/class-advit-bookings.php';
+require_once __DIR__ . '/../includes/class-advit-reception-workspace.php';
 
 $failures = array();
 $_GET = array(
@@ -326,6 +348,19 @@ $GLOBALS['advit_test_reception_users'] = array( $reception_user );
 $GLOBALS['advit_test_mails'] = array();
 $GLOBALS['advit_test_audit'] = array();
 $GLOBALS['advit_test_redirect'] = '';
+$GLOBALS['wpdb']->public_requests = array(
+	(object) array(
+		'id' => 51,
+		'visit_date' => $test_event_date->format( 'Y-m-d' ),
+		'visit_time' => '11:30:00',
+		'full_name' => 'Official Test Applicant',
+		'email' => 'official@example.test',
+		'phone' => '+977 9811111111',
+		'purpose' => 'Official IELTS exam-date assistance request: IELTS',
+		'status' => 'pending',
+		'created_at' => current_time( 'mysql' ),
+	),
+);
 $_POST = array(
 	'event_id' => '41',
 	'booking_return_url' => add_query_arg( array( 'event_month' => $test_event_date->format( 'n' ), 'event_year' => $test_event_date->format( 'Y' ) ), 'https://example.test/free-mock-tests/' ),
@@ -339,11 +374,15 @@ register_shutdown_function(
 	static function (): void {
 		$booking = $GLOBALS['wpdb']->inserted_booking;
 		$mails = $GLOBALS['advit_test_mails'];
+		$notifications = $GLOBALS['wpdb']->notifications;
 		$redirect = $GLOBALS['advit_test_redirect'];
 		$GLOBALS['advit_test_user']->roles = array( 'advit_receptionist' );
 		ob_start();
 		Advit_Event_Bookings::render_reception_panel();
 		$reception_panel = (string) ob_get_clean();
+		ob_start();
+		Advit_Bookings::render_reception_panel();
+		$public_booking_panel = (string) ob_get_clean();
 		$admin_notified = is_array( $mails[0]['to'] ?? null ) && in_array( 'admin@example.test', $mails[0]['to'], true );
 		$reception_notified = 'reception@example.test' === ( $mails[1]['to'] ?? '' );
 		$visitor_notified = 'guest@example.test' === ( $mails[2]['to'] ?? '' );
@@ -359,17 +398,25 @@ register_shutdown_function(
 			&& $admin_notified
 			&& $reception_notified
 			&& $visitor_notified
+			&& 2 === count( $notifications )
+			&& array( 11, 12 ) === array_column( $notifications, 'user_id' )
+			&& 'event_booking' === ( $notifications[0]['type'] ?? '' )
+			&& str_contains( $notifications[0]['link'] ?? '', 'advit-dashboard-event-bookings' )
 			&& str_contains( $reception_panel, 'Guest Student' )
 			&& str_contains( $reception_panel, 'December Mock Test' )
 			&& str_contains( $reception_panel, 'IELTS mock test' )
+			&& str_contains( $public_booking_panel, 'Official Test Applicant' )
+			&& str_contains( $public_booking_panel, 'official@example.test' )
+			&& str_contains( $public_booking_panel, '+977 9811111111' )
+			&& str_contains( $public_booking_panel, 'Official IELTS exam-date assistance request' )
 			&& str_contains( $redirect, 'advit_event_booking=sent' )
 			&& str_contains( $redirect, 'event_month=' )
 			&& str_contains( $redirect, 'event_year=' );
 		if ( ! $passed ) {
-			fwrite( STDERR, "Failed: guest booking should be saved as pending, notify Admin/Reception/student, and return to the selected month.\n" );
+			fwrite( STDERR, "Failed: guest booking details should reach Reception and Super Admin, and return to the selected month.\n" );
 			exit( 1 );
 		}
-		echo "[PASS] Guest bookings save event details and notify Admin, Reception, and the visitor.\n";
+		echo "[PASS] Guest booking details appear on Reception and Super Admin dashboards; email alerts are sent.\n";
 	}
 );
 Advit_Event_Bookings::handle_submission();
