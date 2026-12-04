@@ -16,6 +16,7 @@ $advit_hero_preview = isset( $_GET['advit_hero'] ) && is_string( $_GET['advit_he
 $advit_is_classic_hero = 'classic' === $advit_hero_preview;
 $advit_skill_card_desktop_position = in_array( (string) ( $advit_hero['skill_card_desktop_position'] ?? '' ), array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), true ) ? (string) $advit_hero['skill_card_desktop_position'] : 'top-left';
 $advit_skill_card_mobile_position  = in_array( (string) ( $advit_hero['skill_card_mobile_position'] ?? '' ), array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), true ) ? (string) $advit_hero['skill_card_mobile_position'] : 'top-left';
+$advit_globe_mobile_position = in_array( (string) ( $advit_hero['globe_mobile_position'] ?? '' ), array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), true ) ? (string) $advit_hero['globe_mobile_position'] : 'top-right';
 $advit_skill_card_desktop_enabled  = ! empty( $advit_hero['skill_card_desktop_enabled'] );
 $advit_skill_card_mobile_enabled   = ! empty( $advit_hero['skill_card_mobile_enabled'] );
 $advit_hero_ad_image_id = (int) ( $advit_hero['ad_image_id'] ?? 0 );
@@ -144,7 +145,7 @@ if ( ! empty( $advit_hero['destinations'] ) && is_array( $advit_hero['destinatio
 		if ( $advit_is_classic_hero ) {
 			get_template_part( 'template-parts/hero-learning-world' );
 		} else {
-			get_template_part( 'template-parts/hero-realistic-world', null, array( 'hero_image_id' => $advit_hero_image_id ) );
+			get_template_part( 'template-parts/hero-realistic-world', null, array( 'hero_image_id' => $advit_hero_image_id, 'globe_mobile_position' => $advit_globe_mobile_position ) );
 		}
 		?>
 		<?php if ( $advit_skill_card_desktop_enabled || $advit_skill_card_mobile_enabled ) : ?>

@@ -3425,9 +3425,26 @@ button.advit-class-calendar-day.is-selected {
 	}
 
 	.advit-hero--realistic .advit-realistic-earth {
-		top: -5%;
-		left: 0;
-		width: min(68vw, 250px);
+		top: 2%;
+		right: 2%;
+		left: auto;
+		width: min(58vw, 210px);
+	}
+
+	.advit-hero--realistic .advit-realistic-earth--mobile-top-left {
+		right: auto;
+		left: 2%;
+	}
+
+	.advit-hero--realistic .advit-realistic-earth--mobile-bottom-left,
+	.advit-hero--realistic .advit-realistic-earth--mobile-bottom-right {
+		top: auto;
+		bottom: 2%;
+	}
+
+	.advit-hero--realistic .advit-realistic-earth--mobile-bottom-left {
+		right: auto;
+		left: 2%;
 	}
 
 	.advit-footer {
@@ -4620,6 +4637,24 @@ body {
 
 	.advit-footer {
 		padding-top: 28px;
+	}
+}
+
+@media (max-width: 640px) {
+	.advit-teachers-section .advit-teacher-grid,
+	.advit-teacher-directory-grid {
+		grid-template-columns: minmax(0, 1fr) !important;
+	}
+
+	.advit-teachers-section .advit-teacher-card {
+		width: 100%;
+		min-width: 0;
+	}
+
+	.advit-teachers-section .advit-teacher-photo {
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		border-radius: 12px;
 	}
 }
 

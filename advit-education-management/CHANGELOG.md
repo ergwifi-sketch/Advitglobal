@@ -1,5 +1,14 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.22]
+### Added
+- Administrators can choose the mobile corner position of the homepage/PTE hero globe.
+
+## [1.9.21]
+### Fixed
+- All role-based dashboards show a centered mobile profile header and a two-column menu with sign out.
+- Profile photo upload is tucked behind an accessible plus/minus toggle in every dashboard.
+
 ## [1.9.20]
 ### Fixed
 - Student, administration, accounts, staff, and reception dashboards now keep the sidebar within the viewport and allow independent mouse-wheel scrolling.

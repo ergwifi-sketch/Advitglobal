@@ -1055,6 +1055,10 @@
 	line-height: 1;
 }
 
+.advit-dashboard-nav-signout {
+	display: none;
+}
+
 .advit-portal-dashboard #advit-dashboard-password[hidden] {
 	display: none !important;
 }
@@ -1656,7 +1660,15 @@
 		border-radius: 22px;
 	}
 
+	.advit-portal-dashboard .advit-dashboard-nav {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		overflow: visible;
+		gap: 6px;
+	}
+
 	.advit-dashboard-head-actions {
+		flex-wrap: wrap;
 		gap: 6px;
 	}
 
@@ -1677,6 +1689,21 @@
 		border-radius: 17px;
 	}
 
+	.advit-portal-dashboard .advit-dashboard-brand {
+		justify-items: center;
+		text-align: center;
+	}
+
+	.advit-portal-dashboard .advit-dashboard-user {
+		align-items: center;
+		flex-direction: column;
+		text-align: center;
+	}
+
+	.advit-portal-dashboard .advit-dashboard-user-details {
+		justify-items: center;
+	}
+
 	.advit-portal-dashboard .advit-dashboard-nav {
 		scrollbar-width: thin;
 		scrollbar-color: rgba(238, 210, 158, .5) transparent;
@@ -1684,12 +1711,25 @@
 
 	.advit-portal-dashboard .advit-dashboard-nav a,
 	.advit-portal-dashboard .advit-dashboard-nav button {
+		min-width: 0;
 		min-height: 42px;
-		padding-inline: 12px;
+		padding: 8px;
+		white-space: normal;
+		line-height: 1.3;
+	}
+
+	.advit-portal-dashboard .advit-dashboard-nav .advit-dashboard-nav-signout {
+		display: flex;
+	}
+
+	.advit-portal-dashboard .advit-dashboard-sidebar > .advit-dashboard-signout {
+		display: none;
 	}
 
 	.advit-portal-dashboard .advit-portal-head {
 		align-items: flex-start;
+		flex-direction: column;
+		gap: 12px;
 		border-radius: 15px;
 	}
 
@@ -2288,10 +2328,51 @@
 	background: #f8fafc;
 }
 
-.advit-dashboard-profile-card .advit-profile-photo-form h3 {
-	margin: 0 0 14px;
+.advit-profile-photo-toggle {
+	display: flex;
+	width: 100%;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 0;
+	border: 0;
+	background: transparent;
 	color: #293d59;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.advit-profile-photo-toggle:focus-visible {
+	outline-color: #b88628;
+}
+
+.advit-profile-photo-toggle-label {
 	font-size: 1rem;
+	font-weight: 750;
+}
+
+.advit-profile-photo-toggle-icon {
+	display: grid;
+	width: 30px;
+	height: 30px;
+	flex: 0 0 30px;
+	place-items: center;
+	border: 1px solid #d5deea;
+	border-radius: 50%;
+	background: #fff;
+	color: #293d59;
+	font-size: 1.25rem;
+	font-weight: 500;
+	line-height: 1;
+}
+
+.advit-profile-photo-content[hidden] {
+	display: none !important;
+}
+
+.advit-profile-photo-content:not([hidden]) {
+	margin-top: 14px;
 }
 
 .advit-profile-photo-content {

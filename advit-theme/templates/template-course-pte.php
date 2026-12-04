@@ -13,6 +13,7 @@ get_header();
 $advit_pte_page = advit_theme_get_page_data( 'pte' );
 $advit_hero = advit_theme_get_hero_data();
 $advit_hero_image_id = (int) ( $advit_hero['hero_image_id'] ?? 0 );
+$advit_globe_mobile_position = in_array( (string) ( $advit_hero['globe_mobile_position'] ?? '' ), array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), true ) ? (string) $advit_hero['globe_mobile_position'] : 'top-right';
 ?>
 <section class="advit-hero advit-hero--realistic advit-pte-page-hero">
 	<div class="advit-container advit-pte-page-hero__grid">
@@ -26,7 +27,7 @@ $advit_hero_image_id = (int) ( $advit_hero['hero_image_id'] ?? 0 );
 			</div>
 		</div>
 		<div class="advit-hero-stage advit-pte-page-hero__visual" data-advit-motion-scene>
-			<?php get_template_part( 'template-parts/hero-realistic-world', null, array( 'hero_image_id' => $advit_hero_image_id ) ); ?>
+			<?php get_template_part( 'template-parts/hero-realistic-world', null, array( 'hero_image_id' => $advit_hero_image_id, 'globe_mobile_position' => $advit_globe_mobile_position ) ); ?>
 			<?php get_template_part( 'template-parts/class-start-countdown', null, array( 'page_key' => 'pte' ) ); ?>
 		</div>
 	</div>

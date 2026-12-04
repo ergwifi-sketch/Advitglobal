@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 16;
+	public const SCHEMA_VERSION = 17;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -490,6 +490,7 @@ class Advit_Website_Schema {
 				'skill_card_mobile_enabled'   => true,
 				'skill_card_desktop_position' => 'top-left',
 				'skill_card_mobile_position'  => 'top-left',
+				'globe_mobile_position' => 'top-right',
 				'ad_enabled'      => false,
 				'ad_image_id'     => 0,
 				'ad_label'        => '',
@@ -1142,6 +1143,7 @@ class Advit_Website_Schema {
 			'skill_card_mobile_enabled'   => self::sanitize_field( $raw['skill_card_mobile_enabled'] ?? false, 'boolean' ),
 			'skill_card_desktop_position' => self::sanitize_field( $raw['skill_card_desktop_position'] ?? $defaults['skill_card_desktop_position'], 'enum', array( 'choices' => array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), 'default' => 'top-left' ) ),
 			'skill_card_mobile_position'  => self::sanitize_field( $raw['skill_card_mobile_position'] ?? $defaults['skill_card_mobile_position'], 'enum', array( 'choices' => array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), 'default' => 'top-left' ) ),
+			'globe_mobile_position' => self::sanitize_field( $raw['globe_mobile_position'] ?? $defaults['globe_mobile_position'], 'enum', array( 'choices' => array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), 'default' => 'top-right' ) ),
 			'destinations'    => array_slice( $destinations, 0, 20 ),
 		);
 	}

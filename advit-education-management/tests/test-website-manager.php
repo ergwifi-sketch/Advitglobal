@@ -267,13 +267,18 @@ $hero_settings = Advit_Website_Schema::sanitize_hero(
 		'skill_card_mobile_enabled'   => '0',
 		'skill_card_desktop_position' => 'bottom-right',
 		'skill_card_mobile_position'  => 'invalid-position',
+		'globe_mobile_position' => 'bottom-left',
 	)
 );
 advit_assert( true === $hero_settings['skill_card_desktop_enabled'] && false === $hero_settings['skill_card_mobile_enabled'], 'Hero skill card visibility is sanitized per device' );
 advit_assert( true === $hero_settings['show_destination_chips'], 'Hero destination chips can be enabled from settings' );
 advit_assert( 'bottom-right' === $hero_settings['skill_card_desktop_position'] && 'top-left' === $hero_settings['skill_card_mobile_position'], 'Hero skill card positions allow presets and reject invalid values' );
+advit_assert( 'bottom-left' === $hero_settings['globe_mobile_position'], 'Mobile globe position accepts an available corner' );
 $default_hero_settings = Advit_Website_Schema::sanitize_hero( array() );
 advit_assert( false === $default_hero_settings['show_destination_chips'], 'Hero destination chips are hidden by default' );
+advit_assert( 'top-right' === $default_hero_settings['globe_mobile_position'], 'Mobile globe position defaults to the top right' );
+$invalid_globe_position = Advit_Website_Schema::sanitize_hero( array( 'globe_mobile_position' => 'center' ) );
+advit_assert( 'top-right' === $invalid_globe_position['globe_mobile_position'], 'Invalid mobile globe positions fall back to the top right' );
 
 $page_defaults = Advit_Website_Schema::get_defaults()['pages'];
 $course_pages  = Advit_Website_Schema::sanitize_pages(

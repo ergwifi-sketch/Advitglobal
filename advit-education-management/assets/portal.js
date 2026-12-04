@@ -60,6 +60,20 @@
 		});
 	}
 
+	document.querySelectorAll('[data-advit-profile-photo-toggle]').forEach(function (toggle) {
+		const panelId = toggle.getAttribute('aria-controls');
+		const panel = panelId && document.getElementById(panelId);
+		const icon = toggle.querySelector('[data-advit-profile-photo-icon]');
+		if (!panel) return;
+
+		toggle.addEventListener('click', function () {
+			const isOpen = panel.hidden;
+			panel.hidden = !isOpen;
+			toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+			if (icon) icon.textContent = isOpen ? '-' : '+';
+		});
+	});
+
 	document.querySelectorAll('[data-profile-photo-preview]').forEach(function (preview) {
 		preview.addEventListener('error', function () {
 			preview.hidden = true;

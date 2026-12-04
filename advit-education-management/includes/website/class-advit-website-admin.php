@@ -401,6 +401,17 @@ class Advit_Website_Admin {
 				</td>
 			</tr>
 			<tr>
+				<th><label for="hero_globe_mobile_position"><?php esc_html_e( 'Globe Position on Mobile', 'advit-ems' ); ?></label></th>
+				<td>
+					<select id="hero_globe_mobile_position" name="hero[globe_mobile_position]" <?php echo esc_attr( $disabled ); ?>>
+						<?php foreach ( array( 'top-left' => __( 'Top left', 'advit-ems' ), 'top-right' => __( 'Top right', 'advit-ems' ), 'bottom-left' => __( 'Bottom left', 'advit-ems' ), 'bottom-right' => __( 'Bottom right', 'advit-ems' ) ) as $position => $label ) : ?>
+							<option value="<?php echo esc_attr( $position ); ?>" <?php selected( (string) ( $hero['globe_mobile_position'] ?? 'top-right' ), $position ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<p class="description"><?php esc_html_e( 'Choose where the animated globe sits over the hero photo on mobile. Top right is the default to keep the student photo more visible.', 'advit-ems' ); ?></p>
+				</td>
+			</tr>
+			<tr>
 				<th><?php esc_html_e( 'Hero Skill Card Visibility & Position', 'advit-ems' ); ?></th>
 				<td>
 					<label>

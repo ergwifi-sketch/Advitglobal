@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 $advit_hero_photo_id = isset( $args['hero_image_id'] ) ? absint( $args['hero_image_id'] ) : 0;
 $advit_hero_photo_url = $advit_hero_photo_id > 0 ? wp_get_attachment_image_url( $advit_hero_photo_id, 'full' ) : '';
 $advit_hero_photo_url = $advit_hero_photo_url ?: ADVIT_THEME_URI . '/assets/images/hero-student-pexels.jpg';
+$advit_globe_mobile_position = isset( $args['globe_mobile_position'] ) && in_array( $args['globe_mobile_position'], array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), true ) ? $args['globe_mobile_position'] : 'top-right';
 ?>
 <div class="advit-realistic-world" aria-hidden="true">
 	<img
@@ -22,7 +23,7 @@ $advit_hero_photo_url = $advit_hero_photo_url ?: ADVIT_THEME_URI . '/assets/imag
 		decoding="async"
 	/>
 </div>
-<div class="advit-realistic-earth advit-parallax-layer" aria-hidden="true">
+<div class="advit-realistic-earth advit-realistic-earth--mobile-<?php echo esc_attr( $advit_globe_mobile_position ); ?> advit-parallax-layer" aria-hidden="true">
 	<svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
 		<defs>
 			<radialGradient id="advit-earth-ocean" cx="29%" cy="23%" r="82%">

@@ -544,6 +544,10 @@ class Advit_Portals {
 						</a>
 					<?php endif; ?>
 				<?php endforeach; ?>
+				<a class="advit-dashboard-nav-signout" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">
+					<span class="advit-dashboard-nav-mark" aria-hidden="true"></span>
+					<?php esc_html_e( 'Sign out', 'advit-ems' ); ?>
+				</a>
 			</nav>
 			<a class="advit-dashboard-signout" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><?php esc_html_e( 'Sign out', 'advit-ems' ); ?></a>
 		</aside>
@@ -721,12 +725,16 @@ class Advit_Portals {
 	private static function render_profile_photo_form( WP_User $user, ?object $student = null ): void {
 		$max_size = self::profile_photo_max_size();
 		$image = self::profile_photo_url( $user, $student );
+		$panel_id = 'advit-profile-photo-content-' . (int) $user->ID;
 		?>
 		<form class="advit-profile-photo-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( add_query_arg( 'action', 'advit_portal_upload_profile_photo', admin_url( 'admin-post.php' ) ) ); ?>">
 			<?php wp_nonce_field( 'advit_portal_upload_profile_photo', 'advit_profile_photo_nonce' ); ?>
 			<input type="hidden" name="action" value="advit_portal_upload_profile_photo">
-			<h3><?php esc_html_e( 'Profile Photo', 'advit-ems' ); ?></h3>
-			<div class="advit-profile-photo-content">
+			<button type="button" class="advit-profile-photo-toggle" data-advit-profile-photo-toggle aria-controls="<?php echo esc_attr( $panel_id ); ?>" aria-expanded="false">
+				<span class="advit-profile-photo-toggle-label"><?php esc_html_e( 'Profile Photo', 'advit-ems' ); ?></span>
+				<span class="advit-profile-photo-toggle-icon" data-advit-profile-photo-icon aria-hidden="true">+</span>
+			</button>
+			<div class="advit-profile-photo-content" id="<?php echo esc_attr( $panel_id ); ?>" hidden>
 				<div class="advit-dashboard-user-avatar advit-profile-photo-preview">
 					<img data-profile-photo-preview <?php if ( $image ) : ?>src="<?php echo esc_url( $image ); ?>"<?php endif; ?> alt="<?php echo esc_attr( sprintf( __( '%s profile photo', 'advit-ems' ), $user->display_name ) ); ?>" <?php echo $image ? '' : 'hidden'; ?>>
 					<span data-profile-photo-fallback <?php echo $image ? 'hidden' : ''; ?>><?php echo esc_html( strtoupper( substr( $user->display_name, 0, 1 ) ) ); ?></span>

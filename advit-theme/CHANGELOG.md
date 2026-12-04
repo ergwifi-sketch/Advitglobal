@@ -1,5 +1,13 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.19]
+### Fixed
+- The realistic hero globe defaults to the upper-right on mobile and supports an administrator-selected corner.
+
+## [1.9.18]
+### Fixed
+- Homepage teacher cards and the teacher directory use a single full-width card on mobile.
+
 ## [1.9.17]
 ### Fixed
 - Mobile teacher cards now remain in a single-column responsive layout.
