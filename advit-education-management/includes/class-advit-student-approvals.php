@@ -15,8 +15,10 @@ class Advit_Student_Approvals {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
 		add_action( 'admin_post_advit_review_student', array( __CLASS__, 'handle_review' ) );
 		add_action( 'admin_post_advit_manage_student_account', array( __CLASS__, 'handle_account_management' ) );
+		add_action( 'admin_post_advit_update_student_course_end', array( __CLASS__, 'handle_update_course_end' ) );
 		add_filter( 'wp_authenticate_user', array( __CLASS__, 'block_unapproved_login' ) );
 		add_action( 'init', array( __CLASS__, 'enforce_account_status' ), 1 );
+		add_action( 'init', array( __CLASS__, 'block_expired_course_actions' ), 2 );
 	}
 
 	public static function register_menu(): void {
@@ -53,31 +55,65 @@ class Advit_Student_Approvals {
 				'order'   => 'ASC',
 			)
 		);
+		$student_records = array();
+		if ( ! empty( $users ) ) {
+			global $wpdb;
+			$user_ids = array_map( 'absint', wp_list_pluck( $users, 'ID' ) );
+			$placeholders = implode( ', ', array_fill( 0, count( $user_ids ), '%d' ) );
+			$records = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT user_id, course_end_date FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND user_id IN ({$placeholders})",
+					$user_ids
+				)
+			);
+			foreach ( is_array( $records ) ? $records : array() as $record ) {
+				$student_records[ (int) $record->user_id ] = $record;
+			}
+		}
 		$notice = isset( $_GET['account_updated'] ) && is_string( $_GET['account_updated'] ) ? sanitize_key( wp_unslash( $_GET['account_updated'] ) ) : '';
 		?>
 		<div class="wrap advit-ems-wrap">
 			<h1><?php esc_html_e( 'Student Accounts', 'advit-ems' ); ?></h1>
-			<p><?php esc_html_e( 'Suspend an account temporarily or close portal access while preserving its student and payment records. Reopening is available for suspended accounts.', 'advit-ems' ); ?></p>
+			<p><?php esc_html_e( 'Suspend an account temporarily or close portal access while preserving its student and payment records. Set or extend a course end date here; course access is blocked after that date. Reopening is available for suspended accounts.', 'advit-ems' ); ?></p>
 			<?php if ( 'suspended' === $notice || 'closed' === $notice || 'active' === $notice ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Student account status updated.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'course_date_saved' === $notice ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Student course end date saved. Access will be available through that date.', 'advit-ems' ); ?></p></div>
 			<?php endif; ?>
 			<table class="wp-list-table widefat fixed striped">
-				<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Student code', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Account status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Portal access', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Action', 'advit-ems' ); ?></th></tr></thead>
+				<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Student code', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Account status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Portal access', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Course access until', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Action', 'advit-ems' ); ?></th></tr></thead>
 				<tbody>
 					<?php if ( empty( $users ) ) : ?>
-						<tr><td colspan="5"><?php esc_html_e( 'No student accounts found.', 'advit-ems' ); ?></td></tr>
+						<tr><td colspan="6"><?php esc_html_e( 'No student accounts found.', 'advit-ems' ); ?></td></tr>
 					<?php else : ?>
 						<?php foreach ( $users as $user ) : ?>
 							<?php
 							$account_status = (string) get_user_meta( $user->ID, 'advit_account_status', true );
 							$account_status = in_array( $account_status, array( 'suspended', 'closed' ), true ) ? $account_status : 'active';
 							$portal_status = (string) get_user_meta( $user->ID, 'advit_portal_status', true );
+							$student_record = $student_records[ (int) $user->ID ] ?? null;
+							$course_end_date = $student_record ? (string) $student_record->course_end_date : '';
 							?>
 							<tr>
 								<td><strong><?php echo esc_html( $user->display_name ); ?></strong><br><?php echo esc_html( $user->user_email ); ?></td>
 								<td><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_student_code', true ) ); ?></td>
 								<td><?php echo esc_html( ucfirst( $account_status ) ); ?></td>
 								<td><?php echo esc_html( '' !== $portal_status ? ucfirst( str_replace( '_', ' ', $portal_status ) ) : __( 'Legacy account', 'advit-ems' ) ); ?></td>
+								<td>
+									<?php if ( $student_record && 'approved' === $portal_status ) : ?>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+											<?php wp_nonce_field( 'advit_update_student_course_end_' . (int) $user->ID ); ?>
+											<input type="hidden" name="action" value="advit_update_student_course_end">
+											<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
+											<label class="screen-reader-text" for="advit-course-end-<?php echo esc_attr( (string) $user->ID ); ?>"><?php echo esc_html( sprintf( __( 'Course end date for %s', 'advit-ems' ), $user->display_name ) ); ?></label>
+											<input id="advit-course-end-<?php echo esc_attr( (string) $user->ID ); ?>" type="date" name="course_end_date" value="<?php echo esc_attr( $course_end_date ); ?>" min="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" required>
+											<button type="submit" class="button"><?php esc_html_e( 'Save / extend', 'advit-ems' ); ?></button>
+										</form>
+										<?php if ( '' === $course_end_date ) : ?><span class="description"><?php esc_html_e( 'No end date is set yet.', 'advit-ems' ); ?></span><?php endif; ?>
+									<?php else : ?>
+										<span class="description"><?php esc_html_e( 'No active student course record.', 'advit-ems' ); ?></span>
+									<?php endif; ?>
+								</td>
 								<td>
 									<?php if ( 'closed' === $account_status ) : ?>
 										<span class="description"><?php esc_html_e( 'Portal access is closed.', 'advit-ems' ); ?></span>
@@ -112,6 +148,51 @@ class Advit_Student_Approvals {
 			</table>
 		</div>
 		<?php
+	}
+
+	public static function handle_update_course_end(): void {
+		if ( ! current_user_can( 'advit_manage_staff' ) && ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$user_id = absint( $_POST['user_id'] ?? 0 );
+		check_admin_referer( 'advit_update_student_course_end_' . $user_id );
+		$user = get_user_by( 'id', $user_id );
+		if ( ! $user || ! in_array( 'advit_student', (array) $user->roles, true ) || 'approved' !== get_user_meta( $user_id, 'advit_portal_status', true ) ) {
+			wp_die( esc_html__( 'This is not an approved student account.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		$course_end_date = self::normalize_course_end_date( wp_unslash( $_POST['course_end_date'] ?? '' ) );
+		if ( is_wp_error( $course_end_date ) ) {
+			wp_die( esc_html( $course_end_date->get_error_message() ), '', array( 'response' => 400 ) );
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'advit_students';
+		$student = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT id, course_end_date FROM {$table} WHERE user_id = %d AND archived = 0 LIMIT 1",
+				$user_id
+			)
+		);
+		if ( ! $student ) {
+			wp_die( esc_html__( 'No active student course record was found.', 'advit-ems' ), '', array( 'response' => 404 ) );
+		}
+		$updated = $wpdb->update(
+			$table,
+			array(
+				'course_end_date' => $course_end_date,
+				'updated_at' => current_time( 'mysql' ),
+			),
+			array( 'id' => (int) $student->id ),
+			array( '%s', '%s' ),
+			array( '%d' )
+		);
+		if ( false === $updated ) {
+			error_log( 'ADVIT student course end date could not be updated for user ID ' . $user_id . ': ' . $wpdb->last_error );
+			wp_die( esc_html__( 'The course end date could not be saved. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		advit_audit( 'student_course_end_date_updated', 'students', (int) $student->id, array( 'user_id' => $user_id, 'old_date' => (string) $student->course_end_date, 'new_date' => $course_end_date ) );
+		wp_safe_redirect( add_query_arg( 'account_updated', 'course_date_saved', admin_url( 'admin.php?page=advit-student-accounts' ) ) );
+		exit;
 	}
 
 	public static function handle_account_management(): void {
@@ -155,6 +236,37 @@ class Advit_Student_Approvals {
 		}
 		wp_safe_redirect( add_query_arg( 'account_status', $status, home_url( '/student-login/' ) ) );
 		exit;
+	}
+
+	public static function block_expired_course_actions(): void {
+		if ( ! is_user_logged_in() ) {
+			return;
+		}
+		$user = wp_get_current_user();
+		if ( ! in_array( 'advit_student', (array) $user->roles, true ) ) {
+			return;
+		}
+		$action = isset( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : '';
+		$is_course_action = str_starts_with( $action, 'advit_learning_' )
+			|| str_starts_with( $action, 'advit_abroad_' )
+			|| 'advit_request_class_session' === $action;
+		if ( ! $is_course_action ) {
+			return;
+		}
+		global $wpdb;
+		$course_end_date = (string) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT course_end_date FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND archived = 0 LIMIT 1",
+				(int) $user->ID
+			)
+		);
+		if ( Advit_Portals::is_course_access_expired( $course_end_date ) ) {
+			wp_die(
+				esc_html__( 'Your course access period has ended. Please contact the ADVIT administrator if you need an extension.', 'advit-ems' ),
+				'',
+				array( 'response' => 403 )
+			);
+		}
 	}
 
 	public static function render_page(): void {
@@ -214,6 +326,9 @@ class Advit_Student_Approvals {
 												<label><?php esc_html_e( 'Course fee (NPR):', 'advit-ems' ); ?>
 													<input type="number" name="course_fee" min="0" step="0.01" value="0" style="width:110px" />
 												</label>
+												<label><?php esc_html_e( 'Course access until:', 'advit-ems' ); ?>
+													<input type="date" name="course_end_date" min="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" required />
+												</label>
 											<?php endif; ?>
 											<button type="submit" class="button <?php echo 'approve' === $decision ? 'button-primary' : 'button-secondary'; ?>"><?php echo esc_html( $label ); ?></button>
 										</form>
@@ -252,7 +367,11 @@ class Advit_Student_Approvals {
 			if ( 'paid' === $billing_mode && $course_fee <= 0 ) {
 				wp_die( esc_html__( 'Enter a course fee greater than zero for a paid enrollment. Choose Free if no payment is required.', 'advit-ems' ), '', array( 'response' => 400 ) );
 			}
-			$student_code = self::create_student_record( $user, $billing_mode, 'free' === $billing_mode ? 0.0 : $course_fee );
+			$course_end_date = self::normalize_course_end_date( wp_unslash( $_POST['course_end_date'] ?? '' ) );
+			if ( is_wp_error( $course_end_date ) ) {
+				wp_die( esc_html( $course_end_date->get_error_message() ), '', array( 'response' => 400 ) );
+			}
+			$student_code = self::create_student_record( $user, $billing_mode, 'free' === $billing_mode ? 0.0 : $course_fee, $course_end_date );
 			if ( is_wp_error( $student_code ) ) {
 				wp_die( esc_html( $student_code->get_error_message() ), '', array( 'response' => 500 ) );
 			}
@@ -313,22 +432,27 @@ class Advit_Student_Approvals {
 		return $user;
 	}
 
-	private static function create_student_record( WP_User $user, string $billing_mode, float $course_fee ): string|WP_Error {
+	private static function create_student_record( WP_User $user, string $billing_mode, float $course_fee, string $course_end_date ): string|WP_Error {
 		global $wpdb;
 		$table = $wpdb->prefix . 'advit_students';
 		$existing = $wpdb->get_var( $wpdb->prepare( "SELECT student_code FROM {$table} WHERE user_id = %d LIMIT 1", $user->ID ) );
 		if ( is_string( $existing ) && '' !== $existing ) {
-			$wpdb->update(
+			$updated = $wpdb->update(
 				$table,
 				array(
 					'billing_mode' => $billing_mode,
 					'total_fee' => $course_fee,
+					'course_end_date' => $course_end_date,
 					'updated_at' => current_time( 'mysql' ),
 				),
 				array( 'user_id' => $user->ID ),
-				array( '%s', '%f', '%s' ),
+				array( '%s', '%f', '%s', '%s' ),
 				array( '%d' )
 			);
+			if ( false === $updated ) {
+				error_log( 'ADVIT student course enrollment could not be updated for user ID ' . (int) $user->ID . ': ' . $wpdb->last_error );
+				return new WP_Error( 'advit_student_update_failed', __( 'The student course record could not be updated. Please retry the approval.', 'advit-ems' ) );
+			}
 			return $existing;
 		}
 		$year = wp_date( 'Y' );
@@ -365,6 +489,7 @@ class Advit_Student_Approvals {
 				'billing_mode' => $billing_mode,
 				'total_fee' => $course_fee,
 				'admission_date' => current_time( 'Y-m-d' ),
+				'course_end_date' => $course_end_date,
 				'status' => 'active',
 				'archived' => 0,
 				'remarks' => __( 'Student portal registration approved by administrator.', 'advit-ems' ),
@@ -376,5 +501,14 @@ class Advit_Student_Approvals {
 			return new WP_Error( 'advit_student_create_failed', __( 'The student record could not be created. Please retry the approval.', 'advit-ems' ) );
 		}
 		return $student_code;
+	}
+
+	private static function normalize_course_end_date( $value ): string|WP_Error {
+		$date = sanitize_text_field( is_string( $value ) ? $value : '' );
+		$parsed = DateTimeImmutable::createFromFormat( '!Y-m-d', $date, wp_timezone() );
+		if ( ! $parsed || $parsed->format( 'Y-m-d' ) !== $date || $date < current_time( 'Y-m-d' ) ) {
+			return new WP_Error( 'invalid_course_end_date', __( 'Choose a valid course end date that is today or later.', 'advit-ems' ) );
+		}
+		return $date;
 	}
 }

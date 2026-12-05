@@ -3,7 +3,7 @@
  * Plugin Name:       Advit Core
  * Plugin URI:        https://www.advitglobaleducation.com
  * Description:       Complete Education Management System (EMS), RBAC permission matrix, hash-chained audit logs, CPTs, inquiries, and Website Content Manager for ADVIT Global Education.
- * Version:           1.9.36
+ * Version:           1.9.37
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Author:            ADVIT Global Education
@@ -18,8 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_EMS_VERSION', '1.9.36' );
-define( 'ADVIT_EMS_DB_VERSION', '1.9.12' );
+define( 'ADVIT_EMS_VERSION', '1.9.37' );
+define( 'ADVIT_EMS_DB_VERSION', '1.9.13' );
 define( 'ADVIT_EMS_FILE', __FILE__ );
 define( 'ADVIT_EMS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ADVIT_EMS_URL', plugin_dir_url( __FILE__ ) );

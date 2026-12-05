@@ -103,6 +103,15 @@ require_once __DIR__ . '/../includes/class-advit-portals.php';
 $GLOBALS['advit_test_user'] = new WP_User();
 $failures = array();
 
+if ( Advit_Portals::hide_advit_admin_bar( true ) ) {
+	$failures[] = 'WordPress administrators without the ADVIT Super Admin role should not see the admin bar';
+}
+$GLOBALS['advit_test_user']->roles = array( 'advit_super_admin' );
+if ( ! Advit_Portals::hide_advit_admin_bar( true ) ) {
+	$failures[] = 'ADVIT Super Admin should retain the admin bar';
+}
+
+$GLOBALS['advit_test_user']->roles = array( 'administrator' );
 $admin_login = Advit_Portals::render_login( array( 'portal' => 'admin' ) );
 if ( false === strpos( $admin_login, 'href="https://example.test/role-dashboard/"' ) ) {
 	$failures[] = 'signed-in administrators should get the role dashboard URL';

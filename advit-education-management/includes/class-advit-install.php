@@ -673,6 +673,7 @@ class Advit_Install {
 			description text,
 			starts_at datetime NOT NULL,
 			ends_at datetime DEFAULT NULL,
+			join_url varchar(500) NOT NULL DEFAULT '',
 			created_by bigint(20) unsigned NOT NULL,
 			created_at datetime NOT NULL,
 			PRIMARY KEY (id),

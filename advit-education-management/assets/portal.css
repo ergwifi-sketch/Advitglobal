@@ -1141,7 +1141,7 @@
 }
 
 .advit-dashboard-nav-signout {
-	display: none;
+	display: flex;
 }
 
 .advit-portal-dashboard #advit-dashboard-password[hidden] {
@@ -1156,6 +1156,72 @@
 	border: 1.5px solid currentColor;
 	border-radius: 5px;
 	opacity: .75;
+}
+
+.advit-portal-dashboard .advit-payment-lock-card {
+	padding: 0;
+	overflow: hidden;
+}
+
+.advit-payment-lock-card > summary {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 8px 18px;
+	padding: 22px 26px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.advit-payment-lock-card > summary::-webkit-details-marker {
+	display: none;
+}
+
+.advit-payment-lock-card > summary::marker {
+	content: "";
+}
+
+.advit-payment-lock-card > summary .advit-portal-eyebrow,
+.advit-payment-lock-card > summary strong {
+	grid-column: 1;
+}
+
+.advit-payment-lock-card > summary strong {
+	font-size: 1.2rem;
+}
+
+.advit-payment-pay-now {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 14px;
+	border-radius: 9px;
+	background: #f0d28e;
+	color: #382719;
+	font-weight: 750;
+}
+
+.advit-payment-pay-now::after {
+	content: "+";
+	font-size: 1.25rem;
+	line-height: 1;
+}
+
+.advit-payment-lock-card[open] .advit-payment-pay-now::after {
+	content: "−";
+}
+
+.advit-payment-lock-content {
+	padding: 0 26px 26px;
+}
+
+.advit-student-payment-qr img {
+	display: block;
+	width: min(100%, 300px);
+	height: auto;
+	margin: 16px 0;
 }
 
 .advit-dashboard-nav-mark::after {
@@ -1747,6 +1813,14 @@
 		border-radius: 22px;
 	}
 
+	.advit-portal-dashboard {
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		margin-inline: auto;
+		padding: 12px;
+	}
+
 	.advit-portal-dashboard .advit-dashboard-nav {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1805,14 +1879,6 @@
 		line-height: 1.3;
 	}
 
-	.advit-portal-dashboard .advit-dashboard-nav .advit-dashboard-nav-signout {
-		display: flex;
-	}
-
-	.advit-portal-dashboard .advit-dashboard-sidebar > .advit-dashboard-signout {
-		display: none;
-	}
-
 	.advit-portal-dashboard .advit-portal-head {
 		align-items: flex-start;
 		flex-direction: column;
@@ -1828,6 +1894,14 @@
 		border: 1px solid #e6dac7;
 		border-radius: 11px;
 		background: #fffefa;
+	}
+
+	.advit-payment-lock-card > summary {
+		padding: 18px;
+	}
+
+	.advit-payment-lock-content {
+		padding: 0 18px 18px;
 	}
 }
 

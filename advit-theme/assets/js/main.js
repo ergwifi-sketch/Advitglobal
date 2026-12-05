@@ -414,6 +414,7 @@
 	document.querySelectorAll('input[type="password"]').forEach(function (input) {
 		let toggle = input.parentElement && input.parentElement.querySelector('[data-password-toggle]');
 		if (!toggle) {
+			if (input.closest('.wp-pwd')) return;
 			const wrapper = document.createElement('span');
 			wrapper.className = 'advit-password-field';
 			input.parentNode.insertBefore(wrapper, input);

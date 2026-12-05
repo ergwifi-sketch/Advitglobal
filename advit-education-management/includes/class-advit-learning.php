@@ -65,7 +65,7 @@ class Advit_Learning {
 		}
 		$events = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT title, event_type, starts_at, ends_at, description
+				"SELECT title, event_type, starts_at, ends_at, description, join_url
 				FROM {$wpdb->prefix}advit_calendar_events
 				WHERE batch_code = %s AND batch_code <> '' AND starts_at >= %s
 				ORDER BY starts_at ASC LIMIT 30",
@@ -100,6 +100,7 @@ class Advit_Learning {
 						'starts_at' => $start->format( 'Y-m-d H:i:s' ),
 						'ends_at' => $end ? $end->format( 'Y-m-d H:i:s' ) : null,
 						'description' => $batch_code,
+						'join_url' => ( 'online' === $batch_schedule->delivery_mode ) ? (string) $batch_schedule->join_url : '',
 					);
 				}
 			}
@@ -114,6 +115,7 @@ class Advit_Learning {
 						'starts_at' => $date->format( 'Y-m-d 00:00:00' ),
 						'ends_at' => null,
 						'description' => $batch_code,
+						'join_url' => '',
 					);
 				}
 			}
@@ -223,6 +225,7 @@ class Advit_Learning {
 				<ul class="advit-learning-materials">
 					<?php foreach ( $materials as $material ) : ?>
 						<?php
+						$resource_url = (string) get_post_meta( $material->ID, '_advit_material_url', true );
 						$download_url = wp_nonce_url(
 							add_query_arg(
 								array(
@@ -235,7 +238,11 @@ class Advit_Learning {
 						);
 						?>
 						<li><div><strong><?php echo esc_html( get_the_title( $material ) ); ?></strong><span><?php echo esc_html( self::MODULES[ (string) get_post_meta( $material->ID, '_advit_material_module', true ) ] ?? __( 'Study material', 'advit-ems' ) ); ?></span></div>
-							<a href="<?php echo esc_url( $download_url ); ?>"><?php esc_html_e( 'Download material', 'advit-ems' ); ?></a>
+							<?php if ( '' !== $resource_url ) : ?>
+								<a href="<?php echo esc_url( $resource_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open resource', 'advit-ems' ); ?></a>
+							<?php else : ?>
+								<a href="<?php echo esc_url( $download_url ); ?>"><?php esc_html_e( 'Download material', 'advit-ems' ); ?></a>
+							<?php endif; ?>
 						</li>
 					<?php endforeach; ?>
 				</ul>
@@ -292,7 +299,7 @@ class Advit_Learning {
 				<div class="advit-portal-table-wrap"><table class="advit-portal-table">
 					<thead><tr><th><?php esc_html_e( 'Date and time', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Calendar item', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Details', 'advit-ems' ); ?></th></tr></thead>
 					<tbody><?php foreach ( $calendar_items as $event ) : ?>
-						<tr><td><?php echo esc_html( self::format_datetime( (string) $event->starts_at ) ); ?><?php if ( $event->ends_at ) : ?><br><?php esc_html_e( 'Until', 'advit-ems' ); ?> <?php echo esc_html( self::format_datetime( (string) $event->ends_at, false ) ); ?><?php endif; ?></td><td><strong><?php echo esc_html( $event->title ); ?></strong><br><?php echo esc_html( ucfirst( str_replace( '_', ' ', $event->event_type ) ) ); ?></td><td><?php echo esc_html( (string) $event->description ); ?></td></tr>
+						<tr><td><?php echo esc_html( self::format_datetime( (string) $event->starts_at ) ); ?><?php if ( $event->ends_at ) : ?><br><?php esc_html_e( 'Until', 'advit-ems' ); ?> <?php echo esc_html( self::format_datetime( (string) $event->ends_at, false ) ); ?><?php endif; ?></td><td><strong><?php echo esc_html( $event->title ); ?></strong><br><?php echo esc_html( ucfirst( str_replace( '_', ' ', $event->event_type ) ) ); ?></td><td><?php echo esc_html( (string) $event->description ); ?><?php if ( ! empty( $event->join_url ) ) : ?><br><a class="advit-portal-button" href="<?php echo esc_url( (string) $event->join_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join meeting', 'advit-ems' ); ?></a><?php endif; ?></td></tr>
 					<?php endforeach; ?></tbody>
 				</table></div>
 			<?php endif; ?>
@@ -389,7 +396,9 @@ class Advit_Learning {
 						<label><?php esc_html_e( 'Batch group', 'advit-ems' ); ?><select name="batch_code" required><?php foreach ( $batches as $batch ) : ?><option value="<?php echo esc_attr( $batch->name ); ?>"><?php echo esc_html( $batch->name . ' · ' . self::course( $batch->course_slug ) ); ?></option><?php endforeach; ?></select></label>
 						<label><?php esc_html_e( 'Module', 'advit-ems' ); ?><select name="module_slug"><?php foreach ( self::MODULES as $slug => $label ) : ?><option value="<?php echo esc_attr( $slug ); ?>"><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
 						<label><?php esc_html_e( 'Material title', 'advit-ems' ); ?><input name="title" maxlength="200" required></label>
-						<label><?php esc_html_e( 'File (PDF, Office document, or image; max 10 MB)', 'advit-ems' ); ?><input type="file" name="material_file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" required></label>
+						<label><?php esc_html_e( 'Resource type', 'advit-ems' ); ?><select name="resource_type"><option value="file"><?php esc_html_e( 'File upload', 'advit-ems' ); ?></option><option value="link"><?php esc_html_e( 'Web, meeting or video link', 'advit-ems' ); ?></option></select></label>
+						<label><?php esc_html_e( 'File (PDF, Word, Office document, image, or text; max 10 MB; use a URL for video)', 'advit-ems' ); ?><input type="file" name="material_file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.txt"></label>
+						<label><?php esc_html_e( 'Resource URL (Google Meet, Zoom, WhatsApp, YouTube, etc.)', 'advit-ems' ); ?><input type="url" name="resource_url" maxlength="2000" placeholder="https://..."></label>
 						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Upload and share with batch', 'advit-ems' ); ?></button>
 					</form><?php endif; ?>
 				</div>
@@ -401,6 +410,7 @@ class Advit_Learning {
 						<label><?php esc_html_e( 'Type', 'advit-ems' ); ?><select name="event_type"><option value="class"><?php esc_html_e( 'Class', 'advit-ems' ); ?></option><option value="mock_test"><?php esc_html_e( 'Mock test', 'advit-ems' ); ?></option><option value="reminder"><?php esc_html_e( 'Reminder', 'advit-ems' ); ?></option><option value="other"><?php esc_html_e( 'Other', 'advit-ems' ); ?></option></select></label>
 						<label><?php esc_html_e( 'Event title', 'advit-ems' ); ?><input name="title" maxlength="200" required></label>
 						<label><?php esc_html_e( 'Details', 'advit-ems' ); ?><textarea name="description" rows="2" maxlength="2000"></textarea></label>
+						<label><?php esc_html_e( 'Meeting URL (optional)', 'advit-ems' ); ?><input type="url" name="join_url" maxlength="500" placeholder="https://..."></label>
 						<label><?php esc_html_e( 'Starts', 'advit-ems' ); ?><input type="datetime-local" name="starts_at" required></label>
 						<label><?php esc_html_e( 'Ends (optional)', 'advit-ems' ); ?><input type="datetime-local" name="ends_at"></label>
 						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Schedule and notify batch', 'advit-ems' ); ?></button>
@@ -577,8 +587,38 @@ class Advit_Learning {
 		$batch = self::authorized_batch( self::post_string( 'batch_code' ) );
 		$title = sanitize_text_field( self::post_string( 'title' ) );
 		$module = sanitize_key( self::post_string( 'module_slug' ) );
-		if ( ! $batch || '' === $title || ! isset( self::MODULES[ $module ] ) || empty( $_FILES['material_file']['tmp_name'] ) ) {
-			wp_die( esc_html__( 'Choose an assigned batch, module, title, and material file.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		$resource_type = sanitize_key( self::post_string( 'resource_type' ) ?: 'file' );
+		$resource_url = esc_url_raw( self::post_string( 'resource_url' ) );
+		if ( ! $batch || '' === $title || ! isset( self::MODULES[ $module ] ) || ! in_array( $resource_type, array( 'file', 'link' ), true ) ) {
+			wp_die( esc_html__( 'Choose an assigned batch, module, and material title.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( 'link' === $resource_type ) {
+			if ( '' === $resource_url || false === wp_http_validate_url( $resource_url ) ) {
+				wp_die( esc_html__( 'Enter a valid resource URL.', 'advit-ems' ), '', array( 'response' => 400 ) );
+			}
+			$post_id = wp_insert_post(
+				array(
+					'post_type' => 'advit_material',
+					'post_status' => 'publish',
+					'post_title' => $title,
+					'post_content' => '',
+					'post_author' => get_current_user_id(),
+				),
+				true
+			);
+			if ( is_wp_error( $post_id ) ) {
+				wp_die( esc_html( $post_id->get_error_message() ), '', array( 'response' => 500 ) );
+			}
+			update_post_meta( $post_id, '_advit_material_batch', $batch->name );
+			update_post_meta( $post_id, '_advit_material_course', $batch->course_slug );
+			update_post_meta( $post_id, '_advit_material_module', $module );
+			update_post_meta( $post_id, '_advit_material_url', $resource_url );
+			advit_audit( 'learning_resource_shared', 'learning', (int) $post_id, array( 'batch' => $batch->name, 'module' => $module ) );
+			self::notify_batch( (string) $batch->name, $title, sprintf( __( 'New study resource was shared with your batch: %s', 'advit-ems' ), $title ) );
+			self::redirect_back();
+		}
+		if ( empty( $_FILES['material_file']['tmp_name'] ) ) {
+			wp_die( esc_html__( 'Choose a material file or a valid resource link.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
 		$file = $_FILES['material_file'];
 		if ( ! is_array( $file ) || (int) $file['size'] > 10 * MB_IN_BYTES || (int) $file['error'] !== UPLOAD_ERR_OK ) {
@@ -598,6 +638,7 @@ class Advit_Learning {
 					'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 					'jpg|jpeg' => 'image/jpeg',
 					'png' => 'image/png',
+					'txt' => 'text/plain',
 				),
 			)
 		);
@@ -675,6 +716,7 @@ class Advit_Learning {
 		$title = sanitize_text_field( self::post_string( 'title' ) );
 		$type = sanitize_key( self::post_string( 'event_type' ) );
 		$description = sanitize_textarea_field( self::post_string( 'description' ) );
+		$join_url = esc_url_raw( self::post_string( 'join_url' ) );
 		$start = self::parse_local_datetime( self::post_string( 'starts_at' ), false );
 		$end = self::parse_local_datetime( self::post_string( 'ends_at' ), true );
 		if ( ! $batch ) {
@@ -692,6 +734,9 @@ class Advit_Learning {
 		if ( $end && $end <= $start ) {
 			wp_die( esc_html__( 'The end date and time must be later than the start date and time.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
+		if ( '' !== $join_url && false === wp_http_validate_url( $join_url ) ) {
+			wp_die( esc_html__( 'Enter a valid HTTP or HTTPS meeting URL.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
 		global $wpdb;
 		$inserted = $wpdb->insert(
 			$wpdb->prefix . 'advit_calendar_events',
@@ -703,6 +748,7 @@ class Advit_Learning {
 				'description' => $description,
 				'starts_at' => $start,
 				'ends_at' => $end,
+				'join_url' => $join_url,
 				'created_by' => get_current_user_id(),
 				'created_at' => current_time( 'mysql' ),
 			)
@@ -711,7 +757,11 @@ class Advit_Learning {
 			wp_die( esc_html__( 'Unable to save the calendar event.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		$event_id = (int) $wpdb->insert_id;
-		self::notify_batch( (string) $batch->name, $title, sprintf( __( 'A new %1$s is scheduled for %2$s: %3$s', 'advit-ems' ), str_replace( '_', ' ', $type ), self::format_datetime( $start ), $title ) );
+		$message = sprintf( __( 'A new %1$s is scheduled for %2$s: %3$s', 'advit-ems' ), str_replace( '_', ' ', $type ), self::format_datetime( $start ), $title );
+		if ( '' !== $join_url ) {
+			$message .= "\n\n" . sprintf( __( 'Join the online class: %s', 'advit-ems' ), $join_url );
+		}
+		self::notify_batch( (string) $batch->name, $title, $message );
 		self::notify_staff( (int) $batch->teacher_id, __( 'New batch calendar event', 'advit-ems' ), sprintf( __( '%1$s is scheduled for batch %2$s at %3$s.', 'advit-ems' ), $title, $batch->name, self::format_datetime( $start ) ) );
 		$timestamp = self::local_datetime_timestamp( $start );
 		self::schedule_reminder( $timestamp, 'event', $event_id, DAY_IN_SECONDS );

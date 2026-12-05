@@ -37,6 +37,7 @@ $GLOBALS['advit_test_user'] = null;
 $GLOBALS['advit_test_mail'] = array();
 $GLOBALS['advit_test_audit'] = array();
 $GLOBALS['advit_test_current_user_id'] = 1;
+$GLOBALS['advit_test_options'] = array();
 
 function get_user_by( string $field, int $user_id ): ?WP_User {
 	return $GLOBALS['advit_test_user'];
@@ -44,6 +45,14 @@ function get_user_by( string $field, int $user_id ): ?WP_User {
 
 function get_user_meta( int $user_id, string $key, bool $single = false ): string {
 	return 'advit_phone' === $key ? '9841000000' : '';
+}
+
+function get_option( string $name, $default = false ) {
+	return $GLOBALS['advit_test_options'][ $name ] ?? $default;
+}
+
+function is_multisite(): bool {
+	return false;
 }
 
 function wp_mail( string $to, string $subject, string $message ): bool {
@@ -128,6 +137,25 @@ function advit_audit( string $event, string $module, int $user_id, array $detail
 require_once __DIR__ . '/../includes/class-advit-account-management.php';
 
 $failures = array();
+$removed_account_email = 'removedstaff@example.com';
+$removed_account_id = 104;
+$GLOBALS['advit_test_user'] = new WP_User( $removed_account_id, 'removedstaff', $removed_account_email, 'Removed Staff', array() );
+$GLOBALS['advit_test_options']['advit_removed_managed_account_ids'] = array(
+	hash( 'sha256', $removed_account_email ) => $removed_account_id,
+);
+$reusable_account_method = new ReflectionMethod( 'Advit_Account_Management', 'reusable_removed_account_id' );
+$reusable_account_method->setAccessible( true );
+if ( $removed_account_id !== $reusable_account_method->invoke( null, $removed_account_email, $removed_account_id ) ) {
+	$failures[] = 'an account removed by ADVIT should be reusable with its same email and account identity';
+}
+if ( 0 !== $reusable_account_method->invoke( null, 'other@example.com', $removed_account_id ) ) {
+	$failures[] = 'a removed account must not permit reuse for a different email';
+}
+$GLOBALS['advit_test_user']->roles = array( 'advit_teacher' );
+if ( 0 !== $reusable_account_method->invoke( null, $removed_account_email, $removed_account_id ) ) {
+	$failures[] = 'an active managed account must not be reactivated as a duplicate';
+}
+
 foreach (
 	array(
 		new WP_User( 101, 'newstudent', 'student@example.com', 'New Student', array( 'advit_student' ) ),

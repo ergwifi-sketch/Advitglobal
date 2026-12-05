@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Advit_Account_Management {
 
 	private const NOTIFICATION_EMAIL = 'advitglobaleducation@gmail.com';
+	private const REMOVED_ACCOUNTS_OPTION = 'advit_removed_managed_account_ids';
 	private static bool $admin_notification_sent = false;
 
 	private const MANAGED_ROLES = array(
@@ -76,9 +77,9 @@ class Advit_Account_Management {
 				<div class="notice notice-error is-dismissible"><p>
 					<?php
 					if ( 'username_exists' === $error ) {
-						esc_html_e( 'That username is already in use. Choose another username.', 'advit-ems' );
+						esc_html_e( 'That username is already in use. If you are reusing a removed account, enter its previous username.', 'advit-ems' );
 					} elseif ( 'email_exists' === $error ) {
-						esc_html_e( 'That email address already has an account. Use a different email address.', 'advit-ems' );
+						esc_html_e( 'That email is linked to an active account. Remove that account first, then reuse the email address.', 'advit-ems' );
 					} elseif ( 'password' === $error ) {
 						esc_html_e( 'Choose an initial password with at least 8 characters.', 'advit-ems' );
 					} else {
@@ -100,7 +101,7 @@ class Advit_Account_Management {
 				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'The account role could not be updated. Refresh and try again.', 'advit-ems' ); ?></p></div>
 			<?php endif; ?>
 			<?php if ( 'success' === $delete_status ) : ?>
-				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The account was removed.', 'advit-ems' ); ?></p></div>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The account was removed and can no longer sign in. Its email address can be used again unless it belongs to another account.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'failed' === $delete_status ) : ?>
 				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'The account could not be removed. Refresh and try again.', 'advit-ems' ); ?></p></div>
 			<?php endif; ?>
@@ -244,13 +245,23 @@ class Advit_Account_Management {
 			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role ) );
 			self::redirect_account_creation( 'failed', 'invalid' );
 		}
-		if ( username_exists( $user_login ) ) {
+		$existing_email_user_id = email_exists( $user_email );
+		$reusable_user_id = self::reusable_removed_account_id( $user_email, $existing_email_user_id );
+		if ( $existing_email_user_id && ! $reusable_user_id ) {
+			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => 'email_exists' ) );
+			self::redirect_account_creation( 'failed', 'email_exists' );
+		}
+		$username_owner_id = username_exists( $user_login );
+		if ( $username_owner_id && (int) $username_owner_id !== $reusable_user_id ) {
 			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => 'username_exists' ) );
 			self::redirect_account_creation( 'failed', 'username_exists' );
 		}
-		if ( email_exists( $user_email ) ) {
-			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => 'email_exists' ) );
-			self::redirect_account_creation( 'failed', 'email_exists' );
+		if ( $reusable_user_id ) {
+			$reusable_user = get_user_by( 'id', $reusable_user_id );
+			if ( ! $reusable_user instanceof WP_User || $reusable_user->user_login !== $user_login ) {
+				advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => 'removed_account_username_mismatch' ) );
+				self::redirect_account_creation( 'failed', 'username_exists' );
+			}
 		}
 		if ( $password_length < 8 ) {
 			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => 'password_too_short' ) );
@@ -258,24 +269,52 @@ class Advit_Account_Management {
 		}
 
 		self::$admin_notification_sent = false;
-		$user_id = wp_insert_user(
-			array(
-				'user_login'   => $user_login,
-				'user_email'   => $user_email,
-				'user_pass'    => $password,
-				'display_name' => $display_name,
-				'first_name'   => $display_name,
-				'meta_input'   => array( 'advit_phone' => $phone ),
-				'role'         => $role,
-			)
+		$user_data = array(
+			'user_login'   => $user_login,
+			'user_email'   => $user_email,
+			'user_pass'    => $password,
+			'display_name' => $display_name,
+			'first_name'   => $display_name,
+			'meta_input'   => array( 'advit_phone' => $phone ),
+			'role'         => $role,
 		);
-		if ( is_wp_error( $user_id ) ) {
-			error_log( 'ADVIT account creation failed: ' . $user_id->get_error_message() );
+		if ( $reusable_user_id ) {
+			unset( $user_data['user_login'], $user_data['role'], $user_data['meta_input'] );
+			$user_data['ID'] = $reusable_user_id;
+			$user_id = wp_update_user( $user_data );
+			if ( ! is_wp_error( $user_id ) ) {
+				if ( is_multisite() ) {
+					$added_to_site = add_user_to_blog( get_current_blog_id(), $reusable_user_id, $role );
+					if ( is_wp_error( $added_to_site ) || ! $added_to_site ) {
+						error_log( 'ADVIT removed managed account could not be restored to the site for user ID ' . $reusable_user_id );
+						advit_audit( 'staff_account_reactivation_failed', 'accounts', $reusable_user_id, array( 'role' => $role ) );
+						self::redirect_account_creation( 'failed', 'invalid' );
+					}
+				} else {
+					$reused_user = get_user_by( 'id', $reusable_user_id );
+					if ( ! $reused_user instanceof WP_User ) {
+						self::redirect_account_creation( 'failed', 'invalid' );
+					}
+					$reused_user->set_role( $role );
+				}
+				update_user_meta( $reusable_user_id, 'advit_phone', $phone );
+				advit_audit( 'managed_account_reactivated', 'accounts', $reusable_user_id, array( 'role' => $role ) );
+			}
+		} else {
+			$user_id = wp_insert_user( $user_data );
+		}
+		if ( is_wp_error( $user_id ) || ! $user_id ) {
+			$error = is_wp_error( $user_id ) ? $user_id->get_error_message() : 'No user ID was returned.';
+			error_log( 'ADVIT account creation failed: ' . $error );
 			advit_audit( 'staff_account_creation_failed', 'accounts', 0, array( 'role' => $role ) );
 			self::redirect_account_creation( 'failed', 'invalid' );
 		}
+		self::clear_removed_account_marker( $user_email );
 
 		$user = get_user_by( 'id', (int) $user_id );
+		if ( $reusable_user_id ) {
+			self::notify_admin_on_user_creation( (int) $user_id );
+		}
 		$reset_key = $user instanceof WP_User ? get_password_reset_key( $user ) : new WP_Error( 'advit_user_missing', __( 'Created user could not be loaded.', 'advit-ems' ) );
 		$invite_sent = false;
 		if ( $user instanceof WP_User && ! is_wp_error( $reset_key ) ) {
@@ -357,7 +396,7 @@ class Advit_Account_Management {
 		$user_id = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
 		check_admin_referer( 'advit_delete_managed_account_' . $user_id );
 		$user = $user_id > 0 ? get_user_by( 'id', $user_id ) : false;
-		$managed_user = $user instanceof WP_User && (bool) array_intersect( array_keys( self::MANAGED_ROLES ), (array) $user->roles );
+		$managed_user = self::is_managed_account( $user );
 		$deletable = $managed_user
 			&& $user_id !== get_current_user_id()
 			&& ! user_can( $user, 'manage_options' )
@@ -367,8 +406,17 @@ class Advit_Account_Management {
 			wp_die( esc_html__( 'This account cannot be removed here. Super Admin and your current account are protected.', 'advit-ems' ), '', array( 'response' => 403 ) );
 		}
 
+		$removed_accounts = get_option( self::REMOVED_ACCOUNTS_OPTION, array() );
+		$removed_accounts = is_array( $removed_accounts ) ? $removed_accounts : array();
+		$removed_accounts[ self::account_email_key( $user->user_email ) ] = $user_id;
+		update_option( self::REMOVED_ACCOUNTS_OPTION, $removed_accounts, false );
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		$deleted = wp_delete_user( $user_id, get_current_user_id() );
+		if ( ! $deleted ) {
+			unset( $removed_accounts[ self::account_email_key( $user->user_email ) ] );
+			update_option( self::REMOVED_ACCOUNTS_OPTION, $removed_accounts, false );
+		}
+		clean_user_cache( $user_id );
 		advit_audit( 'managed_account_removed', 'accounts', $user_id, array( 'role' => (string) reset( $user->roles ), 'success' => (bool) $deleted ) );
 		wp_safe_redirect( add_query_arg( 'account_deleted', $deleted ? 'success' : 'failed', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
 		exit;
@@ -473,6 +521,52 @@ class Advit_Account_Management {
 
 	private static function can_manage_accounts(): bool {
 		return current_user_can( 'manage_options' ) || current_user_can( 'advit_manage_staff' );
+	}
+
+	private static function reusable_removed_account_id( string $email, $existing_user_id ): int {
+		$existing_user_id = absint( $existing_user_id );
+		if ( ! $existing_user_id ) {
+			return 0;
+		}
+
+		$removed_accounts = get_option( self::REMOVED_ACCOUNTS_OPTION, array() );
+		$email_key = self::account_email_key( $email );
+		if ( ! is_array( $removed_accounts ) || (int) ( $removed_accounts[ $email_key ] ?? 0 ) !== $existing_user_id ) {
+			return 0;
+		}
+
+		$user = get_user_by( 'id', $existing_user_id );
+		if (
+			! $user instanceof WP_User
+			|| strtolower( trim( $user->user_email ) ) !== strtolower( trim( $email ) )
+			|| ! empty( $user->roles )
+			|| user_can( $user, 'manage_options' )
+			|| user_can( $user, 'advit_manage_staff' )
+			|| in_array( 'advit_student', (array) $user->roles, true )
+			|| in_array( 'advit_super_admin', (array) $user->roles, true )
+			|| in_array( 'administrator', (array) $user->roles, true )
+		) {
+			return 0;
+		}
+
+		if ( ! empty( $user->roles ) || ( is_multisite() && is_user_member_of_blog( $existing_user_id, get_current_blog_id() ) ) ) {
+			return 0;
+		}
+
+		return $existing_user_id;
+	}
+
+	private static function account_email_key( string $email ): string {
+		return hash( 'sha256', strtolower( trim( $email ) ) );
+	}
+
+	private static function clear_removed_account_marker( string $email ): void {
+		$removed_accounts = get_option( self::REMOVED_ACCOUNTS_OPTION, array() );
+		if ( ! is_array( $removed_accounts ) ) {
+			return;
+		}
+		unset( $removed_accounts[ self::account_email_key( $email ) ] );
+		update_option( self::REMOVED_ACCOUNTS_OPTION, $removed_accounts, false );
 	}
 
 	private static function is_managed_account( $user ): bool {
