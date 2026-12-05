@@ -1,5 +1,10 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.48]
+### Added
+- Teacher dashboard overview with assigned-batch and learner metrics, real task-completion progress, upcoming classes and events, and quick links to existing teaching tools.
+- Teacher-specific sidebar links for classes, students, tasks, materials, attendance, and the learning calendar.
+
 ## [1.9.47]
 ### Added
 - Destination presets for 211 countries and territories, including Nepal with Kathmandu coordinates.

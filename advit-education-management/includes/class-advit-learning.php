@@ -319,47 +319,6 @@ class Advit_Learning {
 			<?php endif; ?>
 			<p class="description"><?php esc_html_e( 'Class sessions are generated from your batch schedule. Email reminders are sent for manually scheduled events when WordPress scheduled tasks run.', 'advit-ems' ); ?></p>
 		</div>
-		<?php if ( $teacher_only || advit_user_can( 'attendance', 'add' ) ) : ?>
-			<div class="advit-portal-card" id="advit-teacher-attendance">
-				<h2><?php esc_html_e( 'Record class attendance', 'advit-ems' ); ?></h2>
-				<?php if ( isset( $_GET['teacher_notice'] ) && 'attendance_saved' === sanitize_key( wp_unslash( $_GET['teacher_notice'] ) ) ) : ?><p class="advit-staff-calendar-notice is-success" role="status"><?php esc_html_e( 'Attendance was saved for this class.', 'advit-ems' ); ?></p><?php endif; ?>
-				<?php if ( empty( $batches ) ) : ?>
-					<p><?php esc_html_e( 'An administrator must assign you to a teaching batch before you can record attendance.', 'advit-ems' ); ?></p>
-				<?php else : ?>
-					<form class="advit-portal-form" method="get" action="<?php echo esc_url( get_permalink() ?: home_url( '/' ) ); ?>">
-						<?php if ( $teacher_only && in_array( 'advit_staff_admin', (array) $user->roles, true ) ) : ?><input type="hidden" name="dashboard_view" value="teacher"><?php endif; ?>
-						<label><?php esc_html_e( 'My batch', 'advit-ems' ); ?><select name="attendance_batch" required><?php foreach ( $batches as $batch ) : ?><option value="<?php echo esc_attr( (string) $batch->id ); ?>" <?php selected( $attendance_batch_id, (int) $batch->id ); ?>><?php echo esc_html( $batch->name . ' · ' . self::course( (string) $batch->course_slug ) ); ?></option><?php endforeach; ?></select></label>
-						<label><?php esc_html_e( 'Class date', 'advit-ems' ); ?><input type="date" name="attendance_date" value="<?php echo esc_attr( $attendance_date ); ?>" required></label>
-						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Load class list', 'advit-ems' ); ?></button>
-					</form>
-					<?php if ( empty( $attendance_students ) ) : ?>
-						<p><?php esc_html_e( 'No active students are assigned to this batch yet.', 'advit-ems' ); ?></p>
-					<?php else : ?>
-						<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-							<?php wp_nonce_field( 'advit_learning_mark_attendance_' . $attendance_batch_id ); ?>
-							<input type="hidden" name="action" value="advit_learning_mark_attendance">
-							<input type="hidden" name="batch_id" value="<?php echo esc_attr( (string) $attendance_batch_id ); ?>">
-							<input type="hidden" name="attendance_date" value="<?php echo esc_attr( $attendance_date ); ?>">
-							<input type="hidden" name="return_to" value="<?php echo esc_url( $teacher_only && in_array( 'advit_staff_admin', (array) $user->roles, true ) ? add_query_arg( 'dashboard_view', 'teacher', get_permalink() ?: home_url( '/' ) ) : ( get_permalink() ?: home_url( '/' ) ) ); ?>">
-							<?php if ( $teacher_only ) : ?><input type="hidden" name="teacher_workspace" value="1"><?php endif; ?>
-							<div class="advit-portal-table-wrap"><table class="advit-portal-table">
-								<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Attendance', 'advit-ems' ); ?></th></tr></thead>
-								<tbody><?php foreach ( $attendance_students as $student ) : ?>
-									<tr><td><?php echo esc_html( $student->full_name . ' · ' . $student->student_code ); ?></td><td><label class="screen-reader-text" for="advit-attendance-<?php echo esc_attr( (string) $student->id ); ?>"><?php echo esc_html( sprintf( __( 'Attendance for %s', 'advit-ems' ), $student->full_name ) ); ?></label>
-										<select id="advit-attendance-<?php echo esc_attr( (string) $student->id ); ?>" name="records[<?php echo esc_attr( (string) $student->id ); ?>]" required>
-											<option value=""><?php esc_html_e( 'Choose status', 'advit-ems' ); ?></option>
-											<?php foreach ( Advit_Attendance::STATUSES as $attendance_status ) : ?><option value="<?php echo esc_attr( $attendance_status ); ?>" <?php selected( $attendance_by_student[ (int) $student->id ] ?? '', $attendance_status ); ?>><?php echo esc_html( ucfirst( $attendance_status ) ); ?></option><?php endforeach; ?>
-										</select>
-									</td></tr>
-								<?php endforeach; ?></tbody>
-							</table></div>
-							<label><?php esc_html_e( 'Note (optional)', 'advit-ems' ); ?><textarea name="attendance_note" maxlength="500" rows="2"></textarea></label>
-							<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Save attendance', 'advit-ems' ); ?></button>
-						</form>
-					<?php endif; ?>
-				<?php endif; ?>
-			</div>
-		<?php endif; ?>
 		<?php
 	}
 
@@ -441,29 +400,133 @@ class Advit_Learning {
 		}
 		?>
 		<?php if ( $teacher_only ) : ?>
-			<section class="advit-portal-grid" id="advit-teacher-overview">
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'My teaching batches', 'advit-ems' ); ?></h2><strong><?php echo esc_html( (string) count( $batches ) ); ?></strong><p><?php esc_html_e( 'Active batches assigned to your account', 'advit-ems' ); ?></p></div>
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'My students', 'advit-ems' ); ?></h2><strong><?php echo esc_html( (string) $teacher_student_count ); ?></strong><p><?php esc_html_e( 'Active students in your assigned batches', 'advit-ems' ); ?></p></div>
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'Next class', 'advit-ems' ); ?></h2>
-					<?php
-					$next_teacher_class = null;
-					foreach ( $batches as $teacher_batch ) {
-						$next_session = Advit_Class_Enrollment::get_next_session( $teacher_batch );
-						if ( $next_session && ( ! $next_teacher_class || $next_session['start'] < $next_teacher_class['session']['start'] ) ) {
-							$next_teacher_class = array( 'batch' => $teacher_batch, 'session' => $next_session );
-						}
-					}
-					?>
-					<?php if ( $next_teacher_class ) : ?>
-						<strong><?php echo esc_html( (string) $next_teacher_class['batch']->name ); ?></strong>
-						<p><?php echo esc_html( wp_date( 'D, M j · g:i A', $next_teacher_class['session']['start']->getTimestamp(), wp_timezone() ) ); ?>
-							<span class="advit-live-indicator<?php echo $next_teacher_class['session']['live'] ? ' is-live' : ''; ?>" data-class-live-clock data-start="<?php echo esc_attr( (string) $next_teacher_class['session']['start']->getTimestamp() ); ?>" data-end="<?php echo esc_attr( (string) $next_teacher_class['session']['end']->getTimestamp() ); ?>" data-label-live="<?php esc_attr_e( 'LIVE NOW', 'advit-ems' ); ?>" data-label-upcoming="<?php esc_attr_e( 'Upcoming', 'advit-ems' ); ?>" data-label-ended="<?php esc_attr_e( 'Class ended', 'advit-ems' ); ?>"><?php echo esc_html( $next_teacher_class['session']['live'] ? __( 'LIVE NOW', 'advit-ems' ) : __( 'Upcoming', 'advit-ems' ) ); ?></span>
-						</p>
-					<?php else : ?><p><?php esc_html_e( 'No upcoming class is scheduled for your assigned batches.', 'advit-ems' ); ?></p><?php endif; ?>
+			<?php
+			$task_progress = self::summarize_task_progress( $tasks );
+			$teacher_sessions = array();
+			foreach ( $batches as $teacher_batch ) {
+				$next_session = Advit_Class_Enrollment::get_next_session( $teacher_batch );
+				if ( $next_session ) {
+					$teacher_sessions[] = array(
+						'batch' => $teacher_batch,
+						'session' => $next_session,
+					);
+				}
+			}
+			usort(
+				$teacher_sessions,
+				static function ( array $left, array $right ): int {
+					return $left['session']['start'] <=> $right['session']['start'];
+				}
+			);
+			?>
+			<section class="advit-teacher-dashboard" id="advit-teacher-overview" aria-labelledby="advit-teacher-dashboard-title">
+				<div class="advit-teacher-dashboard-hero">
+					<div>
+						<p class="advit-teacher-dashboard-eyebrow"><?php esc_html_e( 'TEACHER WORKSPACE', 'advit-ems' ); ?></p>
+						<h2 id="advit-teacher-dashboard-title"><?php echo esc_html( sprintf( __( 'Welcome back, %s', 'advit-ems' ), $user->display_name ) ); ?></h2>
+						<p><?php esc_html_e( 'Your classes, learners, study materials, and teaching tasks are all in one place.', 'advit-ems' ); ?></p>
+					</div>
+					<a href="#advit-dashboard-classes"><?php esc_html_e( 'View class schedule', 'advit-ems' ); ?></a>
+				</div>
+
+				<div class="advit-teacher-dashboard-stats">
+					<article class="advit-teacher-dashboard-stat">
+						<span><?php esc_html_e( 'ACTIVE BATCHES', 'advit-ems' ); ?></span>
+						<strong><?php echo esc_html( (string) count( $batches ) ); ?></strong>
+						<small><?php esc_html_e( 'Assigned to your account', 'advit-ems' ); ?></small>
+					</article>
+					<article class="advit-teacher-dashboard-stat">
+						<span><?php esc_html_e( 'ACTIVE STUDENTS', 'advit-ems' ); ?></span>
+						<strong><?php echo esc_html( (string) $teacher_student_count ); ?></strong>
+						<small><?php esc_html_e( 'Across your assigned batches', 'advit-ems' ); ?></small>
+					</article>
+					<article class="advit-teacher-dashboard-stat">
+						<span><?php esc_html_e( 'TASKS IN PROGRESS', 'advit-ems' ); ?></span>
+						<strong><?php echo esc_html( (string) $task_progress['pending'] ); ?></strong>
+						<small><?php esc_html_e( 'Learner task completions remaining', 'advit-ems' ); ?></small>
+					</article>
+					<article class="advit-teacher-dashboard-stat">
+						<span><?php esc_html_e( 'TASK COMPLETION', 'advit-ems' ); ?></span>
+						<strong><?php echo null === $task_progress['rate'] ? '—' : esc_html( $task_progress['rate'] . '%' ); ?></strong>
+						<small>
+							<?php
+							if ( null === $task_progress['rate'] ) {
+								esc_html_e( 'Assign a task to start tracking progress', 'advit-ems' );
+							} else {
+								echo esc_html( sprintf( __( '%1$d of %2$d learner tasks completed', 'advit-ems' ), $task_progress['completed'], $task_progress['assigned'] ) );
+							}
+							?>
+						</small>
+					</article>
+				</div>
+
+				<nav class="advit-teacher-dashboard-actions" aria-label="<?php esc_attr_e( 'Teacher quick actions', 'advit-ems' ); ?>">
+					<a href="#advit-learning-add-task"><strong><?php esc_html_e( 'Assign a task', 'advit-ems' ); ?></strong><span><?php esc_html_e( 'Give a batch new practice work', 'advit-ems' ); ?></span></a>
+					<a href="#advit-learning-upload-material"><strong><?php esc_html_e( 'Upload study material', 'advit-ems' ); ?></strong><span><?php esc_html_e( 'Share a file or learning link', 'advit-ems' ); ?></span></a>
+					<a href="#advit-teacher-attendance"><strong><?php esc_html_e( 'Record attendance', 'advit-ems' ); ?></strong><span><?php esc_html_e( 'Mark a class register', 'advit-ems' ); ?></span></a>
+					<a href="#advit-learning-add-event"><strong><?php esc_html_e( 'Schedule an event', 'advit-ems' ); ?></strong><span><?php esc_html_e( 'Notify your batch about a class or update', 'advit-ems' ); ?></span></a>
+				</nav>
+
+				<div class="advit-teacher-dashboard-content">
+					<section class="advit-portal-card advit-teacher-dashboard-panel">
+						<div class="advit-teacher-dashboard-panel-heading">
+							<h2><?php esc_html_e( 'My next classes', 'advit-ems' ); ?></h2>
+							<a href="#advit-dashboard-classes"><?php esc_html_e( 'Full schedule', 'advit-ems' ); ?></a>
+						</div>
+						<?php if ( empty( $teacher_sessions ) ) : ?>
+							<p><?php esc_html_e( 'No upcoming class is scheduled for your assigned batches.', 'advit-ems' ); ?></p>
+						<?php else : ?>
+							<div class="advit-portal-table-wrap">
+								<table class="advit-portal-table">
+									<thead><tr><th><?php esc_html_e( 'Batch / course', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Date and time', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th></tr></thead>
+									<tbody>
+										<?php foreach ( array_slice( $teacher_sessions, 0, 4 ) as $item ) : ?>
+											<tr>
+												<td><strong><?php echo esc_html( (string) $item['batch']->name ); ?></strong><br><small><?php echo esc_html( self::course( (string) $item['batch']->course_slug ) ); ?></small></td>
+												<td><?php echo esc_html( wp_date( 'D, M j · g:i A', $item['session']['start']->getTimestamp(), wp_timezone() ) ); ?></td>
+												<td><span class="advit-live-indicator<?php echo $item['session']['live'] ? ' is-live' : ''; ?>" data-class-live-clock data-start="<?php echo esc_attr( (string) $item['session']['start']->getTimestamp() ); ?>" data-end="<?php echo esc_attr( (string) $item['session']['end']->getTimestamp() ); ?>" data-label-live="<?php esc_attr_e( 'LIVE NOW', 'advit-ems' ); ?>" data-label-upcoming="<?php esc_attr_e( 'Upcoming', 'advit-ems' ); ?>" data-label-ended="<?php esc_attr_e( 'Class ended', 'advit-ems' ); ?>"><?php echo esc_html( $item['session']['live'] ? __( 'LIVE NOW', 'advit-ems' ) : __( 'Upcoming', 'advit-ems' ) ); ?></span></td>
+											</tr>
+										<?php endforeach; ?>
+									</tbody>
+								</table>
+							</div>
+						<?php endif; ?>
+					</section>
+
+					<div class="advit-teacher-dashboard-side">
+						<section class="advit-portal-card advit-teacher-dashboard-panel">
+							<div class="advit-teacher-dashboard-panel-heading">
+								<h2><?php esc_html_e( 'Task progress', 'advit-ems' ); ?></h2>
+								<a href="#advit-learning-tasks"><?php esc_html_e( 'View tasks', 'advit-ems' ); ?></a>
+							</div>
+							<?php if ( null === $task_progress['rate'] ) : ?>
+								<p><?php esc_html_e( 'Progress will appear here after learners are assigned tasks.', 'advit-ems' ); ?></p>
+							<?php else : ?>
+								<div class="advit-teacher-dashboard-progress-label"><span><?php esc_html_e( 'Completed', 'advit-ems' ); ?></span><strong><?php echo esc_html( $task_progress['rate'] . '%' ); ?></strong></div>
+								<progress max="100" value="<?php echo esc_attr( (string) $task_progress['rate'] ); ?>"><?php echo esc_html( $task_progress['rate'] . '%' ); ?></progress>
+								<p><?php echo esc_html( sprintf( __( '%1$d of %2$d learner tasks completed', 'advit-ems' ), $task_progress['completed'], $task_progress['assigned'] ) ); ?></p>
+							<?php endif; ?>
+						</section>
+						<section class="advit-portal-card advit-teacher-dashboard-panel">
+							<div class="advit-teacher-dashboard-panel-heading">
+								<h2><?php esc_html_e( 'Upcoming events', 'advit-ems' ); ?></h2>
+								<a href="#advit-learning-calendar"><?php esc_html_e( 'Calendar', 'advit-ems' ); ?></a>
+							</div>
+							<?php if ( empty( $events ) ) : ?>
+								<p><?php esc_html_e( 'No upcoming batch events are scheduled.', 'advit-ems' ); ?></p>
+							<?php else : ?>
+								<ul class="advit-teacher-dashboard-event-list">
+									<?php foreach ( array_slice( $events, 0, 3 ) as $event ) : ?>
+										<li><strong><?php echo esc_html( (string) $event->title ); ?></strong><span><?php echo esc_html( (string) $event->batch_code . ' · ' . self::format_datetime( (string) $event->starts_at ) ); ?></span></li>
+									<?php endforeach; ?>
+								</ul>
+							<?php endif; ?>
+						</section>
+					</div>
 				</div>
 			</section>
 		<?php endif; ?>
-		<div class="advit-portal-card">
+		<div class="advit-portal-card" id="advit-learning-tasks">
 			<h2><?php echo esc_html( $teacher_only ? __( 'My batch task progress', 'advit-ems' ) : __( 'Group learning tasks & module progress', 'advit-ems' ) ); ?></h2>
 			<?php if ( empty( $tasks ) ) : ?><p><?php esc_html_e( 'No learning tasks have been assigned yet.', 'advit-ems' ); ?></p>
 			<?php else : ?><div class="advit-portal-table-wrap"><table class="advit-portal-table"><thead><tr><th><?php esc_html_e( 'Batch', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Task / module', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Due', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Complete', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Remaining', 'advit-ems' ); ?></th></tr></thead><tbody>
@@ -472,11 +535,52 @@ class Advit_Learning {
 				<?php endforeach; ?>
 			</tbody></table></div><?php endif; ?>
 		</div>
-		<div class="advit-portal-card">
+		<div class="advit-portal-card" id="advit-learning-calendar">
 			<h2><?php esc_html_e( 'Upcoming class and mock-test calendar', 'advit-ems' ); ?></h2>
 			<?php if ( empty( $events ) ) : ?><p><?php esc_html_e( 'No upcoming events are scheduled.', 'advit-ems' ); ?></p>
 			<?php else : ?><div class="advit-portal-table-wrap"><table class="advit-portal-table"><thead><tr><th><?php esc_html_e( 'Date and time', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Event', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Batch', 'advit-ems' ); ?></th></tr></thead><tbody><?php foreach ( $events as $event ) : ?><tr><td><?php echo esc_html( self::format_datetime( (string) $event->starts_at ) ); ?></td><td><?php echo esc_html( $event->title . ' · ' . ucfirst( str_replace( '_', ' ', $event->event_type ) ) ); ?></td><td><?php echo esc_html( $event->batch_code ); ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
 		</div>
+		<?php if ( $teacher_only || advit_user_can( 'attendance', 'add' ) ) : ?>
+			<div class="advit-portal-card" id="advit-teacher-attendance">
+				<h2><?php esc_html_e( 'Record class attendance', 'advit-ems' ); ?></h2>
+				<?php if ( isset( $_GET['teacher_notice'] ) && 'attendance_saved' === sanitize_key( wp_unslash( $_GET['teacher_notice'] ) ) ) : ?><p class="advit-staff-calendar-notice is-success" role="status"><?php esc_html_e( 'Attendance was saved for this class.', 'advit-ems' ); ?></p><?php endif; ?>
+				<?php if ( empty( $batches ) ) : ?>
+					<p><?php esc_html_e( 'An administrator must assign you to a teaching batch before you can record attendance.', 'advit-ems' ); ?></p>
+				<?php else : ?>
+					<form class="advit-portal-form" method="get" action="<?php echo esc_url( get_permalink() ?: home_url( '/' ) ); ?>">
+						<?php if ( $teacher_only && in_array( 'advit_staff_admin', (array) $user->roles, true ) ) : ?><input type="hidden" name="dashboard_view" value="teacher"><?php endif; ?>
+						<label><?php esc_html_e( 'My batch', 'advit-ems' ); ?><select name="attendance_batch" required><?php foreach ( $batches as $batch ) : ?><option value="<?php echo esc_attr( (string) $batch->id ); ?>" <?php selected( $attendance_batch_id, (int) $batch->id ); ?>><?php echo esc_html( $batch->name . ' · ' . self::course( (string) $batch->course_slug ) ); ?></option><?php endforeach; ?></select></label>
+						<label><?php esc_html_e( 'Class date', 'advit-ems' ); ?><input type="date" name="attendance_date" value="<?php echo esc_attr( $attendance_date ); ?>" required></label>
+						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Load class list', 'advit-ems' ); ?></button>
+					</form>
+					<?php if ( empty( $attendance_students ) ) : ?>
+						<p><?php esc_html_e( 'No active students are assigned to this batch yet.', 'advit-ems' ); ?></p>
+					<?php else : ?>
+						<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+							<?php wp_nonce_field( 'advit_learning_mark_attendance_' . $attendance_batch_id ); ?>
+							<input type="hidden" name="action" value="advit_learning_mark_attendance">
+							<input type="hidden" name="batch_id" value="<?php echo esc_attr( (string) $attendance_batch_id ); ?>">
+							<input type="hidden" name="attendance_date" value="<?php echo esc_attr( $attendance_date ); ?>">
+							<input type="hidden" name="return_to" value="<?php echo esc_url( $teacher_only && in_array( 'advit_staff_admin', (array) $user->roles, true ) ? add_query_arg( 'dashboard_view', 'teacher', get_permalink() ?: home_url( '/' ) ) : ( get_permalink() ?: home_url( '/' ) ) ); ?>">
+							<?php if ( $teacher_only ) : ?><input type="hidden" name="teacher_workspace" value="1"><?php endif; ?>
+							<div class="advit-portal-table-wrap"><table class="advit-portal-table">
+								<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Attendance', 'advit-ems' ); ?></th></tr></thead>
+								<tbody><?php foreach ( $attendance_students as $student ) : ?>
+									<tr><td><?php echo esc_html( $student->full_name . ' · ' . $student->student_code ); ?></td><td><label class="screen-reader-text" for="advit-attendance-<?php echo esc_attr( (string) $student->id ); ?>"><?php echo esc_html( sprintf( __( 'Attendance for %s', 'advit-ems' ), $student->full_name ) ); ?></label>
+										<select id="advit-attendance-<?php echo esc_attr( (string) $student->id ); ?>" name="records[<?php echo esc_attr( (string) $student->id ); ?>]" required>
+											<option value=""><?php esc_html_e( 'Choose status', 'advit-ems' ); ?></option>
+											<?php foreach ( Advit_Attendance::STATUSES as $attendance_status ) : ?><option value="<?php echo esc_attr( $attendance_status ); ?>" <?php selected( $attendance_by_student[ (int) $student->id ] ?? '', $attendance_status ); ?>><?php echo esc_html( ucfirst( $attendance_status ) ); ?></option><?php endforeach; ?>
+										</select>
+									</td></tr>
+								<?php endforeach; ?></tbody>
+							</table></div>
+							<label><?php esc_html_e( 'Note (optional)', 'advit-ems' ); ?><textarea name="attendance_note" maxlength="500" rows="2"></textarea></label>
+							<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Save attendance', 'advit-ems' ); ?></button>
+						</form>
+					<?php endif; ?>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
 		<?php if ( $can_manage_staff_calendar || $is_staff_member ) : ?>
 			<div class="advit-portal-card" id="advit-staff-calendar">
 				<h2><?php echo esc_html( $can_manage_staff_calendar ? __( 'Staff calendar', 'advit-ems' ) : __( 'My schedule', 'advit-ems' ) ); ?></h2>
@@ -505,7 +609,7 @@ class Advit_Learning {
 		<?php endif; ?>
 		<?php if ( $teacher_only || advit_user_can( 'learning', 'add' ) ) : ?>
 			<div class="advit-portal-grid">
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'Assign a task to a batch', 'advit-ems' ); ?></h2>
+				<div class="advit-portal-card" id="advit-learning-add-task"><h2><?php esc_html_e( 'Assign a task to a batch', 'advit-ems' ); ?></h2>
 					<?php if ( empty( $batches ) ) : ?><p><?php esc_html_e( 'Create a batch and assign a teacher before adding tasks.', 'advit-ems' ); ?></p><?php else : ?>
 					<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" >
 						<?php wp_nonce_field( 'advit_learning_add_task' ); ?><input type="hidden" name="action" value="advit_learning_add_task">
@@ -518,7 +622,7 @@ class Advit_Learning {
 						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Assign task to whole batch', 'advit-ems' ); ?></button>
 					</form><?php endif; ?>
 				</div>
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'Upload batch study material', 'advit-ems' ); ?></h2>
+				<div class="advit-portal-card" id="advit-learning-upload-material"><h2><?php esc_html_e( 'Upload batch study material', 'advit-ems' ); ?></h2>
 					<?php if ( empty( $batches ) ) : ?><p><?php esc_html_e( 'Create or assign a class batch to upload group materials.', 'advit-ems' ); ?></p><?php else : ?>
 					<form class="advit-portal-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-material-upload-form>
 						<?php wp_nonce_field( 'advit_learning_upload_material' ); ?><input type="hidden" name="action" value="advit_learning_upload_material">
@@ -537,7 +641,7 @@ class Advit_Learning {
 						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Upload and share with batch', 'advit-ems' ); ?></button>
 					</form><?php endif; ?>
 				</div>
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'Post a batch announcement or event', 'advit-ems' ); ?></h2>
+				<div class="advit-portal-card" id="advit-learning-add-event"><h2><?php esc_html_e( 'Post a batch announcement or event', 'advit-ems' ); ?></h2>
 					<?php if ( empty( $batches ) ) : ?><p><?php esc_html_e( 'Create a class batch before scheduling an event.', 'advit-ems' ); ?></p><?php else : ?>
 					<form class="advit-portal-form advit-learning-event-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<?php wp_nonce_field( 'advit_learning_add_event' ); ?><input type="hidden" name="action" value="advit_learning_add_event">
@@ -583,6 +687,24 @@ class Advit_Learning {
 			</div>
 		<?php endif; ?>
 		<?php
+	}
+
+	private static function summarize_task_progress( array $tasks ): array {
+		$assigned = 0;
+		$completed = 0;
+		foreach ( $tasks as $task ) {
+			$task_assigned = max( 0, (int) ( $task->assigned_count ?? 0 ) );
+			$task_completed = min( $task_assigned, max( 0, (int) ( $task->completed_count ?? 0 ) ) );
+			$assigned += $task_assigned;
+			$completed += $task_completed;
+		}
+
+		return array(
+			'assigned' => $assigned,
+			'completed' => $completed,
+			'pending' => $assigned - $completed,
+			'rate' => $assigned > 0 ? (int) round( ( $completed / $assigned ) * 100 ) : null,
+		);
 	}
 
 	private static function can_manage_staff_calendar(): bool {

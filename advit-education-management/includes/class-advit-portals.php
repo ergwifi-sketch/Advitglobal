@@ -644,6 +644,9 @@ class Advit_Portals {
 				<main class="advit-dashboard-main" id="advit-dashboard-overview">
 			<header class="advit-portal-head"><div><span class="advit-portal-eyebrow"><?php echo esc_html( strtoupper( str_replace( '_', ' ', $role ) ) ); ?></span><h1><?php echo esc_html( $title ); ?></h1><p><?php echo esc_html( wp_date( 'l, F j, Y', current_time( 'timestamp' ) ) ); ?> · <?php esc_html_e( 'Live ADVIT records · Nepal time', 'advit-ems' ); ?></p></div><div class="advit-dashboard-head-actions"><?php self::render_notification_bell( $user, 'role-dashboard' ); ?></div></header>
 			<?php self::render_workspace_switch( $role, $user ); ?>
+			<?php if ( 'teacher' === $role ) : ?>
+				<div id="advit-dashboard-learning"><?php Advit_Learning::render_staff_panel( true ); ?></div>
+			<?php endif; ?>
 			<?php self::render_profile_panel( $user ); ?>
 			<?php self::render_password_change_panel(); ?>
 			<?php self::render_dashboard_guide( $role ); ?>
@@ -673,8 +676,8 @@ class Advit_Portals {
 			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'reception' ), true ) ) : ?>
 				<?php Advit_Class_Enrollment::render_review_panel(); ?>
 			<?php endif; ?>
-			<?php if ( 'teacher' === $role || advit_user_can( 'learning', 'view' ) ) : ?>
-				<div id="advit-dashboard-learning"><?php Advit_Learning::render_staff_panel( 'teacher' === $role ); ?></div>
+			<?php if ( 'teacher' !== $role && advit_user_can( 'learning', 'view' ) ) : ?>
+				<div id="advit-dashboard-learning"><?php Advit_Learning::render_staff_panel(); ?></div>
 			<?php endif; ?>
 			<?php if ( 'staff' === $role ) : ?>
 				<div class="advit-portal-card"><h2><?php esc_html_e( 'Staff workspace', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Open your WordPress admin workspace to use the student, attendance, and inquiry modules assigned to your role.', 'advit-ems' ); ?></p><a class="advit-portal-button" href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems' ) ); ?>"><?php esc_html_e( 'Open staff workspace', 'advit-ems' ); ?></a></div>
@@ -764,11 +767,22 @@ class Advit_Portals {
 			'teacher' => __( 'Teacher workspace', 'advit-ems' ),
 			'reception' => __( 'Reception', 'advit-ems' ),
 		);
-		$items = array(
-			array( 'url' => '#advit-dashboard-overview', 'label' => __( 'Overview', 'advit-ems' ) ),
-			array( 'url' => '#advit-dashboard-profile', 'label' => __( 'My profile', 'advit-ems' ) ),
-			array( 'url' => '#advit-dashboard-guide', 'label' => __( 'Dashboard guide', 'advit-ems' ) ),
-		);
+		$items = 'teacher' === $role
+			? array(
+				array( 'url' => '#advit-teacher-overview', 'label' => __( 'Overview', 'advit-ems' ) ),
+				array( 'url' => '#advit-dashboard-classes', 'label' => __( 'My classes', 'advit-ems' ) ),
+				array( 'url' => '#advit-student-details', 'label' => __( 'Students', 'advit-ems' ) ),
+				array( 'url' => '#advit-learning-tasks', 'label' => __( 'Assignments & tasks', 'advit-ems' ) ),
+				array( 'url' => '#advit-learning-upload-material', 'label' => __( 'Study materials', 'advit-ems' ) ),
+				array( 'url' => '#advit-teacher-attendance', 'label' => __( 'Attendance', 'advit-ems' ) ),
+				array( 'url' => '#advit-learning-calendar', 'label' => __( 'Learning calendar', 'advit-ems' ) ),
+				array( 'url' => '#advit-dashboard-profile', 'label' => __( 'My profile', 'advit-ems' ) ),
+			)
+			: array(
+				array( 'url' => '#advit-dashboard-overview', 'label' => __( 'Overview', 'advit-ems' ) ),
+				array( 'url' => '#advit-dashboard-profile', 'label' => __( 'My profile', 'advit-ems' ) ),
+				array( 'url' => '#advit-dashboard-guide', 'label' => __( 'Dashboard guide', 'advit-ems' ) ),
+			);
 
 		if ( $is_student ) {
 			if ( $student ) {
@@ -791,7 +805,7 @@ class Advit_Portals {
 				}
 				$items[] = array( 'url' => '#advit-dashboard-notifications', 'label' => __( 'Notifications', 'advit-ems' ) );
 			}
-		} else {
+		} elseif ( 'teacher' !== $role ) {
 			if ( advit_user_can( 'students', 'view' ) ) {
 				$items[] = array( 'url' => '#advit-student-details', 'label' => __( 'Students', 'advit-ems' ) );
 			}

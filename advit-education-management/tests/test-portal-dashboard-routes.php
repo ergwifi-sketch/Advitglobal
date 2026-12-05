@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WP_User {
 	public int $ID = 33;
 	public array $roles = array( 'administrator' );
+	public string $display_name = 'Test User';
 }
 
 class WP_Error {}
@@ -70,6 +71,30 @@ function esc_html__( string $text, string $domain = 'default' ): string {
 
 function esc_url( string $url ): string {
 	return $url;
+}
+
+function esc_html( string $text ): string {
+	return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' );
+}
+
+function esc_attr( string $text ): string {
+	return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' );
+}
+
+function esc_html_e( string $text, string $domain = 'default' ): void {
+	echo esc_html( $text );
+}
+
+function esc_attr_e( string $text, string $domain = 'default' ): void {
+	echo esc_attr( $text );
+}
+
+function get_user_meta( int $user_id, string $key, bool $single = false ) {
+	return 0;
+}
+
+function wp_logout_url( string $redirect = '' ): string {
+	return 'https://example.test/logout';
 }
 
 function get_page_by_path( string $slug ): ?object {
@@ -190,6 +215,22 @@ if ( $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
 unset( $_GET['dashboard_view'] );
 $GLOBALS['advit_test_user']->roles = array( 'administrator' );
 
+$dashboard_sidebar = new ReflectionMethod( Advit_Portals::class, 'render_dashboard_sidebar' );
+$dashboard_sidebar->setAccessible( true );
+$GLOBALS['advit_test_user']->roles = array( 'advit_teacher' );
+ob_start();
+$dashboard_sidebar->invoke( null, 'teacher', $GLOBALS['advit_test_user'] );
+$teacher_sidebar = (string) ob_get_clean();
+foreach ( array( '#advit-teacher-overview', '#advit-dashboard-classes', '#advit-student-details', '#advit-learning-tasks', '#advit-learning-upload-material', '#advit-teacher-attendance', '#advit-learning-calendar' ) as $teacher_section ) {
+	if ( false === strpos( $teacher_sidebar, 'href="' . $teacher_section . '"' ) ) {
+		$failures[] = 'teacher navigation should link to ' . $teacher_section;
+	}
+}
+if ( 1 !== substr_count( $teacher_sidebar, 'href="#advit-dashboard-classes"' ) ) {
+	$failures[] = 'teacher navigation should not duplicate the class schedule link';
+}
+$GLOBALS['advit_test_user']->roles = array( 'administrator' );
+
 $GLOBALS['advit_test_pages']['role-dashboard']->post_content = 'Existing dashboard introduction';
 $GLOBALS['advit_test_pages']['role-dashboard']->post_status = 'draft';
 $admin_login = Advit_Portals::render_login( array( 'portal' => 'admin' ) );
@@ -223,4 +264,4 @@ if ( $failures ) {
 	exit( 1 );
 }
 
-echo "14 portal-dashboard checks passed." . PHP_EOL;
+echo "22 portal-dashboard checks passed." . PHP_EOL;
