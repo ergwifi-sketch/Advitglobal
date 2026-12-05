@@ -62,7 +62,7 @@ class Advit_Student_Approvals {
 			$placeholders = implode( ', ', array_fill( 0, count( $user_ids ), '%d' ) );
 			$records = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT user_id, course_end_date FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND user_id IN ({$placeholders})",
+					"SELECT user_id, course_end_date, email FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND user_id IN ({$placeholders})",
 					$user_ids
 				)
 			);
@@ -93,9 +93,15 @@ class Advit_Student_Approvals {
 							$portal_status = (string) get_user_meta( $user->ID, 'advit_portal_status', true );
 							$student_record = $student_records[ (int) $user->ID ] ?? null;
 							$course_end_date = $student_record ? (string) $student_record->course_end_date : '';
+							$student_email = $student_record && is_email( (string) $student_record->email )
+								? (string) $student_record->email
+								: (string) get_user_meta( $user->ID, 'advit_archived_student_email', true );
+							if ( ! is_email( $student_email ) ) {
+								$student_email = $user->user_email;
+							}
 							?>
 							<tr>
-								<td><strong><?php echo esc_html( $user->display_name ); ?></strong><br><?php echo esc_html( $user->user_email ); ?></td>
+								<td><strong><?php echo esc_html( $user->display_name ); ?></strong><br><?php echo esc_html( $student_email ); ?></td>
 								<td><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_student_code', true ) ); ?></td>
 								<td><?php echo esc_html( ucfirst( $account_status ) ); ?></td>
 								<td><?php echo esc_html( '' !== $portal_status ? ucfirst( str_replace( '_', ' ', $portal_status ) ) : __( 'Legacy account', 'advit-ems' ) ); ?></td>
@@ -304,7 +310,7 @@ class Advit_Student_Approvals {
 					<tbody>
 						<?php foreach ( $users as $user ) : ?>
 							<tr>
-								<td><strong><?php echo esc_html( $user->display_name ); ?></strong><br><code><?php echo esc_html( $user->user_email ); ?></code></td>
+								<td><strong><?php echo esc_html( $user->display_name ); ?></strong><br><code><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_archived_student_email', true ) ?: $user->user_email ); ?></code></td>
 								<td><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_phone', true ) ); ?></td>
 								<td><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_course_interest', true ) ); ?><br><strong><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_target_score', true ) ); ?></strong></td>
 								<td><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_target_country', true ) ); ?></td>

@@ -38,13 +38,108 @@ $GLOBALS['advit_test_mail'] = array();
 $GLOBALS['advit_test_audit'] = array();
 $GLOBALS['advit_test_current_user_id'] = 1;
 $GLOBALS['advit_test_options'] = array();
+$GLOBALS['advit_test_user_meta'] = array();
+$GLOBALS['advit_test_users'] = array();
 
 function get_user_by( string $field, int $user_id ): ?WP_User {
-	return $GLOBALS['advit_test_user'];
+	if ( $GLOBALS['advit_test_user'] instanceof WP_User && $GLOBALS['advit_test_user']->ID === $user_id ) {
+		return $GLOBALS['advit_test_user'];
+	}
+	return $GLOBALS['advit_test_users'][ $user_id ] ?? null;
 }
 
 function get_user_meta( int $user_id, string $key, bool $single = false ): string {
-	return 'advit_phone' === $key ? '9841000000' : '';
+	if ( 'advit_phone' === $key ) {
+		return '9841000000';
+	}
+	return (string) ( $GLOBALS['advit_test_user_meta'][ $user_id ][ $key ] ?? '' );
+}
+
+function update_user_meta( int $user_id, string $key, string $value ): bool {
+	$GLOBALS['advit_test_user_meta'][ $user_id ][ $key ] = $value;
+	return true;
+}
+
+function delete_user_meta( int $user_id, string $key ): bool {
+	unset( $GLOBALS['advit_test_user_meta'][ $user_id ][ $key ] );
+	return true;
+}
+
+function email_exists( string $email ) {
+	$users = $GLOBALS['advit_test_users'];
+	if ( $GLOBALS['advit_test_user'] instanceof WP_User ) {
+		$users[ $GLOBALS['advit_test_user']->ID ] = $GLOBALS['advit_test_user'];
+	}
+	foreach ( $users as $user ) {
+		if ( strtolower( $user->user_email ) === strtolower( $email ) ) {
+			return $user->ID;
+		}
+	}
+	return false;
+}
+
+function wp_update_user( array $user_data ) {
+	$user_id = (int) ( $user_data['ID'] ?? 0 );
+	$user = get_user_by( 'id', $user_id );
+	if ( ! $user instanceof WP_User ) {
+		return false;
+	}
+	if ( isset( $user_data['user_email'] ) ) {
+		$user->user_email = $user_data['user_email'];
+	}
+	return $user->ID;
+}
+
+function wp_insert_user( array $user_data ) {
+	if ( email_exists( $user_data['user_email'] ) || username_exists( $user_data['user_login'] ) ) {
+		return 0;
+	}
+	$user_id = empty( $GLOBALS['advit_test_users'] ) ? 200 : max( array_keys( $GLOBALS['advit_test_users'] ) ) + 1;
+	$user = new WP_User( $user_id, $user_data['user_login'], $user_data['user_email'], $user_data['display_name'], array( $user_data['role'] ) );
+	$GLOBALS['advit_test_users'][ $user_id ] = $user;
+	foreach ( (array) ( $user_data['meta_input'] ?? array() ) as $key => $value ) {
+		update_user_meta( $user_id, (string) $key, (string) $value );
+	}
+	Advit_Account_Management::notify_admin_on_user_creation( $user_id );
+	return $user_id;
+}
+
+function username_exists( string $username ) {
+	$users = $GLOBALS['advit_test_users'];
+	if ( $GLOBALS['advit_test_user'] instanceof WP_User ) {
+		$users[ $GLOBALS['advit_test_user']->ID ] = $GLOBALS['advit_test_user'];
+	}
+	foreach ( $users as $user ) {
+		if ( $user->user_login === $username ) {
+			return $user->ID;
+		}
+	}
+	return false;
+}
+
+function sanitize_text_field( string $value ): string {
+	return trim( $value );
+}
+
+function sanitize_user( string $value, bool $strict = false ): string {
+	return preg_replace( '/[^a-zA-Z0-9 _.-]/', '', $value );
+}
+
+function sanitize_email( string $value ): string {
+	return filter_var( trim( $value ), FILTER_SANITIZE_EMAIL );
+}
+
+function validate_username( string $value ): bool {
+	return '' !== $value;
+}
+
+function is_email( string $value ): bool {
+	return false !== filter_var( $value, FILTER_VALIDATE_EMAIL );
+}
+
+function update_option( string $name, $value, $autoload = null ): bool {
+	$GLOBALS['advit_test_options'][ $name ] = $value;
+	return true;
 }
 
 function get_option( string $name, $default = false ) {
@@ -156,6 +251,40 @@ if ( 0 !== $reusable_account_method->invoke( null, $removed_account_email, $remo
 	$failures[] = 'an active managed account must not be reactivated as a duplicate';
 }
 
+$closed_student_email = 'closedstudent@example.com';
+$closed_student_id = 105;
+$GLOBALS['advit_test_user'] = new WP_User( $closed_student_id, 'closedstudent', $closed_student_email, 'Closed Student', array( 'advit_student' ) );
+$GLOBALS['advit_test_user_meta'][ $closed_student_id ]['advit_account_status'] = 'closed';
+$closed_student_method = new ReflectionMethod( 'Advit_Account_Management', 'closed_student_user_id' );
+$closed_student_method->setAccessible( true );
+if ( $closed_student_id !== $closed_student_method->invoke( null, $closed_student_email, $closed_student_id ) ) {
+	$failures[] = 'a closed student should release the email for a separate managed account';
+}
+if ( 0 !== $closed_student_method->invoke( null, 'different@example.com', $closed_student_id ) ) {
+	$failures[] = 'closed student email reuse must require the exact original email';
+}
+$GLOBALS['advit_test_user_meta'][ $closed_student_id ]['advit_account_status'] = 'active';
+if ( 0 !== $closed_student_method->invoke( null, $closed_student_email, $closed_student_id ) ) {
+	$failures[] = 'an active student email must not be released for another account';
+}
+$GLOBALS['advit_test_user_meta'][ $closed_student_id ]['advit_account_status'] = 'closed';
+$archive_email_method = new ReflectionMethod( 'Advit_Account_Management', 'archive_closed_student_email' );
+$archive_email_method->setAccessible( true );
+if ( ! $archive_email_method->invoke( null, $closed_student_id, $closed_student_email ) ) {
+	$failures[] = 'a closed student email should be archived before creating the separate account';
+} elseif (
+	$closed_student_email === $GLOBALS['advit_test_user']->user_email
+	|| $closed_student_email !== get_user_meta( $closed_student_id, 'advit_archived_student_email', true )
+) {
+	$failures[] = 'archiving should free the login email while preserving the original student email';
+}
+$restore_email_method = new ReflectionMethod( 'Advit_Account_Management', 'restore_closed_student_email' );
+$restore_email_method->setAccessible( true );
+$restore_email_method->invoke( null, $closed_student_id, $closed_student_email );
+if ( $closed_student_email !== $GLOBALS['advit_test_user']->user_email || '' !== get_user_meta( $closed_student_id, 'advit_archived_student_email', true ) ) {
+	$failures[] = 'failed new-account creation should restore the closed student email';
+}
+
 foreach (
 	array(
 		new WP_User( 101, 'newstudent', 'student@example.com', 'New Student', array( 'advit_student' ) ),
@@ -242,9 +371,42 @@ try {
 	}
 }
 
+$closed_student_user = new WP_User( 105, 'closedstudent', 'closedstudent@example.com', 'Closed Student', array( 'advit_student' ) );
+$GLOBALS['advit_test_user'] = $closed_student_user;
+$GLOBALS['advit_test_users'][ $closed_student_user->ID ] = $closed_student_user;
+$GLOBALS['advit_test_user_meta'][ $closed_student_user->ID ]['advit_account_status'] = 'closed';
+$_POST = array(
+	'display_name' => 'Former Student Staff',
+	'user_login'   => 'formerstudentstaff',
+	'user_email'   => $closed_student_user->user_email,
+	'phone'        => '9800000000',
+	'user_pass'    => 'safe-password-123',
+	'role'         => 'advit_teacher',
+);
+try {
+	Advit_Account_Management::handle_create();
+	$failures[] = 'closed student email reuse should redirect after creating a separate managed account';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/wp-admin/admin.php?page=advit-staff-accounts&account_created=sent' !== $error->getMessage() ) {
+		$failures[] = 'closed student email reuse should complete account creation successfully';
+	}
+}
+$new_managed_user_id = email_exists( 'closedstudent@example.com' );
+$new_managed_user = $new_managed_user_id ? get_user_by( 'id', (int) $new_managed_user_id ) : null;
+if (
+	! $new_managed_user instanceof WP_User
+	|| $new_managed_user->ID === $closed_student_user->ID
+	|| array( 'advit_teacher' ) !== $new_managed_user->roles
+	|| array( 'advit_student' ) !== $closed_student_user->roles
+	|| 'closed' !== get_user_meta( $closed_student_user->ID, 'advit_account_status', true )
+	|| 'closedstudent@example.com' !== get_user_meta( $closed_student_user->ID, 'advit_archived_student_email', true )
+) {
+	$failures[] = 'closed student history should remain separate while the new managed account owns the active email';
+}
+
 if ( $failures ) {
 	fwrite( STDERR, 'Failed: ' . implode( ', ', $failures ) . PHP_EOL );
 	exit( 1 );
 }
 
-echo "Account notification, password-reset, and role-change checks passed." . PHP_EOL;
+echo "Account notification, password-reset, role-change, and closed-student email-reuse checks passed." . PHP_EOL;

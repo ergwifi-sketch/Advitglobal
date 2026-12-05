@@ -632,8 +632,8 @@ class Advit_Portals {
 			<?php self::render_password_change_panel(); ?>
 			<?php self::render_dashboard_guide( $role ); ?>
 			<?php if ( 'finance_admin' === $role ) : ?>
-				<?php self::finance_dashboard(); ?>
-				<?php self::student_directory(); ?>
+				<?php self::finance_dashboard( false ); ?>
+				<?php self::student_directory( false ); ?>
 			<?php else : ?>
 			<div class="advit-portal-grid">
 				<?php self::kpi( __( 'Active students', 'advit-ems' ), (string) $student_count ); ?>
@@ -645,10 +645,10 @@ class Advit_Portals {
 					<?php self::kpi( __( 'New inquiries today', 'advit-ems' ), (string) $daily_inquiries ); ?>
 				<?php endif; ?>
 			</div>
-			<?php self::student_directory(); ?>
+			<?php self::student_directory( 'super_admin' === $role ); ?>
 			<?php if ( in_array( $role, array( 'super_admin', 'admin' ), true ) ) : ?>
 				<section>
-				<?php self::finance_dashboard(); ?>
+				<?php self::finance_dashboard( 'super_admin' === $role ); ?>
 				</section>
 			<?php endif; ?>
 			<?php endif; ?>
@@ -794,11 +794,10 @@ class Advit_Portals {
 						</a>
 					<?php endif; ?>
 				<?php endforeach; ?>
-				<a class="advit-dashboard-nav-signout" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">
-					<span class="advit-dashboard-nav-mark" aria-hidden="true"></span>
-					<?php esc_html_e( 'Sign out', 'advit-ems' ); ?>
-				</a>
 			</nav>
+			<a class="advit-dashboard-signout" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">
+				<?php esc_html_e( 'Sign out', 'advit-ems' ); ?>
+			</a>
 		</aside>
 		<?php
 	}
@@ -1186,7 +1185,7 @@ class Advit_Portals {
 		exit;
 	}
 
-	private static function student_directory(): void {
+	private static function student_directory( bool $collapsible = false ): void {
 		if ( ! advit_user_can( 'students', 'view' ) ) {
 			return;
 		}
@@ -1208,8 +1207,14 @@ class Advit_Portals {
 		$list_sql = "SELECT s.id, s.student_code, s.full_name, s.phone, s.email, s.course_slug, s.exam_type, s.target_score, s.target_country, s.batch_code FROM {$students_table} s{$join} WHERE {$base_where} ORDER BY s.full_name ASC LIMIT 100";
 		$students = $wpdb->get_results( $list_sql );
 		?>
-		<div class="advit-portal-card" id="advit-student-details">
-			<h2><?php esc_html_e( 'Student goals and contact details', 'advit-ems' ); ?></h2>
+		<?php if ( $collapsible ) : ?>
+			<details class="advit-portal-card advit-dashboard-section-disclosure" id="advit-student-details" <?php echo $student_id > 0 ? 'open' : ''; ?>>
+				<summary><h2><?php esc_html_e( 'Student goals and contact details', 'advit-ems' ); ?></h2><span class="advit-dashboard-disclosure-icon" aria-hidden="true"></span></summary>
+				<div class="advit-dashboard-section-content">
+		<?php else : ?>
+			<div class="advit-portal-card" id="advit-student-details">
+				<h2><?php esc_html_e( 'Student goals and contact details', 'advit-ems' ); ?></h2>
+		<?php endif; ?>
 			<?php if ( $student_id > 0 && ! $selected ) : ?>
 				<p role="alert"><?php esc_html_e( 'This student is unavailable or is not in your assigned teaching batches.', 'advit-ems' ); ?></p>
 			<?php elseif ( $selected ) : ?>
@@ -1231,7 +1236,12 @@ class Advit_Portals {
 				<?php endforeach; ?>
 				</tbody></table></div>
 			<?php endif; ?>
-		</div>
+		<?php if ( $collapsible ) : ?>
+				</div>
+			</details>
+		<?php else : ?>
+			</div>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -1475,7 +1485,7 @@ class Advit_Portals {
 		<?php
 	}
 
-	private static function finance_dashboard(): void {
+	private static function finance_dashboard( bool $collapsible = false ): void {
 		global $wpdb;
 		$today = current_time( 'Y-m-d' );
 		$year_start = substr( $today, 0, 4 ) . '-01-01';
@@ -1519,11 +1529,21 @@ class Advit_Portals {
 				<?php endif; ?>
 			</nav>
 			<p class="advit-finance-data-note"><?php esc_html_e( 'Reports use recorded ADVIT transactions. Separate bank balances and vendor-payable settlements are not currently tracked.', 'advit-ems' ); ?></p>
-			<section class="advit-finance-overview" id="advit-finance-overview" aria-labelledby="advit-finance-overview-title">
-				<div class="advit-finance-section-heading">
-					<div><span class="advit-finance-eyebrow"><?php esc_html_e( 'ADVIT FINANCE', 'advit-ems' ); ?></span><h2 id="advit-finance-overview-title"><?php esc_html_e( 'Accounts overview', 'advit-ems' ); ?></h2></div>
-					<p><?php printf( esc_html__( 'Verified collections and approved office expenses · January 1 to %s', 'advit-ems' ), esc_html( wp_date( 'M j, Y', strtotime( $today ) ) ) ); ?></p>
-				</div>
+			<?php if ( $collapsible ) : ?>
+				<details class="advit-finance-overview advit-dashboard-section-disclosure" id="advit-finance-overview" aria-labelledby="advit-finance-overview-title">
+					<summary class="advit-finance-section-heading">
+						<div><span class="advit-finance-eyebrow"><?php esc_html_e( 'ADVIT FINANCE', 'advit-ems' ); ?></span><h2 id="advit-finance-overview-title"><?php esc_html_e( 'Accounts overview', 'advit-ems' ); ?></h2></div>
+						<p><?php printf( esc_html__( 'Verified collections and approved office expenses · January 1 to %s', 'advit-ems' ), esc_html( wp_date( 'M j, Y', strtotime( $today ) ) ) ); ?></p>
+						<span class="advit-dashboard-disclosure-icon" aria-hidden="true"></span>
+					</summary>
+					<div class="advit-dashboard-section-content">
+			<?php else : ?>
+				<section class="advit-finance-overview" id="advit-finance-overview" aria-labelledby="advit-finance-overview-title">
+					<div class="advit-finance-section-heading">
+						<div><span class="advit-finance-eyebrow"><?php esc_html_e( 'ADVIT FINANCE', 'advit-ems' ); ?></span><h2 id="advit-finance-overview-title"><?php esc_html_e( 'Accounts overview', 'advit-ems' ); ?></h2></div>
+						<p><?php printf( esc_html__( 'Verified collections and approved office expenses · January 1 to %s', 'advit-ems' ), esc_html( wp_date( 'M j, Y', strtotime( $today ) ) ) ); ?></p>
+					</div>
+			<?php endif; ?>
 				<div class="advit-finance-stat-grid">
 					<?php self::kpi( __( 'Total income', 'advit-ems' ), self::money( $income ) ); ?>
 					<?php self::kpi( __( 'Total expenses', 'advit-ems' ), self::money( $expenses ) ); ?>
@@ -1532,7 +1552,12 @@ class Advit_Portals {
 					<?php self::kpi( __( 'QR payments awaiting review', 'advit-ems' ), (string) $pending_submissions ); ?>
 					<?php self::kpi( __( 'Verified transactions this year', 'advit-ems' ), (string) $income_transactions ); ?>
 				</div>
-			</section>
+			<?php if ( $collapsible ) : ?>
+					</div>
+				</details>
+			<?php else : ?>
+				</section>
+			<?php endif; ?>
 			<div class="advit-finance-chart-grid" id="advit-finance-reports">
 				<?php self::income_expense_chart(); ?>
 				<?php self::expense_breakdown_chart( $year_start, $today ); ?>

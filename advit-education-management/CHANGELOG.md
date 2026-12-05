@@ -1,5 +1,15 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.40]
+### Added
+- Super Admin can collapse or expand the student-goals and accounts-overview panels to save dashboard space.
+### Fixed
+- Closed student accounts retain their student/payment history while their email can be reused for a separate managed account.
+
+## [1.9.39]
+### Fixed
+- Kept a single Sign out action in the site header and removed the duplicate from dashboard sidebars.
+
 ## [1.9.38]
 ### Fixed
 - WordPress Administrators and ADVIT Super Admin can enter wp-admin after login; ADVIT Admin remains limited to the separate portal dashboard.

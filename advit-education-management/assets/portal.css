@@ -317,6 +317,66 @@
 	font-size: 1.25rem;
 }
 
+.advit-dashboard-section-disclosure {
+	padding: 0;
+}
+
+.advit-dashboard-section-disclosure > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: clamp(18px, 3vw, 28px);
+	cursor: pointer;
+	list-style: none;
+}
+
+.advit-dashboard-section-disclosure > summary::-webkit-details-marker {
+	display: none;
+}
+
+.advit-dashboard-section-disclosure > summary:focus-visible {
+	outline: 3px solid rgba(185, 140, 70, .5);
+	outline-offset: 3px;
+}
+
+.advit-dashboard-section-disclosure > summary h2 {
+	margin: 0;
+}
+
+.advit-dashboard-disclosure-icon {
+	display: grid;
+	width: 30px;
+	height: 30px;
+	flex: 0 0 30px;
+	place-items: center;
+	border: 1px solid currentColor;
+	border-radius: 50%;
+	color: #9a6f2d;
+	font-size: 1.3rem;
+	line-height: 1;
+}
+
+.advit-dashboard-disclosure-icon::before {
+	content: "+";
+}
+
+.advit-dashboard-section-disclosure[open] > summary .advit-dashboard-disclosure-icon::before {
+	content: "−";
+}
+
+.advit-dashboard-section-content {
+	padding: 0 clamp(18px, 3vw, 28px) clamp(18px, 3vw, 28px);
+}
+
+.advit-finance-overview.advit-dashboard-section-disclosure > summary {
+	margin-bottom: 0;
+}
+
+.advit-finance-overview.advit-dashboard-section-disclosure[open] > summary {
+	margin-bottom: 14px;
+}
+
 .advit-payment-lock-card {
 	border-color: #e7c56e;
 	background: linear-gradient(135deg, #fffdf6, #fff);

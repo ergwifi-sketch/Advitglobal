@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.29]
+### Fixed
+- Kept a single Sign out action in the dashboard sidebar; the site header no longer duplicates it on dashboards.
+
 ## [1.9.28]
 ### Fixed
 - Removed the duplicate Dashboard button from the primary header on signed-in role dashboard pages.

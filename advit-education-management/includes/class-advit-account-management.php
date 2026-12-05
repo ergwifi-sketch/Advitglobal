@@ -13,6 +13,7 @@ class Advit_Account_Management {
 
 	private const NOTIFICATION_EMAIL = 'advitglobaleducation@gmail.com';
 	private const REMOVED_ACCOUNTS_OPTION = 'advit_removed_managed_account_ids';
+	private const ARCHIVED_STUDENT_EMAIL_META = 'advit_archived_student_email';
 	private static bool $admin_notification_sent = false;
 
 	private const MANAGED_ROLES = array(
@@ -68,7 +69,7 @@ class Advit_Account_Management {
 		?>
 		<div class="wrap advit-ems-wrap">
 			<h1><?php esc_html_e( 'ADVIT Account Management', 'advit-ems' ); ?></h1>
-			<p><?php esc_html_e( 'Create Staff, Accounts, Reception, Teacher, and ADVIT Admin portal accounts. The setup invitation goes to the email address entered for that account; a separate notification goes to the ADVIT admin email. Students register themselves and can be closed from Student Accounts while preserving their records. Super Admin accounts continue to use WordPress Users.', 'advit-ems' ); ?></p>
+			<p><?php esc_html_e( 'Create Staff, Accounts, Reception, Teacher, and ADVIT Admin portal accounts. The setup invitation goes to the email address entered for that account; a separate notification goes to the ADVIT admin email. Students register themselves and can be closed from Student Accounts while preserving their records; after closure, their email can be used for a separate managed account with a different username. Super Admin accounts continue to use WordPress Users.', 'advit-ems' ); ?></p>
 			<?php if ( 'sent' === $status ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Account created. The setup invitation was accepted by the site mail service for the email address entered for this staff account. The separate admin notification was accepted for advitglobaleducation@gmail.com. If the staff member cannot find the invitation, ask them to check spam or use Send reset link in Managed ADVIT accounts.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'partial' === $status ) : ?>
@@ -77,9 +78,13 @@ class Advit_Account_Management {
 				<div class="notice notice-error is-dismissible"><p>
 					<?php
 					if ( 'username_exists' === $error ) {
-						esc_html_e( 'That username is already in use. If you are reusing a removed account, enter its previous username.', 'advit-ems' );
+						esc_html_e( 'That username is already in use. Choose a unique username, or use the previous username when reactivating a removed account.', 'advit-ems' );
+					} elseif ( 'closed_student_username_exists' === $error ) {
+						esc_html_e( 'That username belongs to the closed student record. Choose a different username for the new account.', 'advit-ems' );
 					} elseif ( 'email_exists' === $error ) {
-						esc_html_e( 'That email is linked to an active account. Remove that account first, then reuse the email address.', 'advit-ems' );
+						esc_html_e( 'That email is linked to an active account. Close the student account or remove the managed account before reusing the email address.', 'advit-ems' );
+					} elseif ( 'student_email_archive_failed' === $error ) {
+						esc_html_e( 'The closed student email could not be safely released. No new account was created; please try again or contact the administrator.', 'advit-ems' );
 					} elseif ( 'password' === $error ) {
 						esc_html_e( 'Choose an initial password with at least 8 characters.', 'advit-ems' );
 					} else {
@@ -247,14 +252,16 @@ class Advit_Account_Management {
 		}
 		$existing_email_user_id = email_exists( $user_email );
 		$reusable_user_id = self::reusable_removed_account_id( $user_email, $existing_email_user_id );
-		if ( $existing_email_user_id && ! $reusable_user_id ) {
+		$closed_student_user_id = self::closed_student_user_id( $user_email, $existing_email_user_id );
+		if ( $existing_email_user_id && ! $reusable_user_id && ! $closed_student_user_id ) {
 			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => 'email_exists' ) );
 			self::redirect_account_creation( 'failed', 'email_exists' );
 		}
 		$username_owner_id = username_exists( $user_login );
 		if ( $username_owner_id && (int) $username_owner_id !== $reusable_user_id ) {
-			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => 'username_exists' ) );
-			self::redirect_account_creation( 'failed', 'username_exists' );
+			$error = (int) $username_owner_id === $closed_student_user_id ? 'closed_student_username_exists' : 'username_exists';
+			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role, 'reason' => $error ) );
+			self::redirect_account_creation( 'failed', $error );
 		}
 		if ( $reusable_user_id ) {
 			$reusable_user = get_user_by( 'id', $reusable_user_id );
@@ -278,6 +285,15 @@ class Advit_Account_Management {
 			'meta_input'   => array( 'advit_phone' => $phone ),
 			'role'         => $role,
 		);
+		$archived_student_email = false;
+		if ( $closed_student_user_id ) {
+			$archived_student_email = self::archive_closed_student_email( $closed_student_user_id, $user_email );
+			if ( ! $archived_student_email ) {
+				error_log( 'ADVIT could not release the email for closed student user ID ' . $closed_student_user_id );
+				advit_audit( 'closed_student_email_reuse_failed', 'accounts', $closed_student_user_id, array( 'role' => $role ) );
+				self::redirect_account_creation( 'failed', 'student_email_archive_failed' );
+			}
+		}
 		if ( $reusable_user_id ) {
 			unset( $user_data['user_login'], $user_data['role'], $user_data['meta_input'] );
 			$user_data['ID'] = $reusable_user_id;
@@ -304,6 +320,9 @@ class Advit_Account_Management {
 			$user_id = wp_insert_user( $user_data );
 		}
 		if ( is_wp_error( $user_id ) || ! $user_id ) {
+			if ( $archived_student_email ) {
+				self::restore_closed_student_email( $closed_student_user_id, $user_email );
+			}
 			$error = is_wp_error( $user_id ) ? $user_id->get_error_message() : 'No user ID was returned.';
 			error_log( 'ADVIT account creation failed: ' . $error );
 			advit_audit( 'staff_account_creation_failed', 'accounts', 0, array( 'role' => $role ) );
@@ -554,6 +573,87 @@ class Advit_Account_Management {
 		}
 
 		return $existing_user_id;
+	}
+
+	private static function closed_student_user_id( string $email, $existing_user_id ): int {
+		$existing_user_id = absint( $existing_user_id );
+		if ( ! $existing_user_id ) {
+			return 0;
+		}
+
+		$user = get_user_by( 'id', $existing_user_id );
+		if (
+			! $user instanceof WP_User
+			|| strtolower( trim( $user->user_email ) ) !== strtolower( trim( $email ) )
+			|| array( 'advit_student' ) !== array_values( (array) $user->roles )
+			|| 'closed' !== (string) get_user_meta( $existing_user_id, 'advit_account_status', true )
+			|| user_can( $user, 'manage_options' )
+			|| user_can( $user, 'advit_manage_staff' )
+		) {
+			return 0;
+		}
+
+		return $existing_user_id;
+	}
+
+	private static function archive_closed_student_email( int $user_id, string $email ): bool {
+		$replacement_email = sprintf(
+			'closed-student-%d-%s@advit.invalid',
+			$user_id,
+			substr( hash( 'sha256', strtolower( trim( $email ) ) ), 0, 12 )
+		);
+		if ( email_exists( $replacement_email ) ) {
+			return false;
+		}
+
+		update_user_meta( $user_id, self::ARCHIVED_STUDENT_EMAIL_META, $email );
+		if ( strtolower( trim( (string) get_user_meta( $user_id, self::ARCHIVED_STUDENT_EMAIL_META, true ) ) ) !== strtolower( trim( $email ) ) ) {
+			delete_user_meta( $user_id, self::ARCHIVED_STUDENT_EMAIL_META );
+			return false;
+		}
+
+		$result = wp_update_user(
+			array(
+				'ID'         => $user_id,
+				'user_email' => $replacement_email,
+			)
+		);
+		if ( is_wp_error( $result ) || ! $result ) {
+			delete_user_meta( $user_id, self::ARCHIVED_STUDENT_EMAIL_META );
+			return false;
+		}
+		$archived_user = get_user_by( 'id', $user_id );
+		if ( ! $archived_user instanceof WP_User || strtolower( trim( $archived_user->user_email ) ) !== strtolower( trim( $replacement_email ) ) ) {
+			$restore_result = wp_update_user(
+				array(
+					'ID'         => $user_id,
+					'user_email' => $email,
+				)
+			);
+			if ( is_wp_error( $restore_result ) || ! $restore_result ) {
+				error_log( 'ADVIT could not restore the original email for closed student user ID ' . $user_id );
+			} else {
+				delete_user_meta( $user_id, self::ARCHIVED_STUDENT_EMAIL_META );
+			}
+			return false;
+		}
+
+		return true;
+	}
+
+	private static function restore_closed_student_email( int $user_id, string $email ): void {
+		$result = wp_update_user(
+			array(
+				'ID'         => $user_id,
+				'user_email' => $email,
+			)
+		);
+		if ( is_wp_error( $result ) || ! $result ) {
+			error_log( 'ADVIT could not restore the original email for closed student user ID ' . $user_id );
+			return;
+		}
+
+		delete_user_meta( $user_id, self::ARCHIVED_STUDENT_EMAIL_META );
 	}
 
 	private static function account_email_key( string $email ): string {
