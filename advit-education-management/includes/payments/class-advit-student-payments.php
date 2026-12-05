@@ -53,9 +53,9 @@ class Advit_Student_Payments {
 		if ( ! $student || (int) $student->user_id !== get_current_user_id() || 'paid' !== (string) $student->billing_mode || (float) $student->total_fee <= (float) $student->total_paid ) {
 			return;
 		}
-		$pending = $wpdb->get_row(
+		$latest_submission = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT amount, transaction_reference, submitted_at FROM {$wpdb->prefix}advit_payment_submissions WHERE student_id = %d AND status = 'pending' ORDER BY id DESC LIMIT 1",
+				"SELECT amount, transaction_reference, submitted_at, status FROM {$wpdb->prefix}advit_payment_submissions WHERE student_id = %d ORDER BY id DESC LIMIT 1",
 				$student_id
 			)
 		);
@@ -69,8 +69,11 @@ class Advit_Student_Payments {
 			<?php elseif ( 'error' === $status ) : ?>
 				<p class="advit-portal-error" role="alert"><?php esc_html_e( 'We could not submit that payment reference. Check the amount and reference, then try again or contact ADVIT.', 'advit-ems' ); ?></p>
 			<?php endif; ?>
-			<?php if ( $pending ) : ?>
-				<p><?php printf( esc_html__( 'A payment of NPR %1$s (reference %2$s) is already pending verification.', 'advit-ems' ), esc_html( number_format_i18n( (float) $pending->amount, 2 ) ), esc_html( $pending->transaction_reference ) ); ?></p>
+			<?php if ( $latest_submission ) : ?>
+				<p><?php echo Advit_Admin::status_badge( (string) $latest_submission->status ); ?> <?php printf( esc_html__( 'Latest payment: NPR %1$s · reference %2$s · %3$s', 'advit-ems' ), esc_html( number_format_i18n( (float) $latest_submission->amount, 2 ) ), esc_html( $latest_submission->transaction_reference ), esc_html( $latest_submission->submitted_at ) ); ?></p>
+			<?php endif; ?>
+			<?php if ( $latest_submission && 'pending' === (string) $latest_submission->status ) : ?>
+				<p><?php esc_html_e( 'This payment is waiting for staff verification. You can submit another payment after the current one is reviewed.', 'advit-ems' ); ?></p>
 			<?php elseif ( empty( $settings['enabled'] ) || '' === $settings['qr_image_url'] ) : ?>
 				<p><?php esc_html_e( 'Online QR payment is not configured yet. Please contact the ADVIT office to arrange payment.', 'advit-ems' ); ?></p>
 			<?php else : ?>
@@ -155,8 +158,8 @@ class Advit_Student_Payments {
 		}
 		global $wpdb;
 		$settings = self::get_settings();
-		$pending = $wpdb->get_results(
-			"SELECT p.*, s.full_name, s.student_code FROM {$wpdb->prefix}advit_payment_submissions p LEFT JOIN {$wpdb->prefix}advit_students s ON s.id = p.student_id WHERE p.status = 'pending' ORDER BY p.submitted_at ASC LIMIT 100"
+		$submissions = $wpdb->get_results(
+			"SELECT p.*, s.full_name, s.student_code FROM {$wpdb->prefix}advit_payment_submissions p LEFT JOIN {$wpdb->prefix}advit_students s ON s.id = p.student_id ORDER BY p.submitted_at DESC LIMIT 100"
 		);
 		$notice = isset( $_GET['payment_reviewed'] ) && is_string( $_GET['payment_reviewed'] ) ? sanitize_key( wp_unslash( $_GET['payment_reviewed'] ) ) : '';
 		?>
@@ -191,20 +194,24 @@ class Advit_Student_Payments {
 				<p><label for="advit-payment-instructions"><?php esc_html_e( 'Student instructions', 'advit-ems' ); ?></label><br><textarea id="advit-payment-instructions" name="instructions" class="large-text" rows="3" maxlength="800"><?php echo esc_textarea( $settings['instructions'] ); ?></textarea></p>
 				<?php submit_button( __( 'Save QR Payment Settings', 'advit-ems' ) ); ?>
 			</form>
-			<h2><?php esc_html_e( 'Pending student payment references', 'advit-ems' ); ?></h2>
-			<?php if ( empty( $pending ) ) : ?>
-				<p><?php esc_html_e( 'No payment references are waiting for review.', 'advit-ems' ); ?></p>
+			<h2><?php esc_html_e( 'Recent student payment references', 'advit-ems' ); ?></h2>
+			<?php if ( empty( $submissions ) ) : ?>
+				<p><?php esc_html_e( 'No student payment references have been submitted.', 'advit-ems' ); ?></p>
 			<?php else : ?>
 				<table class="wp-list-table widefat fixed striped">
-					<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Amount', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Transaction reference', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Submitted', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Decision', 'advit-ems' ); ?></th></tr></thead>
+					<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Amount', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Transaction reference', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Submitted', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Decision', 'advit-ems' ); ?></th></tr></thead>
 					<tbody>
-						<?php foreach ( $pending as $item ) : ?>
+						<?php foreach ( $submissions as $item ) : ?>
 							<tr>
 								<td><?php echo esc_html( $item->student_code . ' — ' . $item->full_name ); ?></td>
 								<td><?php echo esc_html( 'NPR ' . number_format_i18n( (float) $item->amount, 2 ) ); ?></td>
 								<td><code><?php echo esc_html( $item->transaction_reference ); ?></code></td>
 								<td><?php echo esc_html( $item->submitted_at ); ?></td>
 								<td>
+									<?php echo Advit_Admin::status_badge( (string) $item->status ); ?>
+								</td>
+								<td>
+									<?php if ( 'pending' === (string) $item->status ) : ?>
 									<?php foreach ( array( 'verify' => __( 'Verify & record payment', 'advit-ems' ), 'reject' => __( 'Reject', 'advit-ems' ) ) as $decision => $label ) : ?>
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin:0 6px 6px 0">
 											<?php wp_nonce_field( 'advit_review_student_payment_' . (int) $item->id ); ?>
@@ -214,6 +221,9 @@ class Advit_Student_Payments {
 											<button type="submit" class="button <?php echo 'verify' === $decision ? 'button-primary' : ''; ?>"><?php echo esc_html( $label ); ?></button>
 										</form>
 									<?php endforeach; ?>
+									<?php else : ?>
+										&mdash;
+									<?php endif; ?>
 								</td>
 							</tr>
 						<?php endforeach; ?>

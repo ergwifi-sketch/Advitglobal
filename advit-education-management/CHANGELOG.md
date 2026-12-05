@@ -1,5 +1,21 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.47]
+### Added
+- Destination presets for 211 countries and territories, including Nepal with Kathmandu coordinates.
+- Clear approval and rejection badges across student, class, booking, payment, study-abroad, and voucher review screens.
+- Recent student payment and voucher order history with visible reviewed statuses.
+- Audit-log pagination with 50 rows per page and selected-entry archiving that preserves the hash chain.
+### Fixed
+- Homepage advertisement images fall back to their original attachment URL when a large image size is unavailable.
+
+## [1.9.46]
+### Added
+- Separate admin-configurable booking schedules for each service, with a maximum 180-day booking horizon and service-aware rescheduling.
+- Teacher workspace for assigned class batches, including schedule/live status, attendance, tasks, batch announcements, and study materials with previews.
+- Staff accounts assigned as batch teachers can switch between their Staff and Teacher workspaces.
+- Public mock-test calendars can filter by test type and show all scheduled events when a visitor selects a date.
+
 ## [1.9.45]
 ### Added
 - Admins can configure one notification/contact email used for admin alerts and the public Contact Us page.

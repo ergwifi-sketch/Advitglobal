@@ -21,6 +21,17 @@ function current_time( string $type ): string {
 	return 'Y-m-d' === $type ? ( new DateTimeImmutable( 'now', wp_timezone() ) )->format( 'Y-m-d' ) : '';
 }
 
+function absint( $value ): int {
+	return abs( (int) $value );
+}
+
+function get_option( string $key, $default = false ) {
+	return 'advit_booking_settings' === $key
+		? array( 'services' => array( 'online_class' => array( 'enabled' => true, 'horizon_days' => 180 ) ) )
+		: $default;
+}
+
+require_once __DIR__ . '/../includes/class-advit-bookings.php';
 require_once __DIR__ . '/../includes/class-advit-class-enrollment.php';
 
 $validate_date = new ReflectionMethod( 'Advit_Class_Enrollment', 'valid_scheduled_date' );
@@ -38,6 +49,15 @@ $assertions = array(
 	'accepts a future date matching the batch weekday' => $validate_date->invoke( null, $batch, $first_date->format( 'Y-m-d' ) ),
 	'rejects a future date on a different weekday' => ! $validate_date->invoke( null, $batch, $second_date->format( 'Y-m-d' ) ),
 	'rejects a date outside the published range' => ! $validate_date->invoke( null, $batch, $today->modify( '+31 days' )->format( 'Y-m-d' ) ),
+	'rejects an online class date beyond the configured six-month horizon' => ! $validate_date->invoke(
+		null,
+		(object) array(
+			'start_date' => $today->format( 'Y-m-d' ),
+			'end_date' => $today->modify( '+200 days' )->format( 'Y-m-d' ),
+			'class_days' => $today->modify( '+181 days' )->format( 'l' ),
+		),
+		$today->modify( '+181 days' )->format( 'Y-m-d' )
+	),
 	'rejects a past date even when its weekday matches' => ! $validate_date->invoke(
 		null,
 		(object) array(

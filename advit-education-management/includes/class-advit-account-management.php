@@ -177,7 +177,7 @@ class Advit_Account_Management {
 										<option value="<?php echo esc_attr( $role ); ?>"><?php echo esc_html( $label ); ?></option>
 									<?php endforeach; ?>
 								</select>
-								<p class="description"><?php esc_html_e( 'Student accounts are created by student registration. Super Admin uses WordPress login and is managed through WordPress Users.', 'advit-ems' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Student accounts are created by student registration. Assign a Teacher or Staff account to a class batch to enable its teaching workspace; a Staff account can switch between Staff and Teacher views. Super Admin uses WordPress login and is managed through WordPress Users.', 'advit-ems' ); ?></p>
 							</td>
 						</tr>
 					</table>

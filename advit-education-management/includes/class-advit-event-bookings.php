@@ -43,15 +43,36 @@ class Advit_Event_Bookings {
 		$first_day = new DateTimeImmutable( sprintf( '%04d-%02d-01', $year, $month ), wp_timezone() );
 		$month_start = $first_day->format( 'Y-m-01' );
 		$month_end = $first_day->modify( 'last day of this month' )->format( 'Y-m-d' );
+		$exam_filter = isset( $_GET['event_exam'] ) && is_string( $_GET['event_exam'] ) ? sanitize_key( wp_unslash( $_GET['event_exam'] ) ) : 'all';
+		$exam_filters = array(
+			'all' => __( 'All tests and demo classes', 'advit-ems' ),
+			'pte_academic' => __( 'PTE Academic mock test', 'advit-ems' ),
+			'ielts' => __( 'IELTS mock test', 'advit-ems' ),
+			'duolingo' => __( 'Duolingo English Test mock', 'advit-ems' ),
+			'general' => __( 'Other mock tests', 'advit-ems' ),
+			'demo' => __( 'Demo class', 'advit-ems' ),
+		);
+		if ( ! isset( $exam_filters[ $exam_filter ] ) || ( 'demo_session' === $type && ! in_array( $exam_filter, array( 'all', 'demo' ), true ) ) || ( 'mock_test' === $type && 'demo' === $exam_filter ) ) {
+			$exam_filter = 'all';
+		}
 		$where_type = '' !== $type ? ' AND e.event_type = %s' : '';
-		$event_query = "SELECT e.*, (SELECT COUNT(*) FROM {$wpdb->prefix}advit_event_bookings b WHERE b.event_id = e.id AND b.status IN ('pending','confirmed')) AS reserved
-			FROM {$table} e
-			WHERE e.status = 'published' AND e.event_date BETWEEN %s AND %s {$where_type}
-			ORDER BY e.event_date ASC, e.start_time ASC";
+		$where_exam = '';
 		$event_args = array( $month_start, $month_end );
 		if ( '' !== $type ) {
 			$event_args[] = $type;
 		}
+		if ( 'demo' === $exam_filter ) {
+			$where_exam = ' AND e.event_type = %s';
+			$event_args[] = 'demo_session';
+		} elseif ( 'all' !== $exam_filter ) {
+			$where_exam = ' AND e.event_type = %s AND e.exam_type = %s';
+			$event_args[] = 'mock_test';
+			$event_args[] = $exam_filter;
+		}
+		$event_query = "SELECT e.*, (SELECT COUNT(*) FROM {$wpdb->prefix}advit_event_bookings b WHERE b.event_id = e.id AND b.status IN ('pending','confirmed')) AS reserved
+			FROM {$table} e
+			WHERE e.status = 'published' AND e.event_date BETWEEN %s AND %s {$where_type}{$where_exam}
+			ORDER BY e.event_date ASC, e.start_time ASC";
 		$events = $wpdb->get_results( $wpdb->prepare( $event_query, $event_args ) );
 		if ( null === $events ) {
 			error_log( 'ADVIT public event calendar query failed: ' . $wpdb->last_error );
@@ -63,15 +84,30 @@ class Advit_Event_Bookings {
 		}
 		$prev = $first_day->modify( '-1 month' );
 		$next = $first_day->modify( '+1 month' );
-		$return_url = remove_query_arg( array( 'advit_event_booking', 'advit_event_id', 'advit_event_type' ), is_front_page() ? home_url( '/' ) : ( get_permalink() ?: home_url( '/' ) ) );
+		$return_url = remove_query_arg( array( 'advit_event_booking', 'advit_event_id', 'advit_event_type', 'event_date', 'event_exam' ), is_front_page() ? home_url( '/' ) : ( get_permalink() ?: home_url( '/' ) ) );
 		$return_url = add_query_arg( array( 'event_month' => $month, 'event_year' => $year ), $return_url );
 		$status = isset( $_GET['advit_event_booking'] ) && is_string( $_GET['advit_event_booking'] ) ? sanitize_key( wp_unslash( $_GET['advit_event_booking'] ) ) : '';
 		$selected_event = isset( $_GET['advit_event_id'] ) && is_string( $_GET['advit_event_id'] ) ? absint( wp_unslash( $_GET['advit_event_id'] ) ) : 0;
+		$selected_date = isset( $_GET['event_date'] ) && is_string( $_GET['event_date'] ) ? sanitize_text_field( wp_unslash( $_GET['event_date'] ) ) : '';
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $selected_date ) || ! checkdate( (int) substr( $selected_date, 5, 2 ), (int) substr( $selected_date, 8, 2 ), (int) substr( $selected_date, 0, 4 ) ) || substr( $selected_date, 0, 7 ) !== $first_day->format( 'Y-m' ) ) {
+			$selected_date = '';
+		}
+		if ( '' !== $selected_date && ! isset( $event_dates[ $selected_date ] ) ) {
+			$selected_date = '';
+		}
 		$status_type = isset( $_GET['advit_event_type'] ) && is_string( $_GET['advit_event_type'] ) ? sanitize_key( wp_unslash( $_GET['advit_event_type'] ) ) : '';
 		$show_status = '' === $type || '' === $status_type || $status_type === $type;
 		$calendar_heading_id = '' !== $type ? 'advit-event-calendar-title-' . $type : 'advit-event-calendar-title';
-		$prev_url = add_query_arg( array( 'event_month' => $prev->format( 'n' ), 'event_year' => $prev->format( 'Y' ) ), $return_url );
-		$next_url = add_query_arg( array( 'event_month' => $next->format( 'n' ), 'event_year' => $next->format( 'Y' ) ), $return_url );
+		$prev_url = add_query_arg( array( 'event_month' => $prev->format( 'n' ), 'event_year' => $prev->format( 'Y' ), 'event_exam' => $exam_filter ), $return_url );
+		$next_url = add_query_arg( array( 'event_month' => $next->format( 'n' ), 'event_year' => $next->format( 'Y' ), 'event_exam' => $exam_filter ), $return_url );
+		$visible_events = '' === $selected_date ? $events : array_values( array_filter( $events, static fn( $event ): bool => $selected_date === (string) $event->event_date ) );
+		$filter_options = $exam_filters;
+		if ( 'demo_session' === $type ) {
+			$filter_options = array_intersect_key( $exam_filters, array_flip( array( 'all', 'demo' ) ) );
+		} elseif ( 'mock_test' === $type ) {
+			unset( $filter_options['demo'] );
+		}
+		$filter_action = remove_query_arg( array( 'event_date', 'event_exam' ), $return_url );
 		ob_start();
 		?>
 		<section class="advit-event-calendar" aria-labelledby="<?php echo esc_attr( $calendar_heading_id ); ?>">
@@ -87,6 +123,18 @@ class Advit_Event_Bookings {
 			<?php elseif ( $show_status && 'error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'The request could not be submitted. Check your details and try again.', 'advit-ems' ); ?></div>
 			<?php elseif ( $show_status && 'notification_error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Your request was saved, but staff notification could not be confirmed. Please contact ADVIT to verify it.', 'advit-ems' ); ?></div>
 			<?php elseif ( $show_status && 'account_required' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'You can request a place without an account. Enter your contact details below.', 'advit-ems' ); ?></div><?php endif; ?>
+			<form class="advit-event-calendar__filter" method="get" action="<?php echo esc_url( $filter_action ); ?>">
+				<input type="hidden" name="event_month" value="<?php echo esc_attr( (string) $month ); ?>">
+				<input type="hidden" name="event_year" value="<?php echo esc_attr( (string) $year ); ?>">
+				<label><?php esc_html_e( 'Show schedule for', 'advit-ems' ); ?>
+					<select name="event_exam">
+						<?php foreach ( $filter_options as $filter_value => $filter_label ) : ?>
+							<option value="<?php echo esc_attr( $filter_value ); ?>" <?php selected( $exam_filter, $filter_value ); ?>><?php echo esc_html( $filter_label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+				<button type="submit"><?php esc_html_e( 'Show dates', 'advit-ems' ); ?></button>
+			</form>
 			<div class="advit-event-calendar__grid" role="grid" aria-label="<?php echo esc_attr( $first_day->format( 'F Y' ) ); ?>">
 				<?php foreach ( array( __( 'Mon', 'advit-ems' ), __( 'Tue', 'advit-ems' ), __( 'Wed', 'advit-ems' ), __( 'Thu', 'advit-ems' ), __( 'Fri', 'advit-ems' ), __( 'Sat', 'advit-ems' ), __( 'Sun', 'advit-ems' ) ) as $weekday ) : ?><span class="advit-event-calendar__weekday" role="columnheader"><?php echo esc_html( $weekday ); ?></span><?php endforeach; ?>
 				<?php
@@ -98,28 +146,24 @@ class Advit_Event_Bookings {
 				<?php for ( $day = 1; $day <= (int) $first_day->format( 't' ); $day++ ) : ?>
 					<?php
 					$date = $first_day->setDate( $year, $month, $day )->format( 'Y-m-d' );
-					$calendar_event_id = 0;
-					$calendar_event_type = '';
-					if ( isset( $event_dates[ $date ] ) ) {
-						foreach ( $event_dates[ $date ] as $day_event ) {
-							$day_remaining = max( 0, (int) $day_event->capacity - (int) $day_event->reserved );
-							if ( self::is_bookable( $day_event, $day_remaining ) ) {
-								$calendar_event_id = (int) $day_event->id;
-								$calendar_event_type = (string) $day_event->event_type;
-								break;
-							}
-						}
-					}
+					$day_events = $event_dates[ $date ] ?? array();
+					$day_categories = array_values( array_unique( array_map( array( __CLASS__, 'calendar_event_tag' ), $day_events ) ) );
+					$day_label = sprintf(
+						__( '%1$d scheduled item(s) on %2$s: %3$s', 'advit-ems' ),
+						count( $day_events ),
+						wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ),
+						implode( ', ', array_map( array( __CLASS__, 'event_category_label' ), $day_events ) )
+					);
 					?>
-					<span class="advit-event-calendar__day<?php echo isset( $event_dates[ $date ] ) ? ' has-event' : ''; ?><?php echo $date === $today ? ' is-today' : ''; ?>" role="gridcell" aria-label="<?php echo esc_attr( wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ); ?>">
-						<?php if ( $calendar_event_id ) : ?>
-							<a class="advit-event-calendar__day-link" href="<?php echo esc_url( add_query_arg( array( 'advit_event_id' => $calendar_event_id, 'advit_event_type' => $calendar_event_type ), $return_url ) . '#advit-event-card-' . $calendar_event_id ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'View booking options for %s', 'advit-ems' ), wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ) ); ?>">
-								<span><?php echo esc_html( (string) $day ); ?></span>
-								<span class="advit-event-calendar__dots" aria-hidden="true"><?php echo esc_html( (string) count( $event_dates[ $date ] ) ); ?></span>
+					<span class="advit-event-calendar__day<?php echo isset( $event_dates[ $date ] ) ? ' has-event' : ''; ?><?php echo $date === $today ? ' is-today' : ''; ?><?php echo $date === $selected_date ? ' is-selected' : ''; ?>" role="gridcell" aria-label="<?php echo esc_attr( isset( $event_dates[ $date ] ) ? $day_label : wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ); ?>">
+						<?php if ( ! empty( $day_events ) ) : ?>
+							<a class="advit-event-calendar__day-link" href="<?php echo esc_url( add_query_arg( array( 'event_date' => $date, 'event_exam' => $exam_filter ), $return_url ) . '#advit-event-schedule-list' ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Show scheduled events for %s', 'advit-ems' ), wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ) ); ?>">
+								<span class="advit-event-calendar__day-number"><?php echo esc_html( (string) $day ); ?></span>
+								<span class="advit-event-calendar__day-tags" aria-hidden="true"><?php echo esc_html( implode( ' · ', array_slice( $day_categories, 0, 2 ) ) ); ?><?php echo count( $day_categories ) > 2 ? esc_html( sprintf( ' +%d', count( $day_categories ) - 2 ) ) : ''; ?></span>
+								<span class="advit-event-calendar__dots" aria-hidden="true"><?php echo esc_html( (string) count( $day_events ) ); ?></span>
 							</a>
 						<?php else : ?>
 							<span><?php echo esc_html( (string) $day ); ?></span>
-							<?php if ( isset( $event_dates[ $date ] ) ) : ?><span class="advit-event-calendar__dots" aria-hidden="true"><?php echo esc_html( (string) count( $event_dates[ $date ] ) ); ?></span><?php endif; ?>
 						<?php endif; ?>
 					</span>
 				<?php endfor; ?>
@@ -133,16 +177,24 @@ class Advit_Event_Bookings {
 					</select>
 				</label>
 			<?php endif; ?>
-			<div class="advit-event-calendar__list">
-				<?php if ( empty( $events ) ) : ?>
+			<div class="advit-event-calendar__list" id="advit-event-schedule-list">
+				<?php if ( '' !== $selected_date ) : ?>
+					<div class="advit-event-calendar__list-heading">
+						<h3><?php echo esc_html( sprintf( __( 'Events on %s', 'advit-ems' ), wp_date( 'F j, Y', strtotime( $selected_date ), wp_timezone() ) ) ); ?></h3>
+						<a href="<?php echo esc_url( add_query_arg( 'event_exam', $exam_filter, $filter_action ) . '#advit-event-schedule-list' ); ?>"><?php esc_html_e( 'Show all dates this month', 'advit-ems' ); ?></a>
+					</div>
+				<?php else : ?>
+					<h3><?php esc_html_e( 'Scheduled dates this month', 'advit-ems' ); ?></h3>
+				<?php endif; ?>
+				<?php if ( empty( $visible_events ) ) : ?>
 					<p><?php esc_html_e( 'No dates are published for this month yet. Please check back soon or contact ADVIT.', 'advit-ems' ); ?></p>
 				<?php else : ?>
-					<?php foreach ( $events as $event ) : ?>
+					<?php foreach ( $visible_events as $event ) : ?>
 						<?php
 						$remaining = max( 0, (int) $event->capacity - (int) $event->reserved );
 						$demo_event = ! empty( $event->is_demo );
 						$is_bookable = self::is_bookable( $event, $remaining );
-						$event_return_url = add_query_arg( 'advit_event_type', (string) $event->event_type, $return_url );
+						$event_return_url = add_query_arg( array( 'advit_event_type' => (string) $event->event_type, 'event_date' => (string) $event->event_date, 'event_exam' => $exam_filter ), $return_url );
 						?>
 						<article class="advit-event-card<?php echo $demo_event ? ' is-demo' : ''; ?>" id="advit-event-card-<?php echo esc_attr( (string) $event->id ); ?>">
 							<div class="advit-event-card__date"><strong><?php echo esc_html( wp_date( 'd', strtotime( $event->event_date ), wp_timezone() ) ); ?></strong><span><?php echo esc_html( wp_date( 'M', strtotime( $event->event_date ), wp_timezone() ) ); ?></span></div>
@@ -219,8 +271,8 @@ class Advit_Event_Bookings {
 									<td><strong><?php echo esc_html( $booking->full_name ); ?></strong><br><a href="<?php echo esc_url( 'mailto:' . $booking->email ); ?>"><?php echo esc_html( $booking->email ); ?></a><?php if ( '' !== (string) $booking->phone ) : ?><br><a href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', (string) $booking->phone ) ); ?>"><?php echo esc_html( $booking->phone ); ?></a><?php endif; ?></td>
 									<td><?php echo esc_html( $booking->title ?: __( 'Event unavailable', 'advit-ems' ) ); ?><br><small><?php echo esc_html( self::event_category_label( $booking ) ); ?></small></td>
 									<td><?php echo esc_html( $booking->event_date ? wp_date( get_option( 'date_format' ), strtotime( $booking->event_date ), wp_timezone() ) : '—' ); ?><?php if ( $booking->start_time ) : ?><br><?php echo esc_html( Advit_Bookings::format_requested_time( $booking->event_date, substr( (string) $booking->start_time, 0, 5 ), wp_timezone()->getName() ) ); ?><br><small><?php echo esc_html( sprintf( __( 'Visitor time: %s', 'advit-ems' ), Advit_Bookings::format_requested_time( $booking->event_date, substr( (string) $booking->start_time, 0, 5 ), Advit_Bookings::is_valid_timezone( (string) $booking->visitor_timezone ) ? (string) $booking->visitor_timezone : wp_timezone()->getName() ) ) ); ?></small><?php endif; ?></td>
-									<td><?php echo esc_html( 'NPR ' . number_format_i18n( (float) $booking->amount_due, 2 ) ); ?><br><small><?php echo esc_html( ucfirst( str_replace( '_', ' ', (string) $booking->payment_status ) ) ); ?></small></td>
-									<td><?php echo esc_html( ucfirst( str_replace( '_', ' ', (string) $booking->status ) ) ); ?></td>
+									<td><?php echo esc_html( 'NPR ' . number_format_i18n( (float) $booking->amount_due, 2 ) ); ?><br><?php echo Advit_Admin::status_badge( (string) $booking->payment_status ); ?></td>
+									<td><?php echo Advit_Admin::status_badge( (string) $booking->status ); ?></td>
 									<td><?php echo '' !== (string) $booking->message ? esc_html( $booking->message ) : '—'; ?></td>
 									<td><?php if ( '' !== (string) ( $booking->payment_reference ?? '' ) ) : ?><small><?php echo esc_html( sprintf( __( 'Reference: %s', 'advit-ems' ), (string) $booking->payment_reference ) ); ?></small><br><?php endif; ?><?php Advit_Booking_Payments::render_payment_controls( 'event', (int) $booking->id, (string) $booking->payment_status ); ?></td>
 								</tr>
@@ -271,7 +323,7 @@ class Advit_Event_Bookings {
 			<h2><?php esc_html_e( 'Booking requests and payments', 'advit-ems' ); ?></h2>
 			<table class="wp-list-table widefat fixed striped"><thead><tr><th><?php esc_html_e( 'Applicant', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Event', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Amount / payment', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Review', 'advit-ems' ); ?></th></tr></thead><tbody>
 				<?php if ( empty( $bookings ) ) : ?><tr><td colspan="4"><?php esc_html_e( 'No event booking requests.', 'advit-ems' ); ?></td></tr><?php endif; ?>
-				<?php foreach ( $bookings as $booking ) : ?><tr><td><strong><?php echo esc_html( $booking->full_name ); ?></strong><br><?php echo esc_html( $booking->email ); ?><br><?php echo esc_html( $booking->phone ); ?></td>				<td><?php echo esc_html( $booking->title . ' — ' . Advit_Bookings::format_requested_time( $booking->event_date, substr( (string) $booking->start_time, 0, 5 ), wp_timezone()->getName() ) ); ?><br><small><?php echo esc_html( sprintf( __( 'Visitor time: %s', 'advit-ems' ), Advit_Bookings::format_requested_time( $booking->event_date, substr( (string) $booking->start_time, 0, 5 ), Advit_Bookings::is_valid_timezone( (string) $booking->visitor_timezone ) ? (string) $booking->visitor_timezone : wp_timezone()->getName() ) ) ); ?></small><br><small><?php echo esc_html( self::event_category_label( $booking ) ); ?></small><br><?php echo esc_html( ucfirst( str_replace( '_', ' ', $booking->status ) ) ); ?></td><td><?php echo esc_html( 'NPR ' . number_format_i18n( (float) $booking->amount_due, 2 ) ); ?><br><?php echo esc_html( ucfirst( $booking->payment_status ) ); ?></td><td>
+				<?php foreach ( $bookings as $booking ) : ?><tr><td><strong><?php echo esc_html( $booking->full_name ); ?></strong><br><?php echo esc_html( $booking->email ); ?><br><?php echo esc_html( $booking->phone ); ?></td>				<td><?php echo esc_html( $booking->title . ' — ' . Advit_Bookings::format_requested_time( $booking->event_date, substr( (string) $booking->start_time, 0, 5 ), wp_timezone()->getName() ) ); ?><br><small><?php echo esc_html( sprintf( __( 'Visitor time: %s', 'advit-ems' ), Advit_Bookings::format_requested_time( $booking->event_date, substr( (string) $booking->start_time, 0, 5 ), Advit_Bookings::is_valid_timezone( (string) $booking->visitor_timezone ) ? (string) $booking->visitor_timezone : wp_timezone()->getName() ) ) ); ?></small><br><small><?php echo esc_html( self::event_category_label( $booking ) ); ?></small><br><?php echo Advit_Admin::status_badge( (string) $booking->status ); ?></td><td><?php echo esc_html( 'NPR ' . number_format_i18n( (float) $booking->amount_due, 2 ) ); ?><br><?php echo Advit_Admin::status_badge( (string) $booking->payment_status ); ?></td><td>
 					<?php if ( 'pending' === $booking->status ) : foreach ( array( 'confirm' => __( 'Approve & send payment link', 'advit-ems' ), 'decline' => __( 'Decline', 'advit-ems' ) ) as $decision => $label ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin:0 6px 6px 0"><?php wp_nonce_field( 'advit_review_event_booking_' . (int) $booking->id ); ?><input type="hidden" name="action" value="advit_review_event_booking"><input type="hidden" name="booking_id" value="<?php echo esc_attr( (string) $booking->id ); ?>"><input type="hidden" name="decision" value="<?php echo esc_attr( $decision ); ?>"><button class="button <?php echo 'confirm' === $decision ? 'button-primary' : ''; ?>" type="submit"><?php echo esc_html( $label ); ?></button></form><?php endforeach; endif; ?>
 					<?php Advit_Booking_Payments::render_payment_controls( 'event', (int) $booking->id, (string) $booking->payment_status ); ?>
 					<?php Advit_Booking_Payments::render_management_controls( 'event', (int) $booking->id, (string) $booking->status ); ?>
@@ -505,6 +557,19 @@ class Advit_Event_Bookings {
 		return sprintf( __( '%s mock test', 'advit-ems' ), self::exam_type_label( $exam_type ) );
 	}
 
+	private static function calendar_event_tag( object $event ): string {
+		if ( 'mock_test' !== $event->event_type ) {
+			return __( 'Demo', 'advit-ems' );
+		}
+		$labels = array(
+			'general' => __( 'Other', 'advit-ems' ),
+			'pte_academic' => __( 'PTE', 'advit-ems' ),
+			'ielts' => __( 'IELTS', 'advit-ems' ),
+			'duolingo' => __( 'Duolingo', 'advit-ems' ),
+		);
+		return $labels[ (string) ( $event->exam_type ?? 'general' ) ] ?? $labels['general'];
+	}
+
 	private static function is_bookable( object $event, int $remaining ): bool {
 		return $remaining > 0 && self::is_open_event( $event );
 	}
@@ -512,11 +577,13 @@ class Advit_Event_Bookings {
 	private static function is_open_event( object $event ): bool {
 		$event_has_not_started = $event->event_date > current_time( 'Y-m-d' )
 			|| ( $event->event_date === current_time( 'Y-m-d' ) && $event->start_time > current_time( 'H:i:s' ) );
+		$schedule_key = 'mock_test' === $event->event_type ? 'mock_test' : 'demo_class';
 		return 'published' === $event->status
 			&& in_array( $event->event_type, self::TYPES, true )
 			&& $event_has_not_started
 			&& empty( $event->is_demo )
-			&& (float) $event->fee > 0;
+			&& (float) $event->fee > 0
+			&& Advit_Bookings::is_service_event_allowed( $schedule_key, (string) $event->event_date, substr( (string) $event->start_time, 0, 5 ), substr( (string) $event->end_time, 0, 5 ) );
 	}
 
 }

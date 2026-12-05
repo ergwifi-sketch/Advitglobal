@@ -23,6 +23,7 @@ class Advit_Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menus' ), 1 );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_action( 'admin_post_advit_save_permission_matrix', array( __CLASS__, 'handle_save_matrix' ) );
+		add_action( 'admin_post_advit_archive_audit_logs', array( __CLASS__, 'handle_archive_audit_logs' ) );
 	}
 
 	/**
@@ -307,8 +308,9 @@ class Advit_Admin {
 								</td>
 								<td><?php echo esc_html( (string) $row['message'] ); ?></td>
 								<td>
+									<?php echo self::status_badge( (string) $row['status'] ); ?>
 									<?php if ( $can_edit ) : ?>
-										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;gap:4px;">
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;">
 											<?php wp_nonce_field( 'advit_update_inquiry_status' ); ?>
 											<input type="hidden" name="action" value="advit_update_inquiry_status" />
 											<input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row['id'] ); ?>" />
@@ -319,8 +321,6 @@ class Advit_Admin {
 											</select>
 											<button type="submit" class="button button-small"><?php esc_html_e( 'Save', 'advit-ems' ); ?></button>
 										</form>
-									<?php else : ?>
-										<?php echo esc_html( ucfirst( (string) $row['status'] ) ); ?>
 									<?php endif; ?>
 								</td>
 								<td><?php echo esc_html( (string) $row['created_at'] ); ?></td>
@@ -424,6 +424,48 @@ class Advit_Admin {
 		exit;
 	}
 
+	public static function status_badge( string $status ): string {
+		$status = sanitize_key( $status );
+		$labels = array(
+			'approved' => __( 'Approved', 'advit-ems' ),
+			'accepted' => __( 'Accepted', 'advit-ems' ),
+			'confirmed' => __( 'Confirmed', 'advit-ems' ),
+			'verified' => __( 'Verified', 'advit-ems' ),
+			'paid' => __( 'Paid', 'advit-ems' ),
+			'completed' => __( 'Completed', 'advit-ems' ),
+			'scheduled' => __( 'Scheduled', 'advit-ems' ),
+			'published' => __( 'Published', 'advit-ems' ),
+			'enrolled' => __( 'Enrolled', 'advit-ems' ),
+			'active' => __( 'Active', 'advit-ems' ),
+			'legacy_account' => __( 'Legacy account', 'advit-ems' ),
+			'rejected' => __( 'Rejected', 'advit-ems' ),
+			'declined' => __( 'Declined', 'advit-ems' ),
+			'cancelled' => __( 'Cancelled', 'advit-ems' ),
+			'failed' => __( 'Failed', 'advit-ems' ),
+			'needs_revision' => __( 'Needs revision', 'advit-ems' ),
+			'pending' => __( 'Pending', 'advit-ems' ),
+			'pending_verification' => __( 'Pending verification', 'advit-ems' ),
+			'new' => __( 'New', 'advit-ems' ),
+			'submitted' => __( 'Submitted', 'advit-ems' ),
+			'contacted' => __( 'Contacted', 'advit-ems' ),
+			'processing' => __( 'Processing', 'advit-ems' ),
+			'awaiting_payment' => __( 'Awaiting payment', 'advit-ems' ),
+			'issued' => __( 'Issued', 'advit-ems' ),
+		);
+		$success = array( 'approved', 'accepted', 'confirmed', 'verified', 'paid', 'completed', 'scheduled', 'published', 'issued', 'enrolled', 'active' );
+		$danger = array( 'rejected', 'declined', 'cancelled', 'failed' );
+		$tone = in_array( $status, $success, true ) ? 'success' : ( in_array( $status, $danger, true ) ? 'danger' : 'pending' );
+		$icon = 'success' === $tone ? '✓' : ( 'danger' === $tone ? '×' : '…' );
+		$label = $labels[ $status ] ?? ucfirst( str_replace( '_', ' ', $status ) );
+
+		return sprintf(
+			'<span class="advit-status-badge is-%1$s"><span aria-hidden="true">%2$s</span> %3$s</span>',
+			esc_attr( $tone ),
+			esc_html( $icon ),
+			esc_html( $label )
+		);
+	}
+
 	/**
 	 * Render hash-chained Audit Log viewer and integrity badge.
 	 *
@@ -434,20 +476,57 @@ class Advit_Admin {
 
 		global $wpdb;
 		$verification = Advit_Audit::verify_chain();
+		$audit_table = $wpdb->prefix . 'advit_audit_logs';
+		$archive_table = $wpdb->prefix . 'advit_audit_log_archives';
+		$per_page = 50;
+		$requested_page = isset( $_GET['paged'] ) && is_scalar( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$rows = $wpdb->get_results( "SELECT * FROM `{$wpdb->prefix}advit_audit_logs` ORDER BY id DESC LIMIT 100", ARRAY_A );
+		$total = $wpdb->get_var( "SELECT COUNT(*) FROM `{$audit_table}` a LEFT JOIN `{$archive_table}` archived ON archived.audit_id = a.id WHERE archived.audit_id IS NULL" );
+		if ( null === $total ) {
+			error_log( 'ADVIT audit log count query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'Audit records could not be counted. Please contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		$total = (int) $total;
+		$total_pages = max( 1, (int) ceil( $total / $per_page ) );
+		$current_page = min( max( 1, $requested_page ), $total_pages );
+		$offset = ( $current_page - 1 ) * $per_page;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT a.* FROM `{$audit_table}` a LEFT JOIN `{$archive_table}` archived ON archived.audit_id = a.id WHERE archived.audit_id IS NULL ORDER BY a.id DESC LIMIT %d OFFSET %d",
+				$per_page,
+				$offset
+			),
+			ARRAY_A
+		);
+		if ( null === $rows ) {
+			error_log( 'ADVIT audit log page query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'Audit records could not be loaded. Please contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		$can_archive = advit_user_can( 'audit_logs', 'delete' );
+		$archive_notice = isset( $_GET['audit_archived'] ) && is_scalar( $_GET['audit_archived'] ) ? absint( wp_unslash( $_GET['audit_archived'] ) ) : 0;
+		$page_url = add_query_arg( 'page', 'advit-ems-audit', admin_url( 'admin.php' ) );
 		?>
 		<div class="wrap advit-ems-wrap">
 			<h1><?php esc_html_e( 'Immutable Hash-Chained Audit Log', 'advit-ems' ); ?></h1>
+			<?php if ( $archive_notice > 0 ) : ?><div class="notice notice-success inline"><p><?php echo esc_html( sprintf( _n( '%d audit entry was archived from this list. The original remains in the verified hash chain.', '%d audit entries were archived from this list. The originals remain in the verified hash chain.', $archive_notice, 'advit-ems' ), $archive_notice ) ); ?></p></div><?php endif; ?>
 			<?php if ( $verification['valid'] ) : ?>
 				<div class="notice notice-success inline"><p><?php echo esc_html( sprintf( __( 'SHA-256 Chain Verified: %d entries checked with zero tampering.', 'advit-ems' ), $verification['checked'] ) ); ?></p></div>
 			<?php else : ?>
 				<div class="notice notice-error inline"><p><?php echo esc_html( sprintf( __( 'Integrity Warning: chain mismatch at entry #%d.', 'advit-ems' ), (int) $verification['broken_id'] ) ); ?></p></div>
 			<?php endif; ?>
 
+			<p><?php echo esc_html( sprintf( __( 'Showing %1$d–%2$d of %3$d visible entries (50 per page).', 'advit-ems' ), $total ? $offset + 1 : 0, min( $offset + $per_page, $total ), $total ) ); ?></p>
+			<?php if ( $can_archive ) : ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php wp_nonce_field( 'advit_archive_audit_logs' ); ?>
+					<input type="hidden" name="action" value="advit_archive_audit_logs">
+					<p><button type="submit" class="button"><?php esc_html_e( 'Archive selected entries (hide from this list)', 'advit-ems' ); ?></button> <span class="description"><?php esc_html_e( 'Archived entries remain in the immutable chain and integrity check.', 'advit-ems' ); ?></span></p>
+			<?php endif; ?>
 			<table class="wp-list-table widefat fixed striped">
 				<thead>
 					<tr>
+						<?php if ( $can_archive ) : ?><th scope="col"><?php esc_html_e( 'Archive', 'advit-ems' ); ?></th><?php endif; ?>
 						<th><?php esc_html_e( 'ID', 'advit-ems' ); ?></th>
 						<th><?php esc_html_e( 'Actor ID', 'advit-ems' ); ?></th>
 						<th><?php esc_html_e( 'Module / Action', 'advit-ems' ); ?></th>
@@ -458,10 +537,11 @@ class Advit_Admin {
 				</thead>
 				<tbody>
 					<?php if ( empty( $rows ) ) : ?>
-						<tr><td colspan="6"><?php esc_html_e( 'No audit records logged yet.', 'advit-ems' ); ?></td></tr>
+						<tr><td colspan="<?php echo esc_attr( $can_archive ? '7' : '6' ); ?>"><?php esc_html_e( 'No visible audit records on this page.', 'advit-ems' ); ?></td></tr>
 					<?php else : ?>
 						<?php foreach ( $rows as $r ) : ?>
 							<tr>
+								<?php if ( $can_archive ) : ?><td><input type="checkbox" name="audit_ids[]" value="<?php echo esc_attr( (string) $r['id'] ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Archive audit entry #%d', 'advit-ems' ), (int) $r['id'] ) ); ?>"></td><?php endif; ?>
 								<td>#<?php echo esc_html( (string) $r['id'] ); ?></td>
 								<td><?php echo esc_html( (string) $r['actor_id'] ); ?></td>
 								<td><strong><?php echo esc_html( (string) $r['module'] ); ?></strong> / <code><?php echo esc_html( (string) $r['action'] ); ?></code></td>
@@ -473,7 +553,94 @@ class Advit_Admin {
 					<?php endif; ?>
 				</tbody>
 			</table>
+			<?php if ( $can_archive ) : ?></form><?php endif; ?>
+			<?php if ( $total_pages > 1 ) : ?>
+				<div class="tablenav"><div class="tablenav-pages">
+					<?php if ( $current_page > 1 ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( 'paged', $current_page - 1, $page_url ) ); ?>">&larr; <?php esc_html_e( 'Previous', 'advit-ems' ); ?></a><?php endif; ?>
+					<span><?php echo esc_html( sprintf( __( 'Page %1$d of %2$d', 'advit-ems' ), $current_page, $total_pages ) ); ?></span>
+					<?php if ( $current_page < $total_pages ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( 'paged', $current_page + 1, $page_url ) ); ?>"><?php esc_html_e( 'Next', 'advit-ems' ); ?> &rarr;</a><?php endif; ?>
+				</div></div>
+			<?php endif; ?>
 		</div>
 		<?php
+	}
+
+	public static function handle_archive_audit_logs(): void {
+		Advit_Roles::require_capability( 'audit_logs', 'delete' );
+		check_admin_referer( 'advit_archive_audit_logs' );
+
+		$raw_ids = isset( $_POST['audit_ids'] ) && is_array( $_POST['audit_ids'] ) ? wp_unslash( $_POST['audit_ids'] ) : array();
+		$ids = array();
+		foreach ( $raw_ids as $raw_id ) {
+			if ( is_scalar( $raw_id ) ) {
+				$id = absint( $raw_id );
+				if ( $id > 0 ) {
+					$ids[] = $id;
+				}
+			}
+		}
+		$ids = array_values( array_unique( $ids ) );
+		$ids = array_slice( $ids, 0, 50 );
+		if ( empty( $ids ) ) {
+			wp_safe_redirect( add_query_arg( array( 'page' => 'advit-ems-audit', 'audit_archived' => 0 ), admin_url( 'admin.php' ) ) );
+			exit;
+		}
+
+		global $wpdb;
+		$audit_table = $wpdb->prefix . 'advit_audit_logs';
+		$archive_table = $wpdb->prefix . 'advit_audit_log_archives';
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$existing_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT a.id FROM `{$audit_table}` a LEFT JOIN `{$archive_table}` archived ON archived.audit_id = a.id WHERE a.id IN ({$placeholders}) AND archived.audit_id IS NULL",
+				$ids
+			)
+		);
+		if ( null === $existing_ids ) {
+			error_log( 'ADVIT audit archive selection query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'Selected audit entries could not be checked. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		$existing_ids = array_map( 'absint', $existing_ids );
+		if ( empty( $existing_ids ) ) {
+			wp_safe_redirect( add_query_arg( array( 'page' => 'advit-ems-audit', 'audit_archived' => 0 ), admin_url( 'admin.php' ) ) );
+			exit;
+		}
+
+		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+			error_log( 'ADVIT audit archive transaction could not be started: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'The archive could not start safely. No audit entries were changed.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		$logged = Advit_Audit::log( 'audit_entries_archived', 'audit_logs', 0, array( 'entry_ids' => $existing_ids ) );
+		if ( false === $logged ) {
+			$wpdb->query( 'ROLLBACK' );
+			error_log( 'ADVIT audit archive action could not be logged.' );
+			wp_die( esc_html__( 'The archive action could not be recorded. No audit entries were archived.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+
+		$actor_id = get_current_user_id();
+		$archived_at = current_time( 'mysql' );
+		foreach ( $existing_ids as $audit_id ) {
+			$inserted = $wpdb->insert(
+				$archive_table,
+				array(
+					'audit_id' => $audit_id,
+					'actor_id' => $actor_id,
+					'archived_at' => $archived_at,
+				),
+				array( '%d', '%d', '%s' )
+			);
+			if ( false === $inserted ) {
+				$wpdb->query( 'ROLLBACK' );
+				error_log( 'ADVIT audit archive row could not be written: ' . $wpdb->last_error );
+				wp_die( esc_html__( 'The selected audit entries could not be archived. No entries were changed.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
+		}
+		if ( false === $wpdb->query( 'COMMIT' ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			error_log( 'ADVIT audit archive transaction could not be committed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'The archive could not be finalized. Please refresh the audit log.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		wp_safe_redirect( add_query_arg( array( 'page' => 'advit-ems-audit', 'audit_archived' => count( $existing_ids ) ), admin_url( 'admin.php' ) ) );
+		exit;
 	}
 }

@@ -424,7 +424,7 @@ class Advit_Class_Enrollment {
 					<tr>
 						<td><?php echo esc_html( (string) $request->name ); ?></td>
 						<td><?php echo esc_html( self::format_date( (string) $request->requested_start_date ) ); ?></td>
-						<td><?php echo esc_html( ucfirst( (string) $request->status ) ); ?></td>
+						<td><?php echo Advit_Admin::status_badge( (string) $request->status ); ?></td>
 						<td>
 							<?php if ( 'approved' === $request->status ) : ?>
 								<strong><?php echo esc_html( (string) $request->class_days . ' · ' . self::format_time( (string) $request->start_time ) . ' – ' . self::format_time( (string) $request->end_time ) ); ?></strong><br>
@@ -489,7 +489,7 @@ class Advit_Class_Enrollment {
 							<td><?php echo esc_html( (string) $row->class_days . ' · ' . self::format_time( (string) $row->start_time ) . ' – ' . self::format_time( (string) $row->end_time ) ); ?></td>
 							<td><?php echo esc_html( ucfirst( (string) $row->delivery_mode ) ); ?></td>
 							<td>
-								<strong><?php echo esc_html( ucfirst( (string) $row->status ) ); ?></strong>
+								<?php echo Advit_Admin::status_badge( (string) $row->status ); ?>
 								<?php if ( 'pending' === $row->status ) : ?>
 									<?php foreach ( array( 'approved' => __( 'Approve', 'advit-ems' ), 'rejected' => __( 'Decline', 'advit-ems' ) ) as $decision => $label ) : ?>
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-class-review-form">
@@ -830,7 +830,10 @@ class Advit_Class_Enrollment {
 		$date = DateTimeImmutable::createFromFormat( '!Y-m-d', $date_string, wp_timezone() );
 		$start = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $batch->start_date, wp_timezone() );
 		$end = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $batch->end_date, wp_timezone() );
-		if ( ! $date || $date->format( 'Y-m-d' ) !== $date_string || ! $start || ! $end || $date < $start || $date > $end || $date->format( 'Y-m-d' ) < current_time( 'Y-m-d' ) ) {
+		$schedule = Advit_Bookings::get_service_settings( 'online_class' );
+		$today = new DateTimeImmutable( current_time( 'Y-m-d' ), wp_timezone() );
+		$last_booking_day = $today->modify( '+' . (int) $schedule['horizon_days'] . ' days' );
+		if ( empty( $schedule['enabled'] ) || ! $date || $date->format( 'Y-m-d' ) !== $date_string || ! $start || ! $end || $date < $start || $date > $end || $date < $today || $date > $last_booking_day ) {
 			return false;
 		}
 		$days = array_map( static fn( string $day ): string => substr( strtolower( trim( $day ) ), 0, 3 ), explode( ',', (string) $batch->class_days ) );

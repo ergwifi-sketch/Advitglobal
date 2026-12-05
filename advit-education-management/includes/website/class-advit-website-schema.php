@@ -47,67 +47,52 @@ class Advit_Website_Schema {
 	}
 
 	/**
-	 * Ready-made study destination coordinate presets so admins can pick a country without knowing lat/lng.
+	 * Ready-made country and territory reference coordinates for the destination selector.
 	 *
 	 * @return array<string, array{country:string,caption:string,lat:float,lng:float}>
 	 */
 	public static function get_destination_presets(): array {
-		return array(
-			'australia'      => array(
-				'country' => 'Australia',
-				'caption' => 'IELTS & PTE accepted nationwide',
-				'lat'     => -25.2744,
-				'lng'     => 133.7751,
-			),
-			'canada'         => array(
-				'country' => 'Canada',
-				'caption' => 'University & SDS pathways',
-				'lat'     => 56.1304,
-				'lng'     => -106.3468,
-			),
-			'united_kingdom' => array(
-				'country' => 'United Kingdom',
-				'caption' => 'Russell Group & UKVI prep',
-				'lat'     => 55.3781,
-				'lng'     => -3.4360,
-			),
-			'united_states'  => array(
-				'country' => 'United States',
-				'caption' => 'Undergraduate & graduate admissions',
-				'lat'     => 37.0902,
-				'lng'     => -95.7129,
-			),
-			'new_zealand'    => array(
-				'country' => 'New Zealand',
-				'caption' => 'Level 7–9 study pathways',
-				'lat'     => -40.9006,
-				'lng'     => 174.8860,
-			),
-			'ireland'        => array(
-				'country' => 'Ireland',
-				'caption' => 'Tech & business degree hubs',
-				'lat'     => 53.1424,
-				'lng'     => -7.6921,
-			),
-			'germany'        => array(
-				'country' => 'Germany',
-				'caption' => 'English-taught degree programs',
-				'lat'     => 51.1657,
-				'lng'     => 10.4515,
-			),
-			'japan'          => array(
-				'country' => 'Japan',
-				'caption' => 'International university tracks',
-				'lat'     => 36.2048,
-				'lng'     => 138.2529,
-			),
-			'south_korea'    => array(
-				'country' => 'South Korea',
-				'caption' => 'Global scholarship & university track',
-				'lat'     => 35.9078,
-				'lng'     => 127.7669,
-			),
+		static $presets = null;
+		if ( null !== $presets ) {
+			return $presets;
+		}
+
+		$country_coordinates = require __DIR__ . '/country-presets.php';
+		$legacy_keys         = array(
+			'AUS' => 'australia',
+			'CAN' => 'canada',
+			'GBR' => 'united_kingdom',
+			'USA' => 'united_states',
+			'NZL' => 'new_zealand',
+			'IRL' => 'ireland',
+			'DEU' => 'germany',
+			'JPN' => 'japan',
+			'KOR' => 'south_korea',
 		);
+		$captions            = array(
+			'AUS' => 'IELTS & PTE accepted nationwide',
+			'CAN' => 'University & SDS pathways',
+			'GBR' => 'Russell Group & UKVI prep',
+			'USA' => 'Undergraduate & graduate admissions',
+			'NZL' => 'Level 7–9 study pathways',
+			'IRL' => 'Tech & business degree hubs',
+			'DEU' => 'English-taught degree programs',
+			'JPN' => 'International university tracks',
+			'KOR' => 'Global scholarship & university track',
+		);
+		$presets             = array();
+
+		foreach ( $country_coordinates as $code => $country ) {
+			$key = $legacy_keys[ $code ] ?? strtolower( $code );
+			$presets[ $key ] = array(
+				'country' => $country['country'],
+				'caption' => $captions[ $code ] ?? 'Study destination',
+				'lat'     => (float) $country['lat'],
+				'lng'     => (float) $country['lng'],
+			);
+		}
+
+		return $presets;
 	}
 
 	/**

@@ -68,6 +68,7 @@ class Advit_Install {
 		$abroad_counselling_table = $wpdb->prefix . 'advit_abroad_counselling';
 		$notifications_table = $wpdb->prefix . 'advit_notifications';
 		$audit_table     = $wpdb->prefix . 'advit_audit_logs';
+		$audit_archive_table = $wpdb->prefix . 'advit_audit_log_archives';
 
 		$sql_students = "CREATE TABLE {$students_table} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -412,6 +413,15 @@ class Advit_Install {
 			KEY module_action (module, action),
 			KEY actor_id (actor_id),
 			KEY created_at (created_at)
+		) {$charset_collate};";
+
+		$sql_audit_archives = "CREATE TABLE {$audit_archive_table} (
+			audit_id bigint(20) unsigned NOT NULL,
+			actor_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			archived_at datetime NOT NULL,
+			PRIMARY KEY  (audit_id),
+			KEY actor_id (actor_id),
+			KEY archived_at (archived_at)
 		) {$charset_collate};";
 
 		$payments_table    = $wpdb->prefix . 'advit_payments';
@@ -808,6 +818,7 @@ class Advit_Install {
 		dbDelta( $sql_abroad_counselling );
 		dbDelta( $sql_notifications );
 		dbDelta( $sql_audit );
+		dbDelta( $sql_audit_archives );
 		dbDelta( $sql_payments );
 		dbDelta( $sql_payment_submissions );
 		dbDelta( $sql_vouchers );

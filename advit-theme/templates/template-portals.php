@@ -21,8 +21,8 @@ $advit_portals = array(
 	),
 	array(
 		'id'          => 'staff',
-		'title'       => __( 'Staff Portal', 'advit-theme' ),
-		'description' => __( 'Access teaching tools, student progress, and classroom workflows.', 'advit-theme' ),
+		'title'       => __( 'Teacher & Staff Portal', 'advit-theme' ),
+		'description' => __( 'Sign in with an admin-created account. Assigned staff can switch between their staff and teaching workspaces.', 'advit-theme' ),
 		'page'        => 'staff-login',
 	),
 	array(

@@ -92,7 +92,7 @@ class Advit_Vouchers {
 				<div class="advit-portal-table-wrap"><table class="advit-portal-table"><thead><tr><th><?php esc_html_e( 'Voucher', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Qty', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Issued codes', 'advit-ems' ); ?></th></tr></thead><tbody>
 					<?php foreach ( $orders as $order ) : ?>
 						<?php $codes = json_decode( (string) $order->issued_codes, true ); ?>
-						<tr><td><?php echo esc_html( (string) $order->title ); ?></td><td><?php echo esc_html( (string) $order->quantity ); ?></td><td><?php echo esc_html( ucfirst( (string) $order->status ) ); ?></td><td><?php echo esc_html( is_array( $codes ) ? implode( ', ', $codes ) : '' ); ?></td></tr>
+						<tr><td><?php echo esc_html( (string) $order->title ); ?></td><td><?php echo esc_html( (string) $order->quantity ); ?></td><td><?php echo Advit_Admin::status_badge( (string) $order->status ); ?></td><td><?php echo esc_html( is_array( $codes ) ? implode( ', ', $codes ) : '' ); ?></td></tr>
 					<?php endforeach; ?>
 				</tbody></table></div>
 			<?php endif; ?>
@@ -107,7 +107,7 @@ class Advit_Vouchers {
 		global $wpdb;
 		$products = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}advit_vouchers ORDER BY id DESC LIMIT 200" );
 		$orders = $wpdb->get_results(
-			"SELECT o.*, v.title, s.full_name, s.student_code FROM {$wpdb->prefix}advit_voucher_orders o LEFT JOIN {$wpdb->prefix}advit_vouchers v ON v.id = o.voucher_id LEFT JOIN {$wpdb->prefix}advit_students s ON s.id = o.student_id WHERE o.status = 'pending' ORDER BY o.submitted_at ASC LIMIT 100"
+			"SELECT o.*, v.title, s.full_name, s.student_code FROM {$wpdb->prefix}advit_voucher_orders o LEFT JOIN {$wpdb->prefix}advit_vouchers v ON v.id = o.voucher_id LEFT JOIN {$wpdb->prefix}advit_students s ON s.id = o.student_id ORDER BY o.submitted_at DESC LIMIT 100"
 		);
 		?>
 		<div class="wrap advit-ems-wrap">
@@ -140,10 +140,10 @@ class Advit_Vouchers {
 					</form>
 				<?php endforeach; ?>
 			<?php endif; ?>
-			<h2><?php esc_html_e( 'Pending voucher orders', 'advit-ems' ); ?></h2>
+			<h2><?php esc_html_e( 'Recent voucher orders', 'advit-ems' ); ?></h2>
 			<p><?php esc_html_e( 'Check each transaction in the payment account before issuing codes. Enter one unique voucher code per ordered unit.', 'advit-ems' ); ?></p>
-			<?php if ( empty( $orders ) ) : ?><p><?php esc_html_e( 'No voucher orders await verification.', 'advit-ems' ); ?></p><?php else : ?>
-				<table class="wp-list-table widefat fixed striped"><thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Product', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Qty / Total', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Payment reference', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Issue / Reject', 'advit-ems' ); ?></th></tr></thead><tbody>
+			<?php if ( empty( $orders ) ) : ?><p><?php esc_html_e( 'No voucher orders have been submitted.', 'advit-ems' ); ?></p><?php else : ?>
+				<table class="wp-list-table widefat fixed striped"><thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Product', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Qty / Total', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Payment reference', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Issue / Reject', 'advit-ems' ); ?></th></tr></thead><tbody>
 					<?php foreach ( $orders as $order ) : ?>
 						<tr>
 							<td><?php echo esc_html( $order->student_code . ' — ' . $order->full_name ); ?></td>
@@ -151,6 +151,10 @@ class Advit_Vouchers {
 							<td><?php echo esc_html( (string) $order->quantity . ' / NPR ' . number_format_i18n( (float) $order->total_amount, 2 ) ); ?></td>
 							<td><code><?php echo esc_html( $order->transaction_reference ); ?></code></td>
 							<td>
+								<?php echo Advit_Admin::status_badge( (string) $order->status ); ?>
+							</td>
+							<td>
+								<?php if ( 'pending' === (string) $order->status ) : ?>
 								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-bottom:8px">
 									<?php wp_nonce_field( 'advit_review_voucher_order_' . (int) $order->id ); ?>
 									<input type="hidden" name="action" value="advit_review_voucher_order"><input type="hidden" name="order_id" value="<?php echo esc_attr( (string) $order->id ); ?>"><input type="hidden" name="decision" value="issue">
@@ -162,6 +166,9 @@ class Advit_Vouchers {
 									<input type="hidden" name="action" value="advit_review_voucher_order"><input type="hidden" name="order_id" value="<?php echo esc_attr( (string) $order->id ); ?>"><input type="hidden" name="decision" value="reject">
 									<button type="submit" class="button"><?php esc_html_e( 'Reject order', 'advit-ems' ); ?></button>
 								</form>
+								<?php else : ?>
+									&mdash;
+								<?php endif; ?>
 							</td>
 						</tr>
 					<?php endforeach; ?>

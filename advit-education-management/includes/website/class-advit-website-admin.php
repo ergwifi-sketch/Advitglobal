@@ -464,6 +464,7 @@ class Advit_Website_Admin {
 							<input type="url" name="hero[ad_url]" value="<?php echo esc_attr( (string) ( $hero['ad_url'] ?? '' ) ); ?>" class="regular-text" <?php echo esc_attr( $disabled ); ?> />
 						</label>
 					</p>
+					<p class="description"><?php esc_html_e( 'After saving, this image appears below the main buttons in the homepage hero. The label and link are optional. The separate Hero Background Photo appears behind the globe.', 'advit-ems' ); ?></p>
 				</td>
 			</tr>
 			<tr>
@@ -516,7 +517,7 @@ class Advit_Website_Admin {
 
 		<hr />
 		<h3><?php esc_html_e( 'Flight Destinations', 'advit-ems' ); ?></h3>
-		<p class="description"><?php esc_html_e( 'Pick a country preset to auto-fill coordinates, or enter custom coordinates.', 'advit-ems' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Choose a country or territory preset to fill its reference location. Edit the latitude and longitude if you want to pin a specific city.', 'advit-ems' ); ?></p>
 
 		<?php if ( $can_edit ) : ?>
 			<div class="advit-preset-bar">

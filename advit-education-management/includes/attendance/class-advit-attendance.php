@@ -62,9 +62,13 @@ class Advit_Attendance {
 					$date
 				)
 			);
+			if ( null === $existing && '' !== (string) $wpdb->last_error ) {
+				error_log( 'ADVIT attendance lookup failed for student ID ' . $student_id . ': ' . $wpdb->last_error );
+				continue;
+			}
 
 			if ( $existing ) {
-				$wpdb->update(
+				$saved = $wpdb->update(
 					$table,
 					array(
 						'status'    => $status,
@@ -75,8 +79,12 @@ class Advit_Attendance {
 					array( '%s', '%d', '%s' ),
 					array( '%d' )
 				);
+				if ( false === $saved ) {
+					error_log( 'ADVIT attendance update failed for record ID ' . (int) $existing . ': ' . $wpdb->last_error );
+					continue;
+				}
 			} else {
-				$wpdb->insert(
+				$saved = $wpdb->insert(
 					$table,
 					array(
 						'student_id'      => $student_id,
@@ -89,6 +97,10 @@ class Advit_Attendance {
 					),
 					array( '%d', '%d', '%s', '%s', '%d', '%s', '%s' )
 				);
+				if ( false === $saved ) {
+					error_log( 'ADVIT attendance insert failed for student ID ' . $student_id . ': ' . $wpdb->last_error );
+					continue;
+				}
 			}
 			++$count;
 		}
@@ -228,14 +240,14 @@ class Advit_Attendance {
 	 *
 	 * @param int    $batch_id Batch ID.
 	 * @param string $date     Date (Y-m-d).
-	 * @return array<int,object>
+	 * @return array<int,object>|null
 	 */
-	public static function get_batch_attendance( int $batch_id, string $date ): array {
+	public static function get_batch_attendance( int $batch_id, string $date ): ?array {
 		global $wpdb;
 
 		$table = $wpdb->prefix . 'advit_attendance';
 
-		return $wpdb->get_results(
+		$records = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT a.*, s.full_name AS student_name, s.student_code
 				FROM {$table} a
@@ -246,6 +258,10 @@ class Advit_Attendance {
 				sanitize_text_field( $date )
 			)
 		);
+		if ( null === $records ) {
+			error_log( 'ADVIT batch attendance query failed: ' . $wpdb->last_error );
+		}
+		return $records;
 	}
 
 	/**

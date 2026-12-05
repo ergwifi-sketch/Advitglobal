@@ -103,8 +103,8 @@ class Advit_Student_Approvals {
 							<tr>
 								<td><strong><?php echo esc_html( $user->display_name ); ?></strong><br><?php echo esc_html( $student_email ); ?></td>
 								<td><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_student_code', true ) ); ?></td>
-								<td><?php echo esc_html( ucfirst( $account_status ) ); ?></td>
-								<td><?php echo esc_html( '' !== $portal_status ? ucfirst( str_replace( '_', ' ', $portal_status ) ) : __( 'Legacy account', 'advit-ems' ) ); ?></td>
+								<td><?php echo Advit_Admin::status_badge( $account_status ); ?></td>
+								<td><?php echo Advit_Admin::status_badge( '' !== $portal_status ? $portal_status : 'legacy_account' ); ?></td>
 								<td>
 									<?php if ( $student_record && 'approved' === $portal_status ) : ?>
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -316,6 +316,7 @@ class Advit_Student_Approvals {
 								<td><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_target_country', true ) ); ?></td>
 								<td><?php echo esc_html( $user->user_registered ); ?></td>
 								<td>
+									<?php echo Advit_Admin::status_badge( 'pending' ); ?>
 									<?php foreach ( array( 'approve' => __( 'Approve', 'advit-ems' ), 'reject' => __( 'Reject', 'advit-ems' ) ) as $decision => $label ) : ?>
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block">
 											<?php wp_nonce_field( 'advit_review_student_' . $user->ID ); ?>

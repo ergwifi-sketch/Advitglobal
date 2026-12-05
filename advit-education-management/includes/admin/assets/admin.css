@@ -2,6 +2,37 @@
 	max-width: 1220px;
 }
 
+.advit-status-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 8px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.4;
+	white-space: nowrap;
+}
+
+.advit-status-badge.is-success {
+	border-color: #9cdbb5;
+	background: #eaf8ef;
+	color: #146c37;
+}
+
+.advit-status-badge.is-danger {
+	border-color: #f0b4b4;
+	background: #fff0f0;
+	color: #a12626;
+}
+
+.advit-status-badge.is-pending {
+	border-color: #f2d28c;
+	background: #fff8e6;
+	color: #805500;
+}
+
 .advit-ems-wrap.advit-dark {
 	background: #0f172a;
 	color: #e2e8f0;

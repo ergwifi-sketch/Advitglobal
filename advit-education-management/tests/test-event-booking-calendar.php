@@ -31,17 +31,20 @@ class Advit_Test_WPDB {
 	public string $last_error = '';
 	public int $insert_id = 0;
 	public array $events = array();
+	public ?object $reschedule_booking = null;
 	public array $inserted_booking = array();
 	public array $insert_formats = array();
 	public string $inserted_table = '';
 	public array $public_requests = array();
 	public array $notifications = array();
+	public string $last_query = '';
 
 	public function prepare( string $query, $arguments = null ): string {
 		return $query;
 	}
 
 	public function get_results( string $query ): array {
+		$this->last_query = $query;
 		if ( str_contains( $query, 'advit_frontdesk_visits' ) ) {
 			return $this->public_requests;
 		}
@@ -57,6 +60,9 @@ class Advit_Test_WPDB {
 	}
 
 	public function get_row( string $query ): ?object {
+		if ( str_contains( $query, 'advit_frontdesk_visits' ) ) {
+			return $this->reschedule_booking;
+		}
 		return $this->events[0] ?? null;
 	}
 
@@ -90,6 +96,7 @@ class Advit_Test_WPDB {
 $GLOBALS['advit_test_logged_in'] = false;
 $GLOBALS['advit_test_user'] = new WP_User();
 $GLOBALS['advit_test_clock'] = new DateTimeImmutable( 'now', new DateTimeZone( 'Asia/Kathmandu' ) );
+$GLOBALS['advit_test_booking_settings'] = array();
 $test_event_date = $GLOBALS['advit_test_clock']->modify( '+7 days' );
 $GLOBALS['wpdb'] = new Advit_Test_WPDB();
 $GLOBALS['wpdb']->events = array(
@@ -153,6 +160,9 @@ function selected( $selected, $current = true, bool $echo = true ): string {
 }
 
 function get_option( string $key, $default = false ) {
+	if ( 'advit_booking_settings' === $key ) {
+		return $GLOBALS['advit_test_booking_settings'];
+	}
 	if ( 'time_format' === $key ) {
 		return 'g:i a';
 	}
@@ -328,12 +338,38 @@ function advit_audit( string $action, string $object_type, int $object_id, array
 }
 
 require_once __DIR__ . '/../includes/class-advit-account-management.php';
+require_once __DIR__ . '/../includes/admin/class-advit-admin.php';
 require_once __DIR__ . '/../includes/class-advit-event-bookings.php';
 require_once __DIR__ . '/../includes/class-advit-bookings.php';
 require_once __DIR__ . '/../includes/class-advit-booking-payments.php';
 require_once __DIR__ . '/../includes/class-advit-reception-workspace.php';
 
 $failures = array();
+$GLOBALS['advit_test_booking_settings'] = array(
+	'services' => array(
+		'pte_exam' => array( 'enabled' => true, 'weekdays' => array( 1, 2 ), 'start_time' => '09:00', 'end_time' => '13:00', 'slot_minutes' => 30, 'horizon_days' => 180 ),
+		'ielts_exam' => array( 'enabled' => false, 'weekdays' => array( 3 ), 'start_time' => '10:00', 'end_time' => '15:00', 'slot_minutes' => 60, 'horizon_days' => 45 ),
+		'mock_test' => array( 'enabled' => true, 'weekdays' => array( 0, 1, 2, 3, 4, 5, 6 ), 'start_time' => '09:00', 'end_time' => '17:00', 'slot_minutes' => 15, 'horizon_days' => 180 ),
+	),
+);
+$pte_settings = Advit_Bookings::get_service_settings( 'pte_exam' );
+$ielts_settings = Advit_Bookings::get_service_settings( 'ielts_exam' );
+if ( 180 !== $pte_settings['horizon_days'] || 45 !== $ielts_settings['horizon_days'] || ! $pte_settings['enabled'] || $ielts_settings['enabled'] ) {
+	$failures[] = 'service booking settings should remain independent and respect the configured horizon';
+}
+$event_date_within_horizon = $GLOBALS['advit_test_clock']->modify( '+20 days' )->format( 'Y-m-d' );
+if ( ! Advit_Bookings::is_service_event_allowed( 'mock_test', $event_date_within_horizon, '10:10', '11:25' ) || Advit_Bookings::is_service_event_allowed( 'mock_test', $GLOBALS['advit_test_clock']->modify( '+181 days' )->format( 'Y-m-d' ), '10:00', '11:00' ) ) {
+	$failures[] = 'published mock-test dates should honor their own six-month horizon and operating window';
+}
+$GLOBALS['advit_test_booking_settings']['services']['pte_exam']['weekdays'] = array( (int) $GLOBALS['advit_test_clock']->modify( '+20 days' )->format( 'w' ) );
+$GLOBALS['wpdb']->reschedule_booking = (object) array( 'purpose' => 'PTE date booking' );
+if ( ! Advit_Bookings::is_available_reschedule_slot( $event_date_within_horizon, '09:00', 51 ) ) {
+	$failures[] = 'rescheduled appointments should validate against the booking service schedule';
+}
+$GLOBALS['wpdb']->reschedule_booking->purpose = 'IELTS date booking';
+if ( Advit_Bookings::is_available_reschedule_slot( $event_date_within_horizon, '09:00', 51 ) ) {
+	$failures[] = 'rescheduling must not accept a date from another disabled service schedule';
+}
 $localized_slot = Advit_Bookings::format_requested_time( '2026-12-17', '15:00', 'America/Los_Angeles' );
 if ( ! str_contains( $localized_slot, '1:15 AM PST' ) ) {
 	$failures[] = 'ADVIT schedule slots should be converted to the visitor timezone with an AM/PM label';
@@ -376,19 +412,36 @@ $GLOBALS['wpdb']->public_requests = array(
 		'visit_time' => '09:00:00',
 	),
 );
+$pte_event = clone $GLOBALS['wpdb']->events[0];
+$pte_event->id = 42;
+$pte_event->exam_type = 'pte_academic';
+$pte_event->title = 'PTE Academic Mock Test';
+$pte_event->start_time = '13:00:00';
+$pte_event->end_time = '15:00:00';
+$GLOBALS['wpdb']->events[] = $pte_event;
 
 $_GET = array(
 	'event_month' => $test_event_date->format( 'n' ),
 	'event_year' => $test_event_date->format( 'Y' ),
 	'advit_event_id' => '41',
+	'event_date' => $test_event_date->format( 'Y-m-d' ),
 );
 $guest_markup = Advit_Event_Bookings::render_calendar( array( 'type' => 'mock_test' ) );
-if ( ! str_contains( $guest_markup, 'advit_event_id=41' ) || ! str_contains( $guest_markup, '#advit-event-card-41' ) || ! str_contains( $guest_markup, 'advit-event-card__booking" open' ) ) {
-	$failures[] = 'available calendar dates should open their selected booking card';
+if ( ! str_contains( $guest_markup, 'event_date=' . $test_event_date->format( 'Y-m-d' ) ) || ! str_contains( $guest_markup, '#advit-event-schedule-list' ) || ! str_contains( $guest_markup, 'Events on ' . $test_event_date->format( 'F j, Y' ) ) || ! str_contains( $guest_markup, 'advit-event-card__booking" open' ) ) {
+	$failures[] = 'selecting an event date should show all same-day events and open the requested booking form';
 }
 if ( ! str_contains( $guest_markup, '18 seats left' ) || ! str_contains( $guest_markup, 'NPR 1,500.00' ) || ! str_contains( $guest_markup, '>Book Now</summary>' ) || ! str_contains( $guest_markup, 'IELTS mock test' ) || ! str_contains( $guest_markup, 'data-event-timezone' ) || ! str_contains( $guest_markup, 'name="visitor_timezone"' ) || ! str_contains( $guest_markup, '10:00 AM' ) ) {
 	$failures[] = 'selected dates should show test category, remaining seats, fee, and a Book Now option';
 }
+if ( ! str_contains( $guest_markup, 'PTE Academic Mock Test' ) || ! str_contains( $guest_markup, 'Show schedule for' ) || ! str_contains( $guest_markup, 'PTE Academic mock test' ) || ! str_contains( $guest_markup, 'IELTS' ) ) {
+	$failures[] = 'the calendar should identify test types and list every test scheduled on a selected date';
+}
+$_GET['event_exam'] = 'pte_academic';
+$filtered_markup = Advit_Event_Bookings::render_calendar( array( 'type' => 'mock_test' ) );
+if ( ! str_contains( $GLOBALS['wpdb']->last_query, 'e.exam_type = %s' ) || ! str_contains( $filtered_markup, 'selected="selected">PTE Academic mock test</option>' ) ) {
+	$failures[] = 'the test-type selector should retain its selection and filter the calendar query';
+}
+$_GET['event_exam'] = 'all';
 $is_open_event = new ReflectionMethod( Advit_Event_Bookings::class, 'is_open_event' );
 $is_open_event->setAccessible( true );
 $demo_event = clone $GLOBALS['wpdb']->events[0];
@@ -414,8 +467,8 @@ if ( ! str_contains( $student_markup, 'Book Now' ) || ! str_contains( $student_m
 
 $GLOBALS['wpdb']->events[0]->is_demo = 1;
 $demo_markup = Advit_Event_Bookings::render_calendar( array( 'type' => 'mock_test' ) );
-if ( str_contains( $demo_markup, 'advit-event-calendar__day-link' ) || ! str_contains( $demo_markup, 'DEMO PREVIEW — NOT BOOKABLE' ) ) {
-	$failures[] = 'demo previews should remain non-bookable and absent from clickable dates';
+if ( ! str_contains( $demo_markup, 'advit-event-calendar__day-link' ) || ! str_contains( $demo_markup, 'DEMO PREVIEW — NOT BOOKABLE' ) ) {
+	$failures[] = 'demo previews should remain non-bookable but their event date should still be selectable';
 }
 $practice_calendar = Advit_Bookings::render_form(
 	array(

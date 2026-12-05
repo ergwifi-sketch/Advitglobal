@@ -21,6 +21,10 @@ $advit_skill_card_desktop_enabled  = ! empty( $advit_hero['skill_card_desktop_en
 $advit_skill_card_mobile_enabled   = ! empty( $advit_hero['skill_card_mobile_enabled'] );
 $advit_hero_ad_image_id = (int) ( $advit_hero['ad_image_id'] ?? 0 );
 $advit_hero_ad_image_url = $advit_hero_ad_image_id > 0 ? wp_get_attachment_image_url( $advit_hero_ad_image_id, 'large' ) : '';
+if ( ! is_string( $advit_hero_ad_image_url ) || '' === $advit_hero_ad_image_url ) {
+	$advit_hero_ad_fallback_url = $advit_hero_ad_image_id > 0 ? wp_get_attachment_url( $advit_hero_ad_image_id ) : false;
+	$advit_hero_ad_image_url = is_string( $advit_hero_ad_fallback_url ) ? $advit_hero_ad_fallback_url : '';
+}
 $advit_hero_ad_url = (string) ( $advit_hero['ad_url'] ?? '' );
 $advit_hero_ad_label = (string) ( $advit_hero['ad_label'] ?? '' );
 $advit_hero_image_id = (int) ( $advit_hero['hero_image_id'] ?? 0 );

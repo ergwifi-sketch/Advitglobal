@@ -1,5 +1,14 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.37]
+### Fixed
+- Homepage advertisement images fall back to their original attachment URL when a large image size is unavailable.
+
+## [1.9.36]
+### Changed
+- The portal navigation tile now identifies the shared Teacher & Staff Portal and explains its workspace access.
+- The public test calendar labels event types on dates and highlights the selected date and its schedule.
+
 ## [1.9.35]
 ### Changed
 - The Contact Us email now follows the centrally configured admin notification email.

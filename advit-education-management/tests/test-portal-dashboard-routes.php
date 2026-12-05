@@ -20,6 +20,21 @@ class WP_User {
 
 class WP_Error {}
 
+class Advit_Test_WPDB {
+	public string $prefix = 'wp_';
+
+	public function prepare( string $query, ...$arguments ): string {
+		return $query;
+	}
+
+	public function get_var( string $query ) {
+		return $GLOBALS['advit_test_has_teaching_batch'] ? 12 : null;
+	}
+}
+
+$GLOBALS['wpdb'] = new Advit_Test_WPDB();
+$GLOBALS['advit_test_has_teaching_batch'] = false;
+
 $GLOBALS['advit_test_pages'] = array();
 $GLOBALS['advit_test_page_id'] = 1;
 $GLOBALS['advit_test_rewrite_flushed'] = false;
@@ -29,8 +44,16 @@ function is_user_logged_in(): bool {
 	return $GLOBALS['advit_test_logged_in'];
 }
 
+function current_user_can( string $capability ): bool {
+	return false;
+}
+
 function wp_get_current_user(): WP_User {
 	return $GLOBALS['advit_test_user'];
+}
+
+function wp_unslash( string $value ): string {
+	return $value;
 }
 
 function sanitize_key( string $value ): string {
@@ -147,6 +170,26 @@ if ( '[advit_portal_dashboard]' !== $GLOBALS['advit_test_pages']['role-dashboard
 	$failures[] = 'a newly created dashboard page should contain the dashboard shortcode';
 }
 
+$teacher_view = new ReflectionMethod( Advit_Portals::class, 'is_teacher_view' );
+$teacher_view->setAccessible( true );
+$GLOBALS['advit_test_user']->roles = array( 'advit_staff_admin' );
+$GLOBALS['advit_test_has_teaching_batch'] = true;
+$_GET['dashboard_view'] = 'teacher';
+if ( ! $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'staff accounts assigned to an active batch should be able to open the teacher workspace';
+}
+$_GET['dashboard_view'] = 'staff';
+if ( $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'staff workspace must remain the default unless the teacher view is selected';
+}
+$_GET['dashboard_view'] = 'teacher';
+$GLOBALS['advit_test_has_teaching_batch'] = false;
+if ( $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'staff accounts without an assigned active batch must not enter the teacher workspace';
+}
+unset( $_GET['dashboard_view'] );
+$GLOBALS['advit_test_user']->roles = array( 'administrator' );
+
 $GLOBALS['advit_test_pages']['role-dashboard']->post_content = 'Existing dashboard introduction';
 $GLOBALS['advit_test_pages']['role-dashboard']->post_status = 'draft';
 $admin_login = Advit_Portals::render_login( array( 'portal' => 'admin' ) );
@@ -180,4 +223,4 @@ if ( $failures ) {
 	exit( 1 );
 }
 
-echo "11 portal-dashboard checks passed." . PHP_EOL;
+echo "14 portal-dashboard checks passed." . PHP_EOL;

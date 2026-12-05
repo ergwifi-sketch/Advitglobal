@@ -130,6 +130,10 @@ function advit_assert( bool $cond, string $label ): void {
 	}
 }
 
+$destination_presets = Advit_Website_Schema::get_destination_presets();
+advit_assert( count( $destination_presets ) >= 200, 'Destination presets include all available World Bank country and territory locations' );
+advit_assert( isset( $destination_presets['npl'] ) && 'Nepal' === $destination_presets['npl']['country'] && 27.7172 === $destination_presets['npl']['lat'] && 85.324 === $destination_presets['npl']['lng'], 'Nepal preset points to Kathmandu' );
+
 // 1. Sanitiser Tests (XSS, Long Strings, Hex, URL, SVG rejection).
 $xss_text = Advit_Website_Schema::sanitize_field( '<script>alert(1)</script>Hello " onmouseover=alert(1)', 'text' );
 advit_assert( ! str_contains( $xss_text, '<script>' ), 'Text sanitiser strips script tags' );

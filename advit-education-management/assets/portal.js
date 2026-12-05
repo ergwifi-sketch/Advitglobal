@@ -176,6 +176,79 @@
 		});
 	});
 
+	document.querySelectorAll('[data-material-upload-form]').forEach(function (form) {
+		const resourceType = form.querySelector('[data-material-resource-type]');
+		const fileFields = form.querySelector('[data-material-file-fields]');
+		const linkFields = form.querySelector('[data-material-link-fields]');
+		const fileInput = form.querySelector('[data-material-file]');
+		const resourceUrl = form.querySelector('[data-material-url]');
+		const preview = form.querySelector('[data-material-preview]');
+		let previewUrl = '';
+
+		const updateResourceType = function () {
+			const isLink = resourceType && resourceType.value === 'link';
+			if (fileFields) fileFields.hidden = isLink;
+			if (linkFields) linkFields.hidden = !isLink;
+			if (fileInput) fileInput.required = !isLink;
+			if (resourceUrl) resourceUrl.required = Boolean(isLink);
+		};
+
+		if (resourceType) {
+			resourceType.addEventListener('change', updateResourceType);
+			updateResourceType();
+		}
+
+		if (fileInput && preview) {
+			fileInput.addEventListener('change', function () {
+				const file = fileInput.files && fileInput.files[0];
+				const maxBytes = Number(fileInput.dataset.maxBytes || 0);
+				if (previewUrl) {
+					URL.revokeObjectURL(previewUrl);
+					previewUrl = '';
+				}
+				preview.replaceChildren();
+				preview.hidden = true;
+				if (!file) return;
+				if (maxBytes > 0 && file.size > maxBytes) {
+					preview.textContent = 'File is too large. Maximum upload size is ' + (fileInput.dataset.maxSize || 'the site upload limit') + '.';
+					preview.hidden = false;
+					fileInput.value = '';
+					return;
+				}
+
+				previewUrl = URL.createObjectURL(file);
+				const heading = document.createElement('p');
+				heading.textContent = 'Selected: ' + file.name;
+				preview.appendChild(heading);
+				if (file.type === 'application/pdf') {
+					const frame = document.createElement('iframe');
+					frame.src = previewUrl;
+					frame.title = 'Selected PDF preview';
+					preview.appendChild(frame);
+				} else if (file.type.startsWith('image/')) {
+					const image = document.createElement('img');
+					image.src = previewUrl;
+					image.alt = file.name;
+					preview.appendChild(image);
+				} else if (file.type.startsWith('video/')) {
+					const video = document.createElement('video');
+					video.controls = true;
+					video.preload = 'metadata';
+					video.src = previewUrl;
+					preview.appendChild(video);
+				} else {
+					const note = document.createElement('p');
+					note.textContent = 'This document will be available to students as a download.';
+					preview.appendChild(note);
+				}
+				preview.hidden = false;
+			});
+			window.addEventListener('beforeunload', function () {
+				if (previewUrl) URL.revokeObjectURL(previewUrl);
+			});
+		}
+	});
+
 	document.querySelectorAll('[data-class-batch-select]').forEach(function (select) {
 		const form = select.closest('form');
 		if (!form) return;

@@ -2637,6 +2637,39 @@ button.advit-class-calendar-day.is-selected {
 	text-decoration: none;
 }
 
+.advit-event-calendar__filter {
+	display: flex;
+	align-items: end;
+	gap: 10px;
+	margin: 0 0 16px;
+}
+
+.advit-event-calendar__filter label {
+	display: grid;
+	flex: 1;
+	gap: 6px;
+	color: var(--advit-navy);
+	font-size: 0.88rem;
+	font-weight: 700;
+}
+
+.advit-event-calendar__filter select,
+.advit-event-calendar__filter button {
+	box-sizing: border-box;
+	min-height: 42px;
+	padding: 8px 11px;
+	border: 1px solid #aeb9ca;
+	border-radius: 9px;
+	background: #fff;
+	color: var(--advit-navy);
+	font: inherit;
+}
+
+.advit-event-calendar__filter button {
+	cursor: pointer;
+	font-weight: 700;
+}
+
 .advit-event-calendar__grid {
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -2678,7 +2711,7 @@ button.advit-class-calendar-day.is-selected {
 .advit-event-calendar__day {
 	position: relative;
 	display: grid;
-	min-height: 42px;
+	min-height: 54px;
 	place-items: center;
 	border: 1px solid #e6ebf3;
 	border-radius: 9px;
@@ -2703,11 +2736,18 @@ button.advit-class-calendar-day.is-selected {
 	font-weight: 800;
 }
 
+.advit-event-calendar__day.is-selected {
+	outline: 2px solid var(--advit-navy);
+	outline-offset: 1px;
+}
+
 .advit-event-calendar__day-link {
 	position: absolute;
 	inset: 0;
 	display: grid;
+	grid-template-rows: 1fr auto;
 	place-items: center;
+	padding: 3px 4px 5px;
 	border-radius: inherit;
 	color: inherit;
 	text-decoration: none;
@@ -2725,14 +2765,44 @@ button.advit-class-calendar-day.is-selected {
 
 .advit-event-calendar__dots {
 	position: absolute;
-	right: 3px;
-	bottom: 2px;
+	top: 2px;
+	right: 4px;
 	font-size: 0.58rem;
+}
+
+.advit-event-calendar__day-tags {
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 0.48rem;
+	font-weight: 700;
+	line-height: 1.1;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .advit-event-calendar__list {
 	display: grid;
 	gap: 12px;
+}
+
+.advit-event-calendar__list > h3,
+.advit-event-calendar__list-heading h3 {
+	margin: 0;
+	color: var(--advit-navy);
+	font-size: 1.05rem;
+}
+
+.advit-event-calendar__list-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.advit-event-calendar__list-heading a {
+	font-size: 0.88rem;
+	font-weight: 700;
 }
 
 .advit-event-card {
@@ -3844,8 +3914,17 @@ button.advit-class-calendar-day.is-selected {
 	}
 
 	.advit-event-calendar__day {
-		min-height: 34px;
+		min-height: 46px;
 		font-size: 0.78rem;
+	}
+
+	.advit-event-calendar__day-tags {
+		font-size: 0.42rem;
+	}
+
+	.advit-event-calendar__filter {
+		align-items: stretch;
+		flex-direction: column;
 	}
 
 	.advit-event-card {

@@ -256,8 +256,8 @@ class Advit_Portals {
 				'page' => 'staff-login',
 				'roles' => array( 'advit_staff_admin', 'advit_teacher' ),
 				'eyebrow' => __( 'STAFF ACCESS', 'advit-ems' ),
-				'title' => __( 'Staff sign in', 'advit-ems' ),
-				'description' => __( 'For ADVIT staff and teaching team members.', 'advit-ems' ),
+				'title' => __( 'Teacher and staff sign in', 'advit-ems' ),
+				'description' => __( 'Use an account created by an ADVIT administrator. Staff assigned to a teaching batch can switch to its Teacher workspace.', 'advit-ems' ),
 				'button' => __( 'Sign in to Staff Dashboard', 'advit-ems' ),
 				'icon' => '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="18" cy="16" r="8" stroke="currentColor" stroke-width="3"/><path d="M4 41c1-8 6-12 14-12s13 4 14 12M33 10a7 7 0 0 1 0 13M37 30c4 2 6 6 7 11" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
 			),
@@ -378,8 +378,11 @@ class Advit_Portals {
 		if ( in_array( 'advit_receptionist', $roles, true ) ) {
 			return self::admin_dashboard( 'reception' );
 		}
-		if ( in_array( 'advit_staff_admin', $roles, true ) || in_array( 'advit_teacher', $roles, true ) ) {
-			return self::admin_dashboard( 'staff' );
+		if ( in_array( 'advit_teacher', $roles, true ) ) {
+			return self::admin_dashboard( 'teacher' );
+		}
+		if ( in_array( 'advit_staff_admin', $roles, true ) ) {
+			return self::admin_dashboard( self::is_teacher_view( $user ) ? 'teacher' : 'staff' );
 		}
 		return '<section class="advit-portal"><h1>' . esc_html__( 'This account does not have an ADVIT portal role.', 'advit-ems' ) . '</h1></section>';
 	}
@@ -442,6 +445,16 @@ class Advit_Portals {
 					array( 'url' => '#advit-dashboard-learning', 'title' => __( 'Open Learning & calendar', 'advit-ems' ), 'detail' => __( 'Review assigned tasks, class materials, and scheduled events for your batches.', 'advit-ems' ) ),
 					array( 'url' => '#advit-dashboard-classes', 'title' => __( 'Check class schedules', 'advit-ems' ), 'detail' => __( 'Use the schedule list to confirm the batch, teacher, dates, and class time.', 'advit-ems' ) ),
 					array( 'url' => '#advit-dashboard-profile', 'title' => __( 'Update your profile', 'advit-ems' ), 'detail' => __( 'Keep your contact details current and use Password & security to change your password.', 'advit-ems' ) ),
+				),
+			),
+			'teacher' => array(
+				'title' => __( 'Teacher quick-start guide', 'advit-ems' ),
+				'intro' => __( 'Use your assigned classes to manage attendance, learning materials, tasks, and class events.', 'advit-ems' ),
+				'steps' => array(
+					array( 'url' => '#advit-dashboard-classes', 'title' => __( 'Check your class schedule', 'advit-ems' ), 'detail' => __( 'Review only the active batches assigned to your teacher account, including the next class and live status.', 'advit-ems' ) ),
+					array( 'url' => '#advit-teacher-attendance', 'title' => __( 'Record attendance', 'advit-ems' ), 'detail' => __( 'Choose an assigned batch and class date, then record each student’s attendance.', 'advit-ems' ) ),
+					array( 'url' => '#advit-dashboard-learning', 'title' => __( 'Share learning materials and tasks', 'advit-ems' ), 'detail' => __( 'Upload topic-based materials, assign tasks, and review batch progress from Learning & calendar.', 'advit-ems' ) ),
+					array( 'url' => '#advit-dashboard-profile', 'title' => __( 'Update your profile and password', 'advit-ems' ), 'detail' => __( 'Keep your contact details current and use Password & security to update your password.', 'advit-ems' ) ),
 				),
 			),
 		);
@@ -594,7 +607,7 @@ class Advit_Portals {
 		$visits_today = 0;
 		$daily_entries = 0;
 		$daily_inquiries = 0;
-		if ( 'finance_admin' !== $role ) {
+		if ( ! in_array( $role, array( 'finance_admin', 'teacher' ), true ) ) {
 			$student_count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND status = 'active' AND (remarks IS NULL OR remarks NOT LIKE '%DEMO DATA%')" );
 			$inquiry_count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}advit_inquiries WHERE status = 'new'" );
 			$admissions_today = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND status = 'active' AND admission_date = %s AND (remarks IS NULL OR remarks NOT LIKE '%DEMO DATA%')", $today ) );
@@ -620,6 +633,7 @@ class Advit_Portals {
 			'admin' => __( 'Company Admin Dashboard', 'advit-ems' ),
 			'finance_admin' => __( 'Accounts Dashboard', 'advit-ems' ),
 			'staff' => __( 'Staff Dashboard', 'advit-ems' ),
+			'teacher' => __( 'Teacher Dashboard', 'advit-ems' ),
 			'reception' => __( 'Reception Dashboard', 'advit-ems' ),
 		)[ $role ];
 		ob_start();
@@ -629,41 +643,44 @@ class Advit_Portals {
 				<?php self::render_dashboard_sidebar( $role, $user ); ?>
 				<main class="advit-dashboard-main" id="advit-dashboard-overview">
 			<header class="advit-portal-head"><div><span class="advit-portal-eyebrow"><?php echo esc_html( strtoupper( str_replace( '_', ' ', $role ) ) ); ?></span><h1><?php echo esc_html( $title ); ?></h1><p><?php echo esc_html( wp_date( 'l, F j, Y', current_time( 'timestamp' ) ) ); ?> · <?php esc_html_e( 'Live ADVIT records · Nepal time', 'advit-ems' ); ?></p></div><div class="advit-dashboard-head-actions"><?php self::render_notification_bell( $user, 'role-dashboard' ); ?></div></header>
+			<?php self::render_workspace_switch( $role, $user ); ?>
 			<?php self::render_profile_panel( $user ); ?>
 			<?php self::render_password_change_panel(); ?>
 			<?php self::render_dashboard_guide( $role ); ?>
-			<?php if ( 'finance_admin' === $role ) : ?>
+			<?php if ( 'teacher' === $role ) : ?>
+				<?php self::student_directory( false ); ?>
+			<?php elseif ( 'finance_admin' === $role ) : ?>
 				<?php self::finance_dashboard( false ); ?>
 				<?php self::student_directory( false ); ?>
 			<?php else : ?>
-			<div class="advit-portal-grid">
-				<?php self::kpi( __( 'Active students', 'advit-ems' ), (string) $student_count ); ?>
-				<?php self::kpi( __( 'New inquiries', 'advit-ems' ), (string) $inquiry_count ); ?>
-				<?php self::kpi( __( 'Admissions today', 'advit-ems' ), (string) $admissions_today ); ?>
-				<?php self::kpi( __( 'Expected visits today', 'advit-ems' ), (string) $visits_today ); ?>
-				<?php if ( in_array( $role, array( 'super_admin', 'reception' ), true ) ) : ?>
-					<?php self::kpi( __( 'Reception entries today', 'advit-ems' ), (string) $daily_entries ); ?>
-					<?php self::kpi( __( 'New inquiries today', 'advit-ems' ), (string) $daily_inquiries ); ?>
+				<div class="advit-portal-grid">
+					<?php self::kpi( __( 'Active students', 'advit-ems' ), (string) $student_count ); ?>
+					<?php self::kpi( __( 'New inquiries', 'advit-ems' ), (string) $inquiry_count ); ?>
+					<?php self::kpi( __( 'Admissions today', 'advit-ems' ), (string) $admissions_today ); ?>
+					<?php self::kpi( __( 'Expected visits today', 'advit-ems' ), (string) $visits_today ); ?>
+					<?php if ( in_array( $role, array( 'super_admin', 'reception' ), true ) ) : ?>
+						<?php self::kpi( __( 'Reception entries today', 'advit-ems' ), (string) $daily_entries ); ?>
+						<?php self::kpi( __( 'New inquiries today', 'advit-ems' ), (string) $daily_inquiries ); ?>
+					<?php endif; ?>
+				</div>
+				<?php self::student_directory( 'super_admin' === $role ); ?>
+				<?php if ( in_array( $role, array( 'super_admin', 'admin' ), true ) ) : ?>
+					<section>
+					<?php self::finance_dashboard( 'super_admin' === $role ); ?>
+					</section>
 				<?php endif; ?>
-			</div>
-			<?php self::student_directory( 'super_admin' === $role ); ?>
-			<?php if ( in_array( $role, array( 'super_admin', 'admin' ), true ) ) : ?>
-				<section>
-				<?php self::finance_dashboard( 'super_admin' === $role ); ?>
-				</section>
-			<?php endif; ?>
 			<?php endif; ?>
 			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'reception' ), true ) ) : ?>
 				<?php Advit_Class_Enrollment::render_review_panel(); ?>
 			<?php endif; ?>
-			<?php if ( advit_user_can( 'learning', 'view' ) ) : ?>
-				<div id="advit-dashboard-learning"><?php Advit_Learning::render_staff_panel(); ?></div>
+			<?php if ( 'teacher' === $role || advit_user_can( 'learning', 'view' ) ) : ?>
+				<div id="advit-dashboard-learning"><?php Advit_Learning::render_staff_panel( 'teacher' === $role ); ?></div>
 			<?php endif; ?>
 			<?php if ( 'staff' === $role ) : ?>
 				<div class="advit-portal-card"><h2><?php esc_html_e( 'Staff workspace', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Open your WordPress admin workspace to use the student, attendance, and inquiry modules assigned to your role.', 'advit-ems' ); ?></p><a class="advit-portal-button" href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems' ) ); ?>"><?php esc_html_e( 'Open staff workspace', 'advit-ems' ); ?></a></div>
 			<?php endif; ?>
-			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'staff', 'reception' ), true ) ) : ?>
-				<div id="advit-dashboard-classes"><?php self::class_schedule_table( advit_user_can( 'courses', 'add' ) ); ?></div>
+			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'staff', 'teacher', 'reception' ), true ) ) : ?>
+				<div id="advit-dashboard-classes"><?php self::class_schedule_table( 'teacher' !== $role && advit_user_can( 'courses', 'add' ) ); ?></div>
 			<?php endif; ?>
 			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'reception' ), true ) ) : ?>
 				<div id="advit-dashboard-frontdesk"><?php self::frontdesk_visits( advit_user_can( 'inquiries', 'add' ) ); ?></div>
@@ -690,6 +707,52 @@ class Advit_Portals {
 		return (string) ob_get_clean();
 	}
 
+	private static function is_teacher_view( WP_User $user ): bool {
+		$roles = (array) $user->roles;
+		if ( in_array( 'advit_teacher', $roles, true ) && ! current_user_can( 'manage_options' ) && ! in_array( 'advit_super_admin', $roles, true ) ) {
+			return true;
+		}
+		if ( in_array( 'administrator', $roles, true ) || in_array( 'advit_super_admin', $roles, true ) || current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+		if ( ! in_array( 'advit_staff_admin', $roles, true ) || 'teacher' !== ( isset( $_GET['dashboard_view'] ) && is_string( $_GET['dashboard_view'] ) ? sanitize_key( wp_unslash( $_GET['dashboard_view'] ) ) : '' ) ) {
+			return false;
+		}
+		global $wpdb;
+		return (bool) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT id FROM {$wpdb->prefix}advit_batches WHERE teacher_id = %d AND status = 'active' AND is_demo = 0 LIMIT 1",
+				(int) $user->ID
+			)
+		);
+	}
+
+	private static function render_workspace_switch( string $role, WP_User $user ): void {
+		if ( ! in_array( 'advit_staff_admin', (array) $user->roles, true ) ) {
+			return;
+		}
+		global $wpdb;
+		$has_teaching_batch = (bool) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT id FROM {$wpdb->prefix}advit_batches WHERE teacher_id = %d AND status = 'active' AND is_demo = 0 LIMIT 1",
+				(int) $user->ID
+			)
+		);
+		if ( ! $has_teaching_batch ) {
+			return;
+		}
+		$base_url = remove_query_arg( 'dashboard_view', get_permalink() ?: home_url( '/' ) );
+		$teacher_url = add_query_arg( 'dashboard_view', 'teacher', $base_url );
+		$staff_url = add_query_arg( 'dashboard_view', 'staff', $base_url );
+		?>
+		<nav class="advit-portal-card advit-workspace-switch" aria-label="<?php esc_attr_e( 'Workspace view', 'advit-ems' ); ?>">
+			<strong><?php esc_html_e( 'Switch workspace', 'advit-ems' ); ?></strong>
+			<a class="advit-portal-button" href="<?php echo esc_url( $staff_url ); ?>" <?php echo 'staff' === $role ? 'aria-current="page"' : ''; ?>><?php esc_html_e( 'Staff workspace', 'advit-ems' ); ?></a>
+			<a class="advit-portal-button" href="<?php echo esc_url( $teacher_url ); ?>" <?php echo 'teacher' === $role ? 'aria-current="page"' : ''; ?>><?php esc_html_e( 'Teacher workspace', 'advit-ems' ); ?></a>
+		</nav>
+		<?php
+	}
+
 	private static function render_dashboard_sidebar( string $role, WP_User $user, ?object $student = null ): void {
 		$is_student = 'student' === $role;
 		$role_labels = array(
@@ -698,6 +761,7 @@ class Advit_Portals {
 			'admin' => __( 'Company admin', 'advit-ems' ),
 			'finance_admin' => __( 'Accounts', 'advit-ems' ),
 			'staff' => __( 'Staff workspace', 'advit-ems' ),
+			'teacher' => __( 'Teacher workspace', 'advit-ems' ),
 			'reception' => __( 'Reception', 'advit-ems' ),
 		);
 		$items = array(
@@ -734,7 +798,7 @@ class Advit_Portals {
 			if ( advit_user_can( 'learning', 'view' ) ) {
 				$items[] = array( 'url' => '#advit-dashboard-learning', 'label' => __( 'Learning & calendar', 'advit-ems' ) );
 			}
-			if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'staff', 'reception' ), true ) ) {
+			if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'staff', 'teacher', 'reception' ), true ) ) {
 				$items[] = array( 'url' => '#advit-dashboard-classes', 'label' => __( 'Class schedule', 'advit-ems' ) );
 			}
 			if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin' ), true ) ) {
@@ -1187,14 +1251,12 @@ class Advit_Portals {
 	}
 
 	private static function student_directory( bool $collapsible = false ): void {
-		if ( ! advit_user_can( 'students', 'view' ) ) {
+		$current_user = wp_get_current_user();
+		$is_teacher = self::is_teacher_view( $current_user );
+		if ( ! advit_user_can( 'students', 'view' ) && ! $is_teacher ) {
 			return;
 		}
 		global $wpdb;
-		$current_user = wp_get_current_user();
-		$is_teacher = in_array( 'advit_teacher', (array) $current_user->roles, true )
-			&& ! in_array( 'administrator', (array) $current_user->roles, true )
-			&& ! in_array( 'advit_super_admin', (array) $current_user->roles, true );
 		$students_table = $wpdb->prefix . 'advit_students';
 		$batches_table = $wpdb->prefix . 'advit_batches';
 		$join = $is_teacher ? " INNER JOIN {$batches_table} b ON b.name = s.batch_code AND b.teacher_id = " . (int) $current_user->ID : '';
@@ -1286,12 +1348,18 @@ class Advit_Portals {
 
 	private static function class_schedule_table( bool $can_manage ): void {
 		global $wpdb;
+		$user = wp_get_current_user();
+		$batches_sql = "SELECT b.id, b.name, b.course_slug, b.teacher_id, b.class_days, b.start_time, b.end_time, b.start_date, b.end_date, b.delivery_mode, b.location, b.join_url, b.capacity, COUNT(s.id) AS student_count FROM {$wpdb->prefix}advit_batches b LEFT JOIN {$wpdb->prefix}advit_students s ON s.batch_code = b.name AND s.archived = 0 AND s.status = 'active' AND (s.remarks IS NULL OR s.remarks NOT LIKE '%DEMO DATA%') WHERE b.status = 'active' AND b.is_demo = 0";
+		if ( self::is_teacher_view( $user ) ) {
+			$batches_sql .= $wpdb->prepare( ' AND b.teacher_id = %d', (int) $user->ID );
+		}
+		$batches_sql .= ' GROUP BY b.id ORDER BY b.start_time ASC, b.name ASC';
 		$today = current_time( 'Y-m-d' );
 		$today_abbr = strtolower( wp_date( 'D', current_time( 'timestamp' ) ) );
-		$batches = $wpdb->get_results( "SELECT b.id, b.name, b.course_slug, b.teacher_id, b.class_days, b.start_time, b.end_time, b.start_date, b.end_date, b.delivery_mode, b.location, b.join_url, b.capacity, COUNT(s.id) AS student_count FROM {$wpdb->prefix}advit_batches b LEFT JOIN {$wpdb->prefix}advit_students s ON s.batch_code = b.name AND s.archived = 0 AND s.status = 'active' AND (s.remarks IS NULL OR s.remarks NOT LIKE '%DEMO DATA%') WHERE b.status = 'active' AND b.is_demo = 0 GROUP BY b.id ORDER BY b.start_time ASC, b.name ASC" );
+		$batches = $wpdb->get_results( $batches_sql );
 		$teacher_users = get_users(
 			array(
-				'role' => 'advit_teacher',
+				'role__in' => array( 'advit_teacher', 'advit_staff_admin' ),
 				'number' => -1,
 				'orderby' => 'display_name',
 				'order' => 'ASC',
@@ -1350,7 +1418,7 @@ class Advit_Portals {
 					<label><?php esc_html_e( 'Existing batch (optional)', 'advit-ems' ); ?><select name="batch_id" data-class-batch-select><option value="0"><?php esc_html_e( 'Create a new batch', 'advit-ems' ); ?></option><?php foreach ( $batches as $batch ) : ?><option value="<?php echo esc_attr( (string) $batch->id ); ?>" data-class-name="<?php echo esc_attr( (string) $batch->name ); ?>" data-class-course="<?php echo esc_attr( (string) $batch->course_slug ); ?>" data-class-teacher-id="<?php echo esc_attr( (string) $batch->teacher_id ); ?>" data-class-days="<?php echo esc_attr( (string) $batch->class_days ); ?>" data-class-start-time="<?php echo esc_attr( substr( (string) $batch->start_time, 0, 5 ) ); ?>" data-class-end-time="<?php echo esc_attr( substr( (string) $batch->end_time, 0, 5 ) ); ?>" data-class-start-date="<?php echo esc_attr( (string) $batch->start_date ); ?>" data-class-end-date="<?php echo esc_attr( (string) $batch->end_date ); ?>" data-class-mode="<?php echo esc_attr( (string) $batch->delivery_mode ); ?>" data-class-location="<?php echo esc_attr( (string) $batch->location ); ?>" data-class-join-url="<?php echo esc_attr( (string) $batch->join_url ); ?>" data-class-capacity="<?php echo esc_attr( (string) $batch->capacity ); ?>"><?php echo esc_html( (string) $batch->name ); ?></option><?php endforeach; ?></select></label>
 					<label><?php esc_html_e( 'Batch name (new batch)', 'advit-ems' ); ?><input name="batch_name" maxlength="160"></label>
 					<label><?php esc_html_e( 'Course (new batch)', 'advit-ems' ); ?><select name="course_slug"><option value="pte">PTE</option><option value="ielts">IELTS</option><option value="duolingo">Duolingo English Test</option><option value="other">Other / custom coaching</option></select></label>
-					<label><?php esc_html_e( 'Assigned teacher', 'advit-ems' ); ?><select name="teacher_id"><option value="0"><?php esc_html_e( 'Not assigned yet', 'advit-ems' ); ?></option><?php foreach ( $teacher_users as $teacher_user ) : ?><option value="<?php echo esc_attr( (string) $teacher_user->ID ); ?>"><?php echo esc_html( $teacher_user->display_name ); ?></option><?php endforeach; ?></select></label>
+					<label><?php esc_html_e( 'Assigned teacher or staff member', 'advit-ems' ); ?><select name="teacher_id"><option value="0"><?php esc_html_e( 'Not assigned yet', 'advit-ems' ); ?></option><?php foreach ( $teacher_users as $teacher_user ) : ?><option value="<?php echo esc_attr( (string) $teacher_user->ID ); ?>"><?php echo esc_html( $teacher_user->display_name . ( in_array( 'advit_staff_admin', (array) $teacher_user->roles, true ) ? ' · ' . __( 'Staff account', 'advit-ems' ) : ' · ' . __( 'Teacher account', 'advit-ems' ) ) ); ?></option><?php endforeach; ?></select></label>
 					<label><?php esc_html_e( 'Schedule frequency', 'advit-ems' ); ?><select name="class_days_mode"><option value="weekdays"><?php esc_html_e( 'Selected weekdays', 'advit-ems' ); ?></option><option value="daily"><?php esc_html_e( 'Daily', 'advit-ems' ); ?></option></select></label>
 					<label><?php esc_html_e( 'Class days (comma-separated)', 'advit-ems' ); ?><input name="class_days" data-class-days-input maxlength="100" placeholder="Sunday, Tuesday, Thursday"></label>
 					<label><?php esc_html_e( 'Schedule starts on', 'advit-ems' ); ?><input type="date" name="start_date" required></label>
@@ -1365,7 +1433,9 @@ class Advit_Portals {
 				</form>
 			</div>
 		<?php endif; ?>
-		<?php self::batch_roster_manager( $batches ); ?>
+		<?php if ( ! self::is_teacher_view( $user ) ) : ?>
+			<?php self::batch_roster_manager( $batches ); ?>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -1915,8 +1985,8 @@ class Advit_Portals {
 			wp_die( esc_html__( 'Enter valid class days, date range, times, capacity, and the required classroom location or online meeting URL.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
 		$teacher = $teacher_id ? get_userdata( $teacher_id ) : false;
-		if ( $teacher_id && ( ! $teacher || ! in_array( 'advit_teacher', (array) $teacher->roles, true ) ) ) {
-			wp_die( esc_html__( 'Choose an active ADVIT teacher account for this batch.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		if ( $teacher_id && ( ! $teacher || empty( array_intersect( array( 'advit_teacher', 'advit_staff_admin' ), (array) $teacher->roles ) ) ) ) {
+			wp_die( esc_html__( 'Choose an active ADVIT teacher or staff account for this batch.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
 
 		$data = array(
