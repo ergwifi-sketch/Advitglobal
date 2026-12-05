@@ -3,7 +3,7 @@
  * Plugin Name:       Advit Core
  * Plugin URI:        https://www.advitglobaleducation.com
  * Description:       Complete Education Management System (EMS), RBAC permission matrix, hash-chained audit logs, CPTs, inquiries, and Website Content Manager for ADVIT Global Education.
- * Version:           1.9.40
+ * Version:           1.9.45
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Author:            ADVIT Global Education
@@ -18,8 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_EMS_VERSION', '1.9.40' );
-define( 'ADVIT_EMS_DB_VERSION', '1.9.13' );
+define( 'ADVIT_EMS_VERSION', '1.9.45' );
+define( 'ADVIT_EMS_DB_VERSION', '1.9.15' );
 define( 'ADVIT_EMS_FILE', __FILE__ );
 define( 'ADVIT_EMS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ADVIT_EMS_URL', plugin_dir_url( __FILE__ ) );
@@ -55,6 +55,7 @@ require_once ADVIT_EMS_DIR . 'includes/class-advit-push-notifications.php';
 require_once ADVIT_EMS_DIR . 'includes/students/class-advit-students.php';
 require_once ADVIT_EMS_DIR . 'includes/payments/class-advit-payments.php';
 require_once ADVIT_EMS_DIR . 'includes/payments/class-advit-student-payments.php';
+require_once ADVIT_EMS_DIR . 'includes/class-advit-booking-payments.php';
 require_once ADVIT_EMS_DIR . 'includes/attendance/class-advit-attendance.php';
 require_once ADVIT_EMS_DIR . 'includes/tests/class-advit-tests.php';
 require_once ADVIT_EMS_DIR . 'includes/website/class-advit-website-schema.php';
@@ -99,6 +100,7 @@ function advit_ems_bootstrap(): void {
 	Advit_Study_Abroad_Tools::init();
 	Advit_Portals::init();
 	Advit_Student_Payments::init();
+	Advit_Booking_Payments::init();
 	Advit_Learning::init();
 	Advit_Push_Notifications::init();
 

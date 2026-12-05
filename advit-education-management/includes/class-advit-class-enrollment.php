@@ -83,6 +83,7 @@ class Advit_Class_Enrollment {
 						<span class="advit-portal-eyebrow"><?php esc_html_e( 'ADVIT CLASS SCHEDULE', 'advit-ems' ); ?></span>
 						<h2><?php echo esc_html( 'online' === $mode ? __( 'Join an Online Batch', 'advit-ems' ) : __( 'Join a Classroom Batch', 'advit-ems' ) ); ?></h2>
 						<p><?php esc_html_e( 'Sign in to your approved student account to view available dates and request a place. ADVIT staff will review your request before confirming access.', 'advit-ems' ); ?></p>
+						<?php self::render_public_schedule_preview( $mode ); ?>
 						<a class="advit-btn advit-btn-primary" href="<?php echo esc_url( $login_url ); ?>"><?php esc_html_e( 'Sign in to continue', 'advit-ems' ); ?></a>
 						<a class="advit-btn advit-btn-outline" href="<?php echo esc_url( $register_url ); ?>"><?php esc_html_e( 'Create a student account', 'advit-ems' ); ?></a>
 					</div>
@@ -102,6 +103,7 @@ class Advit_Class_Enrollment {
 					<span class="advit-portal-eyebrow"><?php esc_html_e( 'ADVIT CLASS SCHEDULE', 'advit-ems' ); ?></span>
 					<h2><?php echo esc_html( 'online' === $mode ? __( 'Join an Online Batch', 'advit-ems' ) : __( 'Join a Classroom Batch', 'advit-ems' ) ); ?></h2>
 					<p><?php esc_html_e( 'Choose a highlighted class date to request a place. Your request must be approved by ADVIT staff before your place is confirmed.', 'advit-ems' ); ?></p>
+					<?php self::render_public_schedule_preview( $mode ); ?>
 				</div>
 				<?php self::render_request_notice(); ?>
 				<?php if ( ! $student ) : ?>
@@ -189,6 +191,10 @@ class Advit_Class_Enrollment {
 					<div><span><?php esc_html_e( 'Class days', 'advit-ems' ); ?></span><strong><?php echo esc_html( (string) $batch->class_days ); ?></strong></div>
 					<div><span><?php esc_html_e( 'Time', 'advit-ems' ); ?></span><strong><?php echo esc_html( self::format_time( (string) $batch->start_time ) . ' – ' . self::format_time( (string) $batch->end_time ) ); ?></strong></div>
 					<div><span><?php esc_html_e( 'Schedule dates', 'advit-ems' ); ?></span><strong><?php echo esc_html( self::format_date( (string) $batch->start_date ) . ' – ' . self::format_date( (string) $batch->end_date ) ); ?></strong></div>
+					<?php $next_session = self::get_next_session( $batch ); ?>
+					<?php if ( $next_session ) : ?>
+						<div><span><?php esc_html_e( 'Next class', 'advit-ems' ); ?></span><strong><?php echo esc_html( wp_date( 'D, M j, Y · g:i A', $next_session['start']->getTimestamp(), wp_timezone() ) ); ?> <span class="advit-live-indicator<?php echo $next_session['live'] ? ' is-live' : ''; ?>" data-class-live-clock data-start="<?php echo esc_attr( (string) $next_session['start']->getTimestamp() ); ?>" data-end="<?php echo esc_attr( (string) $next_session['end']->getTimestamp() ); ?>" data-label-live="<?php esc_attr_e( 'LIVE NOW', 'advit-ems' ); ?>" data-label-upcoming="<?php esc_attr_e( 'Upcoming', 'advit-ems' ); ?>" data-label-ended="<?php esc_attr_e( 'Class ended', 'advit-ems' ); ?>"><?php echo esc_html( $next_session['live'] ? __( 'LIVE NOW', 'advit-ems' ) : __( 'Upcoming', 'advit-ems' ) ); ?></span></strong></div>
+					<?php endif; ?>
 					<?php if ( 'classroom' === $mode ) : ?>
 						<div><span><?php esc_html_e( 'Location', 'advit-ems' ); ?></span><strong><?php echo esc_html( (string) $batch->location ); ?></strong></div>
 					<?php else : ?>
@@ -229,6 +235,86 @@ class Advit_Class_Enrollment {
 			</article>
 			<?php
 		}
+	}
+
+	public static function get_next_session( object $batch ): ?array {
+		$start_time = substr( (string) ( $batch->start_time ?? '' ), 0, 5 );
+		$end_time = substr( (string) ( $batch->end_time ?? '' ), 0, 5 );
+		if ( ! preg_match( '/^(?:[01]\d|2[0-3]):[0-5]\d$/', $start_time ) || ! preg_match( '/^(?:[01]\d|2[0-3]):[0-5]\d$/', $end_time ) ) {
+			return null;
+		}
+		$raw_days = array_filter( array_map( 'strtolower', array_map( 'trim', explode( ',', (string) ( $batch->class_days ?? '' ) ) ) ) );
+		$daily = in_array( 'daily', $raw_days, true );
+		$days = array_map( static fn( string $day ): string => substr( $day, 0, 3 ), $raw_days );
+		$now = new DateTimeImmutable( 'now', wp_timezone() );
+		$today = $now->setTime( 0, 0 );
+		for ( $offset = 0; $offset <= 365; ++$offset ) {
+			$date = $today->modify( '+' . $offset . ' days' );
+			$date_string = $date->format( 'Y-m-d' );
+			if ( ( ! empty( $batch->start_date ) && $date_string < (string) $batch->start_date ) || ( ! empty( $batch->end_date ) && $date_string > (string) $batch->end_date ) ) {
+				continue;
+			}
+			if ( ! $daily && ! in_array( strtolower( $date->format( 'D' ) ), $days, true ) ) {
+				continue;
+			}
+			$start = DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $date_string . ' ' . $start_time, wp_timezone() );
+			$end = DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $date_string . ' ' . $end_time, wp_timezone() );
+			if ( ! $start || ! $end || $end <= $start ) {
+				continue;
+			}
+			if ( $start <= $now && $end >= $now ) {
+				return array( 'start' => $start, 'end' => $end, 'live' => true );
+			}
+			if ( $start > $now ) {
+				return array( 'start' => $start, 'end' => $end, 'live' => false );
+			}
+		}
+		return null;
+	}
+
+	private static function render_public_schedule_preview( string $mode ): void {
+		if ( 'online' !== $mode ) {
+			return;
+		}
+		global $wpdb;
+		$batches = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT name, course_slug, class_days, start_time, end_time, start_date, end_date FROM {$wpdb->prefix}advit_batches WHERE status='active' AND is_demo=0 AND delivery_mode='online' AND (end_date IS NULL OR end_date >= %s)",
+				current_time( 'Y-m-d' )
+			)
+		);
+		if ( null === $batches ) {
+			error_log( 'ADVIT upcoming online schedule query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'Upcoming online class dates could not be loaded.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		$sessions = array();
+		foreach ( $batches as $batch ) {
+			$session = self::get_next_session( $batch );
+			if ( $session ) {
+				$sessions[] = array( 'batch' => $batch, 'session' => $session );
+			}
+		}
+		usort( $sessions, static function ( array $left, array $right ): int {
+			return $left['session']['start'] <=> $right['session']['start'];
+		} );
+		?>
+		<div class="advit-upcoming-online-schedule">
+			<h3><?php esc_html_e( 'Upcoming online classes', 'advit-ems' ); ?></h3>
+			<?php if ( empty( $sessions ) ) : ?>
+				<p><?php esc_html_e( 'No upcoming online class dates are published yet.', 'advit-ems' ); ?></p>
+			<?php else : ?>
+				<ul>
+					<?php foreach ( array_slice( $sessions, 0, 3 ) as $item ) : ?>
+						<li>
+							<strong><?php echo esc_html( (string) $item['batch']->name ); ?></strong>
+							<span><?php echo esc_html( wp_date( 'D, M j, Y · g:i A', $item['session']['start']->getTimestamp(), wp_timezone() ) . ' ' . wp_timezone()->getName() ); ?></span>
+							<span class="advit-live-indicator<?php echo $item['session']['live'] ? ' is-live' : ''; ?>" data-class-live-clock data-start="<?php echo esc_attr( (string) $item['session']['start']->getTimestamp() ); ?>" data-end="<?php echo esc_attr( (string) $item['session']['end']->getTimestamp() ); ?>" data-label-live="<?php esc_attr_e( 'LIVE NOW', 'advit-ems' ); ?>" data-label-upcoming="<?php esc_attr_e( 'Upcoming', 'advit-ems' ); ?>" data-label-ended="<?php esc_attr_e( 'Class ended', 'advit-ems' ); ?>"><?php echo esc_html( $item['session']['live'] ? __( 'LIVE NOW', 'advit-ems' ) : __( 'Upcoming', 'advit-ems' ) ); ?></span>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+		</div>
+		<?php
 	}
 
 	private static function render_calendar( object $batch, bool $interactive ): void {
@@ -531,7 +617,7 @@ class Advit_Class_Enrollment {
 
 		$request_id = $existing ? (int) $existing->id : (int) $wpdb->insert_id;
 		advit_audit( 'class_enrollment_requested', 'courses', $request_id, array( 'batch_id' => $batch_id, 'student_id' => (int) $student->id, 'requested_start_date' => $requested_date ) );
-		$admin_email = class_exists( 'Advit_Account_Management' ) ? Advit_Account_Management::admin_notification_email() : get_option( 'admin_email' );
+		$admin_email = Advit_Account_Management::admin_notification_email();
 		$subject = sprintf( __( 'New ADVIT class request: %s', 'advit-ems' ), (string) $batch->name );
 		$message = sprintf(
 			"Student: %s\nEmail: %s\nBatch: %s\nMode: %s\nSchedule: %s, %s–%s\nRequested start date: %s\n\nReview this request in the ADVIT Reception or Admin dashboard.",

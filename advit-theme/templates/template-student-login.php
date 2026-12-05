@@ -79,6 +79,8 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 					<div class="advit-alert advit-alert-error">
 						<?php esc_html_e( 'This email is already registered. Use the sign-in form below or reset your password if needed.', 'advit-theme' ); ?>
 						<a href="#advit-login-form"><?php esc_html_e( 'Go to sign in', 'advit-theme' ); ?></a>
+						<?php esc_html_e( 'or', 'advit-theme' ); ?>
+						<a href="<?php echo esc_url( wp_lostpassword_url( get_permalink() ) ); ?>"><?php esc_html_e( 'reset your password', 'advit-theme' ); ?></a>
 					</div>
 				<?php elseif ( 'suspended' === $advit_account_status || 'closed' === $advit_account_status ) : ?>
 					<div class="advit-alert advit-alert-error"><?php esc_html_e( 'This student account does not currently have portal access. Please contact ADVIT Global Education.', 'advit-theme' ); ?></div>

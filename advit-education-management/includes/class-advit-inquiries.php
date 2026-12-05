@@ -143,7 +143,7 @@ class Advit_Inquiries {
 		global $wpdb;
 		$id         = isset( $_POST['inquiry_id'] ) ? absint( $_POST['inquiry_id'] ) : 0;
 		$new_status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : 'new';
-		$allowed    = array( 'new', 'contacted', 'enrolled', 'closed' );
+		$allowed    = array( 'new', 'contacted', 'enrolled', 'approved', 'rejected', 'closed' );
 		if ( ! in_array( $new_status, $allowed, true ) ) {
 			$new_status = 'new';
 		}

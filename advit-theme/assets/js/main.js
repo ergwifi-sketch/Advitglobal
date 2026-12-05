@@ -589,6 +589,50 @@
 		updateClassBatchRequirements(form);
 	});
 
+	const scrollTopButton = document.querySelector('[data-advit-scroll-top]');
+	if (scrollTopButton) {
+		const updateScrollTopVisibility = function () {
+			const isVisible = window.scrollY > 240;
+			scrollTopButton.classList.toggle('is-visible', isVisible);
+			scrollTopButton.setAttribute('aria-hidden', isVisible ? 'false' : 'true');
+		};
+		window.addEventListener('scroll', updateScrollTopVisibility, { passive: true });
+		updateScrollTopVisibility();
+		scrollTopButton.addEventListener('click', function () {
+			const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+		});
+	}
+
+	const updateClassLiveIndicators = function () {
+		const now = Math.floor(Date.now() / 1000);
+		document.querySelectorAll('[data-class-live-clock]').forEach(function (indicator) {
+			const start = Number(indicator.getAttribute('data-start'));
+			const end = Number(indicator.getAttribute('data-end'));
+			if (!Number.isFinite(start) || !Number.isFinite(end)) return;
+			const live = start <= now && now <= end;
+			const ended = now > end;
+			indicator.textContent = live
+				? indicator.getAttribute('data-label-live')
+				: ended
+					? indicator.getAttribute('data-label-ended')
+					: indicator.getAttribute('data-label-upcoming');
+			indicator.classList.toggle('is-live', live);
+		});
+	};
+	updateClassLiveIndicators();
+	window.setInterval(updateClassLiveIndicators, 30000);
+
+	const whatsappFloats = Array.from(document.querySelectorAll('.advit-whatsapp-float'));
+	whatsappFloats.forEach(function (trigger) {
+		trigger.addEventListener('click', function () {
+			trigger.classList.add('is-expanded');
+			window.setTimeout(function () {
+				trigger.classList.remove('is-expanded');
+			}, 2400);
+		});
+	});
+
 	const whatsappTriggers = Array.from(document.querySelectorAll('[data-advit-whatsapp-trigger]'));
 	const whatsappDialog = document.querySelector('[data-advit-whatsapp-dialog]');
 	if (whatsappTriggers.length && whatsappDialog) {

@@ -1395,7 +1395,6 @@ class Advit_Website_Admin {
 		$phones = isset( $contact['phone_numbers'] ) && is_array( $contact['phone_numbers'] ) ? $contact['phone_numbers'] : array( (string) ( $contact['phone'] ?? '' ) );
 		$whatsapp_numbers = isset( $contact['whatsapp_numbers'] ) && is_array( $contact['whatsapp_numbers'] ) ? $contact['whatsapp_numbers'] : array( (string) ( $contact['whatsapp'] ?? '' ) );
 		$fields   = array(
-			'email'         => array( __( 'Email Address', 'advit-ems' ), 'email' ),
 			'address'       => array( __( 'Office Address', 'advit-ems' ), 'text' ),
 			'opening_hours' => array( __( 'Opening Hours', 'advit-ems' ), 'text' ),
 			'whatsapp_url'  => array( __( 'WhatsApp Profile/Chat URL (optional)', 'advit-ems' ), 'url' ),
@@ -1407,7 +1406,7 @@ class Advit_Website_Admin {
 		);
 		?>
 		<h2><?php esc_html_e( 'Contact, Social Media & Map Settings', 'advit-ems' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'Edit contact details here once to update the public Contact page, website footer, and contact shortcuts. Legacy Customizer values are migrated automatically on first run.', 'advit-ems' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Edit contact details here once to update the public Contact page, website footer, and contact shortcuts. The public/admin email is managed centrally under ADVIT EMS → Accounts. Legacy Customizer values are migrated automatically on first run.', 'advit-ems' ); ?></p>
 		<h3><?php esc_html_e( 'Phone numbers', 'advit-ems' ); ?></h3>
 		<div id="advit-contact-phones" class="advit-repeater">
 			<?php foreach ( $phones as $index => $number ) : ?>
@@ -1429,6 +1428,20 @@ class Advit_Website_Admin {
 			<script type="text/html" id="advit-tpl-contact-whatsapp"><?php self::render_contact_number_row( 'whatsapp_numbers', '__INDEX__', '', true ); ?></script>
 		<?php endif; ?>
 		<table class="form-table">
+			<tr>
+				<th><label for="contact_admin_email"><?php esc_html_e( 'Admin Gmail / public contact email', 'advit-ems' ); ?></label></th>
+				<td>
+					<input type="email" id="contact_admin_email" class="regular-text" value="<?php echo esc_attr( class_exists( 'Advit_Account_Management' ) ? Advit_Account_Management::admin_notification_email() : (string) ( $contact['email'] ?? '' ) ); ?>" readonly />
+					<p class="description"><?php esc_html_e( 'To change this email address, open ADVIT EMS → Accounts and save the Admin notifications and public contact email setting.', 'advit-ems' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Floating scroll-to-top button', 'advit-ems' ); ?></th>
+				<td>
+					<input type="hidden" name="contact[show_scroll_to_top]" value="0">
+					<label><input type="checkbox" name="contact[show_scroll_to_top]" value="1" <?php checked( ! empty( $contact['show_scroll_to_top'] ) ); ?> <?php echo esc_attr( $disabled ); ?>> <?php esc_html_e( 'Show a fixed arrow button that smoothly returns visitors to the top of the page.', 'advit-ems' ); ?></label>
+				</td>
+			</tr>
 			<?php foreach ( $fields as $key => $meta ) : ?>
 				<tr>
 					<th><label for="contact_<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $meta[0] ); ?></label></th>

@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 20;
+	public const SCHEMA_VERSION = 21;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -770,6 +770,7 @@ class Advit_Website_Schema {
 				'whatsapp'      => '+9779849027548',
 				'whatsapp_numbers' => array( '+9779849027548' ),
 				'whatsapp_url'  => '',
+				'show_scroll_to_top' => true,
 				'facebook'      => '',
 				'instagram'     => '',
 				'youtube'       => '',
@@ -1634,6 +1635,7 @@ class Advit_Website_Schema {
 			'whatsapp'      => $whatsapp_numbers[0] ?? '',
 			'whatsapp_numbers' => $whatsapp_numbers,
 			'whatsapp_url'  => self::sanitize_field( $raw['whatsapp_url'] ?? '', 'url' ),
+			'show_scroll_to_top' => ! empty( $raw['show_scroll_to_top'] ),
 			'facebook'      => self::sanitize_field( $raw['facebook'] ?? '', 'url' ),
 			'instagram'     => self::sanitize_field( $raw['instagram'] ?? '', 'url' ),
 			'youtube'       => self::sanitize_field( $raw['youtube'] ?? '', 'url' ),

@@ -11,7 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Advit_Account_Management {
 
-	private const NOTIFICATION_EMAIL = 'advitglobaleducation@gmail.com';
+	private const NOTIFICATION_EMAIL_OPTION = 'advit_admin_notification_email';
+	private const DEFAULT_NOTIFICATION_EMAIL = 'advidglobaleducation@gmail.com';
 	private const REMOVED_ACCOUNTS_OPTION = 'advit_removed_managed_account_ids';
 	private const ARCHIVED_STUDENT_EMAIL_META = 'advit_archived_student_email';
 	private static bool $admin_notification_sent = false;
@@ -27,6 +28,7 @@ class Advit_Account_Management {
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ), 20 );
 		add_action( 'admin_post_advit_create_staff_account', array( __CLASS__, 'handle_create' ) );
+		add_action( 'admin_post_advit_save_notification_email', array( __CLASS__, 'handle_save_notification_email' ) );
 		add_action( 'admin_post_advit_send_staff_password_reset', array( __CLASS__, 'handle_send_password_reset' ) );
 		add_action( 'admin_post_advit_update_managed_account_role', array( __CLASS__, 'handle_update_managed_account_role' ) );
 		add_action( 'admin_post_advit_delete_managed_account', array( __CLASS__, 'handle_delete_managed_account' ) );
@@ -69,9 +71,34 @@ class Advit_Account_Management {
 		?>
 		<div class="wrap advit-ems-wrap">
 			<h1><?php esc_html_e( 'ADVIT Account Management', 'advit-ems' ); ?></h1>
-			<p><?php esc_html_e( 'Create Staff, Accounts, Reception, Teacher, and ADVIT Admin portal accounts. The setup invitation goes to the email address entered for that account; a separate notification goes to the ADVIT admin email. Students register themselves and can be closed from Student Accounts while preserving their records; after closure, their email can be used for a separate managed account with a different username. Super Admin accounts continue to use WordPress Users.', 'advit-ems' ); ?></p>
+			<p><?php esc_html_e( 'Create Staff, Accounts, Reception, Teacher, and ADVIT Admin portal accounts. The setup invitation goes to the email address entered for that account; a separate notification goes to the configured ADVIT admin email. Students register themselves and can be closed from Student Accounts while preserving their records; after closure, their email can be used for a separate managed account with a different username. Super Admin accounts continue to use WordPress Users.', 'advit-ems' ); ?></p>
+			<?php
+			$notification_email_status = isset( $_GET['notification_email'] ) && is_string( $_GET['notification_email'] )
+				? sanitize_key( wp_unslash( $_GET['notification_email'] ) )
+				: '';
+			?>
+			<?php if ( 'updated' === $notification_email_status ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Admin notification and public contact email updated.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'invalid' === $notification_email_status ) : ?>
+				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'Enter a valid email address. No changes were saved.', 'advit-ems' ); ?></p></div>
+			<?php endif; ?>
+			<div class="advit-ems-card">
+				<h2><?php esc_html_e( 'Admin notifications and public contact email', 'advit-ems' ); ?></h2>
+				<p><?php esc_html_e( 'This address receives ADVIT booking, registration, and other admin notifications, and is displayed on the public Contact Us page. Email delivery still depends on the website mail/SMTP service being configured correctly.', 'advit-ems' ); ?></p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php wp_nonce_field( 'advit_save_notification_email' ); ?>
+					<input type="hidden" name="action" value="advit_save_notification_email">
+					<table class="form-table">
+						<tr>
+							<th><label for="advit-notification-email"><?php esc_html_e( 'Admin Gmail / contact email', 'advit-ems' ); ?></label></th>
+							<td><input id="advit-notification-email" class="regular-text" type="email" name="notification_email" value="<?php echo esc_attr( self::admin_notification_email() ); ?>" maxlength="160" required></td>
+						</tr>
+					</table>
+					<p><button type="submit" class="button button-primary"><?php esc_html_e( 'Save email address', 'advit-ems' ); ?></button></p>
+				</form>
+			</div>
 			<?php if ( 'sent' === $status ) : ?>
-				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Account created. The setup invitation was accepted by the site mail service for the email address entered for this staff account. The separate admin notification was accepted for advitglobaleducation@gmail.com. If the staff member cannot find the invitation, ask them to check spam or use Send reset link in Managed ADVIT accounts.', 'advit-ems' ); ?></p></div>
+				<div class="notice notice-success is-dismissible"><p><?php printf( esc_html__( 'Account created. The setup invitation was accepted by the site mail service for the email address entered for this staff account. The separate admin notification was accepted for %1$s. If the staff member cannot find the invitation, ask them to check spam or use Send reset link in Managed ADVIT accounts.', 'advit-ems' ), esc_html( self::admin_notification_email() ) ); ?></p></div>
 			<?php elseif ( 'partial' === $status ) : ?>
 				<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Account created, but one or more notification emails failed. Check the site mail configuration and Audit Logs; the user can use the password-reset page to set a password.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'failed' === $status ) : ?>
@@ -361,7 +388,7 @@ class Advit_Account_Management {
 		advit_audit( 'account_invitation_sent', 'accounts', (int) $user_id, array( 'invite_sent' => $invite_sent ) );
 
 		if ( ! $admin_sent ) {
-			error_log( 'ADVIT account creation notification could not be sent to ' . self::NOTIFICATION_EMAIL . ' for user ID ' . (int) $user_id );
+			error_log( 'ADVIT account creation notification could not be sent to ' . self::admin_notification_email() . ' for user ID ' . (int) $user_id );
 		}
 		if ( ! $invite_sent ) {
 			error_log( 'ADVIT account setup email could not be sent for user ID ' . (int) $user_id );
@@ -369,6 +396,25 @@ class Advit_Account_Management {
 
 		$result = $admin_sent && $invite_sent ? 'sent' : 'partial';
 		wp_safe_redirect( add_query_arg( 'account_created', $result, admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+		exit;
+	}
+
+	public static function handle_save_notification_email(): void {
+		if ( ! self::can_manage_accounts() ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'advit_save_notification_email' );
+
+		$email = isset( $_POST['notification_email'] ) && is_string( $_POST['notification_email'] )
+			? sanitize_email( wp_unslash( $_POST['notification_email'] ) )
+			: '';
+		if ( ! is_email( $email ) ) {
+			wp_safe_redirect( add_query_arg( 'notification_email', 'invalid', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+			exit;
+		}
+
+		update_option( self::NOTIFICATION_EMAIL_OPTION, $email, false );
+		wp_safe_redirect( add_query_arg( 'notification_email', 'updated', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
 		exit;
 	}
 
@@ -501,7 +547,7 @@ class Advit_Account_Management {
 		$role = (string) reset( $user->roles );
 		$role_label = self::MANAGED_ROLES[ $role ] ?? ( 'advit_student' === $role ? __( 'Student', 'advit-ems' ) : $role );
 		$sent = wp_mail(
-			self::NOTIFICATION_EMAIL,
+			self::admin_notification_email(),
 			__( 'New ADVIT account created', 'advit-ems' ),
 			sprintf(
 				__( "An account was created on the ADVIT website.\n\nName: %1\$s\nUsername: %2\$s\nEmail: %3\$s\nPhone: %4\$s\nRole: %5\$s\nUser ID: %6\$d\nCreated by user ID: %7\$d\n\nNo password or password-reset link is included in this notification.\n", 'advit-ems' ),
@@ -515,7 +561,7 @@ class Advit_Account_Management {
 			)
 		);
 		if ( ! $sent ) {
-			error_log( 'ADVIT account creation notification could not be sent to ' . self::NOTIFICATION_EMAIL . ' for user ID ' . $user_id );
+			error_log( 'ADVIT account creation notification could not be sent to ' . self::admin_notification_email() . ' for user ID ' . $user_id );
 		}
 		if ( current_user_can( 'manage_options' ) || current_user_can( 'advit_manage_staff' ) ) {
 			self::$admin_notification_sent = $sent;
@@ -535,7 +581,8 @@ class Advit_Account_Management {
 	}
 
 	public static function admin_notification_email(): string {
-		return self::NOTIFICATION_EMAIL;
+		$email = sanitize_email( (string) get_option( self::NOTIFICATION_EMAIL_OPTION, self::DEFAULT_NOTIFICATION_EMAIL ) );
+		return is_email( $email ) ? $email : self::DEFAULT_NOTIFICATION_EMAIL;
 	}
 
 	private static function can_manage_accounts(): bool {

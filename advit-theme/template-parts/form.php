@@ -15,6 +15,7 @@ $advit_form_title  = (string) ( $advit_form_args['title'] ?? __( 'Send an Inquir
 $advit_source_page = (string) ( $advit_form_args['source'] ?? 'public' );
 $advit_redirect    = (string) ( $advit_form_args['redirect'] ?? get_permalink() );
 $advit_status      = isset( $_GET['advit_status'] ) ? sanitize_key( wp_unslash( $_GET['advit_status'] ) ) : '';
+$advit_notice      = isset( $_GET['advit_notice'] ) ? sanitize_key( wp_unslash( $_GET['advit_notice'] ) ) : '';
 $advit_msg         = isset( $_GET['advit_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['advit_msg'] ) ) : '';
 ?>
 <div class="advit-form-card">
@@ -24,6 +25,9 @@ $advit_msg         = isset( $_GET['advit_msg'] ) ? sanitize_text_field( wp_unsla
 		<div class="advit-alert advit-alert-success" role="status">
 			<?php esc_html_e( 'Thank you! Your request has been recorded. Our academic team will contact you shortly.', 'advit-theme' ); ?>
 		</div>
+		<?php if ( 'notification_failed' === $advit_notice ) : ?>
+			<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Your request is saved in our dashboard, but the staff email alert could not be sent. Please also contact ADVIT directly to confirm follow-up.', 'advit-theme' ); ?></div>
+		<?php endif; ?>
 	<?php elseif ( 'error' === $advit_status ) : ?>
 		<div class="advit-alert advit-alert-error" role="alert">
 			<?php echo esc_html( '' !== $advit_msg ? $advit_msg : __( 'Please check your details and try again.', 'advit-theme' ) ); ?>

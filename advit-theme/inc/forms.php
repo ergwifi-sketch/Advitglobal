@@ -39,19 +39,67 @@ function advit_theme_handle_public_form(): void {
 		'source_page'     => isset( $_POST['source_page'] ) ? sanitize_text_field( wp_unslash( $_POST['source_page'] ) ) : '',
 	);
 
+	$notification_failed = false;
 	if ( class_exists( 'Advit_Inquiries' ) ) {
 		$result = Advit_Inquiries::create( $payload );
 		if ( is_wp_error( $result ) ) {
 			wp_safe_redirect( add_query_arg( array( 'advit_status' => 'error', 'advit_msg' => rawurlencode( $result->get_error_message() ) ), $redirect_to ) );
 			exit;
 		}
+		if ( 'portal_access' === $payload['inquiry_type'] ) {
+			$notification_failed = ! advit_theme_notify_portal_access_request( $payload, (int) $result );
+		}
 	}
 
-	wp_safe_redirect( add_query_arg( array( 'advit_status' => 'success' ), $redirect_to ) );
+	$redirect_args = array( 'advit_status' => 'success' );
+	if ( $notification_failed ) {
+		$redirect_args['advit_notice'] = 'notification_failed';
+	}
+	wp_safe_redirect( add_query_arg( $redirect_args, $redirect_to ) );
 	exit;
 }
 add_action( 'admin_post_nopriv_advit_submit_public_form', 'advit_theme_handle_public_form' );
 add_action( 'admin_post_advit_submit_public_form', 'advit_theme_handle_public_form' );
+
+/**
+ * Notify ADVIT staff when an existing student requests portal access.
+ *
+ * @param array<string, mixed> $payload Inquiry details.
+ * @param int                  $inquiry_id Saved inquiry ID.
+ * @return bool Whether the notification was sent.
+ */
+function advit_theme_notify_portal_access_request( array $payload, int $inquiry_id ): bool {
+	$recipient = class_exists( 'Advit_Account_Management' )
+		? sanitize_email( Advit_Account_Management::admin_notification_email() )
+		: sanitize_email( (string) get_option( 'admin_email' ) );
+	if ( ! is_email( $recipient ) ) {
+		error_log( 'ADVIT portal access notification skipped: staff notification email is invalid.' );
+		return false;
+	}
+
+	$name = sanitize_text_field( (string) ( $payload['full_name'] ?? '' ) );
+	$email = sanitize_email( (string) ( $payload['email'] ?? '' ) );
+	$phone = sanitize_text_field( (string) ( $payload['phone'] ?? '' ) );
+	$digits = preg_replace( '/\D+/', '', $phone );
+	$whatsapp_url = '' !== (string) $digits ? 'https://wa.me/' . $digits : '';
+	$message = sprintf(
+		__( "An existing student requested access to the ADVIT Student Portal.\n\nRequest ID: #%1\$d\nName: %2\$s\nPhone: %3\$s\nEmail: %4\$s\nCourse: %5\$s\n\nCall or WhatsApp the student using the phone number above. Review this request in the ADVIT EMS Inquiries dashboard:\n%6\$s\n", 'advit-theme' ),
+		$inquiry_id,
+		$name,
+		$phone,
+		$email,
+		sanitize_text_field( (string) ( $payload['course_interest'] ?? '' ) ),
+		admin_url( 'admin.php?page=advit-ems-inquiries' )
+	);
+	if ( '' !== $whatsapp_url ) {
+		$message .= sprintf( __( "\nWhatsApp: %s\n", 'advit-theme' ), $whatsapp_url );
+	}
+	if ( ! wp_mail( $recipient, __( 'New ADVIT Student Portal Access Request', 'advit-theme' ), $message ) ) {
+		error_log( 'ADVIT portal access notification could not be sent for inquiry #' . $inquiry_id );
+		return false;
+	}
+	return true;
+}
 
 function advit_theme_exam_catalog(): array {
 	return array(

@@ -2483,6 +2483,106 @@ button.advit-class-calendar-day.is-selected {
 	line-height: 1.55;
 }
 
+.advit-booking-form .advit-booking-calendar {
+	grid-column: 1 / -1;
+	width: min(100%, 440px);
+	padding: 14px;
+	border: 1px solid #d6deea;
+	border-radius: 12px;
+	background: #f8fafd;
+}
+
+.advit-booking-calendar__heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 6px 12px;
+	margin-bottom: 12px;
+	color: var(--advit-navy);
+}
+
+.advit-booking-calendar__heading span {
+	color: var(--advit-muted);
+	font-size: 0.78rem;
+	font-weight: 500;
+}
+
+.advit-booking-calendar__controls {
+	display: grid;
+	grid-template-columns: 38px 1fr 38px;
+	align-items: center;
+	margin-bottom: 8px;
+	text-align: center;
+}
+
+.advit-booking-calendar__controls button {
+	min-height: 34px;
+	border: 1px solid #d6deea;
+	border-radius: 7px;
+	background: #fff;
+	color: var(--advit-navy);
+	font: inherit;
+	cursor: pointer;
+}
+
+.advit-booking-calendar__controls button:disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
+.advit-booking-calendar__grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 5px;
+}
+
+.advit-booking-calendar__weekday {
+	padding: 4px 0;
+	color: var(--advit-muted);
+	font-size: 0.72rem;
+	font-weight: 700;
+	text-align: center;
+}
+
+.advit-booking-calendar__day {
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 36px;
+	padding: 4px;
+	border: 1px solid #d6deea;
+	border-radius: 7px;
+	background: #f0f2f5;
+	color: #718096;
+	font: inherit;
+	font-size: 0.84rem;
+}
+
+.advit-booking-calendar__day.is-available {
+	border-color: #9dc9aa;
+	background: #e8f4eb;
+	color: #195b2b;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.advit-booking-calendar__day.is-available:hover,
+.advit-booking-calendar__day.is-available.is-selected {
+	border-color: #195b2b;
+	background: #195b2b;
+	color: #fff;
+}
+
+.advit-booking-calendar__day.is-unavailable {
+	cursor: not-allowed;
+}
+
+.advit-booking-calendar__day:focus-visible,
+.advit-booking-calendar__controls button:focus-visible {
+	outline: 3px solid rgba(149, 107, 0, 0.28);
+	outline-offset: 1px;
+}
+
 .advit-booking-form .advit-portal-form > button {
 	grid-column: 1 / -1;
 	justify-self: start;
@@ -2542,6 +2642,29 @@ button.advit-class-calendar-day.is-selected {
 	grid-template-columns: repeat(7, minmax(0, 1fr));
 	gap: 5px;
 	margin-bottom: 20px;
+}
+
+.advit-event-calendar__timezone {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 7px;
+	max-width: 440px;
+	margin: -6px 0 18px;
+	color: var(--advit-navy);
+	font-size: 0.88rem;
+	font-weight: 700;
+}
+
+.advit-event-calendar__timezone select {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: 9px 11px;
+	border: 1px solid #aeb9ca;
+	border-radius: 9px;
+	background: #fff;
+	color: var(--advit-navy);
+	font: inherit;
 }
 
 .advit-event-calendar__weekday {
@@ -3107,29 +3230,139 @@ button.advit-class-calendar-day.is-selected {
 	right: 18px;
 	bottom: 36px;
 	z-index: 990;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 12px;
+}
+
+.advit-scroll-top {
+	display: inline-flex;
+	width: 52px;
+	height: 52px;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: #102c51;
+	color: #ffffff;
+	cursor: pointer;
+	box-shadow: var(--advit-shadow-lg);
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transform: translateY(8px);
+	transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s, background-color .18s ease, box-shadow .18s ease;
+}
+
+.advit-scroll-top.is-visible {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+	transform: translateY(0);
+	transition: opacity .18s ease, transform .18s ease, visibility 0s, background-color .18s ease, box-shadow .18s ease;
+}
+
+.advit-scroll-top:hover {
+	transform: translateY(-3px);
+	background: #0a1f44;
+	box-shadow: 0 12px 28px rgba(8, 41, 28, .3);
+}
+
+.advit-scroll-top svg {
+	width: 23px;
+	height: 23px;
+}
+
+.advit-scroll-top:focus-visible {
+	outline: 3px solid #d8a94e;
+	outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.advit-scroll-top,
+	.advit-scroll-top.is-visible {
+		transition: none;
+	}
+}
+
+.advit-live-indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 9px;
+	border-radius: 999px;
+	background: #eef2f6;
+	color: #42526b;
+	font-size: .72rem;
+	font-weight: 800;
+	letter-spacing: .04em;
+	white-space: nowrap;
+}
+
+.advit-live-indicator.is-live {
+	background: #feeceb;
+	color: #b42318;
+}
+
+.advit-live-indicator.is-live::before {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: currentColor;
+	content: "";
+	animation: advit-live-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes advit-live-pulse {
+	50% { opacity: .35; }
 }
 
 .advit-whatsapp-float {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	gap: 0;
 	width: 52px;
 	height: 52px;
+	overflow: hidden;
 	border: 0;
 	background: #146c43;
 	color: #ffffff;
 	padding: 0;
 	border-radius: 50%;
 	font-weight: 700;
+	white-space: nowrap;
 	cursor: pointer;
 	box-shadow: var(--advit-shadow-lg);
-	transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+	transition: width .18s ease, gap .18s ease, padding .18s ease, transform .18s ease, background-color .18s ease, box-shadow .18s ease;
 }
 
-.advit-whatsapp-float:hover {
+.advit-whatsapp-float:hover,
+.advit-whatsapp-float:focus-visible,
+.advit-whatsapp-float.is-expanded {
 	transform: translateY(-3px);
+	width: auto;
+	gap: 9px;
+	padding: 0 15px;
+	border-radius: 999px;
 	background: #0e5a36;
 	box-shadow: 0 12px 28px rgba(8, 41, 28, .3);
+}
+
+.advit-whatsapp-float-label {
+	max-width: 0;
+	overflow: hidden;
+	opacity: 0;
+	transition: max-width .18s ease, opacity .18s ease;
+}
+
+.advit-whatsapp-float:hover .advit-whatsapp-float-label,
+.advit-whatsapp-float:focus-visible .advit-whatsapp-float-label,
+.advit-whatsapp-float.is-expanded .advit-whatsapp-float-label {
+	max-width: 90px;
+	opacity: 1;
 }
 
 .advit-whatsapp-float:focus-visible,
@@ -5713,6 +5946,7 @@ body {
 	}
 
 	.advit-whatsapp-float:hover,
+	.advit-whatsapp-float:focus-visible,
 	.advit-whatsapp-contact:hover {
 		transform: none;
 	}

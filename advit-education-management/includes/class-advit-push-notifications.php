@@ -318,7 +318,7 @@ class Advit_Push_Notifications {
 			return array();
 		}
 
-		$admin_email = sanitize_email( (string) get_option( 'admin_email' ) );
+		$admin_email = Advit_Account_Management::admin_notification_email();
 		$keys['subject'] = is_email( $admin_email ) ? 'mailto:' . $admin_email : home_url( '/' );
 		update_option( self::VAPID_OPTION, $keys, false );
 		return $keys;

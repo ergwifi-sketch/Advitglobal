@@ -232,6 +232,17 @@ function advit_audit( string $event, string $module, int $user_id, array $detail
 require_once __DIR__ . '/../includes/class-advit-account-management.php';
 
 $failures = array();
+if ( 'advidglobaleducation@gmail.com' !== Advit_Account_Management::admin_notification_email() ) {
+	$failures[] = 'admin notifications should default to the configured ADVIT Gmail address';
+}
+update_option( 'advit_admin_notification_email', 'not-an-email' );
+if ( 'advidglobaleducation@gmail.com' !== Advit_Account_Management::admin_notification_email() ) {
+	$failures[] = 'invalid admin notification email settings should fall back to the default address';
+}
+update_option( 'advit_admin_notification_email', 'notifications@example.com' );
+if ( 'notifications@example.com' !== Advit_Account_Management::admin_notification_email() ) {
+	$failures[] = 'admin notification email should use the saved valid address';
+}
 $removed_account_email = 'removedstaff@example.com';
 $removed_account_id = 104;
 $GLOBALS['advit_test_user'] = new WP_User( $removed_account_id, 'removedstaff', $removed_account_email, 'Removed Staff', array() );
@@ -299,14 +310,34 @@ if ( 2 !== count( $GLOBALS['advit_test_mail'] ) ) {
 	$failures[] = 'each student or staff account should trigger an admin notification';
 } else {
 	foreach ( $GLOBALS['advit_test_mail'] as $mail ) {
-		if ( 'advitglobaleducation@gmail.com' !== $mail[0] || false === strpos( $mail[2], '9841000000' ) ) {
-			$failures[] = 'admin notifications should go to the ADVIT mailbox and include the phone number';
+		if ( 'notifications@example.com' !== $mail[0] || false === strpos( $mail[2], '9841000000' ) ) {
+			$failures[] = 'admin notifications should go to the saved admin email and include the phone number';
 			break;
 		}
 		if ( false !== strpos( strtolower( $mail[2] ), 'password:' ) || false !== strpos( strtolower( $mail[2] ), 'reset link:' ) ) {
 			$failures[] = 'admin notifications must not disclose passwords or reset links';
 			break;
 		}
+	}
+}
+
+$_POST = array( 'notification_email' => 'saved@example.com' );
+try {
+	Advit_Account_Management::handle_save_notification_email();
+	$failures[] = 'saving the admin notification address should redirect after updating';
+} catch ( RuntimeException $redirect ) {
+	if ( 'saved@example.com' !== Advit_Account_Management::admin_notification_email() || false === strpos( $redirect->getMessage(), 'notification_email=updated' ) ) {
+		$failures[] = 'saving a valid admin notification address should update the shared setting';
+	}
+}
+
+$_POST = array( 'notification_email' => 'not-an-email' );
+try {
+	Advit_Account_Management::handle_save_notification_email();
+	$failures[] = 'an invalid admin notification address should redirect without saving';
+} catch ( RuntimeException $redirect ) {
+	if ( 'saved@example.com' !== Advit_Account_Management::admin_notification_email() || false === strpos( $redirect->getMessage(), 'notification_email=invalid' ) ) {
+		$failures[] = 'invalid admin notification email should leave the saved address unchanged';
 	}
 }
 

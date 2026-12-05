@@ -78,7 +78,7 @@ class Advit_Portals {
 				<?php if ( 'student' === $portal ) : ?>
 					<p class="advit-login-access-help"><?php esc_html_e( 'New student? You can create a student account below.', 'advit-ems' ); ?> <a href="<?php echo esc_url( add_query_arg( 'auth', 'register', home_url( '/student-login/' ) ) ); ?>"><?php esc_html_e( 'Create student account', 'advit-ems' ); ?></a></p>
 				<?php else : ?>
-					<p class="advit-login-access-help"><?php esc_html_e( 'Need an admin or staff account? These accounts are created by an authorized ADVIT administrator.', 'advit-ems' ); ?> <a href="mailto:<?php echo esc_attr( class_exists( 'Advit_Account_Management' ) ? Advit_Account_Management::admin_notification_email() : 'advitglobaleducation@gmail.com' ); ?>"><?php esc_html_e( 'Request access', 'advit-ems' ); ?></a></p>
+					<p class="advit-login-access-help"><?php esc_html_e( 'Need an admin or staff account? These accounts are created by an authorized ADVIT administrator.', 'advit-ems' ); ?> <a href="mailto:<?php echo esc_attr( class_exists( 'Advit_Account_Management' ) ? Advit_Account_Management::admin_notification_email() : 'advidglobaleducation@gmail.com' ); ?>"><?php esc_html_e( 'Request access', 'advit-ems' ); ?></a></p>
 				<?php endif; ?>
 			<?php elseif ( 'role' === $error ) : ?>
 				<div class="advit-role-login-error" role="alert"><?php esc_html_e( 'This account does not have access to this portal. Choose the correct sign-in option.', 'advit-ems' ); ?></div>
@@ -481,6 +481,7 @@ class Advit_Portals {
 			<?php self::render_profile_panel( $user, $row ); ?>
 			<?php self::render_password_change_panel(); ?>
 			<?php self::render_dashboard_guide( 'student' ); ?>
+			<?php Advit_Booking_Payments::render_student_reminders( $user ); ?>
 			<?php if ( 'pending_email_verification' === $portal_status || ( 'pending_verification' === $portal_status && '1' !== (string) get_user_meta( $user->ID, 'advit_email_verified', true ) ) ) : ?>
 				<div class="advit-portal-card" role="status"><span class="advit-portal-eyebrow"><?php esc_html_e( 'EMAIL VERIFICATION REQUIRED', 'advit-ems' ); ?></span><h2><?php esc_html_e( 'Verify your email to continue', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Open the activation link sent to your email address. Check your spam or junk folder if you do not see it.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'pending_verification' === $portal_status ) : ?>
@@ -1301,7 +1302,14 @@ class Advit_Portals {
 			$teacher_names[ (int) $teacher_user->ID ] = $teacher_user->display_name;
 		}
 		$scheduled = array();
+		$online_upcoming = array();
 		foreach ( $batches as $batch ) {
+			if ( 'online' === (string) $batch->delivery_mode ) {
+				$next_session = Advit_Class_Enrollment::get_next_session( $batch );
+				if ( $next_session ) {
+					$online_upcoming[] = array( 'batch' => $batch, 'session' => $next_session );
+				}
+			}
 			$days = array_filter( array_map( 'trim', explode( ',', strtolower( (string) $batch->class_days ) ) ) );
 			$date_in_range = ( ! $batch->start_date || $today >= (string) $batch->start_date ) && ( ! $batch->end_date || $today <= (string) $batch->end_date );
 			$today_matches = $date_in_range && ( in_array( 'daily', $days, true ) || ( ! empty( $days ) && in_array( $today_abbr, array_map( static fn( string $day ): string => substr( $day, 0, 3 ), $days ), true ) ) );
@@ -1309,7 +1317,20 @@ class Advit_Portals {
 				$scheduled[] = $batch;
 			}
 		}
+		usort( $online_upcoming, static function ( array $left, array $right ): int {
+			return $left['session']['start'] <=> $right['session']['start'];
+		} );
 		?>
+		<?php if ( ! empty( $online_upcoming ) ) : ?>
+			<div class="advit-portal-card advit-upcoming-online-schedule" id="advit-dashboard-online-classes">
+				<h2><?php esc_html_e( 'Upcoming online classes', 'advit-ems' ); ?></h2>
+				<div class="advit-portal-table-wrap"><table class="advit-portal-table"><thead><tr><th><?php esc_html_e( 'Batch', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Teacher', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Date / time (Nepal)', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th></tr></thead><tbody>
+					<?php foreach ( array_slice( $online_upcoming, 0, 20 ) as $item ) : ?>
+						<tr><td><?php echo esc_html( (string) $item['batch']->name ); ?><br><small><?php echo esc_html( self::course( (string) $item['batch']->course_slug ) ); ?></small></td><td><?php echo esc_html( $teacher_names[ (int) $item['batch']->teacher_id ] ?? __( 'Not assigned', 'advit-ems' ) ); ?></td><td><?php echo esc_html( wp_date( 'D, M j, Y · g:i A', $item['session']['start']->getTimestamp(), wp_timezone() ) ); ?></td><td><span class="advit-live-indicator<?php echo $item['session']['live'] ? ' is-live' : ''; ?>" data-class-live-clock data-start="<?php echo esc_attr( (string) $item['session']['start']->getTimestamp() ); ?>" data-end="<?php echo esc_attr( (string) $item['session']['end']->getTimestamp() ); ?>" data-label-live="<?php esc_attr_e( 'LIVE NOW', 'advit-ems' ); ?>" data-label-upcoming="<?php esc_attr_e( 'Upcoming', 'advit-ems' ); ?>" data-label-ended="<?php esc_attr_e( 'Class ended', 'advit-ems' ); ?>"><?php echo esc_html( $item['session']['live'] ? __( 'LIVE NOW', 'advit-ems' ) : __( 'Upcoming', 'advit-ems' ) ); ?></span></td></tr>
+					<?php endforeach; ?>
+				</tbody></table></div>
+			</div>
+		<?php endif; ?>
 		<div class="advit-portal-card">
 			<h2><?php esc_html_e( 'Class schedule and enrolled students', 'advit-ems' ); ?></h2>
 			<?php if ( empty( $scheduled ) ) : ?>

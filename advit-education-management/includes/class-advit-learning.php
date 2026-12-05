@@ -1017,7 +1017,7 @@ class Advit_Learning {
 	}
 
 	private static function notify_staff( int $teacher_id, string $subject, string $message ): void {
-		$recipients = array( sanitize_email( (string) get_option( 'admin_email' ) ) );
+		$recipients = array( Advit_Account_Management::admin_notification_email() );
 		$teacher = $teacher_id ? get_userdata( $teacher_id ) : false;
 		if ( $teacher instanceof WP_User ) {
 			$recipients[] = $teacher->user_email;

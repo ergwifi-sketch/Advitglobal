@@ -1,5 +1,30 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.35]
+### Changed
+- The Contact Us email now follows the centrally configured admin notification email.
+
+## [1.9.34]
+### Changed
+- Keep the scroll-to-top button hidden until the visitor scrolls down the page.
+
+## [1.9.33]
+### Changed
+- Added a direct password-reset link to the already-registered account notice.
+- Notify staff by email when an existing student submits a portal access request.
+
+## [1.9.32]
+### Added
+- A floating, admin-configurable scroll-to-top button beside the WhatsApp action.
+
+## [1.9.31]
+### Changed
+- The floating WhatsApp button reveals its label when clicked, hovered, or focused.
+
+## [1.9.30]
+### Changed
+- Added responsive calendar styling for booking availability and timezone controls.
+
 ## [1.9.29]
 ### Fixed
 - Kept a single Sign out action in the dashboard sidebar; the site header no longer duplicates it on dashboards.

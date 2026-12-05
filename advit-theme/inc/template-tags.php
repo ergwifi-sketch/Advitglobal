@@ -66,23 +66,29 @@ function advit_theme_get_home_sections_data(): array {
  */
 function advit_theme_get_contact_data(): array {
 	if ( function_exists( 'advit_get_contact_settings' ) ) {
-		return advit_get_contact_settings();
+		$contact = advit_get_contact_settings();
+	} else {
+		$contact = array(
+			'phone'         => (string) get_theme_mod( 'advit_phone', '9849027548' ),
+			'phone_numbers' => array( (string) get_theme_mod( 'advit_phone', '9849027548' ) ),
+			'email'         => (string) get_theme_mod( 'advit_email', 'info@advitglobaleducation.com' ),
+			'address'       => (string) get_theme_mod( 'advit_address', 'Sahkhamul, Kathmandu, Nepal' ),
+			'whatsapp'      => (string) get_theme_mod( 'advit_whatsapp', '+9779849027548' ),
+			'whatsapp_numbers' => array( (string) get_theme_mod( 'advit_whatsapp', '+9779849027548' ) ),
+			'facebook'      => (string) get_theme_mod( 'advit_facebook', '' ),
+			'instagram'     => (string) get_theme_mod( 'advit_instagram', '' ),
+			'youtube'       => (string) get_theme_mod( 'advit_youtube', '' ),
+			'tiktok'        => '',
+			'maps_url'      => (string) get_theme_mod( 'advit_maps_url', '' ),
+			'opening_hours' => 'Sunday – Friday: 6:30 AM – 6:30 PM (Asia/Kathmandu)',
+		);
 	}
 
-	return array(
-		'phone'         => (string) get_theme_mod( 'advit_phone', '9849027548' ),
-		'phone_numbers' => array( (string) get_theme_mod( 'advit_phone', '9849027548' ) ),
-		'email'         => (string) get_theme_mod( 'advit_email', 'info@advitglobaleducation.com' ),
-		'address'       => (string) get_theme_mod( 'advit_address', 'Sahkhamul, Kathmandu, Nepal' ),
-		'whatsapp'      => (string) get_theme_mod( 'advit_whatsapp', '+9779849027548' ),
-		'whatsapp_numbers' => array( (string) get_theme_mod( 'advit_whatsapp', '+9779849027548' ) ),
-		'facebook'      => (string) get_theme_mod( 'advit_facebook', '' ),
-		'instagram'     => (string) get_theme_mod( 'advit_instagram', '' ),
-		'youtube'       => (string) get_theme_mod( 'advit_youtube', '' ),
-		'tiktok'        => '',
-		'maps_url'      => (string) get_theme_mod( 'advit_maps_url', '' ),
-		'opening_hours' => 'Sunday – Friday: 6:30 AM – 6:30 PM (Asia/Kathmandu)',
-	);
+	if ( class_exists( 'Advit_Account_Management' ) ) {
+		$contact['email'] = Advit_Account_Management::admin_notification_email();
+	}
+
+	return $contact;
 }
 
 /**

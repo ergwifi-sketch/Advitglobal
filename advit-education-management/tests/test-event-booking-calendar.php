@@ -12,6 +12,12 @@ declare(strict_types=1);
 if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', __DIR__ . '/../../' );
 }
+if ( ! defined( 'ADVIT_EMS_URL' ) ) {
+	define( 'ADVIT_EMS_URL', 'https://example.test/wp-content/plugins/advit-education-management/' );
+}
+if ( ! defined( 'ADVIT_EMS_VERSION' ) ) {
+	define( 'ADVIT_EMS_VERSION', 'test' );
+}
 
 class WP_User {
 	public int $ID = 17;
@@ -26,6 +32,7 @@ class Advit_Test_WPDB {
 	public int $insert_id = 0;
 	public array $events = array();
 	public array $inserted_booking = array();
+	public array $insert_formats = array();
 	public string $inserted_table = '';
 	public array $public_requests = array();
 	public array $notifications = array();
@@ -74,6 +81,7 @@ class Advit_Test_WPDB {
 		}
 		$this->inserted_table = $table;
 		$this->inserted_booking = $data;
+		$this->insert_formats = $format;
 		$this->insert_id = 99;
 		return 1;
 	}
@@ -129,11 +137,35 @@ function wp_timezone(): DateTimeZone {
 	return new DateTimeZone( 'Asia/Kathmandu' );
 }
 
-function get_option( string $key ): string {
+function wp_enqueue_script( string $handle, string $src = '', array $dependencies = array(), $version = false, bool $in_footer = false ): void {
+}
+
+function wp_json_encode( $value ): string {
+	return (string) json_encode( $value );
+}
+
+function selected( $selected, $current = true, bool $echo = true ): string {
+	$result = (string) $selected === (string) $current ? 'selected="selected"' : '';
+	if ( $echo ) {
+		echo $result;
+	}
+	return $result;
+}
+
+function get_option( string $key, $default = false ) {
 	if ( 'time_format' === $key ) {
 		return 'g:i a';
 	}
-	return 'admin_email' === $key ? 'admin@example.test' : 'F j, Y';
+	if ( 'date_format' === $key ) {
+		return 'F j, Y';
+	}
+	if ( 'admin_email' === $key ) {
+		return 'admin@example.test';
+	}
+	if ( 'advit_admin_notification_email' === $key ) {
+		return 'admin@example.test';
+	}
+	return $default;
 }
 
 function wp_date( string $format, int $timestamp, ?DateTimeZone $timezone = null ): string {
@@ -218,6 +250,10 @@ function wp_get_current_user(): WP_User {
 	return $GLOBALS['advit_test_user'];
 }
 
+function current_user_can( string $capability ): bool {
+	return 'manage_options' === $capability;
+}
+
 function admin_url( string $path = '' ): string {
 	return 'https://example.test/wp-admin/' . $path;
 }
@@ -291,11 +327,56 @@ function advit_audit( string $action, string $object_type, int $object_id, array
 	$GLOBALS['advit_test_audit'][] = $action;
 }
 
+require_once __DIR__ . '/../includes/class-advit-account-management.php';
 require_once __DIR__ . '/../includes/class-advit-event-bookings.php';
 require_once __DIR__ . '/../includes/class-advit-bookings.php';
+require_once __DIR__ . '/../includes/class-advit-booking-payments.php';
 require_once __DIR__ . '/../includes/class-advit-reception-workspace.php';
 
 $failures = array();
+$localized_slot = Advit_Bookings::format_requested_time( '2026-12-17', '15:00', 'America/Los_Angeles' );
+if ( ! str_contains( $localized_slot, '1:15 AM PST' ) ) {
+	$failures[] = 'ADVIT schedule slots should be converted to the visitor timezone with an AM/PM label';
+}
+if ( 'Nepal (Asia/Kathmandu, UTC+05:45)' !== Advit_Bookings::get_timezone_label( Advit_Bookings::DEFAULT_TIMEZONE ) ) {
+	$failures[] = 'the Nepal timezone should be the clearly labeled default option';
+}
+$booked_date = $GLOBALS['advit_test_clock']->modify( '+2 days' )->format( 'Y-m-d' );
+$GLOBALS['wpdb']->public_requests = array(
+	(object) array(
+		'visit_date' => $booked_date,
+		'visit_time' => '09:00:00',
+	),
+);
+$appointment_form = Advit_Bookings::render_form( array( 'type' => 'exam_booking' ) );
+if ( ! str_contains( $appointment_form, 'name="visitor_timezone"' ) || ! str_contains( $appointment_form, 'selected="selected">Nepal (Asia/Kathmandu, UTC+05:45)' ) || ! str_contains( $appointment_form, 'data-slot-time="15:00">3:00 PM' ) || ! str_contains( $appointment_form, 'Find your schedule' ) || ! str_contains( $appointment_form, 'data-booking-calendar' ) || ! str_contains( $appointment_form, '&quot;time&quot;:&quot;09:00&quot;' ) ) {
+	$failures[] = 'appointment booking forms should show an available-date calendar, timezone selection, and 12-hour slot labels';
+}
+
+$calendar_day = $test_event_date->format( 'Y-m-d' );
+$GLOBALS['wpdb']->public_requests = array(
+	(object) array( 'id' => 91, 'full_name' => 'Pending Applicant', 'purpose' => 'Consultation', 'visit_date' => $calendar_day, 'visit_time' => '09:00:00', 'status' => 'pending' ),
+	(object) array( 'id' => 92, 'full_name' => 'Confirmed Applicant', 'purpose' => 'Consultation', 'visit_date' => $calendar_day, 'visit_time' => '09:00:00', 'status' => 'scheduled' ),
+	(object) array( 'id' => 93, 'full_name' => 'Other Day Applicant', 'purpose' => 'Consultation', 'visit_date' => $test_event_date->modify( '+1 day' )->format( 'Y-m-d' ), 'visit_time' => '10:00:00', 'status' => 'scheduled' ),
+);
+$calendar_renderer = new ReflectionMethod( Advit_Bookings::class, 'render_admin_calendar' );
+$calendar_renderer->setAccessible( true );
+ob_start();
+$calendar_renderer->invoke( null, substr( $calendar_day, 0, 7 ) );
+$admin_calendar = (string) ob_get_clean();
+if ( ! str_contains( $admin_calendar, 'Appointment availability calendar' ) || ! str_contains( $admin_calendar, 'Same-time conflict' ) || ! str_contains( $admin_calendar, '#advit-booking-request-91' ) || ! str_contains( $admin_calendar, 'background:#fff7ed' ) || ! str_contains( $admin_calendar, 'background:#ecfdf3' ) ) {
+	$failures[] = 'the admin calendar should highlight pending dates, occupied dates, and same-time conflicts with links to requests';
+}
+if ( ! method_exists( Advit_Booking_Payments::class, 'render_management_controls' ) || ! method_exists( Advit_Booking_Payments::class, 'handle_manage_booking' ) ) {
+	$failures[] = 'booking management controls and handlers should be available as class methods';
+}
+$GLOBALS['wpdb']->public_requests = array(
+	(object) array(
+		'visit_date' => $booked_date,
+		'visit_time' => '09:00:00',
+	),
+);
+
 $_GET = array(
 	'event_month' => $test_event_date->format( 'n' ),
 	'event_year' => $test_event_date->format( 'Y' ),
@@ -305,8 +386,20 @@ $guest_markup = Advit_Event_Bookings::render_calendar( array( 'type' => 'mock_te
 if ( ! str_contains( $guest_markup, 'advit_event_id=41' ) || ! str_contains( $guest_markup, '#advit-event-card-41' ) || ! str_contains( $guest_markup, 'advit-event-card__booking" open' ) ) {
 	$failures[] = 'available calendar dates should open their selected booking card';
 }
-if ( ! str_contains( $guest_markup, '18 seats left' ) || ! str_contains( $guest_markup, 'NPR 1,500.00' ) || ! str_contains( $guest_markup, '>Book Now</summary>' ) || ! str_contains( $guest_markup, 'IELTS mock test' ) ) {
+if ( ! str_contains( $guest_markup, '18 seats left' ) || ! str_contains( $guest_markup, 'NPR 1,500.00' ) || ! str_contains( $guest_markup, '>Book Now</summary>' ) || ! str_contains( $guest_markup, 'IELTS mock test' ) || ! str_contains( $guest_markup, 'data-event-timezone' ) || ! str_contains( $guest_markup, 'name="visitor_timezone"' ) || ! str_contains( $guest_markup, '10:00 AM' ) ) {
 	$failures[] = 'selected dates should show test category, remaining seats, fee, and a Book Now option';
+}
+$is_open_event = new ReflectionMethod( Advit_Event_Bookings::class, 'is_open_event' );
+$is_open_event->setAccessible( true );
+$demo_event = clone $GLOBALS['wpdb']->events[0];
+$demo_event->event_type = 'demo_session';
+$demo_event->fee = '0.00';
+if ( $is_open_event->invoke( null, $demo_event ) ) {
+	$failures[] = 'published demo sessions must not be bookable without a configured fee';
+}
+$demo_event->fee = '500.00';
+if ( ! $is_open_event->invoke( null, $demo_event ) ) {
+	$failures[] = 'published demo sessions should be bookable when a fee is configured';
 }
 if ( ! str_contains( $guest_markup, 'name="full_name"' ) || ! str_contains( $guest_markup, 'name="email"' ) || ! str_contains( $guest_markup, 'name="phone"' ) || str_contains( $guest_markup, 'Create student account' ) ) {
 	$failures[] = 'guests should be able to submit their contact details without registering';
@@ -353,6 +446,7 @@ $GLOBALS['wpdb']->public_requests = array(
 		'id' => 51,
 		'visit_date' => $test_event_date->format( 'Y-m-d' ),
 		'visit_time' => '11:30:00',
+		'visitor_timezone' => 'America/Los_Angeles',
 		'full_name' => 'Official Test Applicant',
 		'email' => 'official@example.test',
 		'phone' => '+977 9811111111',
@@ -368,6 +462,7 @@ $_POST = array(
 	'email' => 'guest@example.test',
 	'phone' => '+977 9800000000',
 	'message' => 'Please confirm my seat.',
+	'visitor_timezone' => 'America/Los_Angeles',
 );
 $GLOBALS['wpdb']->events[0]->is_demo = 0;
 register_shutdown_function(
@@ -390,6 +485,8 @@ register_shutdown_function(
 			&& 'wp_advit_event_bookings' === $GLOBALS['wpdb']->inserted_table
 			&& 'Guest Student' === ( $booking['full_name'] ?? '' )
 			&& 'guest@example.test' === ( $booking['email'] ?? '' )
+			&& 'America/Los_Angeles' === ( $booking['visitor_timezone'] ?? '' )
+			&& count( $booking ) === count( $GLOBALS['wpdb']->insert_formats )
 			&& 'ielts' === ( $booking['exam_type'] ?? '' )
 			&& '+977 9800000000' === ( $booking['phone'] ?? '' )
 			&& '1500.00' === $booking['amount_due']

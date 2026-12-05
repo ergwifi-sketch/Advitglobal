@@ -1,5 +1,36 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.45]
+### Added
+- Admins can configure one notification/contact email used for admin alerts and the public Contact Us page.
+- Booking, class, account, and student notifications use the configured ADVIT email address.
+
+## [1.9.44]
+### Added
+- Booking admins can review a month-by-month appointment calendar with pending requests, occupied slots, and same-time conflict warnings before approval.
+- Portal access requests send a staff email notification and provide call, WhatsApp, and email links in the inquiries dashboard.
+- Booking date management controls are available in admin appointment and event request tables.
+- Published event booking types all require an admin-set fee and display the fee before booking.
+### Fixed
+- Restored booking payment and management handlers as class methods and aligned the delete form with its accepted action.
+
+## [1.9.43]
+### Added
+- Approved date bookings can collect QR/manual payments through a secure email link, with staff payment verification and student portal reminders for linked accounts.
+- Booking payment confirmation emails include the booked date, WhatsApp support link, and ADVIT Global Education Team signature.
+### Fixed
+- Matched the event booking insert format list to its stored fields.
+
+## [1.9.42]
+### Changed
+- Booking timezones default to Nepal, timezone labels show their UTC offset, and time options show only AM/PM time.
+
+## [1.9.41]
+### Added
+- Public appointment and event booking forms can display booking times in a visitor-selected timezone, default to the browser timezone, and identify times with AM/PM.
+- Booking requests retain the visitor timezone and include both visitor-local and ADVIT schedule times in staff notifications.
+- Appointment requests include a calendar that marks dates with at least one open slot and prevents selecting fully booked dates.
+
 ## [1.9.40]
 ### Added
 - Super Admin can collapse or expand the student-goals and accounts-overview panels to save dashboard space.

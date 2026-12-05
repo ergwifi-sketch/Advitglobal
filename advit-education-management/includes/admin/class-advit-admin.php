@@ -288,8 +288,16 @@ class Advit_Admin {
 								<td><code><?php echo esc_html( (string) $row['inquiry_type'] ); ?></code></td>
 								<td><strong><?php echo esc_html( (string) $row['full_name'] ); ?></strong></td>
 								<td>
-									<?php echo esc_html( (string) $row['phone'] ); ?><br />
-									<small><?php echo esc_html( (string) $row['email'] ); ?></small>
+									<?php if ( '' !== (string) $row['phone'] ) : ?>
+										<a href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', (string) $row['phone'] ) ); ?>"><?php echo esc_html( (string) $row['phone'] ); ?></a>
+										<?php $whatsapp_digits = preg_replace( '/\D+/', '', (string) $row['phone'] ); ?>
+										<?php if ( '' !== (string) $whatsapp_digits ) : ?>
+											<br /><a href="<?php echo esc_url( 'https://wa.me/' . $whatsapp_digits ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'WhatsApp', 'advit-ems' ); ?></a>
+										<?php endif; ?>
+									<?php endif; ?>
+									<?php if ( '' !== (string) $row['email'] ) : ?>
+										<br /><a href="<?php echo esc_url( 'mailto:' . sanitize_email( (string) $row['email'] ) ); ?>"><?php echo esc_html( (string) $row['email'] ); ?></a>
+									<?php endif; ?>
 								</td>
 								<td>
 									<?php echo esc_html( (string) $row['course_interest'] ); ?>
@@ -305,7 +313,7 @@ class Advit_Admin {
 											<input type="hidden" name="action" value="advit_update_inquiry_status" />
 											<input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row['id'] ); ?>" />
 											<select name="status">
-												<?php foreach ( array( 'new', 'contacted', 'enrolled', 'closed' ) as $st ) : ?>
+												<?php foreach ( array( 'new', 'contacted', 'enrolled', 'approved', 'rejected', 'closed' ) as $st ) : ?>
 													<option value="<?php echo esc_attr( $st ); ?>" <?php selected( (string) $row['status'], $st ); ?>><?php echo esc_html( ucfirst( $st ) ); ?></option>
 												<?php endforeach; ?>
 											</select>
