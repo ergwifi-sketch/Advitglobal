@@ -98,17 +98,41 @@ function home_url( string $path = '/' ): string {
 	return 'https://example.test' . $path;
 }
 
+function admin_url( string $path = '' ): string {
+	return 'https://example.test/wp-admin/' . ltrim( $path, '/' );
+}
+
+function wp_validate_redirect( string $url, string $fallback = '' ): string {
+	return str_starts_with( $url, 'https://example.test/' ) ? $url : $fallback;
+}
+
 require_once __DIR__ . '/../includes/class-advit-portals.php';
 
 $GLOBALS['advit_test_user'] = new WP_User();
 $failures = array();
 
-if ( Advit_Portals::hide_advit_admin_bar( true ) ) {
-	$failures[] = 'WordPress administrators without the ADVIT Super Admin role should not see the admin bar';
+if ( ! Advit_Portals::hide_advit_admin_bar( true ) ) {
+	$failures[] = 'WordPress administrators should retain access to the admin bar';
 }
 $GLOBALS['advit_test_user']->roles = array( 'advit_super_admin' );
 if ( ! Advit_Portals::hide_advit_admin_bar( true ) ) {
 	$failures[] = 'ADVIT Super Admin should retain the admin bar';
+}
+$GLOBALS['advit_test_user']->roles = array( 'advit_admin' );
+if ( Advit_Portals::hide_advit_admin_bar( true ) ) {
+	$failures[] = 'ADVIT Admin should not receive WordPress admin-bar access';
+}
+$GLOBALS['advit_test_user']->roles = array( 'administrator' );
+if ( 'https://example.test/wp-admin/' !== Advit_Portals::login_redirect( '', '', $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'WordPress administrators should be redirected into wp-admin after WordPress login';
+}
+$GLOBALS['advit_test_user']->roles = array( 'advit_super_admin' );
+if ( 'https://example.test/wp-admin/' !== Advit_Portals::login_redirect( '', '', $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'ADVIT Super Admin should also be redirected into wp-admin after WordPress login';
+}
+$GLOBALS['advit_test_user']->roles = array( 'advit_admin' );
+if ( 'https://example.test/role-dashboard/' !== Advit_Portals::login_redirect( '', '', $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'ADVIT Admin should remain on the separate frontend role dashboard';
 }
 
 $GLOBALS['advit_test_user']->roles = array( 'administrator' );
@@ -156,4 +180,4 @@ if ( $failures ) {
 	exit( 1 );
 }
 
-echo "7 portal-dashboard checks passed." . PHP_EOL;
+echo "11 portal-dashboard checks passed." . PHP_EOL;

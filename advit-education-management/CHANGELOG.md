@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.38]
+### Fixed
+- WordPress Administrators and ADVIT Super Admin can enter wp-admin after login; ADVIT Admin remains limited to the separate portal dashboard.
+
 ## [1.9.36]
 ### Changed
 - Renamed the homepage booking section to **English Test Dates & Class Requests** and updated its description to cover PTE, IELTS, and Duolingo.

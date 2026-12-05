@@ -127,12 +127,14 @@ $advit_auth_label     = is_user_logged_in()
 				<?php
 			}
 			?>
-			<div class="advit-nav-actions">
-				<a class="advit-btn advit-btn-primary advit-btn-sm advit-auth-action" href="<?php echo esc_url( $advit_auth_url ); ?>">
-					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 3 18.5V20M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm10-3v7m-3.5-3.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-					<?php echo esc_html( $advit_auth_label ); ?>
-				</a>
-			</div>
+			<?php if ( ! ( is_user_logged_in() && $advit_dashboard_page ) ) : ?>
+				<div class="advit-nav-actions">
+					<a class="advit-btn advit-btn-primary advit-btn-sm advit-auth-action" href="<?php echo esc_url( $advit_auth_url ); ?>">
+						<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 3 18.5V20M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm10-3v7m-3.5-3.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<?php echo esc_html( $advit_auth_label ); ?>
+					</a>
+				</div>
+			<?php endif; ?>
 		</nav>
 	</div>
 </header>

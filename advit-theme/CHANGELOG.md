@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.28]
+### Fixed
+- Removed the duplicate Dashboard button from the primary header on signed-in role dashboard pages.
+
 ## [1.9.26]
 ### Changed
 - Homepage exam booking cards now offer IELTS and Duolingo official-date assistance plus a shared PTE/IELTS/Duolingo practice calendar.

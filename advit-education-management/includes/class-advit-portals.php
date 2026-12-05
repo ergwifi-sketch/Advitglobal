@@ -294,7 +294,7 @@ class Advit_Portals {
 		}
 
 		$user = wp_get_current_user();
-		return in_array( 'advit_super_admin', (array) $user->roles, true ) ? $show : false;
+		return self::can_access_wordpress_admin( $user ) ? $show : false;
 	}
 
 	public static function block_custom_roles_from_wp_admin(): void {
@@ -303,7 +303,7 @@ class Advit_Portals {
 		}
 
 		$user = wp_get_current_user();
-		if ( ! $user->exists() || in_array( 'advit_super_admin', (array) $user->roles, true ) ) {
+		if ( ! $user->exists() || self::can_access_wordpress_admin( $user ) ) {
 			return;
 		}
 
@@ -317,6 +317,11 @@ class Advit_Portals {
 		$dashboard = self::dashboard_page_url( $user );
 		wp_safe_redirect( $dashboard ?: home_url( '/' ) );
 		exit;
+	}
+
+	private static function can_access_wordpress_admin( WP_User $user ): bool {
+		return in_array( 'administrator', (array) $user->roles, true )
+			|| in_array( 'advit_super_admin', (array) $user->roles, true );
 	}
 
 	public static function enqueue_assets(): void {
@@ -338,6 +343,9 @@ class Advit_Portals {
 			return $redirect_to;
 		}
 		$roles = (array) $user->roles;
+		if ( self::can_access_wordpress_admin( $user ) ) {
+			return wp_validate_redirect( $redirect_to, admin_url() );
+		}
 		if ( in_array( 'advit_student', $roles, true ) ) {
 			$safe_requested_redirect = wp_validate_redirect( $requested_redirect_to, '' );
 			if ( '' !== $safe_requested_redirect ) {
