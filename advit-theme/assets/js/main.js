@@ -259,6 +259,11 @@
 			return;
 		}
 
+		const autoplaySeconds = Number.parseInt(carousel.getAttribute('data-advit-carousel-autoplay') || '0', 10);
+		let autoplayTimer = 0;
+		let isHovered = false;
+		let hasFocus = false;
+		let isPointerActive = false;
 		let pageCount = 1;
 		const getPageCount = function () {
 			const cardWidth = cards[0].getBoundingClientRect().width;
@@ -266,14 +271,50 @@
 			const visible = Math.max(1, Math.floor((track.clientWidth + gap) / (cardWidth + gap)));
 			return Math.ceil(cards.length / visible);
 		};
+		const getPageOffset = function (page) {
+			return Math.min(Math.max(0, page) * track.clientWidth, track.scrollWidth - track.clientWidth);
+		};
 		const currentPage = function () {
-			return Math.min(pageCount - 1, Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
+			let activePage = 0;
+			let smallestDistance = Infinity;
+			for (let page = 0; page < pageCount; page += 1) {
+				const distance = Math.abs(track.scrollLeft - getPageOffset(page));
+				if (distance < smallestDistance) {
+					activePage = page;
+					smallestDistance = distance;
+				}
+			}
+			return activePage;
 		};
 		const goToPage = function (page) {
 			track.scrollTo({
-				left: Math.min(page * track.clientWidth, track.scrollWidth - track.clientWidth),
+				left: getPageOffset(Math.min(pageCount - 1, page)),
 				behavior: prefersReducedMotion ? 'auto' : 'smooth'
 			});
+		};
+		const clearAutoplay = function () {
+			window.clearTimeout(autoplayTimer);
+			autoplayTimer = 0;
+		};
+		const scheduleAutoplay = function () {
+			clearAutoplay();
+			if (
+				!Number.isFinite(autoplaySeconds)
+				|| autoplaySeconds < 3
+				|| pageCount < 2
+				|| prefersReducedMotion
+				|| document.hidden
+				|| isHovered
+				|| hasFocus
+				|| isPointerActive
+			) {
+				return;
+			}
+			autoplayTimer = window.setTimeout(function () {
+				const page = currentPage();
+				goToPage(page >= pageCount - 1 ? 0 : page + 1);
+				scheduleAutoplay();
+			}, autoplaySeconds * 1000);
 		};
 		const render = function () {
 			pageCount = getPageCount();
@@ -292,6 +333,7 @@
 				}
 			}
 			update();
+			scheduleAutoplay();
 		};
 		const update = function () {
 			const activePage = currentPage();
@@ -309,6 +351,35 @@
 		if (previous) previous.addEventListener('click', function () { goToPage(currentPage() - 1); });
 		if (next) next.addEventListener('click', function () { goToPage(currentPage() + 1); });
 		track.addEventListener('scroll', update, { passive: true });
+		carousel.addEventListener('mouseenter', function () {
+			isHovered = true;
+			clearAutoplay();
+		});
+		carousel.addEventListener('mouseleave', function () {
+			isHovered = false;
+			scheduleAutoplay();
+		});
+		carousel.addEventListener('focusin', function () {
+			hasFocus = true;
+			clearAutoplay();
+		});
+		carousel.addEventListener('focusout', function (event) {
+			hasFocus = carousel.contains(event.relatedTarget);
+			scheduleAutoplay();
+		});
+		carousel.addEventListener('pointerdown', function () {
+			isPointerActive = true;
+			clearAutoplay();
+		});
+		carousel.addEventListener('pointerup', function () {
+			isPointerActive = false;
+			scheduleAutoplay();
+		});
+		carousel.addEventListener('pointercancel', function () {
+			isPointerActive = false;
+			scheduleAutoplay();
+		});
+		document.addEventListener('visibilitychange', scheduleAutoplay);
 		window.addEventListener('resize', render);
 		render();
 	});

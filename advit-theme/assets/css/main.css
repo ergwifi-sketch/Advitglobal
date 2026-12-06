@@ -4050,7 +4050,7 @@ button.advit-class-calendar-day.is-selected {
 	}
 
 	.advit-teacher-grid,
-	.advit-wall-grid {
+	.advit-wall-grid:not(.advit-wall-track) {
 		grid-template-columns: minmax(0, 1fr) !important;
 	}
 
@@ -5162,6 +5162,19 @@ button.advit-class-calendar-day.is-selected {
 	.advit-wall-card {
 		gap: 10px;
 		padding: 14px;
+	}
+
+	.advit-wall-track {
+		--advit-carousel-card-width: 100% !important;
+		grid-template-columns: none !important;
+		column-gap: 0;
+		padding-right: 0;
+		padding-left: 0;
+	}
+
+	.advit-wall-track .advit-wall-card {
+		height: auto;
+		align-self: start;
 	}
 
 	.advit-wall-photo {

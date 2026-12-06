@@ -642,6 +642,9 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			$advit_wall_count = max( 1, min( 12, (int) ( $advit_sec['card_count'] ?? 3 ) ) );
 			$advit_wall_columns = max( 1, min( 4, (int) ( $advit_sec['columns'] ?? 3 ) ) );
 			$advit_wall_style = sanitize_html_class( (string) ( $advit_sec['card_style'] ?? 'standard' ) );
+			$advit_wall_autoplay_seconds = ! empty( $advit_sec['autoplay_enabled'] )
+				? max( 3, min( 30, (int) ( $advit_sec['autoplay_seconds'] ?? 5 ) ) )
+				: 0;
 			$advit_wall_query = new WP_Query(
 				array(
 					'post_type' => 'advit_testimonial',
@@ -670,7 +673,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 				<div class="advit-container">
 					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'], __( 'LEARNER ACHIEVEMENTS', 'advit-theme' ) ); ?>
 					<?php if ( $advit_wall_query->have_posts() ) : ?>
-						<div class="advit-testimonial-carousel advit-wall-carousel" data-advit-carousel>
+						<div class="advit-testimonial-carousel advit-wall-carousel" data-advit-carousel data-advit-carousel-autoplay="<?php echo esc_attr( (string) $advit_wall_autoplay_seconds ); ?>">
 							<div class="advit-wall-grid advit-wall-track advit-testimonial-track advit-card-layout--<?php echo esc_attr( $advit_wall_style ); ?>" data-advit-carousel-track style="--advit-card-columns:<?php echo esc_attr( (string) $advit_wall_columns ); ?>;--advit-carousel-card-width:calc((100% - <?php echo esc_attr( (string) ( 20 * ( $advit_wall_columns - 1 ) ) ); ?>px) / <?php echo esc_attr( (string) $advit_wall_columns ); ?>)">
 							<?php while ( $advit_wall_query->have_posts() ) : $advit_wall_query->the_post(); ?>
 								<?php

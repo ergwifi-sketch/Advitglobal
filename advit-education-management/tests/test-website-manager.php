@@ -175,6 +175,7 @@ advit_assert( 2 === count( $contact_settings['whatsapp_numbers'] ), 'WhatsApp re
 advit_assert( 'https://wa.me/9779811111111' === $contact_settings['whatsapp_url'], 'WhatsApp profile URL is editable and sanitized' );
 $home_defaults = Advit_Website_Schema::get_defaults()['home_sections'];
 advit_assert( ! empty( $home_defaults['faq']['enabled'] ) && count( $home_defaults['faq']['items'] ) >= 4, 'Homepage FAQ is enabled with demo answers by default' );
+advit_assert( true === $home_defaults['wall_of_fame']['autoplay_enabled'] && 5 === $home_defaults['wall_of_fame']['autoplay_seconds'], 'Wall of Fame auto-rotation defaults to enabled with a five-second interval' );
 advit_assert( 1 === $home_defaults['classroom_online']['order'] && 2 === $home_defaults['course_cards']['order'] && 3 === $home_defaults['pte_resources']['order'], 'Classroom flexibility, preparation cards, and PTE resources have the requested default order' );
 $GLOBALS['advit_test_options'][ Advit_Website_Store::CACHE_OPTION ] = array(
 	'schema_version' => Advit_Website_Schema::SCHEMA_VERSION,
@@ -239,6 +240,8 @@ $home_card_settings = Advit_Website_Schema::sanitize_home_sections(
 		),
 		'wall_of_fame' => array(
 			'page_count' => 60,
+			'autoplay_enabled' => '0',
+			'autoplay_seconds' => 45,
 		),
 		'why_advit' => array(
 			'card_style' => 'bordered',
@@ -267,7 +270,9 @@ advit_assert( false === $home_card_settings['pte_resources']['show_title'] && fa
 advit_assert( 2 === $home_defaults['blog_posts']['card_count'] && 2 === $home_card_settings['blog_posts']['card_count'] && 4 === $home_card_settings['blog_posts']['columns'], 'Homepage blog cards default to two posts and support configurable counts and columns' );
 advit_assert( false === $home_card_settings['blog_posts']['image_enabled'] && 'medium_large' === $home_card_settings['blog_posts']['image_size'] && 400 === $home_card_settings['blog_posts']['image_height'], 'Blog thumbnails can be hidden and their resolution and height are bounded' );
 advit_assert( false === $home_card_settings['blog_posts']['excerpt_enabled'] && 60 === $home_card_settings['blog_posts']['excerpt_words'], 'Blog excerpts can be hidden and their word count is capped' );
-advit_assert( 48 === $home_card_settings['wall_of_fame']['page_count'], 'Wall of Fame page size is capped safely' );
+advit_assert( 48 === $home_card_settings['wall_of_fame']['page_count'] && false === $home_card_settings['wall_of_fame']['autoplay_enabled'] && 30 === $home_card_settings['wall_of_fame']['autoplay_seconds'], 'Wall of Fame page size, auto-rotation toggle, and interval are safely bounded' );
+$fast_wall_settings = Advit_Website_Schema::sanitize_home_sections( array( 'wall_of_fame' => array( 'autoplay_seconds' => 1 ) ) );
+advit_assert( 3 === $fast_wall_settings['wall_of_fame']['autoplay_seconds'], 'Wall of Fame auto-rotation prevents intervals that are too fast' );
 $heading_settings = Advit_Website_Schema::sanitize_home_sections(
 	array(
 		'pte_resources' => array(
@@ -596,7 +601,7 @@ advit_assert( 2 === $upgraded['home_sections']['blog_posts']['columns'], 'Schema
 $saved_education_block = array( array( 'heading' => 'Approved advisor profile' ) );
 $GLOBALS['advit_test_options'] = array(
 	Advit_Website_Store::OPTION_KEY => array(
-		'schema_version' => Advit_Website_Schema::SCHEMA_VERSION - 1,
+		'schema_version' => 23,
 		'pages' => array(
 			'education_consulting' => array( 'blocks' => $saved_education_block ),
 			'pte' => array(
@@ -610,6 +615,16 @@ $GLOBALS['advit_test_options'] = array(
 $preserved = Advit_Website_Store::get_all();
 advit_assert( $saved_education_block === $preserved['pages']['education_consulting']['blocks'], 'Schema upgrade preserves existing Education Consulting advisor edits' );
 advit_assert( '#fff0f0' === $preserved['pages']['pte']['class_start_tile_background_color'] && '#c62828' === $preserved['pages']['pte']['class_start_tile_text_color'] && '#8e1b1b' === $preserved['pages']['pte']['class_start_tile_label_color'], 'Schema upgrade changes previous default class countdown colors to red' );
+
+$GLOBALS['advit_test_options'] = array(
+	Advit_Website_Store::OPTION_KEY => array(
+		'schema_version' => 24,
+		'home_sections' => array( 'wall_of_fame' => array( 'order' => 6 ) ),
+	),
+	Advit_Website_Store::CACHE_OPTION => array( 'schema_version' => 24 ),
+);
+$wall_after_schema_upgrade = Advit_Website_Store::get_all()['home_sections']['wall_of_fame'];
+advit_assert( true === $wall_after_schema_upgrade['autoplay_enabled'] && 5 === $wall_after_schema_upgrade['autoplay_seconds'], 'Schema upgrade adds default Wall of Fame auto-rotation settings without replacing saved content' );
 
 $GLOBALS['advit_test_options']    = array();
 $GLOBALS['advit_test_theme_mods'] = array(

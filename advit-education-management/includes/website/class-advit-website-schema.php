@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 24;
+	public const SCHEMA_VERSION = 25;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -616,6 +616,8 @@ class Advit_Website_Schema {
 					'columns'      => 3,
 					'card_style'   => 'compact',
 					'page_count'   => 12,
+					'autoplay_enabled' => true,
+					'autoplay_seconds' => 5,
 				),
 				'why_advit'        => array(
 					'enabled'      => true,
@@ -1393,6 +1395,8 @@ class Advit_Website_Schema {
 				}
 				if ( 'wall_of_fame' === $key ) {
 					$row['page_count'] = self::sanitize_field( $src['page_count'] ?? $def['page_count'], 'int_range', array( 'min' => 1, 'max' => 48 ) );
+					$row['autoplay_enabled'] = self::sanitize_field( $src['autoplay_enabled'] ?? $def['autoplay_enabled'], 'boolean' );
+					$row['autoplay_seconds'] = self::sanitize_field( $src['autoplay_seconds'] ?? $def['autoplay_seconds'], 'int_range', array( 'min' => 3, 'max' => 30 ) );
 				}
 				if ( 'blog_posts' === $key ) {
 					$row['image_enabled'] = self::sanitize_field( $src['image_enabled'] ?? $def['image_enabled'], 'boolean' );

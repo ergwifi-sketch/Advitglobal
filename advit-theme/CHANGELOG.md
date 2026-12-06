@@ -1,5 +1,10 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.40]
+### Fixed
+- Mobile Wall of Fame carousel cards now use the full viewport width without excessive blank height or clipped slides.
+- Wall of Fame results can automatically rotate on a configurable interval, with rotation paused while visitors interact or when reduced motion is preferred.
+
 ## [1.9.39]
 ### Fixed
 - Homepage hero copy no longer gets clipped when its content is taller than the hero artwork.

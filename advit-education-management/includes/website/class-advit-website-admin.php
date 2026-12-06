@@ -715,6 +715,16 @@ class Advit_Website_Admin {
 									</label>
 									<span class="description"><?php esc_html_e( 'Visitors can use Previous / Next to browse more verified results.', 'advit-ems' ); ?></span>
 								</p>
+								<p>
+									<input type="hidden" name="<?php echo esc_attr( $pfx ); ?>[autoplay_enabled]" value="0" <?php echo esc_attr( $disabled ); ?> />
+									<label><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[autoplay_enabled]" value="1" <?php checked( ! empty( $sec['autoplay_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Automatically rotate homepage results', 'advit-ems' ); ?></label>
+								</p>
+								<p>
+									<label><?php esc_html_e( 'Seconds between results (3–30)', 'advit-ems' ); ?>
+										<input type="number" min="3" max="30" name="<?php echo esc_attr( $pfx ); ?>[autoplay_seconds]" value="<?php echo esc_attr( (string) ( $sec['autoplay_seconds'] ?? 5 ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+									</label>
+									<span class="description"><?php esc_html_e( 'Automatic rotation pauses while a visitor interacts with the carousel or has reduced motion enabled.', 'advit-ems' ); ?></span>
+								</p>
 							<?php endif; ?>
 							<p>
 								<label><?php echo 'blog_posts' === $key ? esc_html__( 'Blog post card design', 'advit-ems' ) : esc_html__( 'Card design', 'advit-ems' ); ?></label>

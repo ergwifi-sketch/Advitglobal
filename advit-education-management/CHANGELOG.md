@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.54]
+### Added
+- Homepage Wall of Fame results automatically rotate at an admin-configurable interval, with an option to disable rotation.
+
 ## [1.9.53]
 ### Fixed
 - Account creation verifies and recovers a user persisted before a registration-hook exception, while mail, password-link, and audit failures become explicit partial-status results instead of a generic critical-error page.
