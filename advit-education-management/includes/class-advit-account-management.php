@@ -59,6 +59,7 @@ class Advit_Account_Management {
 		$error  = isset( $_GET['account_error'] ) && is_string( $_GET['account_error'] ) ? sanitize_key( wp_unslash( $_GET['account_error'] ) ) : '';
 		$reset_status = isset( $_GET['password_reset'] ) && is_string( $_GET['password_reset'] ) ? sanitize_key( wp_unslash( $_GET['password_reset'] ) ) : '';
 		$role_status = isset( $_GET['account_role'] ) && is_string( $_GET['account_role'] ) ? sanitize_key( wp_unslash( $_GET['account_role'] ) ) : '';
+		$role_updated_user_id = isset( $_GET['account_role_user_id'] ) && is_string( $_GET['account_role_user_id'] ) ? absint( wp_unslash( $_GET['account_role_user_id'] ) ) : 0;
 		$delete_status = isset( $_GET['account_deleted'] ) && is_string( $_GET['account_deleted'] ) ? sanitize_key( wp_unslash( $_GET['account_deleted'] ) ) : '';
 		$users = get_users(
 			array(
@@ -214,6 +215,12 @@ class Advit_Account_Management {
 												</select>
 												<button type="submit" class="button"><?php esc_html_e( 'Update role', 'advit-ems' ); ?></button>
 											</form>
+											<?php if ( in_array( $role_status, array( 'updated', 'unchanged' ), true ) && $role_updated_user_id === (int) $user->ID ) : ?>
+												<div class="advit-account-role-confirmation" role="status">
+													<span class="advit-account-role-check" aria-hidden="true">✓</span>
+													<span><?php printf( esc_html__( 'Current role: %s', 'advit-ems' ), esc_html( self::MANAGED_ROLES[ $role ] ?? $role ) ); ?></span>
+												</div>
+											<?php endif; ?>
 										<?php else : ?>
 											<?php echo esc_html( implode( ', ', array_map( static function ( string $assigned_role ): string { return self::MANAGED_ROLES[ $assigned_role ] ?? $assigned_role; }, (array) $user->roles ) ) ); ?>
 										<?php endif; ?>
@@ -504,7 +511,9 @@ class Advit_Account_Management {
 
 		$old_roles = (array) $user->roles;
 		if ( in_array( $raw_role, $old_roles, true ) && 1 === count( $old_roles ) ) {
-			wp_safe_redirect( add_query_arg( 'account_role', 'unchanged', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+			$redirect_url = add_query_arg( 'account_role', 'unchanged', admin_url( 'admin.php?page=advit-staff-accounts' ) );
+			$redirect_url = add_query_arg( 'account_role_user_id', (string) $user_id, $redirect_url );
+			wp_safe_redirect( $redirect_url );
 			exit;
 		}
 
@@ -525,7 +534,11 @@ class Advit_Account_Management {
 			error_log( 'ADVIT managed account role update could not be verified for user ID ' . $user_id );
 		}
 
-		wp_safe_redirect( add_query_arg( 'account_role', $updated ? 'updated' : 'failed', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+		$redirect_url = add_query_arg( 'account_role', $updated ? 'updated' : 'failed', admin_url( 'admin.php?page=advit-staff-accounts' ) );
+		if ( $updated ) {
+			$redirect_url = add_query_arg( 'account_role_user_id', (string) $user_id, $redirect_url );
+		}
+		wp_safe_redirect( $redirect_url );
 		exit;
 	}
 

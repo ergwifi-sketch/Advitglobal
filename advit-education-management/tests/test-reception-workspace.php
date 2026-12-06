@@ -44,11 +44,18 @@ function get_current_user_id(): int {
 }
 
 function get_users( array $args = array() ): array {
+	if ( 'advit_receptionist' === ( $args['role'] ?? '' ) ) {
+		return array( 21, 22 );
+	}
 	return array( 11, 12, 11 );
 }
 
 function absint( $value ): int {
 	return abs( (int) $value );
+}
+
+function sanitize_key( string $value ): string {
+	return strtolower( preg_replace( '/[^a-z0-9_\-]/', '', $value ) );
 }
 
 if ( ! function_exists( 'mb_substr' ) ) {
@@ -101,6 +108,18 @@ if (
 	|| false === strpos( $booking_notifications[2]['data']['message'], 'Visitor Student' )
 ) {
 	$failures[] = 'New public and event booking requests should create unread Super Admin alerts that link to the correct dashboard sections';
+}
+
+Advit_Reception_Workspace::notify_super_admins_new_website_request( 'Website Visitor', 'PTE', 'inquiry', 'Home page' );
+$website_request_notifications = array_slice( $GLOBALS['wpdb']->inserts, 6 );
+if (
+	4 !== count( $website_request_notifications )
+	|| array( 11, 12, 21, 22 ) !== array_column( array_column( $website_request_notifications, 'data' ), 'user_id' )
+	|| 'reception_inquiry' !== $website_request_notifications[0]['data']['type']
+	|| false === strpos( $website_request_notifications[2]['data']['message'], 'Website Visitor' )
+	|| false === strpos( $website_request_notifications[2]['data']['link'], 'advit-dashboard-inquiries' )
+) {
+	$failures[] = 'Public website requests should notify both Super Admin and Reception accounts';
 }
 
 if ( $failures ) {

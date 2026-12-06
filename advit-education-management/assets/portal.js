@@ -17,6 +17,73 @@
 		history.scrollTop = history.scrollHeight;
 	});
 
+	document.querySelectorAll('.advit-dashboard-section-disclosures .advit-dashboard-main').forEach(function (dashboard) {
+		const cards = dashboard.querySelectorAll(':scope > .advit-portal-card, :scope > [id^="advit-dashboard-"] > .advit-portal-card');
+		const disclosureByCard = new Map();
+		let disclosureIndex = 0;
+
+		cards.forEach(function (card) {
+			const header = Array.from(card.children).find(function (child) {
+				return child.matches('.advit-management-heading, h2');
+			});
+			if (!header || card.classList.contains('advit-dashboard-section-ready')) return;
+
+			disclosureIndex += 1;
+			const body = document.createElement('div');
+			body.className = 'advit-dashboard-section-body';
+			body.id = 'advit-dashboard-section-body-' + disclosureIndex;
+			const toggle = document.createElement('button');
+			toggle.type = 'button';
+			toggle.className = 'advit-dashboard-section-toggle';
+			toggle.setAttribute('aria-controls', body.id);
+			toggle.setAttribute('aria-expanded', 'false');
+			toggle.setAttribute('aria-label', 'Expand ' + (header.textContent || '').trim());
+			toggle.innerHTML = '<span aria-hidden="true">+</span>';
+			header.appendChild(toggle);
+
+			Array.from(card.childNodes).forEach(function (child) {
+				if (child !== header) body.appendChild(child);
+			});
+			card.appendChild(body);
+			card.classList.add('advit-dashboard-section-ready');
+			disclosureByCard.set(card, {
+				body: body,
+				toggle: toggle,
+				setOpen: function (isOpen) {
+					body.hidden = !isOpen;
+					toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+					toggle.setAttribute('aria-label', (isOpen ? 'Collapse ' : 'Expand ') + (header.textContent || '').replace(/[+−-]\s*$/, '').trim());
+					toggle.firstElementChild.textContent = isOpen ? '−' : '+';
+				}
+			});
+			toggle.addEventListener('click', function () {
+				const state = disclosureByCard.get(card);
+				state.setOpen('true' !== toggle.getAttribute('aria-expanded'));
+			});
+		});
+
+		const openHashTarget = function () {
+			if (!window.location.hash) return;
+			let target;
+			try {
+				target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+			} catch (error) {
+				return;
+			}
+			const card = target && target.closest('.advit-dashboard-section-ready');
+			const state = card && disclosureByCard.get(card);
+			if (state) state.setOpen(true);
+		};
+
+		dashboard.querySelectorAll('a[href*="#"]').forEach(function (link) {
+			link.addEventListener('click', function () {
+				window.setTimeout(openHashTarget, 0);
+			});
+		});
+		window.addEventListener('hashchange', openHashTarget);
+		openHashTarget();
+	});
+
 	const financeOverview = document.getElementById('advit-finance-overview');
 	if (financeOverview && 'DETAILS' === financeOverview.tagName) {
 		document.querySelectorAll('.advit-finance-nav a[href="#advit-finance-overview"]').forEach(function (link) {

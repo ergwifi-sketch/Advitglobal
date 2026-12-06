@@ -350,7 +350,7 @@ try {
 	Advit_Account_Management::handle_update_managed_account_role();
 	$failures[] = 'successful role update should redirect to Accounts';
 } catch ( RuntimeException $error ) {
-	if ( 'redirect:https://example.test/wp-admin/admin.php?page=advit-staff-accounts&account_role=updated' !== $error->getMessage() ) {
+	if ( 'redirect:https://example.test/wp-admin/admin.php?page=advit-staff-accounts&account_role=updated&account_role_user_id=103' !== $error->getMessage() ) {
 		$failures[] = 'successful role updates should return to Accounts with confirmation';
 	}
 }

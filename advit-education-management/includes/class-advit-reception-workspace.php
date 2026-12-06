@@ -224,7 +224,12 @@ class Advit_Reception_Workspace {
 		<section class="advit-portal-card advit-reception-messages" id="advit-dashboard-messages">
 			<div class="advit-management-heading"><div><span class="advit-management-eyebrow"><?php esc_html_e( 'PRIVATE DASHBOARD MESSAGES', 'advit-ems' ); ?></span><h2><?php esc_html_e( 'Reception ↔ Super Admin messages', 'advit-ems' ); ?></h2></div><?php if ( $unread > 0 ) : ?><span class="advit-management-pill"><?php printf( esc_html__( '%d unread', 'advit-ems' ), $unread ); ?></span><?php endif; ?></div>
 			<p><?php esc_html_e( 'Use this private inbox for internal Reception and Super Admin updates. Messages stay in the dashboard; no email is sent.', 'advit-ems' ); ?></p>
-			<?php if ( isset( $_GET['advit_message_notice'] ) && is_string( $_GET['advit_message_notice'] ) && 'sent' === sanitize_key( wp_unslash( $_GET['advit_message_notice'] ) ) ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Your message was saved.', 'advit-ems' ); ?></div><?php endif; ?>
+			<?php
+			$message_notice = isset( $_GET['advit_message_notice'] ) && is_string( $_GET['advit_message_notice'] )
+				? sanitize_key( wp_unslash( $_GET['advit_message_notice'] ) )
+				: '';
+			?>
+			<?php if ( 'sent' === $message_notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Message sent. The conversation history is shown below.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $message_notice ) : ?><div class="advit-management-notice is-warning" role="status"><?php esc_html_e( 'Message saved, but the dashboard notification could not be created. Super Admin can still find the conversation in this inbox.', 'advit-ems' ); ?></div><?php endif; ?>
 			<div class="advit-message-layout">
 				<div class="advit-message-thread-list">
 					<h3><?php esc_html_e( 'Conversations', 'advit-ems' ); ?></h3>
@@ -431,11 +436,15 @@ class Advit_Reception_Workspace {
 			$wpdb->query( 'ROLLBACK' );
 			wp_die( esc_html__( 'The message could not be completed. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
+		$notifications_sent = true;
 		foreach ( $recipients as $recipient_id ) {
-			self::insert_notification( $recipient_id, __( 'New Reception message', 'advit-ems' ), $subject, 'reception_message' );
+			$notifications_sent = self::insert_notification( $recipient_id, __( 'New Reception message', 'advit-ems' ), $subject, 'reception_message' ) && $notifications_sent;
+		}
+		if ( ! $notifications_sent ) {
+			error_log( 'ADVIT reception message was saved, but one or more Super Admin notifications failed for thread ID ' . $thread_id );
 		}
 		advit_audit( 'reception_message_sent', 'inquiries', $thread_id );
-		self::redirect( 'sent', 'advit_message_notice', 'advit-dashboard-messages', array( 'advit_message_thread' => $thread_id ) );
+		self::redirect( $notifications_sent ? 'sent' : 'notification_failed', 'advit_message_notice', 'advit-dashboard-messages', array( 'advit_message_thread' => $thread_id ) );
 	}
 
 	public static function handle_message_reply(): void {
@@ -469,14 +478,18 @@ class Advit_Reception_Workspace {
 			wp_die( esc_html__( 'Your reply could not be saved. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		if ( self::is_super_admin() ) {
-			self::insert_notification( (int) $root->sender_id, __( 'Super Admin replied', 'advit-ems' ), (string) $root->subject, 'reception_message' );
+			$notification_sent = self::insert_notification( (int) $root->sender_id, __( 'Super Admin replied', 'advit-ems' ), (string) $root->subject, 'reception_message' );
 		} else {
+			$notification_sent = true;
 			foreach ( self::super_admin_ids() as $admin_id ) {
-				self::insert_notification( $admin_id, __( 'Reception replied', 'advit-ems' ), (string) $root->subject, 'reception_message' );
+				$notification_sent = self::insert_notification( $admin_id, __( 'Reception replied', 'advit-ems' ), (string) $root->subject, 'reception_message' ) && $notification_sent;
 			}
 		}
+		if ( ! $notification_sent ) {
+			error_log( 'ADVIT reception message reply was saved, but one or more dashboard notifications failed for thread ID ' . $thread_id );
+		}
 		advit_audit( 'reception_message_replied', 'inquiries', $thread_id );
-		self::redirect( 'sent', 'advit_message_notice', 'advit-dashboard-messages', array( 'advit_message_thread' => $thread_id ) );
+		self::redirect( $notification_sent ? 'sent' : 'notification_failed', 'advit_message_notice', 'advit-dashboard-messages', array( 'advit_message_thread' => $thread_id ) );
 	}
 
 	private static function insert_notification( int $user_id, string $title, string $message, string $type ): bool {

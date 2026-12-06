@@ -638,7 +638,7 @@ class Advit_Portals {
 		)[ $role ];
 		ob_start();
 		?>
-		<section class="advit-portal advit-portal-dashboard">
+		<section class="advit-portal advit-portal-dashboard <?php echo in_array( $role, array( 'super_admin', 'reception' ), true ) ? 'advit-dashboard-section-disclosures' : ''; ?>">
 			<div class="advit-dashboard-shell">
 				<?php self::render_dashboard_sidebar( $role, $user ); ?>
 				<main class="advit-dashboard-main" id="advit-dashboard-overview">
@@ -758,6 +758,29 @@ class Advit_Portals {
 
 	private static function render_dashboard_sidebar( string $role, WP_User $user, ?object $student = null ): void {
 		$is_student = 'student' === $role;
+		$section_counts = array();
+		if ( in_array( $role, array( 'super_admin', 'reception' ), true ) ) {
+			global $wpdb;
+			$recipient_id = 'super_admin' === $role ? 0 : (int) $user->ID;
+			$counts = array(
+				'inquiries' => $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}advit_reception_inquiries WHERE archived = 0 AND status = 'new'" ),
+				'public_bookings' => $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}advit_frontdesk_visits WHERE booking_source = 'public' AND status = 'pending'" ),
+				'event_bookings' => $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}advit_event_bookings WHERE status = 'pending'" ),
+				'messages' => $wpdb->get_var(
+					$wpdb->prepare(
+						"SELECT COUNT(*) FROM {$wpdb->prefix}advit_reception_messages WHERE is_read = 0 AND recipient_id = %d",
+						$recipient_id
+					)
+				),
+			);
+			foreach ( $counts as $group => $count ) {
+				if ( null === $count ) {
+					error_log( 'ADVIT dashboard navigation count query failed for ' . $group . ': ' . $wpdb->last_error );
+					continue;
+				}
+				$section_counts[ $group ] = (int) $count;
+			}
+		}
 		$role_labels = array(
 			'student' => __( 'Student portal', 'advit-ems' ),
 			'super_admin' => __( 'Administration', 'advit-ems' ),
@@ -822,13 +845,13 @@ class Advit_Portals {
 				$items[] = array( 'url' => '#advit-dashboard-frontdesk', 'label' => __( 'Front desk', 'advit-ems' ) );
 			}
 			if ( in_array( $role, array( 'super_admin', 'reception' ), true ) ) {
-				$items[] = array( 'url' => '#advit-dashboard-inquiries', 'label' => 'reception' === $role ? __( 'Admission CRM', 'advit-ems' ) : __( 'Student inquiries', 'advit-ems' ) );
+				$items[] = array( 'url' => '#advit-dashboard-inquiries', 'label' => 'reception' === $role ? __( 'Admission CRM', 'advit-ems' ) : __( 'Student inquiries', 'advit-ems' ), 'count_group' => 'inquiries' );
 				$items[] = array( 'url' => '#advit-crm-pipeline-title', 'label' => __( 'Application tracking', 'advit-ems' ) );
 				$items[] = array( 'url' => '#advit-crm-followups-title', 'label' => __( 'Follow-up schedule', 'advit-ems' ) );
 				$items[] = array( 'url' => '#advit-dashboard-daily-register', 'label' => __( 'Daily register', 'advit-ems' ) );
-				$items[] = array( 'url' => '#advit-dashboard-public-bookings', 'label' => __( 'Visitor bookings', 'advit-ems' ) );
-				$items[] = array( 'url' => '#advit-dashboard-event-bookings', 'label' => __( 'Event date requests', 'advit-ems' ) );
-				$items[] = array( 'url' => '#advit-dashboard-messages', 'label' => __( 'Reception messages', 'advit-ems' ) );
+				$items[] = array( 'url' => '#advit-dashboard-public-bookings', 'label' => __( 'Visitor bookings', 'advit-ems' ), 'count_group' => 'public_bookings' );
+				$items[] = array( 'url' => '#advit-dashboard-event-bookings', 'label' => __( 'Event date requests', 'advit-ems' ), 'count_group' => 'event_bookings' );
+				$items[] = array( 'url' => '#advit-dashboard-messages', 'label' => __( 'Reception messages', 'advit-ems' ), 'count_group' => 'messages' );
 				$items[] = array( 'url' => '#advit-dashboard-attendance', 'label' => __( 'Staff attendance', 'advit-ems' ) );
 			}
 			if ( 'super_admin' === $role ) {
@@ -870,6 +893,8 @@ class Advit_Portals {
 						<a class="<?php echo 0 === $index ? 'is-active' : ''; ?>" href="<?php echo esc_url( $item['url'] ); ?>">
 							<span class="advit-dashboard-nav-mark" aria-hidden="true"></span>
 							<?php echo esc_html( $item['label'] ); ?>
+							<?php $section_count = isset( $item['count_group'] ) ? (int) ( $section_counts[ $item['count_group'] ] ?? 0 ) : 0; ?>
+							<?php if ( $section_count > 0 ) : ?><span class="advit-dashboard-nav-count"><?php echo esc_html( (string) ( $section_count > 99 ? '99+' : $section_count ) ); ?></span><?php endif; ?>
 						</a>
 					<?php endif; ?>
 				<?php endforeach; ?>

@@ -19,7 +19,7 @@ class Advit_Staff_Attendance {
 	}
 
 	/**
-	 * Render the Reception attendance form and Super Admin report.
+	 * Render the Reception attendance form and administrator report.
 	 *
 	 * @return void
 	 */
@@ -44,6 +44,16 @@ class Advit_Staff_Attendance {
 			wp_die( esc_html__( 'Staff attendance could not be loaded. Please refresh or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		$notice = isset( $_GET['advit_attendance_notice'] ) && is_string( $_GET['advit_attendance_notice'] ) ? sanitize_key( wp_unslash( $_GET['advit_attendance_notice'] ) ) : '';
+		$form_date = 'saved' === $notice ? $date_from : $today;
+		$attendance_by_date = array();
+		foreach ( $records as $record ) {
+			if ( in_array( (string) $record->status, array( 'present', 'late' ), true ) ) {
+				$attendance_by_date[ (string) $record->attendance_date ][] = array(
+					'name' => (string) $record->display_name,
+					'status' => (string) $record->status,
+				);
+			}
+		}
 		$status_labels = array(
 			'present' => __( 'Present', 'advit-ems' ),
 			'absent' => __( 'Absent', 'advit-ems' ),
@@ -53,16 +63,16 @@ class Advit_Staff_Attendance {
 		?>
 		<section class="advit-portal-card advit-management-panel" id="advit-dashboard-attendance">
 			<div class="advit-management-heading"><div><span class="advit-management-eyebrow"><?php esc_html_e( 'STAFF OPERATIONS', 'advit-ems' ); ?></span><h2><?php esc_html_e( 'Staff attendance', 'advit-ems' ); ?></h2></div><span class="advit-management-pill"><?php echo esc_html( sprintf( _n( '%d record', '%d records', count( $records ), 'advit-ems' ), count( $records ) ) ); ?></span></div>
-			<p><?php esc_html_e( 'Reception records daily attendance. Super Admin can review attendance by date.', 'advit-ems' ); ?></p>
-			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Attendance saved for the selected staff member and date.', 'advit-ems' ); ?></div><?php endif; ?>
+			<p><?php esc_html_e( 'Reception can record each staff member once per date. Only Super Admin or a WordPress administrator can change a saved record. Super Admin can review attendance details by date.', 'advit-ems' ); ?></p>
+			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php printf( esc_html__( 'Saved — attendance recorded for %s. The staff list for that date is shown below.', 'advit-ems' ), esc_html( wp_date( get_option( 'date_format' ), strtotime( $date_from ), wp_timezone() ) ) ); ?></div><?php endif; ?>
 
 			<?php if ( self::can_edit() ) : ?>
 				<details class="advit-management-form" open>
-					<summary><?php esc_html_e( 'Record or update attendance', 'advit-ems' ); ?></summary>
+					<summary><?php echo self::can_override() ? esc_html__( 'Record or update attendance', 'advit-ems' ) : esc_html__( 'Record attendance once', 'advit-ems' ); ?></summary>
 					<form class="advit-portal-form advit-management-grid" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<?php wp_nonce_field( 'advit_staff_attendance_save' ); ?><input type="hidden" name="action" value="advit_staff_attendance_save">
 						<label><?php esc_html_e( 'Staff member', 'advit-ems' ); ?><select name="staff_user_id" required><option value=""><?php esc_html_e( 'Select staff', 'advit-ems' ); ?></option><?php foreach ( $staff as $employee ) : ?><option value="<?php echo esc_attr( (string) $employee->ID ); ?>"><?php echo esc_html( $employee->display_name ); ?></option><?php endforeach; ?></select></label>
-						<label><?php esc_html_e( 'Attendance date', 'advit-ems' ); ?><input type="date" name="attendance_date" value="<?php echo esc_attr( $today ); ?>" required></label>
+						<label><?php esc_html_e( 'Attendance date', 'advit-ems' ); ?><input type="date" name="attendance_date" value="<?php echo esc_attr( $form_date ); ?>" required></label>
 						<label><?php esc_html_e( 'Status', 'advit-ems' ); ?><select name="status" required><?php foreach ( $status_labels as $status => $label ) : ?><option value="<?php echo esc_attr( $status ); ?>"><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
 						<label><?php esc_html_e( 'Check-in (optional)', 'advit-ems' ); ?><input type="time" name="check_in"></label>
 						<label><?php esc_html_e( 'Check-out (optional)', 'advit-ems' ); ?><input type="time" name="check_out"></label>
@@ -77,6 +87,23 @@ class Advit_Staff_Attendance {
 				<label><?php esc_html_e( 'To', 'advit-ems' ); ?><input type="date" name="advit_attendance_to" value="<?php echo esc_attr( $date_to ); ?>"></label>
 				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Filter dates', 'advit-ems' ); ?></button>
 			</form>
+			<div class="advit-attendance-summary" aria-live="polite">
+				<h3><?php esc_html_e( 'Staff present or late in the selected dates', 'advit-ems' ); ?></h3>
+				<?php if ( empty( $attendance_by_date ) ) : ?>
+					<p><?php esc_html_e( 'No staff are marked present or late in this date range yet.', 'advit-ems' ); ?></p>
+				<?php else : ?>
+					<?php foreach ( $attendance_by_date as $attendance_date => $attendees ) : ?>
+						<div class="advit-attendance-summary-day">
+							<strong><?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $attendance_date ), wp_timezone() ) ); ?></strong>
+							<ul>
+								<?php foreach ( $attendees as $attendee ) : ?>
+									<li><span><?php echo esc_html( $attendee['name'] ); ?></span><span class="advit-management-badge is-<?php echo esc_attr( $attendee['status'] ); ?>"><?php echo esc_html( $status_labels[ $attendee['status'] ] ); ?></span></li>
+								<?php endforeach; ?>
+							</ul>
+						</div>
+					<?php endforeach; ?>
+				<?php endif; ?>
+			</div>
 			<div class="advit-portal-table-wrap advit-management-table-wrap">
 				<table class="advit-portal-table advit-management-table">
 					<thead><tr><th><?php esc_html_e( 'Date', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Staff member', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Check-in', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Check-out', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Note', 'advit-ems' ); ?></th></tr></thead>
@@ -108,17 +135,41 @@ class Advit_Staff_Attendance {
 		if ( ! self::valid_staff_user( $staff_user_id ) || ! self::valid_date( $date ) || ! in_array( $status, self::STATUSES, true ) || ! self::valid_time( $check_in ) || ! self::valid_time( $check_out ) ) {
 			wp_die( esc_html__( 'Check the staff member, date, attendance status and time values, then try again.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
+		$attendance_table = $wpdb->prefix . 'advit_staff_attendance';
+		$existing_id = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT id FROM {$attendance_table} WHERE staff_user_id = %d AND attendance_date = %s",
+				$staff_user_id,
+				$date
+			)
+		);
+		if ( '' !== $wpdb->last_error ) {
+			error_log( 'ADVIT staff attendance duplicate check failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'Attendance could not be checked before saving. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		if ( $existing_id && ! self::can_override() ) {
+			wp_die( esc_html__( 'Attendance is already saved for this staff member and date. Only Super Admin or a WordPress administrator can change it.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
 		$now = current_time( 'mysql' );
-		$sql = "INSERT INTO {$wpdb->prefix}advit_staff_attendance (staff_user_id,attendance_date,status,check_in,check_out,note,marked_by,created_at,updated_at)
+		$sql = "INSERT INTO {$attendance_table} (staff_user_id,attendance_date,status,check_in,check_out,note,marked_by,created_at,updated_at)
 			VALUES (%d,%s,%s,NULLIF(%s,''),NULLIF(%s,''),%s,%d,%s,%s)
-			ON DUPLICATE KEY UPDATE status = VALUES(status), check_in = VALUES(check_in), check_out = VALUES(check_out), note = VALUES(note), marked_by = VALUES(marked_by), updated_at = VALUES(updated_at)";
+			" . ( self::can_override() ? 'ON DUPLICATE KEY UPDATE status = VALUES(status), check_in = VALUES(check_in), check_out = VALUES(check_out), note = VALUES(note), marked_by = VALUES(marked_by), updated_at = VALUES(updated_at)' : '' );
 		$result = $wpdb->query( $wpdb->prepare( $sql, $staff_user_id, $date, $status, $check_in, $check_out, $note, get_current_user_id(), $now, $now ) );
 		if ( false === $result ) {
+			error_log( 'ADVIT staff attendance save failed: ' . $wpdb->last_error );
 			wp_die( esc_html__( 'Attendance could not be saved. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		advit_audit( 'staff_attendance_saved', 'attendance', $staff_user_id, array( 'date' => $date, 'status' => $status ) );
 		$referer = wp_get_referer() ?: home_url( '/' );
-		wp_safe_redirect( add_query_arg( 'advit_attendance_notice', 'saved', $referer ) . '#advit-dashboard-attendance' );
+		$redirect_url = add_query_arg(
+			array(
+				'advit_attendance_notice' => 'saved',
+				'advit_attendance_from' => $date,
+				'advit_attendance_to' => $date,
+			),
+			$referer
+		);
+		wp_safe_redirect( $redirect_url . '#advit-dashboard-attendance' );
 		exit;
 	}
 
@@ -153,11 +204,18 @@ class Advit_Staff_Attendance {
 	}
 
 	private static function can_edit(): bool {
-		return is_user_logged_in() && in_array( 'advit_receptionist', (array) wp_get_current_user()->roles, true );
+		return is_user_logged_in() && (
+			in_array( 'advit_receptionist', (array) wp_get_current_user()->roles, true )
+			|| self::can_override()
+		);
+	}
+
+	private static function can_override(): bool {
+		return is_user_logged_in()
+			&& ! empty( array_intersect( array( 'advit_super_admin', 'administrator' ), (array) wp_get_current_user()->roles ) );
 	}
 
 	private static function can_view(): bool {
-		$roles = (array) wp_get_current_user()->roles;
-		return is_user_logged_in() && ( self::can_edit() || in_array( 'advit_super_admin', $roles, true ) || in_array( 'administrator', $roles, true ) );
+		return self::can_edit();
 	}
 }

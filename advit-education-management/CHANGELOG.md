@@ -1,5 +1,15 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.52]
+### Added
+- Reception and Super Admin dashboard sections can be expanded or collapsed, with pending request and unread message counts in navigation.
+- Reception messages and replies report successful delivery, keep the selected conversation open, and alert the other side of the conversation.
+- Attendance saves confirm success, show the present/late staff for the selected date, and let Super Admin review the detailed log.
+### Fixed
+- Account role changes show the updated account's current role with a checkmark.
+- Website requests notify both Reception and Super Admin accounts.
+- Reception attendance entries cannot overwrite a saved staff/date record; Super Admin and WordPress administrators can correct records.
+
 ## [1.9.51]
 ### Changed
 - Homepage section settings are collapsible, section labels are emphasized, and move controls are larger.

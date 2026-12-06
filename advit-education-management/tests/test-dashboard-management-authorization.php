@@ -105,7 +105,7 @@ try {
 	$failures[] = 'Reception was unexpectedly rejected from attendance entry';
 }
 
-foreach ( array( 'advit_super_admin', 'advit_admin', 'advit_staff_admin', 'advit_teacher' ) as $role ) {
+foreach ( array( 'advit_admin', 'advit_staff_admin', 'advit_teacher' ) as $role ) {
 	$GLOBALS['advit_test_dashboard_user']->roles = array( $role );
 	try {
 		Advit_Staff_Attendance::handle_save();
@@ -114,6 +114,17 @@ foreach ( array( 'advit_super_admin', 'advit_admin', 'advit_staff_admin', 'advit
 		if ( 403 !== $error->response ) {
 			$failures[] = $role . ' attendance write was not rejected with HTTP 403';
 		}
+	}
+}
+
+foreach ( array( 'advit_super_admin', 'administrator' ) as $role ) {
+	$GLOBALS['advit_test_dashboard_user']->roles = array( $role );
+	try {
+		Advit_Staff_Attendance::handle_save();
+		$failures[] = $role . ' did not proceed to attendance nonce validation';
+	} catch ( Advit_Test_Dashboard_Nonce $expected ) {
+	} catch ( Throwable $error ) {
+		$failures[] = $role . ' was rejected from attendance administration';
 	}
 }
 

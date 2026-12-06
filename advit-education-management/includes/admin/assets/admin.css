@@ -345,3 +345,22 @@
 		grid-column: span 1;
 	}
 }
+.advit-account-role-confirmation {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 7px;
+	color: #166534;
+	font-weight: 600;
+}
+
+.advit-account-role-check {
+	display: inline-grid;
+	width: 20px;
+	height: 20px;
+	place-items: center;
+	border-radius: 50%;
+	background: #dcfce7;
+	color: #166534;
+	font-size: 14px;
+}
