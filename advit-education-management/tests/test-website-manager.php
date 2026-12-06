@@ -158,10 +158,33 @@ $brand_settings = Advit_Website_Schema::sanitize_brand(
 		'header_tagline' => 'Go global with confidence',
 		'design_credit' => '<strong>Designed by ADVIT</strong>',
 		'google_client_id' => 'client-id.apps.googleusercontent.com',
+		'header_background_color' => '#123456',
+		'menu_text_color' => 'not-a-color',
+		'menu_font_size' => 99,
+		'mobile_menu_width' => 200,
+		'header_background_opacity' => 20,
+		'menu_button_height' => 90,
+		'menu_item_styles' => array(
+			'42' => array(
+				'enabled' => '1',
+				'text_color' => '#123456',
+				'background_color' => 'invalid',
+				'hover_text_color' => '#ffffff',
+				'hover_background_color' => '#abcdef',
+			),
+			'43' => array(
+				'enabled' => '0',
+				'text_color' => '#000000',
+			),
+		),
 	)
 );
 advit_assert( 'Go global with confidence' === $brand_settings['header_tagline'], 'Brand settings retain the editable header tagline' );
 advit_assert( 'Designed by ADVIT' === $brand_settings['design_credit'], 'Design credit is plain-text sanitized and editable' );
+advit_assert( '#123456' === $brand_settings['header_background_color'] && '#14223b' === $brand_settings['menu_text_color'], 'Header and navigation colours are sanitized with safe defaults' );
+advit_assert( 22 === $brand_settings['menu_font_size'] && 260 === $brand_settings['mobile_menu_width'], 'Navigation font size and mobile width are safely bounded' );
+advit_assert( 70 === $brand_settings['header_background_opacity'] && 64 === $brand_settings['menu_button_height'], 'Header opacity and dashboard button size are safely bounded' );
+advit_assert( array( 42 ) === array_keys( $brand_settings['menu_item_styles'] ) && '#fffdf8' === $brand_settings['menu_item_styles'][42]['background_color'], 'Per-item menu colours are sanitized and disabled items are discarded' );
 
 $contact_settings = Advit_Website_Schema::sanitize_contact(
 	array(
@@ -625,6 +648,18 @@ $GLOBALS['advit_test_options'] = array(
 );
 $wall_after_schema_upgrade = Advit_Website_Store::get_all()['home_sections']['wall_of_fame'];
 advit_assert( true === $wall_after_schema_upgrade['autoplay_enabled'] && 5 === $wall_after_schema_upgrade['autoplay_seconds'], 'Schema upgrade adds default Wall of Fame auto-rotation settings without replacing saved content' );
+
+$GLOBALS['advit_test_options'] = array(
+	Advit_Website_Store::OPTION_KEY => array(
+		'schema_version' => 25,
+		'home_sections' => array( 'teachers' => array( 'columns' => 4 ) ),
+		'brand' => array( 'header_tagline' => 'Saved tagline' ),
+	),
+	Advit_Website_Store::CACHE_OPTION => array( 'schema_version' => 25 ),
+);
+$header_settings_upgrade = Advit_Website_Store::get_all();
+advit_assert( 4 === $header_settings_upgrade['home_sections']['teachers']['columns'], 'Schema 26 preserves custom grids from schema 25 settings' );
+advit_assert( 'Saved tagline' === $header_settings_upgrade['brand']['header_tagline'] && '#fffdf8' === $header_settings_upgrade['brand']['header_background_color'], 'Schema 26 adds navigation defaults without replacing saved branding' );
 
 $GLOBALS['advit_test_options']    = array();
 $GLOBALS['advit_test_theme_mods'] = array(

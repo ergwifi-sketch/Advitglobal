@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.60]
+### Added
+- Added responsive header and navigation appearance controls to Website → Brand & Design, including per-item colours, sizing, spacing, dropdown styling, and mobile menu panel settings.
+
 ## [1.9.59]
 ### Fixed
 - Finance dashboard no longer shows a QR payment review link to custom roles that are redirected away from WordPress admin.

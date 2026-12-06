@@ -2,8 +2,8 @@
 
 Independent WordPress theme and education-management plugin for ADVIT Global Education.
 
-- Theme: **Advit Theme** (`advit-theme`, v1.9.41)
-- Plugin: **Advit Core** (`advit-education-management`, v1.9.59)
+- Theme: **Advit Theme** (`advit-theme`, v1.9.42)
+- Plugin: **Advit Core** (`advit-education-management`, v1.9.60)
 - Requirements: WordPress 6.4+, PHP 8.2+, and MySQL 5.7+ or MariaDB 10.4+
 
 ## Install
@@ -78,10 +78,11 @@ php advit-education-management\tests\test-profile-photo-upload.php
 php advit-education-management\tests\test-portal-dashboard-routes.php
 php advit-theme\tests\test-template-tags.php
 php advit-theme\tests\test-google-id-token-verification.php
+php advit-theme\tests\test-header-navigation-settings.php
 ```
 
 The standalone tests use lightweight WordPress/database shims and require PHP 8.2 or newer. The Google ID-token verification test also requires OpenSSL and `mbstring`; it prints a skip message when either extension is unavailable.
 
 ## Release packages
 
-Run `.\create-release.ps1` from the project root after updating the version headers/constants. The script validates versions and builds `advit-theme-1.9.41.zip` and `advit-core-1.9.59.zip`, each with the correct top-level folder for WordPress automatic extraction. It removes older versioned ADVIT release ZIPs from the project root and `dist/`. The source folders remain in the repository and are not intended for WordPress upload.
+Run `.\create-release.ps1` from the project root after updating the version headers/constants. The script validates versions and builds `advit-theme-1.9.42.zip` and `advit-core-1.9.60.zip`, each with the correct top-level folder for WordPress automatic extraction. It removes older versioned ADVIT release ZIPs from the project root and `dist/`. The source folders remain in the repository and are not intended for WordPress upload.

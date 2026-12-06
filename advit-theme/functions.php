@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.9.41' );
+define( 'ADVIT_THEME_VERSION', '1.9.42' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 
@@ -512,6 +512,76 @@ function advit_theme_portal_nav_item_class( array $classes, WP_Post $item ): arr
 add_filter( 'nav_menu_css_class', 'advit_theme_portal_nav_item_class', 10, 2 );
 
 /**
+ * Apply optional saved colours to an individual Primary Header Menu item.
+ *
+ * @param array<string, string> $atts Menu link attributes.
+ * @param WP_Post               $item Menu item.
+ * @return array<string, string>
+ */
+function advit_theme_nav_item_style_attributes( array $atts, WP_Post $item ): array {
+	static $menu_item_styles = null;
+	if ( null === $menu_item_styles ) {
+		$brand = advit_theme_get_brand_data();
+		$menu_item_styles = isset( $brand['menu_item_styles'] ) && is_array( $brand['menu_item_styles'] )
+			? $brand['menu_item_styles']
+			: array();
+	}
+
+	$item_style = (array) ( $menu_item_styles[ (int) $item->ID ] ?? array() );
+	if ( empty( $item_style['enabled'] ) ) {
+		return $atts;
+	}
+
+	$is_submenu = ! empty( $item->menu_item_parent );
+	static $portals_page_id = null;
+	if ( null === $portals_page_id ) {
+		$portals_page = get_page_by_path( 'portals' );
+		$portals_page_id = $portals_page instanceof WP_Post ? (int) $portals_page->ID : 0;
+	}
+	$item_title = strtolower( trim( wp_strip_all_tags( (string) ( $item->title ?? '' ) ) ) );
+	$is_portal = in_array( 'advit-nav-portal-item', (array) ( $item->classes ?? array() ), true )
+		|| ( $portals_page_id > 0 && (int) ( $item->object_id ?? 0 ) === $portals_page_id )
+		|| in_array( $item_title, array( 'advit portals', 'dashboard' ), true );
+	if ( $is_portal ) {
+		$variables = array(
+			'text_color' => '--advit-menu-button-text',
+			'background_color' => '--advit-menu-button-background',
+			'hover_text_color' => '--advit-menu-button-hover-text',
+			'hover_background_color' => '--advit-menu-button-hover-background',
+		);
+	} elseif ( $is_submenu ) {
+		$variables = array(
+			'text_color' => '--advit-submenu-text',
+			'background_color' => '--advit-submenu-item-background',
+			'hover_text_color' => '--advit-submenu-hover-text',
+			'hover_background_color' => '--advit-submenu-hover-background',
+		);
+	} else {
+		$variables = array(
+			'text_color' => '--advit-menu-text',
+			'background_color' => '--advit-menu-item-background',
+			'hover_text_color' => '--advit-menu-hover-text',
+			'hover_background_color' => '--advit-menu-item-hover-background',
+		);
+	}
+
+	$declarations = array();
+	foreach ( $variables as $setting => $property ) {
+		$value = sanitize_hex_color( (string) ( $item_style[ $setting ] ?? '' ) );
+		if ( $value ) {
+			$declarations[] = $property . ':' . $value;
+		}
+	}
+	if ( ! empty( $declarations ) ) {
+		$existing_style = trim( (string) ( $atts['style'] ?? '' ) );
+		$atts['style'] = $existing_style . ( '' !== $existing_style ? ';' : '' ) . implode( ';', $declarations );
+	}
+
+	return $atts;
+}
+add_filter( 'nav_menu_link_attributes', 'advit_theme_nav_item_style_attributes', 10, 2 );
+
+/**
  * Enqueue self-hosted CSS and JS assets without any external CDN dependencies.
  *
  * @return void
@@ -593,14 +663,84 @@ function advit_theme_head_meta(): void {
 	$h_font = $font_map[ (string) ( $brand['heading_font'] ?? 'system-sans' ) ] ?? $font_map['system-sans'];
 	$b_font = $font_map[ (string) ( $brand['body_font'] ?? 'system-sans' ) ] ?? $font_map['system-sans'];
 
-	printf(
-		"<style id=\"advit-brand-vars\">:root{--advit-navy:%s;--advit-accent:%s;--advit-accent-hover:#765200;--advit-btn-radius:%s;--advit-font-heading:%s;--advit-font-body:%s;}</style>\n",
-		esc_attr( $navy ),
-		esc_attr( $acc ),
-		esc_attr( $radius ),
-		$h_font, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed internal map values.
-		$b_font  // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed internal map values.
+	$color_defaults = array(
+		'header_background_color' => '#fffdf8',
+		'header_tagline_color' => '#51607a',
+		'menu_text_color' => '#14223b',
+		'menu_hover_text_color' => '#956b00',
+		'menu_item_background_color' => '#fffdf8',
+		'menu_item_hover_background_color' => '#f4ecde',
+		'submenu_background_color' => '#fffdf8',
+		'submenu_text_color' => '#14223b',
+		'submenu_hover_text_color' => '#956b00',
+		'submenu_hover_background_color' => '#f4ecde',
+		'mobile_menu_background_color' => '#fffdf8',
+		'menu_button_background_color' => '#956b00',
+		'menu_button_text_color' => '#ffffff',
+		'menu_button_hover_background_color' => '#0a1f44',
+		'menu_button_hover_text_color' => '#ffffff',
 	);
+	$colors = array();
+	foreach ( $color_defaults as $setting => $default ) {
+		$colors[ $setting ] = sanitize_hex_color( (string) ( $brand[ $setting ] ?? $default ) ) ?: $default;
+	}
+
+	$header_hex = ltrim( $colors['header_background_color'], '#' );
+	if ( 3 === strlen( $header_hex ) ) {
+		$header_hex = $header_hex[0] . $header_hex[0] . $header_hex[1] . $header_hex[1] . $header_hex[2] . $header_hex[2];
+	}
+	$header_channels = array_map( 'hexdec', str_split( $header_hex, 2 ) );
+	$header_opacity = max( 70, min( 100, (int) ( $brand['header_background_opacity'] ?? 96 ) ) ) / 100;
+	$header_background = sprintf( 'rgba(%d, %d, %d, %.2f)', $header_channels[0], $header_channels[1], $header_channels[2], $header_opacity );
+	$pixel_value = static function ( string $setting, int $default, int $min, int $max ) use ( $brand ): string {
+		return max( $min, min( $max, (int) ( $brand[ $setting ] ?? $default ) ) ) . 'px';
+	};
+
+	$css_properties = array(
+		'--advit-navy' => $navy,
+		'--advit-accent' => $acc,
+		'--advit-accent-hover' => '#765200',
+		'--advit-btn-radius' => $radius,
+		'--advit-font-heading' => $h_font,
+		'--advit-font-body' => $b_font,
+		'--advit-header-background' => $header_background,
+		'--advit-header-height' => $pixel_value( 'header_height', 82, 64, 120 ),
+		'--advit-header-logo-height' => $pixel_value( 'header_logo_height', 56, 32, 80 ),
+		'--advit-header-tagline-color' => $colors['header_tagline_color'],
+		'--advit-header-tagline-size' => $pixel_value( 'header_tagline_font_size', 12, 10, 18 ),
+		'--advit-menu-text' => $colors['menu_text_color'],
+		'--advit-menu-font-size' => $pixel_value( 'menu_font_size', 15, 12, 22 ),
+		'--advit-menu-hover-text' => $colors['menu_hover_text_color'],
+		'--advit-menu-item-background' => $colors['menu_item_background_color'],
+		'--advit-menu-item-hover-background' => $colors['menu_item_hover_background_color'],
+		'--advit-menu-item-gap' => $pixel_value( 'menu_item_gap', 16, 0, 28 ),
+		'--advit-menu-item-padding' => $pixel_value( 'menu_item_padding_y', 6, 0, 18 ) . ' ' . $pixel_value( 'menu_item_padding_x', 4, 0, 24 ),
+		'--advit-menu-item-radius' => $pixel_value( 'menu_item_radius', 8, 0, 32 ),
+		'--advit-submenu-background' => $colors['submenu_background_color'],
+		'--advit-submenu-text' => $colors['submenu_text_color'],
+		'--advit-submenu-hover-text' => $colors['submenu_hover_text_color'],
+		'--advit-submenu-hover-background' => $colors['submenu_hover_background_color'],
+		'--advit-mobile-menu-background' => $colors['mobile_menu_background_color'],
+		'--advit-mobile-menu-width' => $pixel_value( 'mobile_menu_width', 360, 260, 480 ),
+		'--advit-menu-button-background' => $colors['menu_button_background_color'],
+		'--advit-menu-button-text' => $colors['menu_button_text_color'],
+		'--advit-menu-button-hover-background' => $colors['menu_button_hover_background_color'],
+		'--advit-menu-button-hover-text' => $colors['menu_button_hover_text_color'],
+		'--advit-menu-button-padding' => $pixel_value( 'menu_button_padding_y', 8, 4, 18 ) . ' ' . $pixel_value( 'menu_button_padding_x', 14, 4, 28 ),
+		'--advit-menu-button-height' => $pixel_value( 'menu_button_height', 40, 32, 64 ),
+		'--advit-menu-button-radius' => $pixel_value( 'menu_button_radius', 10, 0, 32 ),
+	);
+	$brand_css = ':root{' . implode(
+		';',
+		array_map(
+			static fn ( string $property, string $value ): string => $property . ':' . $value,
+			array_keys( $css_properties ),
+			array_values( $css_properties )
+		)
+	) . '}';
+	if ( ! wp_add_inline_style( 'advit-theme-main', $brand_css ) ) {
+		error_log( 'ADVIT brand CSS could not be attached to the theme stylesheet.' );
+	}
 
 	$favicon_id = (int) ( $brand['favicon_id'] ?? 0 );
 	if ( $favicon_id > 0 ) {

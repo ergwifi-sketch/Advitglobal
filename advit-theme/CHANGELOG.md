@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.42]
+### Added
+- Apply admin-configurable header and responsive navigation styling from Website → Brand & Design.
+
 ## [1.9.41]
 ### Fixed
 - Scroll-to-top control no longer becomes aria-hidden while focused; native hidden state keeps it out of keyboard navigation until needed.

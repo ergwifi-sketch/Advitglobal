@@ -70,15 +70,17 @@ class Advit_Website_Store {
 			}
 
 			$stored['home_sections'] = isset( $stored['home_sections'] ) && is_array( $stored['home_sections'] ) ? $stored['home_sections'] : array();
-			$column_defaults = array(
-				'teachers' => array( 4, 3 ),
-				'wall_of_fame' => array( 4, 3 ),
-				'blog_posts' => array( 3, 2 ),
-			);
-			foreach ( $column_defaults as $section_key => $column_change ) {
-				$stored['home_sections'][ $section_key ] = isset( $stored['home_sections'][ $section_key ] ) && is_array( $stored['home_sections'][ $section_key ] ) ? $stored['home_sections'][ $section_key ] : array();
-				if ( $column_change[0] === (int) ( $stored['home_sections'][ $section_key ]['columns'] ?? 0 ) ) {
-					$stored['home_sections'][ $section_key ]['columns'] = $column_change[1];
+			if ( $stored_schema_version < 25 ) {
+				$column_defaults = array(
+					'teachers' => array( 4, 3 ),
+					'wall_of_fame' => array( 4, 3 ),
+					'blog_posts' => array( 3, 2 ),
+				);
+				foreach ( $column_defaults as $section_key => $column_change ) {
+					$stored['home_sections'][ $section_key ] = isset( $stored['home_sections'][ $section_key ] ) && is_array( $stored['home_sections'][ $section_key ] ) ? $stored['home_sections'][ $section_key ] : array();
+					if ( $column_change[0] === (int) ( $stored['home_sections'][ $section_key ]['columns'] ?? 0 ) ) {
+						$stored['home_sections'][ $section_key ]['columns'] = $column_change[1];
+					}
 				}
 			}
 			if ( $stored_schema_version < 16 ) {

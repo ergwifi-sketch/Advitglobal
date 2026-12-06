@@ -1653,6 +1653,48 @@ class Advit_Website_Admin {
 			'classic-serif'  => __( 'Editorial Serif Stack', 'advit-ems' ),
 		);
 		$links    = isset( $brand['footer_links'] ) && is_array( $brand['footer_links'] ) ? $brand['footer_links'] : array();
+		$primary_menu_items = array();
+		$portals_page = get_page_by_path( 'portals' );
+		$menu_locations = get_nav_menu_locations();
+		if ( ! empty( $menu_locations['primary'] ) ) {
+			$items = wp_get_nav_menu_items( (int) $menu_locations['primary'] );
+			if ( is_array( $items ) ) {
+				$primary_menu_items = array_slice( $items, 0, 100 );
+			}
+		}
+		$header_colors = array(
+			'header_background_color' => __( 'Header Background', 'advit-ems' ),
+			'header_tagline_color' => __( 'Header Tagline Text', 'advit-ems' ),
+			'menu_text_color' => __( 'Menu Text', 'advit-ems' ),
+			'menu_hover_text_color' => __( 'Menu Hover Text', 'advit-ems' ),
+			'menu_item_background_color' => __( 'Menu Item Background', 'advit-ems' ),
+			'menu_item_hover_background_color' => __( 'Menu Item Hover Background', 'advit-ems' ),
+			'submenu_background_color' => __( 'Dropdown Background', 'advit-ems' ),
+			'submenu_text_color' => __( 'Dropdown Text', 'advit-ems' ),
+			'submenu_hover_text_color' => __( 'Dropdown Item Hover Text', 'advit-ems' ),
+			'submenu_hover_background_color' => __( 'Dropdown Item Hover Background', 'advit-ems' ),
+			'mobile_menu_background_color' => __( 'Mobile Menu Panel Background', 'advit-ems' ),
+			'menu_button_background_color' => __( 'Dashboard Button Background', 'advit-ems' ),
+			'menu_button_text_color' => __( 'Dashboard Button Text', 'advit-ems' ),
+			'menu_button_hover_background_color' => __( 'Dashboard Button Hover Background', 'advit-ems' ),
+			'menu_button_hover_text_color' => __( 'Dashboard Button Hover Text', 'advit-ems' ),
+		);
+		$header_ranges = array(
+			'header_background_opacity' => array( 'label' => __( 'Header Background Opacity', 'advit-ems' ), 'min' => 70, 'max' => 100, 'unit' => '%' ),
+			'header_height' => array( 'label' => __( 'Header Height', 'advit-ems' ), 'min' => 64, 'max' => 120, 'unit' => 'px' ),
+			'header_logo_height' => array( 'label' => __( 'Logo Height', 'advit-ems' ), 'min' => 32, 'max' => 80, 'unit' => 'px' ),
+			'header_tagline_font_size' => array( 'label' => __( 'Tagline Text Size', 'advit-ems' ), 'min' => 10, 'max' => 18, 'unit' => 'px' ),
+			'menu_font_size' => array( 'label' => __( 'Menu Text Size', 'advit-ems' ), 'min' => 12, 'max' => 22, 'unit' => 'px' ),
+			'menu_item_gap' => array( 'label' => __( 'Menu Item Spacing', 'advit-ems' ), 'min' => 0, 'max' => 28, 'unit' => 'px' ),
+			'menu_item_padding_x' => array( 'label' => __( 'Menu Item Horizontal Padding', 'advit-ems' ), 'min' => 0, 'max' => 24, 'unit' => 'px' ),
+			'menu_item_padding_y' => array( 'label' => __( 'Menu Item Vertical Padding', 'advit-ems' ), 'min' => 0, 'max' => 18, 'unit' => 'px' ),
+			'menu_item_radius' => array( 'label' => __( 'Menu Item Corner Radius', 'advit-ems' ), 'min' => 0, 'max' => 32, 'unit' => 'px' ),
+			'mobile_menu_width' => array( 'label' => __( 'Mobile Menu Panel Width', 'advit-ems' ), 'min' => 260, 'max' => 480, 'unit' => 'px' ),
+			'menu_button_padding_x' => array( 'label' => __( 'Dashboard Button Horizontal Padding', 'advit-ems' ), 'min' => 4, 'max' => 28, 'unit' => 'px' ),
+			'menu_button_padding_y' => array( 'label' => __( 'Dashboard Button Vertical Padding', 'advit-ems' ), 'min' => 4, 'max' => 18, 'unit' => 'px' ),
+			'menu_button_height' => array( 'label' => __( 'Dashboard Button Height', 'advit-ems' ), 'min' => 32, 'max' => 64, 'unit' => 'px' ),
+			'menu_button_radius' => array( 'label' => __( 'Dashboard Button Corner Radius', 'advit-ems' ), 'min' => 0, 'max' => 32, 'unit' => 'px' ),
+		);
 		?>
 		<h2><?php esc_html_e( 'Brand Identity, Colours & Typography', 'advit-ems' ); ?></h2>
 		<table class="form-table">
@@ -1685,6 +1727,70 @@ class Advit_Website_Admin {
 				<td><input type="color" id="brand_accent" name="brand[accent_color]" value="<?php echo esc_attr( (string) ( $brand['accent_color'] ?? '#956b00' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
 			</tr>
 		</table>
+
+		<h3><?php esc_html_e( 'Header & Navigation Appearance', 'advit-ems' ); ?></h3>
+		<p class="description"><?php esc_html_e( 'These controls style the public website header and navigation on desktop and mobile. Change menu labels and links under Appearance → Menus. Keep text and background colours readable together.', 'advit-ems' ); ?></p>
+		<table class="form-table">
+			<?php foreach ( $header_colors as $setting => $label ) : ?>
+				<tr>
+					<th><label for="brand_<?php echo esc_attr( $setting ); ?>"><?php echo esc_html( $label ); ?></label></th>
+					<td><input type="color" id="brand_<?php echo esc_attr( $setting ); ?>" name="brand[<?php echo esc_attr( $setting ); ?>]" value="<?php echo esc_attr( (string) ( $brand[ $setting ] ?? '#ffffff' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></td>
+				</tr>
+			<?php endforeach; ?>
+			<?php foreach ( $header_ranges as $setting => $range ) : ?>
+				<tr>
+					<th><label for="brand_<?php echo esc_attr( $setting ); ?>"><?php echo esc_html( $range['label'] ); ?></label></th>
+					<td>
+						<input type="range" id="brand_<?php echo esc_attr( $setting ); ?>" name="brand[<?php echo esc_attr( $setting ); ?>]" min="<?php echo esc_attr( (string) $range['min'] ); ?>" max="<?php echo esc_attr( (string) $range['max'] ); ?>" step="1" value="<?php echo esc_attr( (string) ( $brand[ $setting ] ?? $range['min'] ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+						<output><?php echo esc_html( (string) ( $brand[ $setting ] ?? $range['min'] ) . ' ' . $range['unit'] ); ?></output>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+		</table>
+		<details>
+			<summary><?php esc_html_e( 'Customize individual menu item colours', 'advit-ems' ); ?></summary>
+			<p class="description"><?php esc_html_e( 'Optional per-item colours override the general menu colours. These controls use the current Primary Header Menu.', 'advit-ems' ); ?></p>
+			<?php if ( empty( $primary_menu_items ) ) : ?>
+				<p><?php esc_html_e( 'No Primary Header Menu is assigned yet. Assign one under Appearance → Menus to customize individual items.', 'advit-ems' ); ?></p>
+			<?php else : ?>
+				<?php foreach ( $primary_menu_items as $menu_item ) : ?>
+					<?php
+					$item_id = (int) ( $menu_item->ID ?? 0 );
+					if ( $item_id <= 0 ) {
+						continue;
+					}
+					$is_submenu = ! empty( $menu_item->menu_item_parent );
+					$is_portal_item = ( $portals_page instanceof WP_Post && (int) ( $menu_item->object_id ?? 0 ) === (int) $portals_page->ID )
+						|| 'advit portals' === strtolower( trim( wp_strip_all_tags( (string) ( $menu_item->title ?? '' ) ) ) );
+					$item_style = (array) ( $brand['menu_item_styles'][ $item_id ] ?? array() );
+					$enabled = ! empty( $item_style['enabled'] );
+					$text_default = $is_portal_item
+						? ( $brand['menu_button_text_color'] ?? '#ffffff' )
+						: ( $is_submenu ? ( $brand['submenu_text_color'] ?? '#14223b' ) : ( $brand['menu_text_color'] ?? '#14223b' ) );
+					$background_default = $is_portal_item
+						? ( $brand['menu_button_background_color'] ?? '#956b00' )
+						: ( $is_submenu ? ( $brand['submenu_background_color'] ?? '#fffdf8' ) : ( $brand['menu_item_background_color'] ?? '#fffdf8' ) );
+					$hover_text_default = $is_portal_item
+						? ( $brand['menu_button_hover_text_color'] ?? '#ffffff' )
+						: ( $is_submenu ? ( $brand['submenu_hover_text_color'] ?? '#956b00' ) : ( $brand['menu_hover_text_color'] ?? '#956b00' ) );
+					$hover_background_default = $is_portal_item
+						? ( $brand['menu_button_hover_background_color'] ?? '#0a1f44' )
+						: ( $is_submenu ? ( $brand['submenu_hover_background_color'] ?? '#f4ecde' ) : ( $brand['menu_item_hover_background_color'] ?? '#f4ecde' ) );
+					?>
+					<div class="advit-menu-item-style-row">
+						<label>
+							<input type="checkbox" name="brand[menu_item_styles][<?php echo esc_attr( (string) $item_id ); ?>][enabled]" value="1" <?php checked( $enabled ); ?> <?php echo esc_attr( $disabled ); ?> />
+							<strong><?php echo esc_html( wp_strip_all_tags( (string) ( $menu_item->title ?? '' ) ) ); ?></strong>
+							<?php if ( $is_submenu ) : ?><span><?php esc_html_e( '(dropdown item)', 'advit-ems' ); ?></span><?php endif; ?>
+						</label>
+						<label><?php esc_html_e( 'Text', 'advit-ems' ); ?> <input type="color" name="brand[menu_item_styles][<?php echo esc_attr( (string) $item_id ); ?>][text_color]" value="<?php echo esc_attr( (string) ( $item_style['text_color'] ?? $text_default ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+						<label><?php esc_html_e( 'Background', 'advit-ems' ); ?> <input type="color" name="brand[menu_item_styles][<?php echo esc_attr( (string) $item_id ); ?>][background_color]" value="<?php echo esc_attr( (string) ( $item_style['background_color'] ?? $background_default ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+						<label><?php esc_html_e( 'Hover text', 'advit-ems' ); ?> <input type="color" name="brand[menu_item_styles][<?php echo esc_attr( (string) $item_id ); ?>][hover_text_color]" value="<?php echo esc_attr( (string) ( $item_style['hover_text_color'] ?? $hover_text_default ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+						<label><?php esc_html_e( 'Hover background', 'advit-ems' ); ?> <input type="color" name="brand[menu_item_styles][<?php echo esc_attr( (string) $item_id ); ?>][hover_background_color]" value="<?php echo esc_attr( (string) ( $item_style['hover_background_color'] ?? $hover_background_default ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label>
+					</div>
+				<?php endforeach; ?>
+			<?php endif; ?>
+		</details>
 
 		<h3><?php esc_html_e( 'Private Portal Dashboard Appearance', 'advit-ems' ); ?></h3>
 		<p class="description"><?php esc_html_e( 'These settings change dashboard presentation only. They do not change portal roles, access permissions, or business records.', 'advit-ems' ); ?></p>

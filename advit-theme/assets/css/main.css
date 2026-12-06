@@ -520,7 +520,7 @@ button.advit-class-calendar-day.is-selected {
 
 /* Header */
 .advit-header {
-	background: rgba(255, 255, 255, 0.96);
+	background: var(--advit-header-background, rgba(255, 253, 248, 0.95));
 	border-bottom: 1px solid var(--advit-border);
 	backdrop-filter: blur(8px);
 	z-index: 1000;
@@ -536,7 +536,7 @@ button.advit-class-calendar-day.is-selected {
 	align-items: center;
 	justify-content: space-between;
 	gap: 20px;
-	min-height: 82px;
+	min-height: var(--advit-header-height, 82px);
 }
 
 .advit-site-back {
@@ -583,8 +583,8 @@ button.advit-class-calendar-day.is-selected {
 	max-width: 180px;
 	padding-left: 12px;
 	border-left: 1px solid var(--advit-border);
-	color: var(--advit-muted);
-	font-size: 0.75rem;
+	color: var(--advit-header-tagline-color, var(--advit-muted));
+	font-size: var(--advit-header-tagline-size, 0.75rem);
 	line-height: 1.35;
 }
 
@@ -612,7 +612,7 @@ button.advit-class-calendar-day.is-selected {
 }
 
 .advit-brand-logo {
-	max-height: 56px;
+	max-height: var(--advit-header-logo-height, 56px);
 	width: auto;
 }
 
@@ -652,14 +652,14 @@ button.advit-class-calendar-day.is-selected {
 .advit-nav {
 	display: flex;
 	align-items: center;
-	gap: 18px;
+	gap: var(--advit-menu-item-gap, 18px);
 }
 
 .advit-nav-list {
 	list-style: none;
 	display: flex;
 	align-items: center;
-	gap: 16px;
+	gap: var(--advit-menu-item-gap, 16px);
 	margin: 0;
 	padding: 0;
 }
@@ -667,34 +667,41 @@ button.advit-class-calendar-day.is-selected {
 .advit-nav-list a {
 	text-decoration: none;
 	font-weight: 600;
-	font-size: 0.94rem;
-	color: var(--advit-text);
-	padding: 6px 4px;
+	font-size: var(--advit-menu-font-size, 0.94rem);
+	color: var(--advit-menu-text, var(--advit-text));
+	padding: var(--advit-menu-item-padding, 6px 4px);
+	border-radius: var(--advit-menu-item-radius, 8px);
+	background: var(--advit-menu-item-background, transparent);
+	transition: color 0.18s ease, background-color 0.18s ease;
 }
 
-.advit-nav-list a:hover {
-	color: var(--advit-accent);
+.advit-nav-list a:hover,
+.advit-nav-list a:focus-visible,
+.advit-nav-list .current-menu-item > a,
+.advit-nav-list .current-menu-ancestor > a {
+	color: var(--advit-menu-hover-text, var(--advit-accent));
+	background: var(--advit-menu-item-hover-background, transparent);
 }
 
 .advit-nav-list .advit-nav-portal-item > a {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-height: 40px;
-	padding: 8px 14px;
-	border: 1px solid var(--advit-accent);
-	border-radius: 10px;
-	background: var(--advit-accent);
-	color: #ffffff;
+	min-height: var(--advit-menu-button-height, 40px);
+	padding: var(--advit-menu-button-padding, 8px 14px);
+	border: 1px solid var(--advit-menu-button-background, var(--advit-accent));
+	border-radius: var(--advit-menu-button-radius, 10px);
+	background: var(--advit-menu-button-background, var(--advit-accent));
+	color: var(--advit-menu-button-text, #ffffff);
 	font-weight: 700;
 	box-shadow: 0 8px 20px rgba(10, 31, 68, 0.14);
 }
 
 .advit-nav-list .advit-nav-portal-item > a:hover,
 .advit-nav-list .advit-nav-portal-item > a:focus-visible {
-	background: var(--advit-navy);
-	border-color: var(--advit-navy);
-	color: #ffffff;
+	background: var(--advit-menu-button-hover-background, var(--advit-navy));
+	border-color: var(--advit-menu-button-hover-background, var(--advit-navy));
+	color: var(--advit-menu-button-hover-text, #ffffff);
 }
 
 .advit-nav-list > li {
@@ -728,7 +735,7 @@ button.advit-class-calendar-day.is-selected {
 	list-style: none;
 	border: 1px solid var(--advit-border);
 	border-radius: 12px;
-	background: #ffffff;
+	background: var(--advit-submenu-background, #ffffff);
 	box-shadow: var(--advit-shadow-lg);
 }
 
@@ -742,11 +749,14 @@ button.advit-class-calendar-day.is-selected {
 	display: block;
 	padding: 10px 12px;
 	border-radius: 8px;
+	background: var(--advit-submenu-item-background, transparent);
+	color: var(--advit-submenu-text, var(--advit-menu-text, var(--advit-text)));
 }
 
 .advit-nav-list .sub-menu a:hover,
 .advit-nav-list .sub-menu a:focus-visible {
-	background: #f3f6fb;
+	background: var(--advit-submenu-hover-background, #f3f6fb);
+	color: var(--advit-submenu-hover-text, var(--advit-menu-hover-text, var(--advit-accent)));
 }
 
 .advit-nav-actions {
@@ -798,7 +808,7 @@ button.advit-class-calendar-day.is-selected {
 .advit-nav-toggle span {
 	width: 22px;
 	height: 2px;
-	background: var(--advit-navy);
+	background: var(--advit-menu-text, var(--advit-navy));
 	display: block;
 }
 
@@ -3769,25 +3779,25 @@ button.advit-class-calendar-day.is-selected {
 	.advit-brand-tagline {
 		max-width: 115px;
 		padding-left: 8px;
-		font-size: 0.68rem;
+		font-size: min(var(--advit-header-tagline-size, 12px), 11px);
 	}
 
 	.advit-nav {
-		gap: 10px;
+		gap: min(var(--advit-menu-item-gap, 16px), 10px);
 	}
 
 	.advit-nav-list {
-		gap: 8px;
+		gap: min(var(--advit-menu-item-gap, 16px), 8px);
 	}
 
 	.advit-nav-list a,
 	.advit-auth-action {
-		font-size: 0.82rem;
+		font-size: min(var(--advit-menu-font-size, 15px), 13px);
 	}
 
 	.advit-nav-list a {
-		padding-right: 2px;
-		padding-left: 2px;
+		padding-right: min(var(--advit-menu-item-padding-x, 4px), 2px);
+		padding-left: min(var(--advit-menu-item-padding-x, 4px), 2px);
 	}
 
 	.advit-auth-action {
@@ -3892,7 +3902,7 @@ button.advit-class-calendar-day.is-selected {
 		left: 0;
 		z-index: 1002;
 		display: flex;
-		width: min(360px, calc(100vw - 48px));
+		width: min(var(--advit-mobile-menu-width, 360px), calc(100vw - 48px));
 		max-width: 100vw;
 		height: 100vh;
 		height: 100dvh;
@@ -3902,7 +3912,7 @@ button.advit-class-calendar-day.is-selected {
 		transform: translateX(-105%);
 		visibility: hidden;
 		pointer-events: none;
-		background: #ffffff;
+		background: var(--advit-mobile-menu-background, #ffffff);
 		border-right: 1px solid var(--advit-border);
 		padding: 14px 16px 24px;
 		flex-direction: column;
@@ -3926,7 +3936,7 @@ button.advit-class-calendar-day.is-selected {
 		margin-bottom: 8px;
 		padding: 0 2px 10px;
 		border-bottom: 1px solid var(--advit-border);
-		color: var(--advit-navy);
+		color: var(--advit-menu-text, var(--advit-navy));
 	}
 
 	.advit-nav-close {
@@ -3936,8 +3946,8 @@ button.advit-class-calendar-day.is-selected {
 		place-items: center;
 		border: 1px solid var(--advit-border);
 		border-radius: 8px;
-		background: #fff;
-		color: var(--advit-navy);
+		background: var(--advit-mobile-menu-background, #fff);
+		color: var(--advit-menu-text, var(--advit-navy));
 		font: inherit;
 		font-size: 1.5rem;
 		line-height: 1;
@@ -3947,6 +3957,17 @@ button.advit-class-calendar-day.is-selected {
 	.advit-nav-list {
 		flex-direction: column;
 		align-items: flex-start;
+	}
+
+	.advit-nav-list > li:not(.menu-item-has-children) > a {
+		display: flex;
+		width: 100%;
+		min-height: 44px;
+		align-items: center;
+	}
+
+	.advit-nav-list > li.advit-nav-portal-item > a {
+		min-height: var(--advit-menu-button-height, 40px);
 	}
 
 	.advit-nav-list > li {
@@ -3982,12 +4003,12 @@ button.advit-class-calendar-day.is-selected {
 		border: 0;
 		border-radius: 50%;
 		background: transparent;
-		color: var(--advit-navy);
+		color: var(--advit-menu-text, var(--advit-navy));
 	}
 
 	.advit-submenu-toggle:hover,
 	.advit-submenu-toggle:focus-visible {
-		background: #f3f6fb;
+		background: var(--advit-menu-item-hover-background, #f3f6fb);
 	}
 
 	.advit-nav-list .sub-menu {
@@ -4002,6 +4023,7 @@ button.advit-class-calendar-day.is-selected {
 		border: 0;
 		border-left: 2px solid var(--advit-border);
 		border-radius: 0;
+		background: var(--advit-submenu-background, #ffffff);
 		box-shadow: none;
 	}
 
@@ -4019,6 +4041,7 @@ button.advit-class-calendar-day.is-selected {
 
 	.advit-nav-list .sub-menu a {
 		white-space: normal;
+		color: var(--advit-submenu-text, var(--advit-menu-text, var(--advit-text)));
 	}
 
 	.advit-nav-actions {
@@ -5237,7 +5260,7 @@ body {
 
 .advit-header {
 	border-bottom-color: var(--advit-warm-border);
-	background: rgba(255, 253, 248, .95);
+	background: var(--advit-header-background, rgba(255, 253, 248, .95));
 	box-shadow: 0 6px 22px rgba(67, 47, 29, .07);
 	backdrop-filter: blur(14px);
 }
@@ -5261,7 +5284,7 @@ body {
 	left: 4px;
 	height: 2px;
 	border-radius: 2px;
-	background: var(--advit-accent);
+	background: var(--advit-menu-hover-text, var(--advit-accent));
 	content: "";
 	transform: scaleX(0);
 	transform-origin: left;
@@ -5288,13 +5311,13 @@ body {
 .advit-nav-list .sub-menu {
 	border-color: var(--advit-warm-border);
 	border-radius: 14px;
-	background: #fffdf8;
+	background: var(--advit-submenu-background, #fffdf8);
 	box-shadow: 0 20px 42px rgba(67, 47, 29, .18);
 }
 
 .advit-nav-list .sub-menu a:hover,
 .advit-nav-list .sub-menu a:focus-visible {
-	background: #f4ecde;
+	background: var(--advit-submenu-hover-background, #f4ecde);
 }
 
 .advit-hero--realistic .advit-hero-stage {

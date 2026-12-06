@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 25;
+	public const SCHEMA_VERSION = 26;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -800,6 +800,36 @@ class Advit_Website_Schema {
 				'design_credit' => 'Website designed and developed by Ghanshyam Dhakal.',
 				'navy_color'    => '#0a1f44',
 				'accent_color'  => '#956b00',
+				'header_background_color' => '#fffdf8',
+				'header_background_opacity' => 95,
+				'header_height' => 82,
+				'header_logo_height' => 56,
+				'header_tagline_color' => '#51607a',
+				'header_tagline_font_size' => 12,
+				'menu_text_color' => '#14223b',
+				'menu_font_size' => 15,
+				'menu_hover_text_color' => '#956b00',
+				'menu_item_background_color' => '#fffdf8',
+				'menu_item_hover_background_color' => '#f4ecde',
+				'menu_item_gap' => 16,
+				'menu_item_padding_x' => 4,
+				'menu_item_padding_y' => 6,
+				'menu_item_radius' => 8,
+				'submenu_background_color' => '#fffdf8',
+				'submenu_text_color' => '#14223b',
+				'submenu_hover_text_color' => '#956b00',
+				'submenu_hover_background_color' => '#f4ecde',
+				'mobile_menu_background_color' => '#fffdf8',
+				'mobile_menu_width' => 360,
+				'menu_button_background_color' => '#956b00',
+				'menu_button_text_color' => '#ffffff',
+				'menu_button_hover_background_color' => '#0a1f44',
+				'menu_button_hover_text_color' => '#ffffff',
+				'menu_button_padding_x' => 14,
+				'menu_button_padding_y' => 8,
+				'menu_button_height' => 40,
+				'menu_button_radius' => 10,
+				'menu_item_styles' => array(),
 				'portal_sidebar_color' => '#493024',
 				'portal_background_color' => '#eee4d5',
 				'portal_card_color' => '#fffaf1',
@@ -1745,6 +1775,7 @@ class Advit_Website_Schema {
 		$defaults     = self::get_defaults()['brand'];
 		$font_choices = array( 'system-sans', 'geometric-sans', 'classic-serif' );
 		$footer_links = array();
+		$menu_item_styles = array();
 
 		if ( isset( $raw['footer_links'] ) && is_array( $raw['footer_links'] ) ) {
 			foreach ( $raw['footer_links'] as $link ) {
@@ -1761,6 +1792,21 @@ class Advit_Website_Schema {
 				}
 			}
 		}
+		if ( isset( $raw['menu_item_styles'] ) && is_array( $raw['menu_item_styles'] ) ) {
+			foreach ( array_slice( $raw['menu_item_styles'], 0, 100, true ) as $menu_item_id => $style ) {
+				$menu_item_id = (int) $menu_item_id;
+				if ( $menu_item_id <= 0 || ! is_array( $style ) || ! filter_var( $style['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN ) ) {
+					continue;
+				}
+				$menu_item_styles[ $menu_item_id ] = array(
+					'enabled' => true,
+					'text_color' => self::sanitize_field( $style['text_color'] ?? '', 'hex_color', array( 'default' => '#14223b' ) ),
+					'background_color' => self::sanitize_field( $style['background_color'] ?? '', 'hex_color', array( 'default' => '#fffdf8' ) ),
+					'hover_text_color' => self::sanitize_field( $style['hover_text_color'] ?? '', 'hex_color', array( 'default' => '#956b00' ) ),
+					'hover_background_color' => self::sanitize_field( $style['hover_background_color'] ?? '', 'hex_color', array( 'default' => '#f3f6fb' ) ),
+				);
+			}
+		}
 
 		return array(
 			'logo_id'      => self::sanitize_field( $raw['logo_id'] ?? 0, 'attachment_id' ),
@@ -1770,6 +1816,36 @@ class Advit_Website_Schema {
 			'design_credit' => self::sanitize_field( $raw['design_credit'] ?? $defaults['design_credit'], 'text', array( 'max_len' => 160 ) ),
 			'navy_color'   => self::sanitize_field( $raw['navy_color'] ?? $defaults['navy_color'], 'hex_color', array( 'default' => '#0a1f44' ) ),
 			'accent_color' => self::sanitize_field( $raw['accent_color'] ?? $defaults['accent_color'], 'hex_color', array( 'default' => '#956b00' ) ),
+			'header_background_color' => self::sanitize_field( $raw['header_background_color'] ?? $defaults['header_background_color'], 'hex_color', array( 'default' => $defaults['header_background_color'] ) ),
+			'header_background_opacity' => self::sanitize_field( $raw['header_background_opacity'] ?? $defaults['header_background_opacity'], 'int_range', array( 'min' => 70, 'max' => 100 ) ),
+			'header_height' => self::sanitize_field( $raw['header_height'] ?? $defaults['header_height'], 'int_range', array( 'min' => 64, 'max' => 120 ) ),
+			'header_logo_height' => self::sanitize_field( $raw['header_logo_height'] ?? $defaults['header_logo_height'], 'int_range', array( 'min' => 32, 'max' => 80 ) ),
+			'header_tagline_color' => self::sanitize_field( $raw['header_tagline_color'] ?? $defaults['header_tagline_color'], 'hex_color', array( 'default' => $defaults['header_tagline_color'] ) ),
+			'header_tagline_font_size' => self::sanitize_field( $raw['header_tagline_font_size'] ?? $defaults['header_tagline_font_size'], 'int_range', array( 'min' => 10, 'max' => 18 ) ),
+			'menu_text_color' => self::sanitize_field( $raw['menu_text_color'] ?? $defaults['menu_text_color'], 'hex_color', array( 'default' => $defaults['menu_text_color'] ) ),
+			'menu_font_size' => self::sanitize_field( $raw['menu_font_size'] ?? $defaults['menu_font_size'], 'int_range', array( 'min' => 12, 'max' => 22 ) ),
+			'menu_hover_text_color' => self::sanitize_field( $raw['menu_hover_text_color'] ?? $defaults['menu_hover_text_color'], 'hex_color', array( 'default' => $defaults['menu_hover_text_color'] ) ),
+			'menu_item_background_color' => self::sanitize_field( $raw['menu_item_background_color'] ?? $defaults['menu_item_background_color'], 'hex_color', array( 'default' => $defaults['menu_item_background_color'] ) ),
+			'menu_item_hover_background_color' => self::sanitize_field( $raw['menu_item_hover_background_color'] ?? $defaults['menu_item_hover_background_color'], 'hex_color', array( 'default' => $defaults['menu_item_hover_background_color'] ) ),
+			'menu_item_gap' => self::sanitize_field( $raw['menu_item_gap'] ?? $defaults['menu_item_gap'], 'int_range', array( 'min' => 0, 'max' => 28 ) ),
+			'menu_item_padding_x' => self::sanitize_field( $raw['menu_item_padding_x'] ?? $defaults['menu_item_padding_x'], 'int_range', array( 'min' => 0, 'max' => 24 ) ),
+			'menu_item_padding_y' => self::sanitize_field( $raw['menu_item_padding_y'] ?? $defaults['menu_item_padding_y'], 'int_range', array( 'min' => 0, 'max' => 18 ) ),
+			'menu_item_radius' => self::sanitize_field( $raw['menu_item_radius'] ?? $defaults['menu_item_radius'], 'int_range', array( 'min' => 0, 'max' => 32 ) ),
+			'submenu_background_color' => self::sanitize_field( $raw['submenu_background_color'] ?? $defaults['submenu_background_color'], 'hex_color', array( 'default' => $defaults['submenu_background_color'] ) ),
+			'submenu_text_color' => self::sanitize_field( $raw['submenu_text_color'] ?? $defaults['submenu_text_color'], 'hex_color', array( 'default' => $defaults['submenu_text_color'] ) ),
+			'submenu_hover_text_color' => self::sanitize_field( $raw['submenu_hover_text_color'] ?? $defaults['submenu_hover_text_color'], 'hex_color', array( 'default' => $defaults['submenu_hover_text_color'] ) ),
+			'submenu_hover_background_color' => self::sanitize_field( $raw['submenu_hover_background_color'] ?? $defaults['submenu_hover_background_color'], 'hex_color', array( 'default' => $defaults['submenu_hover_background_color'] ) ),
+			'mobile_menu_background_color' => self::sanitize_field( $raw['mobile_menu_background_color'] ?? $defaults['mobile_menu_background_color'], 'hex_color', array( 'default' => $defaults['mobile_menu_background_color'] ) ),
+			'mobile_menu_width' => self::sanitize_field( $raw['mobile_menu_width'] ?? $defaults['mobile_menu_width'], 'int_range', array( 'min' => 260, 'max' => 480 ) ),
+			'menu_button_background_color' => self::sanitize_field( $raw['menu_button_background_color'] ?? $defaults['menu_button_background_color'], 'hex_color', array( 'default' => $defaults['menu_button_background_color'] ) ),
+			'menu_button_text_color' => self::sanitize_field( $raw['menu_button_text_color'] ?? $defaults['menu_button_text_color'], 'hex_color', array( 'default' => $defaults['menu_button_text_color'] ) ),
+			'menu_button_hover_background_color' => self::sanitize_field( $raw['menu_button_hover_background_color'] ?? $defaults['menu_button_hover_background_color'], 'hex_color', array( 'default' => $defaults['menu_button_hover_background_color'] ) ),
+			'menu_button_hover_text_color' => self::sanitize_field( $raw['menu_button_hover_text_color'] ?? $defaults['menu_button_hover_text_color'], 'hex_color', array( 'default' => $defaults['menu_button_hover_text_color'] ) ),
+			'menu_button_padding_x' => self::sanitize_field( $raw['menu_button_padding_x'] ?? $defaults['menu_button_padding_x'], 'int_range', array( 'min' => 4, 'max' => 28 ) ),
+			'menu_button_padding_y' => self::sanitize_field( $raw['menu_button_padding_y'] ?? $defaults['menu_button_padding_y'], 'int_range', array( 'min' => 4, 'max' => 18 ) ),
+			'menu_button_height' => self::sanitize_field( $raw['menu_button_height'] ?? $defaults['menu_button_height'], 'int_range', array( 'min' => 32, 'max' => 64 ) ),
+			'menu_button_radius' => self::sanitize_field( $raw['menu_button_radius'] ?? $defaults['menu_button_radius'], 'int_range', array( 'min' => 0, 'max' => 32 ) ),
+			'menu_item_styles' => $menu_item_styles,
 			'portal_sidebar_color' => self::sanitize_field( $raw['portal_sidebar_color'] ?? $defaults['portal_sidebar_color'], 'hex_color', array( 'default' => $defaults['portal_sidebar_color'] ) ),
 			'portal_background_color' => self::sanitize_field( $raw['portal_background_color'] ?? $defaults['portal_background_color'], 'hex_color', array( 'default' => $defaults['portal_background_color'] ) ),
 			'portal_card_color' => self::sanitize_field( $raw['portal_card_color'] ?? $defaults['portal_card_color'], 'hex_color', array( 'default' => $defaults['portal_card_color'] ) ),
