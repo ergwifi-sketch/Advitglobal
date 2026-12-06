@@ -13,56 +13,158 @@
 		}, 5500);
 	});
 
+	const dashboardScrollStateKey = 'advit-dashboard-scroll-state';
+	const readDashboardScrollState = function () {
+		try {
+			return window.sessionStorage.getItem(dashboardScrollStateKey);
+		} catch (error) {
+			console.warn('ADVIT dashboard scroll position could not be read.', error);
+			return '';
+		}
+	};
+	const clearDashboardScrollState = function () {
+		try {
+			window.sessionStorage.removeItem(dashboardScrollStateKey);
+		} catch (error) {
+			console.warn('ADVIT dashboard scroll position could not be cleared.', error);
+		}
+	};
+	const saveDashboardScrollState = function (state) {
+		try {
+			window.sessionStorage.setItem(dashboardScrollStateKey, JSON.stringify(state));
+		} catch (error) {
+			console.warn('ADVIT dashboard scroll position could not be saved.', error);
+		}
+	};
+	const expandDashboardTarget = function (target, dashboard) {
+		const card = target.closest('.advit-dashboard-section-ready');
+		const toggle = card && card.querySelector('.advit-dashboard-section-toggle');
+		if (toggle && 'true' !== toggle.getAttribute('aria-expanded')) toggle.click();
+
+		let details = target.closest('details');
+		while (details && dashboard.contains(details)) {
+			details.open = true;
+			details = details.parentElement.closest('details');
+		}
+
+		const hiddenPanel = target.closest('[hidden]');
+		if (hiddenPanel && dashboard.contains(hiddenPanel)) {
+			const panelToggle = Array.from(dashboard.querySelectorAll('[aria-controls]')).find(function (control) {
+				return control.getAttribute('aria-controls') === hiddenPanel.id;
+			});
+			if (panelToggle) {
+				panelToggle.click();
+			}
+		}
+	};
+
+	document.querySelectorAll('.advit-portal-dashboard .advit-dashboard-main').forEach(function (dashboard) {
+		const savedState = readDashboardScrollState();
+		if (savedState) {
+			clearDashboardScrollState();
+			try {
+				const state = JSON.parse(savedState);
+				if (
+					state.path === window.location.pathname
+					&& Date.now() - state.savedAt < 30000
+					&& !window.location.hash
+				) {
+					window.requestAnimationFrame(function () {
+						const target = state.targetId ? document.getElementById(state.targetId) : null;
+						let top = Number.isFinite(state.scrollY) ? Math.max(0, state.scrollY) : 0;
+						if (target && dashboard.contains(target)) {
+							expandDashboardTarget(target, dashboard);
+							if (Number.isFinite(state.targetOffset)) {
+								top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - state.targetOffset);
+							}
+						}
+						const root = document.documentElement;
+						const previousScrollBehavior = root.style.scrollBehavior;
+						root.style.scrollBehavior = 'auto';
+						window.scrollTo(0, top);
+						root.style.scrollBehavior = previousScrollBehavior;
+					});
+				}
+			} catch (error) {
+				console.warn('ADVIT dashboard scroll position could not be restored.', error);
+			}
+		}
+
+		dashboard.addEventListener('submit', function (event) {
+			const form = event.target;
+			if (!(form instanceof HTMLFormElement) || (form.target && '_self' !== form.target.toLowerCase())) return;
+			const target = form.closest('.advit-portal-card[id], .advit-management-panel[id]') || form.closest('[id]');
+			const state = {
+				path: window.location.pathname,
+				scrollY: window.scrollY,
+				targetId: target && dashboard.contains(target) ? target.id : '',
+				targetOffset: target && dashboard.contains(target) ? target.getBoundingClientRect().top : 0,
+				savedAt: Date.now()
+			};
+			saveDashboardScrollState(state);
+		});
+	});
+
 	document.querySelectorAll('[data-advit-message-history]').forEach(function (history) {
 		history.scrollTop = history.scrollHeight;
 	});
 
-	document.querySelectorAll('.advit-dashboard-section-disclosures .advit-dashboard-main').forEach(function (dashboard) {
-		const cards = dashboard.querySelectorAll(':scope > .advit-portal-card, :scope > [id^="advit-dashboard-"] > .advit-portal-card');
-		const disclosureByCard = new Map();
-		let disclosureIndex = 0;
+	document.querySelectorAll('.advit-portal-dashboard .advit-dashboard-main').forEach(function (dashboard) {
+		if (dashboard.closest('.advit-dashboard-section-disclosures')) {
+			const cards = dashboard.querySelectorAll(':scope > .advit-portal-card, :scope > [id^="advit-dashboard-"] > .advit-portal-card');
+			let disclosureIndex = 0;
 
-		cards.forEach(function (card) {
-			const header = Array.from(card.children).find(function (child) {
-				return child.matches('.advit-management-heading, h2');
-			});
-			if (!header || card.classList.contains('advit-dashboard-section-ready')) return;
+			cards.forEach(function (card) {
+				const header = Array.from(card.children).find(function (child) {
+					return child.matches('.advit-management-heading, h2');
+				});
+				if (!header || card.classList.contains('advit-dashboard-section-ready')) return;
 
-			disclosureIndex += 1;
-			const body = document.createElement('div');
-			body.className = 'advit-dashboard-section-body';
-			body.id = 'advit-dashboard-section-body-' + disclosureIndex;
-			const toggle = document.createElement('button');
-			toggle.type = 'button';
-			toggle.className = 'advit-dashboard-section-toggle';
-			toggle.setAttribute('aria-controls', body.id);
-			toggle.setAttribute('aria-expanded', 'false');
-			toggle.setAttribute('aria-label', 'Expand ' + (header.textContent || '').trim());
-			toggle.innerHTML = '<span aria-hidden="true">+</span>';
-			header.appendChild(toggle);
+				disclosureIndex += 1;
+				const body = document.createElement('div');
+				body.className = 'advit-dashboard-section-body';
+				body.id = 'advit-dashboard-section-body-' + disclosureIndex;
+				const toggle = document.createElement('button');
+				toggle.type = 'button';
+				toggle.className = 'advit-dashboard-section-toggle';
+				toggle.setAttribute('aria-controls', body.id);
+				toggle.setAttribute('aria-expanded', 'false');
+				toggle.setAttribute('aria-label', 'Expand ' + (header.textContent || '').trim());
+				toggle.innerHTML = '<span aria-hidden="true">+</span>';
+				header.appendChild(toggle);
 
-			Array.from(card.childNodes).forEach(function (child) {
-				if (child !== header) body.appendChild(child);
-			});
-			card.appendChild(body);
-			card.classList.add('advit-dashboard-section-ready');
-			disclosureByCard.set(card, {
-				body: body,
-				toggle: toggle,
-				setOpen: function (isOpen) {
+				Array.from(card.childNodes).forEach(function (child) {
+					if (child !== header) body.appendChild(child);
+				});
+				card.appendChild(body);
+				card.classList.add('advit-dashboard-section-ready');
+				const setOpen = function (isOpen) {
 					body.hidden = !isOpen;
 					toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
 					toggle.setAttribute('aria-label', (isOpen ? 'Collapse ' : 'Expand ') + (header.textContent || '').replace(/[+−-]\s*$/, '').trim());
 					toggle.firstElementChild.textContent = isOpen ? '−' : '+';
-				}
+				};
+				toggle.addEventListener('click', function () {
+					setOpen('true' !== toggle.getAttribute('aria-expanded'));
+				});
 			});
-			toggle.addEventListener('click', function () {
-				const state = disclosureByCard.get(card);
-				state.setOpen('true' !== toggle.getAttribute('aria-expanded'));
-			});
-		});
+		}
 
-		const openHashTarget = function () {
+		const openHashTarget = function (target, shouldScroll) {
+			if (!target) return;
+			expandDashboardTarget(target, dashboard);
+
+			if (shouldScroll) {
+				window.requestAnimationFrame(function () {
+					target.scrollIntoView({
+						block: 'start',
+						behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+					});
+				});
+			}
+		};
+
+		const revealCurrentHash = function (shouldScroll) {
 			if (!window.location.hash) return;
 			let target;
 			try {
@@ -70,18 +172,58 @@
 			} catch (error) {
 				return;
 			}
-			const card = target && target.closest('.advit-dashboard-section-ready');
-			const state = card && disclosureByCard.get(card);
-			if (state) state.setOpen(true);
+			if (target && dashboard.contains(target)) openHashTarget(target, shouldScroll);
 		};
 
-		dashboard.querySelectorAll('a[href*="#"]').forEach(function (link) {
-			link.addEventListener('click', function () {
-				window.setTimeout(openHashTarget, 0);
-			});
+		dashboard.addEventListener('click', function (event) {
+			const link = event.target instanceof Element ? event.target.closest('a[href*="#"]') : null;
+			if (
+				!link
+				|| event.defaultPrevented
+				|| event.button !== 0
+				|| event.metaKey
+				|| event.ctrlKey
+				|| event.shiftKey
+				|| event.altKey
+				|| link.target
+				|| link.hasAttribute('download')
+			) return;
+
+			let destination;
+			try {
+				destination = new URL(link.href, window.location.href);
+			} catch (error) {
+				return;
+			}
+			if (
+				destination.origin !== window.location.origin
+				|| destination.pathname !== window.location.pathname
+				|| destination.search !== window.location.search
+				|| !destination.hash
+			) return;
+
+			let target;
+			try {
+				target = document.getElementById(decodeURIComponent(destination.hash.slice(1)));
+			} catch (error) {
+				return;
+			}
+			if (!target || !dashboard.contains(target)) return;
+
+			event.preventDefault();
+			if (window.location.hash !== destination.hash) {
+				window.history.pushState(null, '', destination.hash);
+			}
+			openHashTarget(target, true);
 		});
-		window.addEventListener('hashchange', openHashTarget);
-		openHashTarget();
+
+		window.addEventListener('hashchange', function () {
+			revealCurrentHash(true);
+		});
+		window.addEventListener('popstate', function () {
+			revealCurrentHash(true);
+		});
+		revealCurrentHash(true);
 	});
 
 	const financeOverview = document.getElementById('advit-finance-overview');

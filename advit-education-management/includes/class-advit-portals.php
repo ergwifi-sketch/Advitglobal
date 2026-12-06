@@ -680,7 +680,7 @@ class Advit_Portals {
 				<div id="advit-dashboard-learning"><?php Advit_Learning::render_staff_panel(); ?></div>
 			<?php endif; ?>
 			<?php if ( 'staff' === $role ) : ?>
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'Staff workspace', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Open your WordPress admin workspace to use the student, attendance, and inquiry modules assigned to your role.', 'advit-ems' ); ?></p><a class="advit-portal-button" href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems' ) ); ?>"><?php esc_html_e( 'Open staff workspace', 'advit-ems' ); ?></a></div>
+				<div class="advit-portal-card"><h2><?php esc_html_e( 'Staff workspace', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Open your WordPress admin workspace to use the student, attendance, and inquiry modules assigned to your role.', 'advit-ems' ); ?></p><a class="advit-portal-button" href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems' ) ); ?>" target="_blank" rel="noopener" aria-label="<?php esc_attr_e( 'Open staff workspace in a new tab', 'advit-ems' ); ?>"><?php esc_html_e( 'Open staff workspace', 'advit-ems' ); ?></a></div>
 			<?php endif; ?>
 			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'staff', 'teacher', 'reception' ), true ) ) : ?>
 				<div id="advit-dashboard-classes"><?php self::class_schedule_table( 'teacher' !== $role && advit_user_can( 'courses', 'add' ) ); ?></div>

@@ -1421,7 +1421,7 @@
 }
 
 .advit-dashboard-main [id] {
-	scroll-margin-top: 24px;
+	scroll-margin-top: 100px;
 }
 
 .advit-dashboard-main > section {
@@ -4330,6 +4330,10 @@
 	max-width: 100%;
 }
 
+.advit-portal-dashboard .advit-dashboard-main {
+	container-type: inline-size;
+}
+
 .advit-portal-dashboard .advit-portal-grid {
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
 }
@@ -4897,5 +4901,72 @@
 
 	.advit-teacher-dashboard-stat {
 		min-height: 112px;
+	}
+}
+
+@container (max-width: 1040px) {
+	.advit-dashboard-main .advit-crm-kpis,
+	.advit-dashboard-main .advit-finance-stat-grid,
+	.advit-dashboard-main .advit-payroll-totals,
+	.advit-dashboard-main .advit-teacher-dashboard-stats,
+	.advit-dashboard-main .advit-teacher-dashboard-actions,
+	.advit-dashboard-main .advit-abroad-quick-actions,
+	.advit-dashboard-main .advit-abroad-stage-list,
+	.advit-dashboard-main .advit-abroad-university-grid,
+	.advit-dashboard-main .advit-abroad-service-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.advit-dashboard-main .advit-crm-visuals,
+	.advit-dashboard-main .advit-finance-chart-grid,
+	.advit-dashboard-main .advit-teacher-dashboard-content,
+	.advit-dashboard-main .advit-abroad-admin-columns,
+	.advit-dashboard-main .advit-abroad-two-column,
+	.advit-dashboard-main .advit-message-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.advit-dashboard-main .advit-management-form .advit-management-grid,
+	.advit-dashboard-main .advit-management-filter {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.advit-dashboard-main .advit-online-classes {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@container (max-width: 760px) {
+	.advit-dashboard-main .advit-management-form .advit-management-grid,
+	.advit-dashboard-main .advit-management-filter,
+	.advit-dashboard-main .advit-payroll-form,
+	.advit-dashboard-main .advit-abroad-form,
+	.advit-dashboard-main .advit-abroad-admin-form-panel .advit-portal-form {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@container (max-width: 620px) {
+	.advit-dashboard-main .advit-crm-kpis,
+	.advit-dashboard-main .advit-finance-stat-grid,
+	.advit-dashboard-main .advit-payroll-totals,
+	.advit-dashboard-main .advit-teacher-dashboard-stats,
+	.advit-dashboard-main .advit-teacher-dashboard-actions,
+	.advit-dashboard-main .advit-teacher-dashboard-side,
+	.advit-dashboard-main .advit-abroad-quick-actions,
+	.advit-dashboard-main .advit-abroad-stage-list,
+	.advit-dashboard-main .advit-abroad-university-grid,
+	.advit-dashboard-main .advit-abroad-service-grid,
+	.advit-dashboard-main .advit-abroad-form,
+	.advit-dashboard-main .advit-portal-form,
+	.advit-dashboard-main .advit-dashboard-profile-form,
+	.advit-dashboard-main .advit-crm-stage-list,
+	.advit-dashboard-main .advit-online-classes {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.advit-dashboard-main .advit-abroad-inline-form {
+		grid-template-columns: minmax(0, 1fr);
+		min-width: 0;
 	}
 }

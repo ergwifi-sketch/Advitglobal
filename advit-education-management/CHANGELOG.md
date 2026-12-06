@@ -1,5 +1,11 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.55]
+### Fixed
+- Dashboard grids adapt to their available content width, keeping Reception and other role dashboards responsive without clipping wide tables.
+- Dashboard section links open collapsed targets before scrolling, and form submissions keep the active section in view.
+- The staff-workspace link opens in a new tab so the current dashboard remains in place.
+
 ## [1.9.54]
 ### Added
 - Homepage Wall of Fame results automatically rotate at an admin-configurable interval, with an option to disable rotation.
