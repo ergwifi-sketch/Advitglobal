@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.53]
+### Fixed
+- Account creation verifies and recovers a user persisted before a registration-hook exception, while mail, password-link, and audit failures become explicit partial-status results instead of a generic critical-error page.
+
 ## [1.9.52]
 ### Added
 - Reception and Super Admin dashboard sections can be expanded or collapsed, with pending request and unread message counts in navigation.

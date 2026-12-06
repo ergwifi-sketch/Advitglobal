@@ -16,6 +16,7 @@ class Advit_Account_Management {
 	private const REMOVED_ACCOUNTS_OPTION = 'advit_removed_managed_account_ids';
 	private const ARCHIVED_STUDENT_EMAIL_META = 'advit_archived_student_email';
 	private static bool $admin_notification_sent = false;
+	private static bool $account_follow_up_failed = false;
 
 	private const MANAGED_ROLES = array(
 		'advit_admin'         => 'ADVIT Admin',
@@ -101,7 +102,7 @@ class Advit_Account_Management {
 			<?php if ( 'sent' === $status ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php printf( esc_html__( 'Account created. The setup invitation was accepted by the site mail service for the email address entered for this staff account. The separate admin notification was accepted for %1$s. If the staff member cannot find the invitation, ask them to check spam or use Send reset link in Managed ADVIT accounts.', 'advit-ems' ), esc_html( self::admin_notification_email() ) ); ?></p></div>
 			<?php elseif ( 'partial' === $status ) : ?>
-				<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Account created, but one or more notification emails failed. Check the site mail configuration and Audit Logs; the user can use the password-reset page to set a password.', 'advit-ems' ); ?></p></div>
+				<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Account created, but a follow-up step could not be completed. Check email delivery and Audit Logs; the user can use Send reset link in Managed ADVIT accounts to set a password.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'failed' === $status ) : ?>
 				<div class="notice notice-error is-dismissible"><p>
 					<?php
@@ -310,6 +311,7 @@ class Advit_Account_Management {
 		}
 
 		self::$admin_notification_sent = false;
+		self::$account_follow_up_failed = false;
 		$user_data = array(
 			'user_login'   => $user_login,
 			'user_email'   => $user_email,
@@ -351,7 +353,27 @@ class Advit_Account_Management {
 				advit_audit( 'managed_account_reactivated', 'accounts', $reusable_user_id, array( 'role' => $role ) );
 			}
 		} else {
-			$user_id = wp_insert_user( $user_data );
+			try {
+				$user_id = wp_insert_user( $user_data );
+			} catch ( \Throwable $error ) {
+				self::$account_follow_up_failed = true;
+				error_log( 'ADVIT account insertion hook threw ' . get_class( $error ) . '; verifying the new account before continuing.' );
+				$recovered_user = get_user_by( 'login', $user_login );
+				if (
+					! $recovered_user instanceof WP_User
+					|| strtolower( trim( $recovered_user->user_email ) ) !== strtolower( trim( $user_email ) )
+					|| ! in_array( $role, (array) $recovered_user->roles, true )
+				) {
+					if ( $archived_student_email ) {
+						self::restore_closed_student_email( $closed_student_user_id, $user_email );
+					}
+					self::redirect_account_creation( 'failed', 'invalid' );
+				}
+				$user_id = (int) $recovered_user->ID;
+				if ( ! self::$admin_notification_sent ) {
+					self::notify_admin_on_user_creation( $user_id );
+				}
+			}
 		}
 		if ( is_wp_error( $user_id ) || ! $user_id ) {
 			if ( $archived_student_email ) {
@@ -368,31 +390,49 @@ class Advit_Account_Management {
 		if ( $reusable_user_id ) {
 			self::notify_admin_on_user_creation( (int) $user_id );
 		}
-		$reset_key = $user instanceof WP_User ? get_password_reset_key( $user ) : new WP_Error( 'advit_user_missing', __( 'Created user could not be loaded.', 'advit-ems' ) );
+		$follow_up_failed = self::$account_follow_up_failed;
+		try {
+			$reset_key = $user instanceof WP_User ? get_password_reset_key( $user ) : new WP_Error( 'advit_user_missing', __( 'Created user could not be loaded.', 'advit-ems' ) );
+		} catch ( \Throwable $error ) {
+			$follow_up_failed = true;
+			$reset_key = new WP_Error( 'advit_reset_key_failed', __( 'The password setup link could not be created.', 'advit-ems' ) );
+			error_log( 'ADVIT password setup link creation threw ' . get_class( $error ) . ' for user ID ' . (int) $user_id );
+		}
 		$invite_sent = false;
 		if ( $user instanceof WP_User && ! is_wp_error( $reset_key ) ) {
 			$reset_url = network_site_url(
 				'wp-login.php?action=rp&key=' . rawurlencode( (string) $reset_key ) . '&login=' . rawurlencode( $user->user_login ),
 				'login'
 			);
-			$invite_sent = wp_mail(
-				$user_email,
-				sprintf( __( 'Set up your %s portal account', 'advit-ems' ), get_bloginfo( 'name' ) ),
-				sprintf(
-					__( "Hello %1\$s,\n\nAn ADVIT administrator created your %2\$s account.\nUsername: %3\$s\n\nSet your own password using this secure link:\n%4\$s\n\nIf you did not expect this account, contact ADVIT Global Education.\n", 'advit-ems' ),
-					$display_name,
-					self::MANAGED_ROLES[ $role ],
-					$user_login,
-					$reset_url
-				)
-			);
+			try {
+				$invite_sent = wp_mail(
+					$user_email,
+					sprintf( __( 'Set up your %s portal account', 'advit-ems' ), get_bloginfo( 'name' ) ),
+					sprintf(
+						__( "Hello %1\$s,\n\nAn ADVIT administrator created your %2\$s account.\nUsername: %3\$s\n\nSet your own password using this secure link:\n%4\$s\n\nIf you did not expect this account, contact ADVIT Global Education.\n", 'advit-ems' ),
+						$display_name,
+						self::MANAGED_ROLES[ $role ],
+						$user_login,
+						$reset_url
+					)
+				);
+			} catch ( \Throwable $error ) {
+				$follow_up_failed = true;
+				error_log( 'ADVIT account invitation email threw ' . get_class( $error ) . ' for user ID ' . (int) $user_id );
+			}
 		} else {
+			$follow_up_failed = true;
 			error_log( 'ADVIT account setup link could not be created for user ID ' . (int) $user_id );
 		}
 
 		$admin_sent = self::$admin_notification_sent;
 
-		advit_audit( 'account_invitation_sent', 'accounts', (int) $user_id, array( 'invite_sent' => $invite_sent ) );
+		try {
+			advit_audit( 'account_invitation_sent', 'accounts', (int) $user_id, array( 'invite_sent' => $invite_sent ) );
+		} catch ( \Throwable $error ) {
+			$follow_up_failed = true;
+			error_log( 'ADVIT account invitation audit logging threw ' . get_class( $error ) . ' for user ID ' . (int) $user_id );
+		}
 
 		if ( ! $admin_sent ) {
 			error_log( 'ADVIT account creation notification could not be sent to ' . self::admin_notification_email() . ' for user ID ' . (int) $user_id );
@@ -401,7 +441,7 @@ class Advit_Account_Management {
 			error_log( 'ADVIT account setup email could not be sent for user ID ' . (int) $user_id );
 		}
 
-		$result = $admin_sent && $invite_sent ? 'sent' : 'partial';
+		$result = $admin_sent && $invite_sent && ! $follow_up_failed ? 'sent' : 'partial';
 		wp_safe_redirect( add_query_arg( 'account_created', $result, admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
 		exit;
 	}
@@ -559,38 +599,50 @@ class Advit_Account_Management {
 
 		$role = (string) reset( $user->roles );
 		$role_label = self::MANAGED_ROLES[ $role ] ?? ( 'advit_student' === $role ? __( 'Student', 'advit-ems' ) : $role );
-		$sent = wp_mail(
-			self::admin_notification_email(),
-			__( 'New ADVIT account created', 'advit-ems' ),
-			sprintf(
-				__( "An account was created on the ADVIT website.\n\nName: %1\$s\nUsername: %2\$s\nEmail: %3\$s\nPhone: %4\$s\nRole: %5\$s\nUser ID: %6\$d\nCreated by user ID: %7\$d\n\nNo password or password-reset link is included in this notification.\n", 'advit-ems' ),
-				$user->display_name,
-				$user->user_login,
-				$user->user_email,
-				(string) get_user_meta( $user_id, 'advit_phone', true ),
-				$role_label,
-				$user_id,
-				get_current_user_id()
-			)
-		);
+		$mail_exception = '';
+		try {
+			$sent = wp_mail(
+				self::admin_notification_email(),
+				__( 'New ADVIT account created', 'advit-ems' ),
+				sprintf(
+					__( "An account was created on the ADVIT website.\n\nName: %1\$s\nUsername: %2\$s\nEmail: %3\$s\nPhone: %4\$s\nRole: %5\$s\nUser ID: %6\$d\nCreated by user ID: %7\$d\n\nNo password or password-reset link is included in this notification.\n", 'advit-ems' ),
+					$user->display_name,
+					$user->user_login,
+					$user->user_email,
+					(string) get_user_meta( $user_id, 'advit_phone', true ),
+					$role_label,
+					$user_id,
+					get_current_user_id()
+				)
+			);
+		} catch ( \Throwable $error ) {
+			$sent = false;
+			$mail_exception = get_class( $error );
+		}
 		if ( ! $sent ) {
-			error_log( 'ADVIT account creation notification could not be sent to ' . self::admin_notification_email() . ' for user ID ' . $user_id );
+			$exception_detail = '' !== $mail_exception ? ' (mailer threw ' . $mail_exception . ')' : '';
+			error_log( 'ADVIT account creation notification could not be sent to ' . self::admin_notification_email() . ' for user ID ' . $user_id . $exception_detail );
 		}
 		if ( current_user_can( 'manage_options' ) || current_user_can( 'advit_manage_staff' ) ) {
 			self::$admin_notification_sent = $sent;
 		}
 
-		advit_audit(
-			'account_created',
-			'accounts',
-			$user_id,
-			array(
-				'username' => $user->user_login,
-				'email' => $user->user_email,
-				'role' => $role,
-				'admin_notice_sent' => $sent,
-			)
-		);
+		try {
+			advit_audit(
+				'account_created',
+				'accounts',
+				$user_id,
+				array(
+					'username' => $user->user_login,
+					'email' => $user->user_email,
+					'role' => $role,
+					'admin_notice_sent' => $sent,
+				)
+			);
+		} catch ( \Throwable $error ) {
+			self::$account_follow_up_failed = true;
+			error_log( 'ADVIT account-created audit logging threw ' . get_class( $error ) . ' for user ID ' . $user_id );
+		}
 	}
 
 	public static function admin_notification_email(): string {

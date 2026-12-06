@@ -40,12 +40,27 @@ $GLOBALS['advit_test_current_user_id'] = 1;
 $GLOBALS['advit_test_options'] = array();
 $GLOBALS['advit_test_user_meta'] = array();
 $GLOBALS['advit_test_users'] = array();
+$GLOBALS['advit_test_throw_user_register'] = false;
+$GLOBALS['advit_test_mail_throw_to'] = '';
 
-function get_user_by( string $field, int $user_id ): ?WP_User {
-	if ( $GLOBALS['advit_test_user'] instanceof WP_User && $GLOBALS['advit_test_user']->ID === $user_id ) {
+function get_user_by( string $field, $value ): ?WP_User {
+	$user_id = (int) $value;
+	if ( 'id' === $field && $GLOBALS['advit_test_user'] instanceof WP_User && $GLOBALS['advit_test_user']->ID === $user_id ) {
 		return $GLOBALS['advit_test_user'];
 	}
-	return $GLOBALS['advit_test_users'][ $user_id ] ?? null;
+	if ( 'id' === $field ) {
+		return $GLOBALS['advit_test_users'][ $user_id ] ?? null;
+	}
+	$users = $GLOBALS['advit_test_users'];
+	if ( $GLOBALS['advit_test_user'] instanceof WP_User ) {
+		$users[ $GLOBALS['advit_test_user']->ID ] = $GLOBALS['advit_test_user'];
+	}
+	foreach ( $users as $user ) {
+		if ( 'login' === $field && $user->user_login === $value ) {
+			return $user;
+		}
+	}
+	return null;
 }
 
 function get_user_meta( int $user_id, string $key, bool $single = false ): string {
@@ -100,6 +115,10 @@ function wp_insert_user( array $user_data ) {
 	foreach ( (array) ( $user_data['meta_input'] ?? array() ) as $key => $value ) {
 		update_user_meta( $user_id, (string) $key, (string) $value );
 	}
+	if ( $GLOBALS['advit_test_throw_user_register'] ) {
+		$GLOBALS['advit_test_throw_user_register'] = false;
+		throw new RuntimeException( 'Simulated exception after the account was inserted.' );
+	}
 	Advit_Account_Management::notify_admin_on_user_creation( $user_id );
 	return $user_id;
 }
@@ -151,6 +170,9 @@ function is_multisite(): bool {
 }
 
 function wp_mail( string $to, string $subject, string $message ): bool {
+	if ( $GLOBALS['advit_test_mail_throw_to'] === $to ) {
+		throw new RuntimeException( 'Simulated mail transport exception.' );
+	}
 	$GLOBALS['advit_test_mail'][] = array( $to, $subject, $message );
 	return true;
 }
@@ -433,6 +455,52 @@ if (
 	|| 'closedstudent@example.com' !== get_user_meta( $closed_student_user->ID, 'advit_archived_student_email', true )
 ) {
 	$failures[] = 'closed student history should remain separate while the new managed account owns the active email';
+}
+
+$GLOBALS['advit_test_throw_user_register'] = true;
+$_POST = array(
+	'display_name' => 'Recovered Reception',
+	'user_login'   => 'recoveredreception',
+	'user_email'   => 'recovered-reception@example.com',
+	'phone'        => '9800000001',
+	'user_pass'    => 'safe-password-456',
+	'role'         => 'advit_receptionist',
+);
+try {
+	Advit_Account_Management::handle_create();
+	$failures[] = 'account creation should redirect after recovering from a post-insert hook exception';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/wp-admin/admin.php?page=advit-staff-accounts&account_created=partial' !== $error->getMessage() ) {
+		$failures[] = 'a recovered account should report a partial follow-up instead of a critical error';
+	}
+}
+$recovered_user_id = username_exists( 'recoveredreception' );
+$recovered_user = $recovered_user_id ? get_user_by( 'id', (int) $recovered_user_id ) : null;
+if ( ! $recovered_user instanceof WP_User || array( 'advit_receptionist' ) !== $recovered_user->roles ) {
+	$failures[] = 'a user inserted before a registration hook exception should be recovered and retained';
+}
+
+$GLOBALS['advit_test_mail_throw_to'] = Advit_Account_Management::admin_notification_email();
+$_POST = array(
+	'display_name' => 'Mail Exception Reception',
+	'user_login'   => 'mailexceptionreception',
+	'user_email'   => 'mail-exception-reception@example.com',
+	'phone'        => '9800000002',
+	'user_pass'    => 'safe-password-789',
+	'role'         => 'advit_receptionist',
+);
+try {
+	Advit_Account_Management::handle_create();
+	$failures[] = 'account creation should redirect if the mail transport throws';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/wp-admin/admin.php?page=advit-staff-accounts&account_created=partial' !== $error->getMessage() ) {
+		$failures[] = 'a mail transport exception should result in an explicit partial status, not a critical error';
+	}
+}
+$GLOBALS['advit_test_mail_throw_to'] = '';
+$mail_exception_user_id = username_exists( 'mailexceptionreception' );
+if ( ! $mail_exception_user_id ) {
+	$failures[] = 'a mail transport exception should not undo or interrupt user account creation';
 }
 
 if ( $failures ) {
