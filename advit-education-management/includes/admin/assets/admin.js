@@ -39,6 +39,22 @@
 		});
 	}
 
+	document.querySelectorAll('.advit-toggle-home-section').forEach(function (button) {
+		const contentId = button.getAttribute('aria-controls');
+		const content = contentId ? document.getElementById(contentId) : null;
+		if (!content) {
+			return;
+		}
+		const card = button.closest('.advit-sortable-card');
+		content.hidden = true;
+		button.setAttribute('aria-expanded', 'false');
+		button.setAttribute('aria-label', button.dataset.openLabel);
+		button.setAttribute('title', button.dataset.openLabel);
+		if (card) card.classList.remove('is-expanded');
+		const icon = button.querySelector('[aria-hidden="true"]');
+		if (icon) icon.textContent = '+';
+	});
+
 	// Repeater add/remove.
 	document.addEventListener('click', function (e) {
 		const addBtn = e.target.closest('.advit-add-row');
@@ -77,6 +93,26 @@
 					if (addButton) addButton.disabled = false;
 				}
 				isDirty = true;
+			}
+			return;
+		}
+
+		const sectionToggle = e.target.closest('.advit-toggle-home-section');
+		if (sectionToggle) {
+			const contentId = sectionToggle.getAttribute('aria-controls');
+			const content = contentId ? document.getElementById(contentId) : null;
+			if (content) {
+				const expanded = sectionToggle.getAttribute('aria-expanded') === 'true';
+				const nextExpanded = !expanded;
+				const label = (nextExpanded ? sectionToggle.dataset.closeLabel : sectionToggle.dataset.openLabel) || '';
+				content.hidden = !nextExpanded;
+				sectionToggle.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+				sectionToggle.setAttribute('aria-label', label);
+				sectionToggle.setAttribute('title', label);
+				const card = sectionToggle.closest('.advit-sortable-card');
+				if (card) card.classList.toggle('is-expanded', nextExpanded);
+				const icon = sectionToggle.querySelector('[aria-hidden="true"]');
+				if (icon) icon.textContent = nextExpanded ? '−' : '+';
 			}
 			return;
 		}

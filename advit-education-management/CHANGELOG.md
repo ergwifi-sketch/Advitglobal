@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.51]
+### Changed
+- Homepage section settings are collapsible, section labels are emphasized, and move controls are larger.
+
 ## [1.9.50]
 ### Changed
 - Class countdown defaults now use red timer numbers, and existing default colors migrate safely.

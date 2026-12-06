@@ -645,17 +645,30 @@ class Advit_Website_Admin {
 			<?php foreach ( $sections as $key => $sec ) : ?>
 				<?php $pfx = 'home_sections[' . $key . ']'; ?>
 				<div class="advit-repeater-row advit-sortable-card">
-					<div class="advit-repeater-head">
+					<div class="advit-repeater-head advit-home-section-head">
 						<strong><?php echo esc_html( $labels[ $key ] ?? $key ); ?></strong>
-						<div class="advit-order-controls">
+						<div class="advit-home-section-controls">
+							<button
+								type="button"
+								class="button advit-toggle-home-section"
+								aria-expanded="true"
+								aria-controls="<?php echo esc_attr( 'advit-home-section-content-' . $key ); ?>"
+								aria-label="<?php esc_attr_e( 'Collapse section settings', 'advit-ems' ); ?>"
+								title="<?php esc_attr_e( 'Collapse section settings', 'advit-ems' ); ?>"
+								data-open-label="<?php esc_attr_e( 'Expand section settings', 'advit-ems' ); ?>"
+								data-close-label="<?php esc_attr_e( 'Collapse section settings', 'advit-ems' ); ?>"
+							><span aria-hidden="true">−</span></button>
 							<?php if ( $can_edit ) : ?>
-								<button type="button" class="button button-small advit-move-up" title="<?php esc_attr_e( 'Move up', 'advit-ems' ); ?>">↑</button>
-								<button type="button" class="button button-small advit-move-down" title="<?php esc_attr_e( 'Move down', 'advit-ems' ); ?>">↓</button>
+								<div class="advit-order-controls">
+									<button type="button" class="button advit-move-up" title="<?php esc_attr_e( 'Move up', 'advit-ems' ); ?>" aria-label="<?php esc_attr_e( 'Move section up', 'advit-ems' ); ?>">↑</button>
+									<button type="button" class="button advit-move-down" title="<?php esc_attr_e( 'Move down', 'advit-ems' ); ?>" aria-label="<?php esc_attr_e( 'Move section down', 'advit-ems' ); ?>">↓</button>
+								</div>
 							<?php endif; ?>
 							<label><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[enabled]" value="1" <?php checked( ! empty( $sec['enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php echo 'advit_message' === $key ? esc_html__( 'Show MD message on all devices', 'advit-ems' ) : esc_html__( 'Show Section', 'advit-ems' ); ?></label>
 						</div>
 					</div>
 					<input type="hidden" class="advit-order-input" name="<?php echo esc_attr( $pfx ); ?>[order]" value="<?php echo esc_attr( (string) ( $sec['order'] ?? 1 ) ); ?>" />
+					<div id="<?php echo esc_attr( 'advit-home-section-content-' . $key ); ?>" class="advit-home-section-content">
 					<div class="advit-grid-2">
 						<p>
 							<label><?php esc_html_e( 'Section Title', 'advit-ems' ); ?></label>
@@ -1054,6 +1067,7 @@ class Advit_Website_Admin {
 							</script>
 						<?php endif; ?>
 					<?php endif; ?>
+					</div>
 				</div>
 			<?php endforeach; ?>
 		</div>
