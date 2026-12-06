@@ -214,6 +214,10 @@ function esc_url( string $url ): string {
 	return htmlspecialchars( $url, ENT_QUOTES, 'UTF-8' );
 }
 
+function esc_js( string $text ): string {
+	return addslashes( $text );
+}
+
 function is_front_page(): bool {
 	return false;
 }
@@ -268,7 +272,7 @@ function admin_url( string $path = '' ): string {
 	return 'https://example.test/wp-admin/' . $path;
 }
 
-function wp_nonce_field( string $action, string $name ): void {
+function wp_nonce_field( string $action, string $name = '_wpnonce' ): void {
 	echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="test-nonce">';
 }
 
@@ -403,7 +407,7 @@ $admin_calendar = (string) ob_get_clean();
 if ( ! str_contains( $admin_calendar, 'Appointment availability calendar' ) || ! str_contains( $admin_calendar, 'Same-time conflict' ) || ! str_contains( $admin_calendar, '#advit-booking-request-91' ) || ! str_contains( $admin_calendar, 'background:#fff7ed' ) || ! str_contains( $admin_calendar, 'background:#ecfdf3' ) ) {
 	$failures[] = 'the admin calendar should highlight pending dates, occupied dates, and same-time conflicts with links to requests';
 }
-if ( ! method_exists( Advit_Booking_Payments::class, 'render_management_controls' ) || ! method_exists( Advit_Booking_Payments::class, 'handle_manage_booking' ) ) {
+if ( ! method_exists( Advit_Booking_Payments::class, 'render_management_controls' ) || ! method_exists( Advit_Booking_Payments::class, 'render_delete_control' ) || ! method_exists( Advit_Booking_Payments::class, 'handle_manage_booking' ) ) {
 	$failures[] = 'booking management controls and handlers should be available as class methods';
 }
 $GLOBALS['wpdb']->public_requests = array(
@@ -511,6 +515,9 @@ $GLOBALS['wpdb']->public_requests = array(
 		'phone' => '+977 9811111111',
 		'purpose' => 'Official IELTS exam-date assistance request: IELTS',
 		'status' => 'pending',
+		'amount_due' => 0,
+		'payment_status' => 'pending',
+		'payment_reference' => '',
 		'created_at' => current_time( 'mysql' ),
 	),
 );
@@ -537,6 +544,12 @@ register_shutdown_function(
 		ob_start();
 		Advit_Bookings::render_reception_panel();
 		$public_booking_panel = (string) ob_get_clean();
+		ob_start();
+		Advit_Booking_Payments::render_delete_control( 'appointment', 51, 'scheduled', 'paid' );
+		$paid_delete_control = (string) ob_get_clean();
+		ob_start();
+		Advit_Booking_Payments::render_delete_control( 'appointment', 51, 'pending', 'submitted' );
+		$submitted_delete_control = (string) ob_get_clean();
 		$admin_notified = is_array( $mails[0]['to'] ?? null ) && in_array( 'admin@example.test', $mails[0]['to'], true );
 		$reception_notified = 'reception@example.test' === ( $mails[1]['to'] ?? '' );
 		$visitor_notified = 'guest@example.test' === ( $mails[2]['to'] ?? '' );
@@ -565,6 +578,11 @@ register_shutdown_function(
 			&& str_contains( $public_booking_panel, 'official@example.test' )
 			&& str_contains( $public_booking_panel, '+977 9811111111' )
 			&& str_contains( $public_booking_panel, 'Official IELTS exam-date assistance request' )
+			&& str_contains( $public_booking_panel, 'name="decision" value="delete"' )
+			&& str_contains( $public_booking_panel, 'Permanently delete this unpaid booking request?' )
+			&& str_contains( $paid_delete_control, 'Cancel paid booking' )
+			&& str_contains( $paid_delete_control, 'kept for payment audit' )
+			&& '' === $submitted_delete_control
 			&& str_contains( $redirect, 'advit_event_booking=sent' )
 			&& str_contains( $redirect, 'event_month=' )
 			&& str_contains( $redirect, 'event_year=' );

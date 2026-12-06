@@ -136,7 +136,7 @@ if ( '' !== $advit_whatsapp_url ) {
 <?php if ( $advit_show_scroll_top || ! empty( $advit_wa_list ) ) : ?>
 	<div class="advit-whatsapp-floats">
 		<?php if ( $advit_show_scroll_top ) : ?>
-			<button class="advit-scroll-top" type="button" data-advit-scroll-top aria-hidden="true" aria-label="<?php esc_attr_e( 'Scroll to top', 'advit-theme' ); ?>" title="<?php esc_attr_e( 'Scroll to top', 'advit-theme' ); ?>">
+			<button class="advit-scroll-top" type="button" data-advit-scroll-top hidden aria-label="<?php esc_attr_e( 'Scroll to top', 'advit-theme' ); ?>" title="<?php esc_attr_e( 'Scroll to top', 'advit-theme' ); ?>">
 				<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 10 7-7 7 7M12 3v18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 			</button>
 		<?php endif; ?>

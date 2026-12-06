@@ -744,12 +744,13 @@
 	const scrollTopButton = document.querySelector('[data-advit-scroll-top]');
 	if (scrollTopButton) {
 		const updateScrollTopVisibility = function () {
-			const isVisible = window.scrollY > 240;
+			const isVisible = window.scrollY > 240 || document.activeElement === scrollTopButton;
+			scrollTopButton.hidden = !isVisible;
 			scrollTopButton.classList.toggle('is-visible', isVisible);
-			scrollTopButton.setAttribute('aria-hidden', isVisible ? 'false' : 'true');
 		};
 		window.addEventListener('scroll', updateScrollTopVisibility, { passive: true });
 		updateScrollTopVisibility();
+		scrollTopButton.addEventListener('blur', updateScrollTopVisibility);
 		scrollTopButton.addEventListener('click', function () {
 			const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });

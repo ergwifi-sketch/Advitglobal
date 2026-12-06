@@ -9,9 +9,46 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.9.40' );
+define( 'ADVIT_THEME_VERSION', '1.9.41' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
+
+function advit_theme_security_headers( array $headers ): array {
+	$has_header = static function ( string $name ) use ( $headers ): bool {
+		foreach ( array_keys( $headers ) as $header_name ) {
+			if ( 0 === strcasecmp( (string) $header_name, $name ) ) {
+				return true;
+			}
+		}
+		return false;
+	};
+
+	foreach (
+		array(
+			'X-Content-Type-Options' => 'nosniff',
+			'X-Frame-Options'        => 'SAMEORIGIN',
+			'Referrer-Policy'        => 'strict-origin-when-cross-origin',
+		) as $header_name => $header_value
+	) {
+		if ( ! $has_header( $header_name ) ) {
+			$headers[ $header_name ] = $header_value;
+		}
+	}
+
+	if ( is_ssl() && ! $has_header( 'Strict-Transport-Security' ) ) {
+		$headers['Strict-Transport-Security'] = 'max-age=31536000';
+	}
+
+	return $headers;
+}
+add_filter( 'wp_headers', 'advit_theme_security_headers' );
+
+function advit_theme_remove_php_version_header(): void {
+	if ( function_exists( 'header_remove' ) && ! headers_sent() ) {
+		header_remove( 'X-Powered-By' );
+	}
+}
+add_action( 'send_headers', 'advit_theme_remove_php_version_header', 0 );
 
 require_once ADVIT_THEME_DIR . '/inc/template-tags.php';
 require_once ADVIT_THEME_DIR . '/inc/customizer.php';

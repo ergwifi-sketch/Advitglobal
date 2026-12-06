@@ -345,6 +345,201 @@ function advit_theme_notify_student_registration( string $name, string $email, s
 	}
 }
 
+function advit_theme_google_signing_keys( bool $refresh = false ): ?array {
+	$cache_key = 'advit_google_signing_keys_v1';
+	$cached_keys = get_transient( $cache_key );
+	$has_cached_keys = is_array( $cached_keys ) && isset( $cached_keys['keys'] ) && is_array( $cached_keys['keys'] ) && ! empty( $cached_keys['keys'] );
+	if ( ! $refresh && $has_cached_keys ) {
+		return $cached_keys;
+	}
+
+	$refresh_lock = 'advit_google_signing_keys_refresh';
+	if ( $refresh && get_transient( $refresh_lock ) ) {
+		return $has_cached_keys ? $cached_keys : null;
+	}
+	if ( $refresh ) {
+		set_transient( $refresh_lock, 1, 60 );
+	}
+
+	$response = wp_remote_get(
+		'https://www.googleapis.com/oauth2/v3/certs',
+		array(
+			'timeout'             => 10,
+			'redirection'         => 0,
+			'limit_response_size' => 65536,
+			'headers'             => array( 'Accept' => 'application/json' ),
+		)
+	);
+	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+		error_log( 'ADVIT Google signing-key request failed.' );
+		return null;
+	}
+
+	$decoded = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+	if ( ! is_array( $decoded ) || ! isset( $decoded['keys'] ) || ! is_array( $decoded['keys'] ) || count( $decoded['keys'] ) > 20 ) {
+		error_log( 'ADVIT Google returned an invalid signing-key set.' );
+		return null;
+	}
+
+	$valid_keys = array();
+	foreach ( $decoded['keys'] as $key ) {
+		if (
+			! is_array( $key )
+			|| 'RSA' !== ( $key['kty'] ?? '' )
+			|| ! isset( $key['kid'], $key['n'], $key['e'] )
+			|| ! is_string( $key['kid'] )
+			|| ! preg_match( '/\A[A-Za-z0-9._-]{1,200}\z/', $key['kid'] )
+			|| ! is_string( $key['n'] )
+			|| ! preg_match( '/\A[A-Za-z0-9_-]+\z/', $key['n'] )
+			|| ! is_string( $key['e'] )
+			|| ! preg_match( '/\A[A-Za-z0-9_-]+\z/', $key['e'] )
+			|| ( isset( $key['use'] ) && 'sig' !== $key['use'] )
+			|| ( isset( $key['alg'] ) && 'RS256' !== $key['alg'] )
+			|| ( isset( $key['key_ops'] ) && ( ! is_array( $key['key_ops'] ) || ! in_array( 'verify', $key['key_ops'], true ) ) )
+		) {
+			continue;
+		}
+		$valid_keys[] = $key;
+	}
+	if ( empty( $valid_keys ) ) {
+		error_log( 'ADVIT Google returned no usable RS256 signing keys.' );
+		return null;
+	}
+
+	$key_data = array( 'keys' => $valid_keys );
+	try {
+		\Jose\Component\Core\JWKSet::createFromKeyData( $key_data );
+	} catch ( \Throwable $error ) {
+		error_log( 'ADVIT Google signing-key data could not be parsed: ' . get_class( $error ) );
+		return null;
+	}
+
+	$cache_control = wp_remote_retrieve_header( $response, 'cache-control' );
+	$cache_ttl = 300;
+	if ( is_string( $cache_control ) && preg_match( '/(?:^|,)\s*max-age=(\d+)/i', $cache_control, $matches ) ) {
+		$cache_ttl = max( 60, min( 86400, (int) $matches[1] ) );
+	}
+	set_transient( $cache_key, $key_data, $cache_ttl );
+
+	return $key_data;
+}
+
+function advit_theme_verify_google_id_token( string $token, string $client_id ): ?array {
+	if (
+		'' === $client_id
+		|| strlen( $token ) > 8192
+		|| ! preg_match( '/\A[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\z/', $token )
+	) {
+		return null;
+	}
+
+	$segments = explode( '.', $token );
+	$header_json = base64_decode( strtr( $segments[0], '-_', '+/' ) . str_repeat( '=', ( 4 - strlen( $segments[0] ) % 4 ) % 4 ), true );
+	$header = is_string( $header_json ) ? json_decode( $header_json, true ) : null;
+	if ( ! is_array( $header ) || 'RS256' !== ( $header['alg'] ?? '' ) || ! is_string( $header['kid'] ?? null ) ) {
+		return null;
+	}
+	$key_id = $header['kid'];
+	if ( ! preg_match( '/\A[A-Za-z0-9._-]{1,200}\z/', $key_id ) ) {
+		return null;
+	}
+
+	if (
+		! class_exists( \Jose\Component\Core\JWKSet::class )
+		|| ! class_exists( \Jose\Component\Core\AlgorithmManager::class )
+		|| ! class_exists( \Jose\Component\Signature\JWSVerifier::class )
+		|| ! class_exists( \Jose\Component\Signature\Algorithm\RS256::class )
+		|| ! class_exists( \Jose\Component\Signature\Serializer\JWSSerializerManager::class )
+		|| ! class_exists( \Jose\Component\Signature\Serializer\CompactSerializer::class )
+	) {
+		error_log( 'ADVIT Google sign-in requires the bundled JWT verification library.' );
+		return null;
+	}
+
+	try {
+		$key_data = advit_theme_google_signing_keys();
+		if ( ! is_array( $key_data ) ) {
+			return null;
+		}
+		$key_set = \Jose\Component\Core\JWKSet::createFromKeyData( $key_data );
+		if ( ! $key_set->has( $key_id ) ) {
+			$key_data = advit_theme_google_signing_keys( true );
+			if ( ! is_array( $key_data ) ) {
+				return null;
+			}
+			$key_set = \Jose\Component\Core\JWKSet::createFromKeyData( $key_data );
+		}
+		if ( ! $key_set->has( $key_id ) ) {
+			return null;
+		}
+
+		$serializer = new \Jose\Component\Signature\Serializer\JWSSerializerManager(
+			array( new \Jose\Component\Signature\Serializer\CompactSerializer() )
+		);
+		$jws = $serializer->unserialize( $token );
+		if ( 1 !== $jws->countSignatures() ) {
+			return null;
+		}
+		$protected_header = $jws->getSignature( 0 )->getProtectedHeader();
+		if ( 'RS256' !== ( $protected_header['alg'] ?? '' ) || $key_id !== ( $protected_header['kid'] ?? '' ) ) {
+			return null;
+		}
+
+		$verifier = new \Jose\Component\Signature\JWSVerifier(
+			new \Jose\Component\Core\AlgorithmManager( array( new \Jose\Component\Signature\Algorithm\RS256() ) )
+		);
+		if ( ! $verifier->verify( $jws, $key_set->get( $key_id ), 0 )->isVerified() ) {
+			return null;
+		}
+
+		$payload = $jws->getPayload();
+		$claims = is_string( $payload ) ? json_decode( $payload, true ) : null;
+	} catch ( \Throwable $error ) {
+		error_log( 'ADVIT Google ID-token verification failed: ' . get_class( $error ) );
+		return null;
+	}
+
+	if ( ! is_array( $claims ) ) {
+		return null;
+	}
+
+	$now = time();
+	$audience = $claims['aud'] ?? null;
+	$audience_matches = is_string( $audience ) && hash_equals( $client_id, $audience );
+	if ( is_array( $audience ) ) {
+		foreach ( $audience as $audience_value ) {
+			if ( is_string( $audience_value ) && hash_equals( $client_id, $audience_value ) ) {
+				$audience_matches = true;
+				break;
+			}
+		}
+		if ( count( $audience ) > 1 && ! isset( $claims['azp'] ) ) {
+			$audience_matches = false;
+		}
+	}
+	if ( isset( $claims['azp'] ) && ( ! is_string( $claims['azp'] ) || ! hash_equals( $client_id, $claims['azp'] ) ) ) {
+		$audience_matches = false;
+	}
+
+	$email_verified = in_array( $claims['email_verified'] ?? false, array( true, 'true', 1, '1' ), true );
+	if (
+		! $audience_matches
+		|| ! in_array( (string) ( $claims['iss'] ?? '' ), array( 'accounts.google.com', 'https://accounts.google.com' ), true )
+		|| ! $email_verified
+		|| ! is_numeric( $claims['exp'] ?? null )
+		|| (int) $claims['exp'] <= $now
+		|| ( isset( $claims['iat'] ) && ( ! is_numeric( $claims['iat'] ) || (int) $claims['iat'] > $now + 300 ) )
+		|| ( isset( $claims['nbf'] ) && ( ! is_numeric( $claims['nbf'] ) || (int) $claims['nbf'] > $now + 300 ) )
+		|| ! is_string( $claims['sub'] ?? null )
+		|| '' === $claims['sub']
+		|| strlen( $claims['sub'] ) > 255
+	) {
+		return null;
+	}
+
+	return $claims;
+}
+
 function advit_theme_handle_google_student_login(): void {
 	if (
 		! isset( $_POST['advit_google_login_nonce'] )
@@ -363,28 +558,11 @@ function advit_theme_handle_google_student_login(): void {
 		exit;
 	}
 
-	$verification = wp_remote_get(
-		add_query_arg( 'id_token', $credential, 'https://oauth2.googleapis.com/tokeninfo' ),
-		array( 'timeout' => 10, 'redirection' => 0 )
-	);
-	if ( is_wp_error( $verification ) || 200 !== (int) wp_remote_retrieve_response_code( $verification ) ) {
-		error_log( 'ADVIT Google sign-in token verification request failed.' );
-		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'Google could not be reached to verify sign-in. Please try again later.', 'advit-theme' ) ) ), $login_url ) );
-		exit;
-	}
-
-	$claims = json_decode( wp_remote_retrieve_body( $verification ), true );
+	$claims = advit_theme_verify_google_id_token( $credential, $client_id );
 	$email = is_array( $claims ) ? sanitize_email( (string) ( $claims['email'] ?? '' ) ) : '';
-	$issuer = is_array( $claims ) ? (string) ( $claims['iss'] ?? '' ) : '';
-	$email_verified = is_array( $claims ) && in_array( $claims['email_verified'] ?? false, array( true, 'true', 1, '1' ), true );
 	if (
 		! is_array( $claims )
 		|| ! is_email( $email )
-		|| $client_id !== (string) ( $claims['aud'] ?? '' )
-		|| ! in_array( $issuer, array( 'accounts.google.com', 'https://accounts.google.com' ), true )
-		|| ! $email_verified
-		|| (int) ( $claims['exp'] ?? 0 ) <= time()
-		|| '' === (string) ( $claims['sub'] ?? '' )
 	) {
 		wp_safe_redirect( add_query_arg( array( 'reg_status' => 'error', 'advit_msg' => rawurlencode( __( 'Google did not confirm a valid, verified email for this site.', 'advit-theme' ) ) ), $login_url ) );
 		exit;

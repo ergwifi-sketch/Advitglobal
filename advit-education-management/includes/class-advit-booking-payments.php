@@ -121,6 +121,28 @@ class Advit_Booking_Payments {
 		}
 	}
 
+	public static function render_delete_control( string $type, int $booking_id, string $status, string $payment_status ): void {
+		if ( ! self::can_manage() || 'submitted' === $payment_status || ( 'paid' === $payment_status && in_array( $status, array( 'cancelled', 'declined' ), true ) ) ) {
+			return;
+		}
+
+		$is_paid = 'paid' === $payment_status;
+		$label = $is_paid ? __( 'Cancel paid booking', 'advit-ems' ) : __( 'Delete booking', 'advit-ems' );
+		$confirmation = $is_paid
+			? __( 'Cancel this paid booking? Its record will be kept for payment audit.', 'advit-ems' )
+			: __( 'Permanently delete this unpaid booking request? This cannot be undone.', 'advit-ems' );
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-booking-delete-control" onsubmit="return confirm('<?php echo esc_js( $confirmation ); ?>')">
+			<?php wp_nonce_field( 'advit_manage_booking_' . $type . '_' . $booking_id ); ?>
+			<input type="hidden" name="action" value="advit_manage_booking">
+			<input type="hidden" name="booking_type" value="<?php echo esc_attr( $type ); ?>">
+			<input type="hidden" name="booking_id" value="<?php echo esc_attr( (string) $booking_id ); ?>">
+			<input type="hidden" name="decision" value="delete">
+			<button class="button" type="submit"><?php echo esc_html( $label ); ?></button>
+		</form>
+		<?php
+	}
+
 	public static function render_management_controls( string $type, int $booking_id, string $status ): void {
 		if ( ! self::can_manage() || in_array( $status, array( 'cancelled', 'declined' ), true ) ) {
 			return;

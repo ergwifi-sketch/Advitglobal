@@ -679,9 +679,6 @@ class Advit_Portals {
 			<?php if ( 'teacher' !== $role && advit_user_can( 'learning', 'view' ) ) : ?>
 				<div id="advit-dashboard-learning"><?php Advit_Learning::render_staff_panel(); ?></div>
 			<?php endif; ?>
-			<?php if ( 'staff' === $role ) : ?>
-				<div class="advit-portal-card"><h2><?php esc_html_e( 'Staff workspace', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Open your WordPress admin workspace to use the student, attendance, and inquiry modules assigned to your role.', 'advit-ems' ); ?></p><a class="advit-portal-button" href="<?php echo esc_url( admin_url( 'admin.php?page=advit-ems' ) ); ?>" target="_blank" rel="noopener" aria-label="<?php esc_attr_e( 'Open staff workspace in a new tab', 'advit-ems' ); ?>"><?php esc_html_e( 'Open staff workspace', 'advit-ems' ); ?></a></div>
-			<?php endif; ?>
 			<?php if ( in_array( $role, array( 'super_admin', 'admin', 'finance_admin', 'staff', 'teacher', 'reception' ), true ) ) : ?>
 				<div id="advit-dashboard-classes"><?php self::class_schedule_table( 'teacher' !== $role && advit_user_can( 'courses', 'add' ) ); ?></div>
 			<?php endif; ?>
@@ -1654,7 +1651,7 @@ class Advit_Portals {
 			<a href="#advit-finance-receivables"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M2.8 8h14.4M6 12h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="14" cy="12" r="1" fill="currentColor"/></svg><span><?php esc_html_e( 'Student balances', 'advit-ems' ); ?></span></a>
 			<a href="<?php echo esc_url( advit_user_can( 'expenses', 'add' ) ? '#advit-finance-expenses' : '#advit-accounting-ledger' ); ?>"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M5 2.8h7l3 3v11.4H5V2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 2.8v3h3M7.5 9h5M7.5 12h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span><?php esc_html_e( 'Expenses', 'advit-ems' ); ?></span></a>
 			<a href="#advit-finance-reports"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M3 16.5h14M4.5 14V9.5h3V14M8.5 14V5.5h3V14M12.5 14v-7h3v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><?php esc_html_e( 'Reports', 'advit-ems' ); ?></span></a>
-				<?php if ( advit_user_can( 'payments', 'approve' ) ) : ?>
+				<?php if ( advit_user_can( 'payments', 'approve' ) && self::can_access_wordpress_admin( wp_get_current_user() ) ) : ?>
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=advit-student-payments' ) ); ?>"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6"/><path d="m6.8 10.1 2.1 2.1 4.5-4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span><?php esc_html_e( 'QR payment reviews', 'advit-ems' ); ?></span></a>
 				<?php endif; ?>
 			</nav>

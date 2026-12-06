@@ -44,7 +44,27 @@ define( 'KB_IN_BYTES', 1024 );
 $GLOBALS['advit_test_post_size'] = 8 * MB_IN_BYTES;
 $GLOBALS['advit_test_nonce_ok'] = false;
 $GLOBALS['advit_test_upload_options'] = array();
-$GLOBALS['advit_test_user'] = (object) array( 'ID' => 42, 'roles' => array( 'advit_teacher' ), 'display_name' => 'Original Name', 'user_email' => 'teacher@example.test' );
+$GLOBALS['advit_test_pages'] = array();
+
+class WP_User {
+	public int $ID;
+	public array $roles;
+	public string $display_name;
+	public string $user_email;
+
+	public function __construct( array $user_data ) {
+		$this->ID = (int) $user_data['ID'];
+		$this->roles = (array) $user_data['roles'];
+		$this->display_name = (string) $user_data['display_name'];
+		$this->user_email = (string) $user_data['user_email'];
+	}
+
+	public function exists(): bool {
+		return $this->ID > 0;
+	}
+}
+
+$GLOBALS['advit_test_user'] = new WP_User( array( 'ID' => 42, 'roles' => array( 'advit_teacher' ), 'display_name' => 'Original Name', 'user_email' => 'teacher@example.test' ) );
 $GLOBALS['advit_test_user_update'] = array();
 $GLOBALS['advit_test_user_meta'] = array();
 
@@ -125,7 +145,23 @@ function wp_update_user( array $userdata ): int {
 function advit_audit( string $action, string $module, int $object_id, array $metadata ): void {}
 
 function get_page_by_path( string $slug ) {
-	return false;
+	return $GLOBALS['advit_test_pages'][ $slug ] ?? false;
+}
+
+function wp_insert_post( array $postarr, bool $wp_error = false ): int {
+	$postarr['ID'] = 501;
+	$GLOBALS['advit_test_pages'][ $postarr['post_name'] ] = (object) $postarr;
+	return 501;
+}
+
+function flush_rewrite_rules( bool $hard = true ): void {}
+
+function has_shortcode( string $content, string $tag ): bool {
+	return false !== strpos( $content, '[' . $tag . ']' );
+}
+
+function get_permalink( $post = 0 ): string {
+	return home_url( '/' . $post->post_name . '/' );
 }
 
 function wp_get_referer(): string {
@@ -234,7 +270,7 @@ try {
 	Advit_Portals::handle_save_profile();
 	$failures[] = 'saved profile should redirect to the profile section';
 } catch ( RuntimeException $error ) {
-	if ( 'redirect:https://example.test/?advit_profile_status=updated#advit-dashboard-profile' !== $error->getMessage() ) {
+	if ( 'redirect:https://example.test/role-dashboard/?advit_profile_status=updated#advit-dashboard-profile' !== $error->getMessage() ) {
 		$failures[] = 'valid profile details should be saved and return to My Profile';
 	}
 }

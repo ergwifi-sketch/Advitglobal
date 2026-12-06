@@ -182,7 +182,7 @@ class Advit_Bookings {
 			<?php else : ?>
 				<div class="advit-portal-table-wrap">
 					<table class="advit-portal-table">
-						<thead><tr><th><?php esc_html_e( 'Visitor / student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Request', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Preferred appointment', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Fee / payment', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th></tr></thead>
+						<thead><tr><th><?php esc_html_e( 'Visitor / student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Request', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Preferred appointment', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Fee / payment', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Action', 'advit-ems' ); ?></th></tr></thead>
 						<tbody>
 							<?php foreach ( $requests as $request ) : ?>
 								<tr>
@@ -191,6 +191,7 @@ class Advit_Bookings {
 									<td><?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $request->visit_date ), wp_timezone() ) ); ?><br><?php echo esc_html( self::format_requested_time( $request->visit_date, substr( (string) $request->visit_time, 0, 5 ), wp_timezone()->getName() ) ); ?><br><small><?php echo esc_html( sprintf( __( 'Visitor time: %s', 'advit-ems' ), self::format_requested_time( $request->visit_date, substr( (string) $request->visit_time, 0, 5 ), self::is_valid_timezone( (string) $request->visitor_timezone ) ? (string) $request->visitor_timezone : wp_timezone()->getName() ) ) ); ?></small></td>
 									<td><?php echo esc_html( number_format_i18n( (float) $request->amount_due, 2 ) ); ?> NPR<br><?php echo Advit_Admin::status_badge( (string) $request->payment_status ); ?><?php if ( '' !== (string) $request->payment_reference ) : ?><br><small><?php echo esc_html( sprintf( __( 'Reference: %s', 'advit-ems' ), (string) $request->payment_reference ) ); ?></small><?php endif; ?><?php Advit_Booking_Payments::render_payment_controls( 'appointment', (int) $request->id, (string) $request->payment_status ); ?></td>
 									<td><?php echo Advit_Admin::status_badge( (string) $request->status ); ?></td>
+									<td><?php Advit_Booking_Payments::render_delete_control( 'appointment', (int) $request->id, (string) $request->status, (string) $request->payment_status ); ?></td>
 								</tr>
 							<?php endforeach; ?>
 						</tbody>

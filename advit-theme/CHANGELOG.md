@@ -1,5 +1,12 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.41]
+### Fixed
+- Scroll-to-top control no longer becomes aria-hidden while focused; native hidden state keeps it out of keyboard navigation until needed.
+### Security
+- Added safe defaults for WordPress response security headers and suppresses PHP's X-Powered-By header where the web server permits.
+- Google sign-in now verifies RS256 ID-token signatures with cached Google signing keys instead of calling the tokeninfo debugging endpoint.
+
 ## [1.9.40]
 ### Fixed
 - Mobile Wall of Fame carousel cards now use the full viewport width without excessive blank height or clipped slides.

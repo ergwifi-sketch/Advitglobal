@@ -17,9 +17,14 @@ class WP_User {
 	public int $ID = 33;
 	public array $roles = array( 'administrator' );
 	public string $display_name = 'Test User';
+
+	public function exists(): bool {
+		return $this->ID > 0;
+	}
 }
 
 class WP_Error {}
+class Advit_Test_Redirect extends RuntimeException {}
 
 class Advit_Test_WPDB {
 	public string $prefix = 'wp_';
@@ -47,6 +52,18 @@ function is_user_logged_in(): bool {
 
 function current_user_can( string $capability ): bool {
 	return false;
+}
+
+function wp_doing_ajax(): bool {
+	return false;
+}
+
+function sanitize_file_name( string $filename ): string {
+	return $filename;
+}
+
+function wp_safe_redirect( string $url ): void {
+	throw new Advit_Test_Redirect( $url );
 }
 
 function wp_get_current_user(): WP_User {
@@ -183,6 +200,35 @@ if ( 'https://example.test/role-dashboard/' !== Advit_Portals::login_redirect( '
 	$failures[] = 'ADVIT Admin should remain on the separate frontend role dashboard';
 }
 
+$_SERVER['PHP_SELF'] = '/wp-admin/admin.php';
+$custom_roles = array( 'advit_staff_admin', 'advit_admin', 'advit_finance_admin', 'advit_receptionist', 'advit_teacher' );
+foreach ( $custom_roles as $custom_role ) {
+	$GLOBALS['advit_test_user']->roles = array( $custom_role );
+	try {
+		Advit_Portals::block_custom_roles_from_wp_admin();
+		$failures[] = $custom_role . ' should not be allowed into WordPress admin pages';
+	} catch ( Advit_Test_Redirect $redirect ) {
+		if ( 'https://example.test/role-dashboard/' !== $redirect->getMessage() ) {
+			$failures[] = $custom_role . ' should be returned to the frontend role dashboard';
+		}
+	}
+}
+$GLOBALS['advit_test_user']->roles = array( 'advit_staff_admin' );
+$_SERVER['PHP_SELF'] = '/wp-admin/admin-post.php';
+try {
+	Advit_Portals::block_custom_roles_from_wp_admin();
+} catch ( Advit_Test_Redirect $redirect ) {
+	$failures[] = 'staff form submissions should continue through admin-post without opening WordPress admin';
+}
+$_SERVER['PHP_SELF'] = '/wp-admin/admin.php';
+$GLOBALS['advit_test_user']->roles = array( 'administrator' );
+try {
+	Advit_Portals::block_custom_roles_from_wp_admin();
+} catch ( Advit_Test_Redirect $redirect ) {
+	$failures[] = 'WordPress administrators should retain access to admin pages';
+}
+unset( $_SERVER['PHP_SELF'] );
+
 $GLOBALS['advit_test_user']->roles = array( 'administrator' );
 $admin_login = Advit_Portals::render_login( array( 'portal' => 'admin' ) );
 if ( false === strpos( $admin_login, 'href="https://example.test/role-dashboard/"' ) ) {
@@ -264,4 +310,4 @@ if ( $failures ) {
 	exit( 1 );
 }
 
-echo "22 portal-dashboard checks passed." . PHP_EOL;
+echo "Portal dashboard route checks passed." . PHP_EOL;

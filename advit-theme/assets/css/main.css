@@ -3497,6 +3497,10 @@ button.advit-class-calendar-day.is-selected {
 	transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s, background-color .18s ease, box-shadow .18s ease;
 }
 
+.advit-scroll-top[hidden] {
+	display: none !important;
+}
+
 .advit-scroll-top.is-visible {
 	opacity: 1;
 	visibility: visible;

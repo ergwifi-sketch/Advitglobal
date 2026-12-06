@@ -1,5 +1,17 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.59]
+### Fixed
+- Finance dashboard no longer shows a QR payment review link to custom roles that are redirected away from WordPress admin.
+
+## [1.9.58]
+### Fixed
+- Removed the Staff dashboard link that redirected custom staff accounts back to the frontend because WordPress admin is restricted to administrators and Super Admins.
+
+## [1.9.57]
+### Added
+- Reception dashboard visitor-booking rows now include a permission-checked delete/cancel action; unpaid requests can be permanently deleted, while paid records remain for audit.
+
 ## [1.9.56]
 ### Fixed
 - Constrain expanded dashboard section wrappers and their contents to the available column width, preventing desktop and mobile clipping across dashboards.
