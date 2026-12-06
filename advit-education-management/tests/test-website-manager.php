@@ -324,6 +324,7 @@ $invalid_globe_position = Advit_Website_Schema::sanitize_hero( array( 'globe_mob
 advit_assert( 'top-right' === $invalid_globe_position['globe_mobile_position'], 'Invalid mobile globe positions fall back to the top right' );
 
 $page_defaults = Advit_Website_Schema::get_defaults()['pages'];
+advit_assert( '#fff0f0' === $page_defaults['pte']['class_start_tile_background_color'] && '#c62828' === $page_defaults['pte']['class_start_tile_text_color'] && '#8e1b1b' === $page_defaults['pte']['class_start_tile_label_color'], 'Upcoming class countdown defaults use red timer numbers' );
 $course_pages  = Advit_Website_Schema::sanitize_pages(
 	array(
 		'pte'   => array_merge(
@@ -596,11 +597,19 @@ $saved_education_block = array( array( 'heading' => 'Approved advisor profile' )
 $GLOBALS['advit_test_options'] = array(
 	Advit_Website_Store::OPTION_KEY => array(
 		'schema_version' => Advit_Website_Schema::SCHEMA_VERSION - 1,
-		'pages' => array( 'education_consulting' => array( 'blocks' => $saved_education_block ) ),
+		'pages' => array(
+			'education_consulting' => array( 'blocks' => $saved_education_block ),
+			'pte' => array(
+				'class_start_tile_background_color' => '#172844',
+				'class_start_tile_text_color' => '#ffffff',
+				'class_start_tile_label_color' => '#ffdf79',
+			),
+		),
 	),
 );
 $preserved = Advit_Website_Store::get_all();
 advit_assert( $saved_education_block === $preserved['pages']['education_consulting']['blocks'], 'Schema upgrade preserves existing Education Consulting advisor edits' );
+advit_assert( '#fff0f0' === $preserved['pages']['pte']['class_start_tile_background_color'] && '#c62828' === $preserved['pages']['pte']['class_start_tile_text_color'] && '#8e1b1b' === $preserved['pages']['pte']['class_start_tile_label_color'], 'Schema upgrade changes previous default class countdown colors to red' );
 
 $GLOBALS['advit_test_options']    = array();
 $GLOBALS['advit_test_theme_mods'] = array(

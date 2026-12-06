@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 23;
+	public const SCHEMA_VERSION = 24;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -384,9 +384,9 @@ class Advit_Website_Schema {
 				$pages[ $key ]['class_start_background_end_color'] = '#f6c64e';
 				$pages[ $key ]['class_start_accent_color'] = '#68460a';
 				$pages[ $key ]['class_start_text_color'] = '#172844';
-				$pages[ $key ]['class_start_tile_background_color'] = '#172844';
-				$pages[ $key ]['class_start_tile_text_color'] = '#ffffff';
-				$pages[ $key ]['class_start_tile_label_color'] = '#ffdf79';
+				$pages[ $key ]['class_start_tile_background_color'] = '#fff0f0';
+				$pages[ $key ]['class_start_tile_text_color'] = '#c62828';
+				$pages[ $key ]['class_start_tile_label_color'] = '#8e1b1b';
 				$pages[ $key ]['class_start_card_radius'] = 18;
 			}
 		}
@@ -1622,9 +1622,9 @@ class Advit_Website_Schema {
 					'class_start_background_end_color' => '#f6c64e',
 					'class_start_accent_color' => '#68460a',
 					'class_start_text_color' => '#172844',
-					'class_start_tile_background_color' => '#172844',
-					'class_start_tile_text_color' => '#ffffff',
-					'class_start_tile_label_color' => '#ffdf79',
+					'class_start_tile_background_color' => '#fff0f0',
+					'class_start_tile_text_color' => '#c62828',
+					'class_start_tile_label_color' => '#8e1b1b',
 				) as $color_key => $default_color ) {
 					$clean_page[ $color_key ] = self::sanitize_field( $src[ $color_key ] ?? $default_color, 'hex_color', array( 'default' => $default_color ) );
 				}

@@ -131,6 +131,23 @@ class Advit_Website_Store {
 				}
 				unset( $booking_section );
 			}
+			if ( $stored_schema_version < 24 && isset( $stored['pages'] ) && is_array( $stored['pages'] ) ) {
+				$countdown_color_defaults = array(
+					'class_start_tile_background_color' => array( '#172844', '#fff0f0' ),
+					'class_start_tile_text_color' => array( '#ffffff', '#c62828' ),
+					'class_start_tile_label_color' => array( '#ffdf79', '#8e1b1b' ),
+				);
+				foreach ( array( 'pte', 'ielts' ) as $course_key ) {
+					if ( ! isset( $stored['pages'][ $course_key ] ) || ! is_array( $stored['pages'][ $course_key ] ) ) {
+						continue;
+					}
+					foreach ( $countdown_color_defaults as $color_key => $colors ) {
+						if ( ( $stored['pages'][ $course_key ][ $color_key ] ?? null ) === $colors[0] ) {
+							$stored['pages'][ $course_key ][ $color_key ] = $colors[1];
+						}
+					}
+				}
+			}
 
 			$stored['schema_version'] = Advit_Website_Schema::SCHEMA_VERSION;
 			update_option( self::OPTION_KEY, $stored, false );

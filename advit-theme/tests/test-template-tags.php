@@ -37,6 +37,14 @@ function __( string $text, string $domain = '' ): string {
 	return $text;
 }
 
+function sanitize_key( string $key ): string {
+	return strtolower( preg_replace( '/[^a-z0-9_\-]/', '', $key ) );
+}
+
+function advit_get_page_content( string $page_key ): array {
+	return $GLOBALS['advit_test_pages'][ $page_key ] ?? array();
+}
+
 function add_query_arg( string $key, string $value, string $url ): string {
 	$separator = false === strpos( $url, '?' ) ? '?' : '&';
 	return $url . $separator . rawurlencode( $key ) . '=' . rawurlencode( $value );
@@ -45,6 +53,38 @@ function add_query_arg( string $key, string $value, string $url ): string {
 require_once __DIR__ . '/../inc/template-tags.php';
 
 $failures = array();
+$timezone = new DateTimeZone( 'Asia/Kathmandu' );
+$GLOBALS['advit_test_pages'] = array(
+	'pte' => array(
+		'class_start_enabled' => true,
+		'class_start_at' => '2026-03-01T10:00',
+		'class_start_title' => 'PTE Physical Batch',
+		'class_start_mode' => 'physical',
+	),
+	'ielts' => array(
+		'class_start_enabled' => true,
+		'class_start_at' => '2026-02-01T08:30',
+		'class_start_title' => 'IELTS Online Batch',
+		'class_start_mode' => 'online',
+	),
+);
+$upcoming_class = advit_theme_get_next_class_schedule( new DateTimeImmutable( '2026-01-01T00:00:00', $timezone ) );
+if (
+	! is_array( $upcoming_class )
+	|| 'IELTS' !== $upcoming_class['course']
+	|| 'IELTS Online Batch' !== $upcoming_class['title']
+	|| 'Online class' !== $upcoming_class['mode']
+	|| '2026-02-01T08:30' !== $upcoming_class['start']->format( 'Y-m-d\TH:i' )
+) {
+	$failures[] = 'homepage countdown should use the nearest enabled future course schedule and its class type';
+}
+
+$GLOBALS['advit_test_pages']['pte']['class_start_at'] = '2025-12-01T10:00';
+$GLOBALS['advit_test_pages']['ielts']['class_start_at'] = 'not-a-date';
+if ( null !== advit_theme_get_next_class_schedule( new DateTimeImmutable( '2026-01-01T00:00:00', $timezone ) ) ) {
+	$failures[] = 'homepage countdown should ignore past and invalid class schedules';
+}
+
 $numbers = advit_theme_normalize_whatsapp_numbers( array( '+977 980-123-4567', '9779801234567', '', '  ' ) );
 if ( array( '9779801234567' ) !== $numbers ) {
 	$failures[] = 'WhatsApp numbers should normalize and deduplicate by international digits';
@@ -131,4 +171,4 @@ if ( $failures ) {
 	exit( 1 );
 }
 
-echo "[PASS] Homepage headings render safely and map URLs normalize as expected.\n";
+echo "[PASS] Homepage headings, class schedule countdown, and map URLs render safely.\n";

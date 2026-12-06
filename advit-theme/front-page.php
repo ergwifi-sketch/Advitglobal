@@ -48,9 +48,12 @@ $advit_pte_promo_slides = is_array( $advit_course_settings['pte_promo_slides'] ?
 $advit_campaign_end_at = trim( (string) ( $advit_hero['campaign_ends_at'] ?? '' ) );
 $advit_campaign_end_date = '' !== $advit_campaign_end_at ? DateTimeImmutable::createFromFormat( 'Y-m-d\TH:i', $advit_campaign_end_at, wp_timezone() ) : false;
 $advit_campaign_end_date = $advit_campaign_end_date instanceof DateTimeImmutable && $advit_campaign_end_date->format( 'Y-m-d\TH:i' ) === $advit_campaign_end_at ? $advit_campaign_end_date : false;
-$advit_campaign_end_iso = $advit_campaign_end_date instanceof DateTimeImmutable ? $advit_campaign_end_date->format( DATE_ATOM ) : '';
-$advit_campaign_remaining = $advit_campaign_end_date instanceof DateTimeImmutable ? max( 0, $advit_campaign_end_date->getTimestamp() - time() ) : 0;
-$advit_campaign_expired = $advit_campaign_end_date instanceof DateTimeImmutable && 0 === $advit_campaign_remaining;
+$advit_schedule_timezone = new DateTimeZone( 'Asia/Kathmandu' );
+$advit_upcoming_class = advit_theme_get_next_class_schedule();
+$advit_countdown_date = null !== $advit_upcoming_class ? $advit_upcoming_class['start'] : $advit_campaign_end_date;
+$advit_campaign_end_iso = $advit_countdown_date instanceof DateTimeImmutable ? $advit_countdown_date->format( DATE_ATOM ) : '';
+$advit_campaign_remaining = $advit_countdown_date instanceof DateTimeImmutable ? max( 0, $advit_countdown_date->getTimestamp() - time() ) : 0;
+$advit_campaign_expired = $advit_countdown_date instanceof DateTimeImmutable && 0 === $advit_campaign_remaining;
 $advit_campaign_days = (int) floor( $advit_campaign_remaining / DAY_IN_SECONDS );
 $advit_campaign_hours = (int) floor( ( $advit_campaign_remaining % DAY_IN_SECONDS ) / HOUR_IN_SECONDS );
 $advit_campaign_minutes = (int) floor( ( $advit_campaign_remaining % HOUR_IN_SECONDS ) / MINUTE_IN_SECONDS );
@@ -87,6 +90,15 @@ if ( ! empty( $advit_hero['destinations'] ) && is_array( $advit_hero['destinatio
 			<?php if ( ! empty( $advit_hero['campaign_discount_label'] ) || ! empty( $advit_hero['campaign_coupon_code'] ) || '' !== $advit_campaign_end_iso ) : ?>
 				<aside class="advit-campaign-offer" aria-label="<?php esc_attr_e( 'Campaign information', 'advit-theme' ); ?>">
 					<?php if ( ! empty( $advit_hero['campaign_discount_label'] ) ) : ?><strong class="advit-campaign-offer-label"><?php echo esc_html( (string) $advit_hero['campaign_discount_label'] ); ?></strong><?php endif; ?>
+					<?php if ( is_array( $advit_upcoming_class ) ) : ?>
+						<strong class="advit-campaign-class-title"><?php echo esc_html( '' !== $advit_upcoming_class['title'] ? $advit_upcoming_class['title'] : sprintf( __( 'New %s class', 'advit-theme' ), $advit_upcoming_class['course'] ) ); ?></strong>
+						<p class="advit-campaign-class-details">
+							<?php echo esc_html( $advit_upcoming_class['course'] . ' · ' . $advit_upcoming_class['mode'] ); ?><br />
+							<?php echo esc_html( wp_date( 'l, F j', $advit_upcoming_class['start']->getTimestamp(), $advit_schedule_timezone ) ); ?>
+							· <strong class="advit-campaign-class-time"><?php echo esc_html( wp_date( 'g:i A', $advit_upcoming_class['start']->getTimestamp(), $advit_schedule_timezone ) ); ?></strong>
+							(<?php esc_html_e( 'Nepal time', 'advit-theme' ); ?>)
+						</p>
+					<?php endif; ?>
 					<?php if ( ! empty( $advit_hero['campaign_coupon_code'] ) ) : ?>
 						<div class="advit-campaign-coupon">
 							<span><?php esc_html_e( 'Coupon code', 'advit-theme' ); ?></span>

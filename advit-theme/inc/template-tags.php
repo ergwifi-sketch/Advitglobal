@@ -305,6 +305,56 @@ function advit_theme_get_page_data( string $page_key ): array {
 }
 
 /**
+ * Return the nearest future PTE or IELTS class schedule.
+ *
+ * @param DateTimeImmutable|null $now Current time for deterministic tests.
+ * @return array{course:string,title:string,mode:string,start:DateTimeImmutable}|null
+ */
+function advit_theme_get_next_class_schedule( ?DateTimeImmutable $now = null ): ?array {
+	$timezone = new DateTimeZone( 'Asia/Kathmandu' );
+	$now      = $now instanceof DateTimeImmutable ? $now->setTimezone( $timezone ) : new DateTimeImmutable( 'now', $timezone );
+	$modes    = array(
+		'demo' => __( 'Demo class', 'advit-theme' ),
+		'online' => __( 'Online class', 'advit-theme' ),
+		'physical' => __( 'Physical class', 'advit-theme' ),
+		'hybrid' => __( 'Hybrid class', 'advit-theme' ),
+		'other' => __( 'Other class', 'advit-theme' ),
+	);
+	$upcoming = null;
+
+	foreach ( array( 'pte' => 'PTE', 'ielts' => 'IELTS' ) as $page_key => $course ) {
+		$page = advit_theme_get_page_data( $page_key );
+		$start_at = trim( (string) ( $page['class_start_at'] ?? '' ) );
+		if ( empty( $page['class_start_enabled'] ) || '' === $start_at ) {
+			continue;
+		}
+
+		$start  = DateTimeImmutable::createFromFormat( '!Y-m-d\TH:i', $start_at, $timezone );
+		$errors = DateTimeImmutable::getLastErrors();
+		if (
+			! $start instanceof DateTimeImmutable
+			|| ( false !== $errors && ( 0 < $errors['warning_count'] || 0 < $errors['error_count'] ) )
+			|| $start->format( 'Y-m-d\TH:i' ) !== $start_at
+			|| $start <= $now
+		) {
+			continue;
+		}
+
+		if ( null === $upcoming || $start < $upcoming['start'] ) {
+			$mode_key = sanitize_key( (string) ( $page['class_start_mode'] ?? 'demo' ) );
+			$upcoming = array(
+				'course' => $course,
+				'title' => trim( (string) ( $page['class_start_title'] ?? '' ) ),
+				'mode' => $modes[ $mode_key ] ?? $modes['demo'],
+				'start' => $start,
+			);
+		}
+	}
+
+	return $upcoming;
+}
+
+/**
  * Detect page key from current page template or slug.
  *
  * @return string

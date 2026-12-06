@@ -1396,7 +1396,7 @@ class Advit_Website_Admin {
 					<th scope="row"><label for="advit-class-start-at"><?php esc_html_e( 'Class start date and time', 'advit-ems' ); ?></label></th>
 					<td>
 						<input id="advit-class-start-at" type="datetime-local" name="<?php echo esc_attr( $pfx ); ?>[class_start_at]" value="<?php echo esc_attr( (string) ( $pg['class_start_at'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
-						<p class="description"><?php esc_html_e( 'Enter the confirmed start time in Nepal time (Asia/Kathmandu). The countdown automatically disappears after the class start time.', 'advit-ems' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Enter the confirmed start time in Nepal time (Asia/Kathmandu). The nearest enabled PTE or IELTS schedule also drives the homepage Time Remaining countdown, which disappears after the class starts.', 'advit-ems' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -1410,9 +1410,9 @@ class Advit_Website_Admin {
 								'class_start_background_end_color' => array( 'label' => __( 'Background end', 'advit-ems' ), 'default' => '#f6c64e' ),
 								'class_start_accent_color' => array( 'label' => __( 'Accent / eyebrow', 'advit-ems' ), 'default' => '#68460a' ),
 								'class_start_text_color' => array( 'label' => __( 'Title and date', 'advit-ems' ), 'default' => '#172844' ),
-								'class_start_tile_background_color' => array( 'label' => __( 'Timer tile background', 'advit-ems' ), 'default' => '#172844' ),
-								'class_start_tile_text_color' => array( 'label' => __( 'Timer numbers', 'advit-ems' ), 'default' => '#ffffff' ),
-								'class_start_tile_label_color' => array( 'label' => __( 'Timer labels', 'advit-ems' ), 'default' => '#ffdf79' ),
+								'class_start_tile_background_color' => array( 'label' => __( 'Timer tile background', 'advit-ems' ), 'default' => '#fff0f0' ),
+								'class_start_tile_text_color' => array( 'label' => __( 'Timer numbers', 'advit-ems' ), 'default' => '#c62828' ),
+								'class_start_tile_label_color' => array( 'label' => __( 'Timer labels', 'advit-ems' ), 'default' => '#8e1b1b' ),
 							);
 							foreach ( $countdown_colors as $color_key => $color_data ) :
 								?>

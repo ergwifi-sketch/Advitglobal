@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.50]
+### Changed
+- Class countdown defaults now use red timer numbers, and existing default colors migrate safely.
+
 ## [1.9.49]
 ### Added
 - Website Manager controls for PTE promotion slides, package/resource card visibility, blog thumbnails/excerpts, and Wall of Fame pagination.

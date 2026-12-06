@@ -1,5 +1,10 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.39]
+### Fixed
+- Homepage hero copy no longer gets clipped when its content is taller than the hero artwork.
+- Homepage countdown uses the next configured PTE/IELTS class schedule and highlights timer numbers in red.
+
 ## [1.9.38]
 ### Added
 - Admin-managed PTE image/video promotion carousel, responsive visibility settings, and configurable PTE resource/package cards.

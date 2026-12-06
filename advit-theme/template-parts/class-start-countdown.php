@@ -62,9 +62,9 @@ $countdown_style  = sprintf(
 	$countdown_color( 'class_start_background_end_color', '#f6c64e' ),
 	$countdown_color( 'class_start_accent_color', '#68460a' ),
 	$countdown_color( 'class_start_text_color', '#172844' ),
-	$countdown_color( 'class_start_tile_background_color', '#172844' ),
-	$countdown_color( 'class_start_tile_text_color', '#ffffff' ),
-	$countdown_color( 'class_start_tile_label_color', '#ffdf79' ),
+	$countdown_color( 'class_start_tile_background_color', '#fff0f0' ),
+	$countdown_color( 'class_start_tile_text_color', '#c62828' ),
+	$countdown_color( 'class_start_tile_label_color', '#8e1b1b' ),
 	$countdown_radius
 );
 ?>

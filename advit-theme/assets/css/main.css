@@ -873,6 +873,8 @@ button.advit-class-calendar-day.is-selected {
 /* Hero & 3D Flight Globe */
 .advit-hero {
 	position: relative;
+	display: grid;
+	grid-template-areas: "hero";
 	min-height: 580px;
 	padding: 0;
 	background: #071638;
@@ -881,13 +883,14 @@ button.advit-class-calendar-day.is-selected {
 }
 
 .advit-hero-grid {
-	position: absolute;
-	inset: 0;
+	position: relative;
+	grid-area: hero;
 	z-index: 4;
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
 	width: min(100% - 40px, 1220px);
+	min-height: clamp(580px, 60vw, 720px);
 	margin: 0 auto;
 	pointer-events: none;
 }
@@ -981,8 +984,9 @@ button.advit-class-calendar-day.is-selected {
 
 .advit-hero-stage {
 	position: relative;
+	grid-area: hero;
 	width: 100%;
-	height: clamp(580px, 60vw, 720px);
+	min-height: clamp(580px, 60vw, 720px);
 	background:
 		radial-gradient(ellipse at 30% 43%, rgba(39, 114, 201, 0.48), transparent 35%),
 		radial-gradient(ellipse at 12% 100%, rgba(17, 119, 190, 0.2), transparent 42%),
@@ -3802,7 +3806,8 @@ button.advit-class-calendar-day.is-selected {
 	}
 
 	.advit-hero-stage {
-		height: 540px;
+		height: auto;
+		min-height: 540px;
 	}
 
 	.advit-hero-copy {
@@ -4120,6 +4125,7 @@ button.advit-class-calendar-day.is-selected {
 
 	.advit-hero {
 		min-height: 0;
+		display: block;
 		padding: 0;
 	}
 
@@ -4158,6 +4164,7 @@ button.advit-class-calendar-day.is-selected {
 
 	.advit-hero-stage {
 		height: 390px;
+		min-height: 0;
 	}
 
 	.advit-pte-page-hero {
@@ -4465,6 +4472,23 @@ button.advit-class-calendar-day.is-selected {
 	font-size: 1.2rem;
 }
 
+.advit-campaign-class-title {
+	color: #ffffff;
+	font-size: 1.05rem;
+}
+
+.advit-campaign-class-details {
+	margin: -6px 0 0;
+	color: rgba(255, 255, 255, 0.82);
+	font-size: 0.82rem;
+	line-height: 1.5;
+}
+
+.advit-campaign-class-time {
+	color: #ff6b6b;
+	font-weight: 850;
+}
+
 .advit-campaign-coupon {
 	display: flex;
 	align-items: center;
@@ -4498,13 +4522,15 @@ button.advit-class-calendar-day.is-selected {
 	gap: 2px;
 	justify-items: center;
 	padding: 9px 5px;
+	border: 1px solid rgba(198, 40, 40, 0.25);
 	border-radius: 9px;
-	background: rgba(0, 0, 0, 0.2);
-	color: #fff;
+	background: #fff0f0;
+	color: #c62828;
 	font-variant-numeric: tabular-nums;
 }
 
 .advit-campaign-countdown-units small {
+	color: #8e1b1b;
 	font-weight: 500;
 }
 
@@ -5959,16 +5985,16 @@ body {
 .advit-class-start-countdown .advit-campaign-countdown-units strong {
 	min-width: 0;
 	padding: 7px 4px;
-	border: 1px solid rgba(255, 244, 189, .36);
+	border: 1px solid rgba(198, 40, 40, .25);
 	border-radius: 9px;
-	background: var(--advit-countdown-tile-bg, #172844);
-	color: var(--advit-countdown-tile-text, #fff);
+	background: var(--advit-countdown-tile-bg, #fff0f0);
+	color: var(--advit-countdown-tile-text, #c62828);
 	font-size: clamp(1rem, 2vw, 1.3rem);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 3px 8px rgba(23, 40, 68, .2);
 }
 
 .advit-class-start-countdown .advit-campaign-countdown-units small {
-	color: var(--advit-countdown-tile-label, #ffdf79);
+	color: var(--advit-countdown-tile-label, #8e1b1b);
 	font-size: .65rem;
 }
 
