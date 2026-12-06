@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 21;
+	public const SCHEMA_VERSION = 23;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -378,6 +378,7 @@ class Advit_Website_Schema {
 				$course_label = 'pte' === $key ? 'PTE' : 'IELTS';
 				$pages[ $key ]['class_start_enabled'] = false;
 				$pages[ $key ]['class_start_title']   = sprintf( 'New %s class starts', $course_label );
+				$pages[ $key ]['class_start_mode']    = 'demo';
 				$pages[ $key ]['class_start_at']      = '';
 				$pages[ $key ]['class_start_background_color'] = '#fff4bd';
 				$pages[ $key ]['class_start_background_end_color'] = '#f6c64e';
@@ -517,7 +518,7 @@ class Advit_Website_Schema {
 			'home_sections'  => array(
 				'course_cards'     => array(
 					'enabled'      => true,
-					'order'        => 1,
+					'order'        => 2,
 					'title'        => 'PTE, IELTS & Duolingo Test Preparation',
 					'body'         => 'PTE-focused coaching, IELTS Academic/General preparation, and Duolingo English Test practice—all tailored to your study goals.',
 					'button_label' => 'Explore All Courses',
@@ -529,11 +530,26 @@ class Advit_Website_Schema {
 					'pte_package_kicker' => '',
 					'pte_package_title' => 'PTE Preparation Packages',
 					'pte_package_body' => 'Compare sample coaching plans. Ask us for the current schedule and fee; every package detail is editable in WordPress.',
+					'pte_package_card_style' => 'compact',
+					'pte_package_show_image' => true,
+					'pte_package_show_title' => true,
+					'pte_package_show_meta' => true,
+					'pte_package_show_description' => true,
+					'pte_package_show_details' => true,
+					'pte_package_show_price' => true,
+					'pte_package_show_button' => true,
+					'pte_promo_enabled' => false,
+					'pte_promo_slides' => array(),
+					'pte_promo_width' => 100,
+					'pte_promo_height' => 320,
+					'pte_promo_show_desktop' => true,
+					'pte_promo_show_tablet' => true,
+					'pte_promo_show_mobile' => true,
 					'card_style'   => 'compact',
 				),
 				'pte_resources'  => array(
 					'enabled'    => true,
-					'order'      => 2,
+					'order'      => 3,
 					'title'      => 'PTE practice materials',
 					'body'       => 'Explore practical tips and study resources to help you prepare for PTE Academic.',
 					'button_label' => '',
@@ -541,10 +557,15 @@ class Advit_Website_Schema {
 					'card_count' => 4,
 					'columns'    => 3,
 					'card_style' => 'standard',
+					'show_image' => true,
+					'show_category' => true,
+					'show_title' => true,
+					'show_description' => true,
+					'show_button' => true,
 				),
 				'booking_requests' => array(
 					'enabled'      => true,
-					'order'        => 2,
+					'order'        => 4,
 					'title'        => 'English Test Dates & Class Requests',
 					'body'         => 'Request help with PTE, IELTS, or Duolingo test dates, or ask about joining a class. Official test dates require provider confirmation.',
 					'button_label' => '',
@@ -575,7 +596,7 @@ class Advit_Website_Schema {
 				),
 				'teachers'         => array(
 					'enabled'      => true,
-					'order'        => 4,
+					'order'        => 5,
 					'title'        => 'Meet Your PTE Teachers',
 					'body'         => 'Learn about the instructors supporting your preparation. Demo profiles are clearly marked until verified staff profiles are added.',
 					'button_label' => 'View All Teachers',
@@ -586,18 +607,19 @@ class Advit_Website_Schema {
 				),
 				'wall_of_fame'     => array(
 					'enabled'      => true,
-					'order'        => 5,
+					'order'        => 6,
 					'title'        => 'ADVIT Wall of Fame',
-					'body'         => 'Student scores are shown only when verified and approved for public display. Demo cards are samples, not real results.',
-					'button_label' => 'Share a Verified Result',
+					'body'         => 'Only verified student results approved by ADVIT staff are shown here. Demo cards are samples, not real results.',
+					'button_label' => 'Show all',
 					'button_url'   => '/testimonials/',
 					'card_count'   => 4,
 					'columns'      => 3,
 					'card_style'   => 'compact',
+					'page_count'   => 12,
 				),
 				'why_advit'        => array(
 					'enabled'      => true,
-					'order'        => 6,
+					'order'        => 7,
 					'title'        => 'A clearer path to your next step',
 					'body'         => 'Explore practical support options available through ADVIT.',
 					'button_label' => 'Talk to our team',
@@ -612,7 +634,7 @@ class Advit_Website_Schema {
 				),
 				'classroom_online' => array(
 					'enabled'      => true,
-					'order'        => 3,
+					'order'        => 1,
 					'title'        => 'Classroom & Live Online Flexibility',
 					'body'         => 'Choose in-person or online preparation. Confirm the current schedule and learning resources with ADVIT before enrolling.',
 					'button_label' => 'Compare Batch Modes',
@@ -718,11 +740,16 @@ class Advit_Website_Schema {
 					'order'        => 10,
 					'title'        => 'Latest from ADVIT',
 					'body'         => 'Read practical exam-preparation guidance, study-abroad updates, and news from our team.',
-					'button_label' => 'Read all articles',
+					'button_label' => 'All Articles',
 					'button_url'   => '/blog-news/',
-					'card_count'   => 3,
+					'card_count'   => 2,
 					'columns'      => 2,
 					'card_style'   => 'compact',
+					'image_enabled' => true,
+					'image_size' => 'medium',
+					'image_height' => 180,
+					'excerpt_enabled' => true,
+					'excerpt_words' => 24,
 				),
 				'final_cta'        => array(
 					'enabled'      => true,
@@ -1308,6 +1335,43 @@ class Advit_Website_Schema {
 					$row['pte_package_kicker'] = self::sanitize_field( $src['pte_package_kicker'] ?? $def['pte_package_kicker'], 'text', array( 'max_len' => 80 ) );
 					$row['pte_package_title'] = self::sanitize_field( $src['pte_package_title'] ?? $def['pte_package_title'], 'text', array( 'max_len' => 160 ) );
 					$row['pte_package_body'] = self::sanitize_field( $src['pte_package_body'] ?? $def['pte_package_body'], 'textarea', array( 'max_len' => 600 ) );
+					$row['pte_package_card_style'] = self::sanitize_field(
+						$src['pte_package_card_style'] ?? $def['pte_package_card_style'],
+						'enum',
+						array( 'choices' => array( 'standard', 'compact', 'featured', 'bordered', 'gradient' ), 'default' => $def['pte_package_card_style'] )
+					);
+					foreach ( array( 'image', 'title', 'meta', 'description', 'details', 'price', 'button' ) as $package_field ) {
+						$visibility_key = 'pte_package_show_' . $package_field;
+						$row[ $visibility_key ] = self::sanitize_field( $src[ $visibility_key ] ?? $def[ $visibility_key ], 'boolean' );
+					}
+					$row['pte_promo_enabled'] = self::sanitize_field( $src['pte_promo_enabled'] ?? false, 'boolean' );
+					$row['pte_promo_width'] = self::sanitize_field( $src['pte_promo_width'] ?? $def['pte_promo_width'], 'int_range', array( 'min' => 30, 'max' => 100 ) );
+					$row['pte_promo_height'] = self::sanitize_field( $src['pte_promo_height'] ?? $def['pte_promo_height'], 'int_range', array( 'min' => 120, 'max' => 720 ) );
+					foreach ( array( 'desktop', 'tablet', 'mobile' ) as $device ) {
+						$visibility_key = 'pte_promo_show_' . $device;
+						$row[ $visibility_key ] = self::sanitize_field( $src[ $visibility_key ] ?? true, 'boolean' );
+					}
+					$row['pte_promo_slides'] = array();
+					if ( isset( $src['pte_promo_slides'] ) && is_array( $src['pte_promo_slides'] ) ) {
+						foreach ( array_slice( $src['pte_promo_slides'], 0, 8 ) as $slide ) {
+							if ( ! is_array( $slide ) ) {
+								continue;
+							}
+							$media_type = self::sanitize_field( $slide['media_type'] ?? 'image', 'enum', array( 'choices' => array( 'image', 'video' ), 'default' => 'image' ) );
+							$image_id = 'image' === $media_type ? self::sanitize_image_attachment_id( (int) ( $slide['image_id'] ?? 0 ) ) : 0;
+							$video_id = 'video' === $media_type ? self::sanitize_video_attachment_id( (int) ( $slide['video_id'] ?? 0 ) ) : 0;
+							if ( ( 'image' === $media_type && $image_id < 1 ) || ( 'video' === $media_type && $video_id < 1 ) ) {
+								continue;
+							}
+							$row['pte_promo_slides'][] = array(
+								'media_type' => $media_type,
+								'image_id' => $image_id,
+								'video_id' => $video_id,
+								'alt' => self::sanitize_field( $slide['alt'] ?? '', 'text', array( 'max_len' => 180 ) ),
+								'caption' => self::sanitize_field( $slide['caption'] ?? '', 'text', array( 'max_len' => 180 ) ),
+							);
+						}
+					}
 					$row['pte_heading_design'] = self::sanitize_home_heading_design(
 						isset( $src['pte_heading_design'] ) && is_array( $src['pte_heading_design'] ) ? $src['pte_heading_design'] : array(),
 						$def['pte_heading_design']
@@ -1321,6 +1385,22 @@ class Advit_Website_Schema {
 						'default' => $def['card_style'],
 					)
 				);
+				if ( 'pte_resources' === $key ) {
+					foreach ( array( 'image', 'category', 'title', 'description', 'button' ) as $resource_field ) {
+						$visibility_key = 'show_' . $resource_field;
+						$row[ $visibility_key ] = self::sanitize_field( $src[ $visibility_key ] ?? $def[ $visibility_key ], 'boolean' );
+					}
+				}
+				if ( 'wall_of_fame' === $key ) {
+					$row['page_count'] = self::sanitize_field( $src['page_count'] ?? $def['page_count'], 'int_range', array( 'min' => 1, 'max' => 48 ) );
+				}
+				if ( 'blog_posts' === $key ) {
+					$row['image_enabled'] = self::sanitize_field( $src['image_enabled'] ?? $def['image_enabled'], 'boolean' );
+					$row['image_size'] = self::sanitize_field( $src['image_size'] ?? $def['image_size'], 'enum', array( 'choices' => array( 'medium', 'medium_large', 'large' ), 'default' => $def['image_size'] ) );
+					$row['image_height'] = self::sanitize_field( $src['image_height'] ?? $def['image_height'], 'int_range', array( 'min' => 120, 'max' => 400 ) );
+					$row['excerpt_enabled'] = self::sanitize_field( $src['excerpt_enabled'] ?? $def['excerpt_enabled'], 'boolean' );
+					$row['excerpt_words'] = self::sanitize_field( $src['excerpt_words'] ?? $def['excerpt_words'], 'int_range', array( 'min' => 10, 'max' => 60 ) );
+				}
 			}
 			if ( 'booking_requests' === $key ) {
 				foreach ( array( 'exam_title', 'exam_button_label', 'ielts_exam_title', 'ielts_exam_button_label', 'duolingo_exam_title', 'duolingo_exam_button_label', 'class_title', 'class_button_label', 'demo_title', 'demo_button_label', 'mock_test_title' ) as $field ) {
@@ -1535,6 +1615,7 @@ class Advit_Website_Schema {
 				$course_label = 'pte' === $page_key ? 'PTE' : 'IELTS';
 				$clean_page['class_start_enabled'] = self::sanitize_field( $src['class_start_enabled'] ?? false, 'boolean' );
 				$clean_page['class_start_title']   = self::sanitize_field( $src['class_start_title'] ?? sprintf( 'New %s class starts', $course_label ), 'text', array( 'max_len' => 160 ) );
+				$clean_page['class_start_mode']    = self::sanitize_field( $src['class_start_mode'] ?? 'demo', 'enum', array( 'choices' => array( 'demo', 'online', 'physical', 'hybrid', 'other' ), 'default' => 'demo' ) );
 				$clean_page['class_start_at']      = self::sanitize_field( $src['class_start_at'] ?? '', 'datetime' );
 				foreach ( array(
 					'class_start_background_color' => '#fff4bd',

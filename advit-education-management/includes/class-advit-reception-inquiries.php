@@ -23,6 +23,87 @@ class Advit_Reception_Inquiries {
 	}
 
 	/**
+	 * Add a website inquiry to the Reception tracker and notify Super Admins.
+	 *
+	 * @param array<string, mixed> $request Public inquiry fields.
+	 * @return bool Whether the Reception record was saved.
+	 */
+	public static function import_website_request( array $request ): bool {
+		global $wpdb;
+
+		$name = mb_substr( sanitize_text_field( (string) ( $request['full_name'] ?? '' ) ), 0, 160 );
+		$phone = mb_substr( preg_replace( '/[^0-9+\-\s()]/', '', (string) ( $request['phone'] ?? '' ) ), 0, 40 );
+		$email = sanitize_email( (string) ( $request['email'] ?? '' ) );
+		$course = mb_substr( sanitize_text_field( (string) ( $request['course_interest'] ?? '' ) ), 0, 120 );
+		$mode_value = strtolower( sanitize_text_field( (string) ( $request['preferred_mode'] ?? '' ) ) );
+		$mode = '';
+		if ( false !== strpos( $mode_value, 'online' ) ) {
+			$mode = 'online';
+		} elseif ( false !== strpos( $mode_value, 'hybrid' ) ) {
+			$mode = 'hybrid';
+		} elseif ( false !== strpos( $mode_value, 'classroom' ) || false !== strpos( $mode_value, 'in person' ) ) {
+			$mode = 'in_person';
+		}
+
+		$type_labels = array(
+			'inquiry' => __( 'General inquiry', 'advit-ems' ),
+			'admission' => __( 'Admission request', 'advit-ems' ),
+			'portal_access' => __( 'Student portal request', 'advit-ems' ),
+			'mock_test' => __( 'Mock test request', 'advit-ems' ),
+		);
+		$type = sanitize_key( (string) ( $request['inquiry_type'] ?? 'inquiry' ) );
+		$remarks = array( $type_labels[ $type ] ?? __( 'Website request', 'advit-ems' ) );
+		$country = mb_substr( sanitize_text_field( (string) ( $request['target_country'] ?? '' ) ), 0, 80 );
+		if ( '' !== $country ) {
+			$remarks[] = sprintf( __( 'Destination: %s', 'advit-ems' ), $country );
+		}
+		$source_page = mb_substr( sanitize_text_field( (string) ( $request['source_page'] ?? '' ) ), 0, 120 );
+		if ( '' !== $source_page ) {
+			$remarks[] = sprintf( __( 'Website page: %s', 'advit-ems' ), $source_page );
+		}
+		$message = mb_substr( sanitize_textarea_field( (string) ( $request['message'] ?? '' ) ), 0, 1500 );
+		if ( '' !== $message ) {
+			$remarks[] = $message;
+		}
+
+		$now = current_time( 'mysql' );
+		$user_id = get_current_user_id();
+		$inserted = $wpdb->insert(
+			$wpdb->prefix . 'advit_reception_inquiries',
+			array(
+				'full_name' => $name,
+				'source' => 'website',
+				'phone' => $phone,
+				'email' => $email,
+				'contact_time' => '',
+				'course_interest' => $course,
+				'class_mode' => $mode,
+				'remarks' => mb_substr( implode( "\n", $remarks ), 0, 2000 ),
+				'inquiry_date' => current_time( 'Y-m-d' ),
+				'status' => 'new',
+				'archived' => 0,
+				'created_by' => $user_id,
+				'updated_by' => $user_id,
+				'created_at' => $now,
+				'updated_at' => $now,
+			),
+			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%s', '%s' )
+		);
+		if ( false === $inserted ) {
+			error_log( 'ADVIT website request could not be copied to the Reception tracker: ' . $wpdb->last_error );
+			return false;
+		}
+
+		advit_audit( 'reception_website_inquiry_created', 'inquiries', (int) $wpdb->insert_id, array( 'source_page' => $source_page, 'inquiry_type' => $type ) );
+		$notified = Advit_Reception_Workspace::notify_super_admins_new_website_request( $name, $course, $type, $source_page );
+		if ( ! $notified ) {
+			error_log( 'ADVIT website request was saved to Reception, but Super Admin notification delivery failed.' );
+		}
+
+		return true;
+	}
+
+	/**
 	 * Render the Reception/Super Admin inquiry workspace.
 	 *
 	 * @return void
@@ -104,12 +185,11 @@ class Advit_Reception_Inquiries {
 					<a class="advit-management-link" href="<?php echo esc_url( add_query_arg( 'advit_inquiry_view', $view_archived ? 'active' : 'archived', remove_query_arg( 'advit_inquiry_edit' ) ) ); ?>#advit-dashboard-inquiries"><?php echo $view_archived ? esc_html__( 'View active inquiries', 'advit-ems' ) : esc_html__( 'View archived inquiries', 'advit-ems' ); ?></a>
 				<?php endif; ?>
 			</div>
-			<p><?php esc_html_e( 'Record student contact details, course interest and date-wise follow-up notes in one place.', 'advit-ems' ); ?></p>
+			<p><?php esc_html_e( 'Website requests are added automatically. Track student contact details, course interest and date-wise follow-up notes here.', 'advit-ems' ); ?></p>
 			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry details saved.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $notice ) : ?><div class="advit-management-notice is-warning" role="alert"><?php esc_html_e( 'The inquiry was saved, but Super Admin could not be notified. Check that a Super Admin account is active and try again.', 'advit-ems' ); ?></div><?php elseif ( 'followup' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up note added.', 'advit-ems' ); ?></div><?php elseif ( 'scheduled' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up added to the schedule.', 'advit-ems' ); ?></div><?php elseif ( 'completed' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up marked complete.', 'advit-ems' ); ?></div><?php elseif ( 'archived' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry archived. Super Admin can restore it later.', 'advit-ems' ); ?></div><?php elseif ( 'restored' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry restored to the active list.', 'advit-ems' ); ?></div><?php endif; ?>
 
 			<?php if ( ! $view_archived ) : ?>
-				<?php self::render_crm_overview( $crm, $scheduled_tasks, $statuses, $task_types ); ?>
-				<details class="advit-management-form" <?php echo $editing ? 'open' : ''; ?>>
+				<details class="advit-management-form advit-inquiry-quick-add" <?php echo $editing ? 'open' : ''; ?>>
 					<summary><?php echo $editing ? esc_html__( 'Edit inquiry', 'advit-ems' ) : esc_html__( 'Add a student inquiry', 'advit-ems' ); ?></summary>
 					<form class="advit-portal-form advit-management-grid" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<?php wp_nonce_field( 'advit_reception_inquiry_save' ); ?>
@@ -128,6 +208,7 @@ class Advit_Reception_Inquiries {
 						<div class="advit-management-actions advit-management-wide"><button class="advit-portal-button" type="submit"><?php echo $editing ? esc_html__( 'Save inquiry changes', 'advit-ems' ) : esc_html__( 'Add inquiry', 'advit-ems' ); ?></button><?php if ( $editing ) : ?><a class="advit-management-link" href="<?php echo esc_url( remove_query_arg( array( 'advit_inquiry_edit', 'advit_inquiry_notice' ) ) ); ?>#advit-dashboard-inquiries"><?php esc_html_e( 'Cancel edit', 'advit-ems' ); ?></a><?php endif; ?></div>
 					</form>
 				</details>
+				<?php self::render_crm_overview( $crm, $scheduled_tasks, $statuses, $task_types ); ?>
 			<?php endif; ?>
 
 			<form class="advit-portal-form advit-management-filter" method="get">

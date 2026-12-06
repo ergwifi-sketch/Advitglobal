@@ -105,6 +105,22 @@ class Advit_Inquiries {
 			)
 		);
 
+		if ( class_exists( 'Advit_Reception_Inquiries' ) ) {
+			Advit_Reception_Inquiries::import_website_request(
+				array(
+					'inquiry_type' => $type,
+					'full_name' => $full_name,
+					'email' => $email,
+					'phone' => $phone,
+					'course_interest' => $course,
+					'target_country' => $country,
+					'preferred_mode' => $mode,
+					'message' => $message,
+					'source_page' => $source,
+				)
+			);
+		}
+
 		return $id;
 	}
 

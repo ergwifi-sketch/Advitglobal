@@ -123,7 +123,7 @@ class Advit_Event_Bookings {
 			<?php elseif ( $show_status && 'error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'The request could not be submitted. Check your details and try again.', 'advit-ems' ); ?></div>
 			<?php elseif ( $show_status && 'notification_error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Your request was saved, but staff notification could not be confirmed. Please contact ADVIT to verify it.', 'advit-ems' ); ?></div>
 			<?php elseif ( $show_status && 'account_required' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'You can request a place without an account. Enter your contact details below.', 'advit-ems' ); ?></div><?php endif; ?>
-			<form class="advit-event-calendar__filter" method="get" action="<?php echo esc_url( $filter_action ); ?>">
+			<form class="advit-event-calendar__filter" method="get" action="<?php echo esc_url( $filter_action . '#advit-event-schedule-list' ); ?>">
 				<input type="hidden" name="event_month" value="<?php echo esc_attr( (string) $month ); ?>">
 				<input type="hidden" name="event_year" value="<?php echo esc_attr( (string) $year ); ?>">
 				<label><?php esc_html_e( 'Show schedule for', 'advit-ems' ); ?>

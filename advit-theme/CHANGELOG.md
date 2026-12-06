@@ -1,5 +1,14 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.38]
+### Added
+- Admin-managed PTE image/video promotion carousel, responsive visibility settings, and configurable PTE resource/package cards.
+- Wall of Fame scorecard images, homepage carousel controls, and configurable paginated results page.
+- Homepage blog-card image, excerpt, count, column, and sizing controls.
+### Changed
+- Homepage sections follow the order selected in Website customization; responsive text wrapping reduces clipping and the final call-to-action heading stays on one line.
+- Demo teacher notices no longer repeat the existing demo disclosure.
+
 ## [1.9.37]
 ### Fixed
 - Homepage advertisement images fall back to their original attachment URL when a large image size is unavailable.

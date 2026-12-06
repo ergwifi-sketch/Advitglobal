@@ -13,6 +13,10 @@
 		}, 5500);
 	});
 
+	document.querySelectorAll('[data-advit-message-history]').forEach(function (history) {
+		history.scrollTop = history.scrollHeight;
+	});
+
 	const financeOverview = document.getElementById('advit-finance-overview');
 	if (financeOverview && 'DETAILS' === financeOverview.tagName) {
 		document.querySelectorAll('.advit-finance-nav a[href="#advit-finance-overview"]').forEach(function (link) {

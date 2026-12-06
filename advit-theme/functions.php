@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.9.37' );
+define( 'ADVIT_THEME_VERSION', '1.9.38' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 

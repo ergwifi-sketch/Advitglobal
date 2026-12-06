@@ -313,6 +313,87 @@
 		render();
 	});
 
+	// Promotion media is lazy-loaded and never autoplayed; only slides advance automatically.
+	document.querySelectorAll('[data-advit-promo-carousel]').forEach(function (carousel) {
+		const slides = Array.from(carousel.querySelectorAll('[data-advit-promo-slide]'));
+		const dots = carousel.querySelector('[data-advit-promo-dots]');
+		const previous = carousel.querySelector('[data-advit-promo-prev]');
+		const next = carousel.querySelector('[data-advit-promo-next]');
+		if (slides.length < 2) return;
+
+		let activeIndex = 0;
+		let timer = 0;
+		let interacting = false;
+		const clearTimer = function () {
+			window.clearTimeout(timer);
+			timer = 0;
+		};
+		const scheduleNext = function () {
+			clearTimer();
+			if (prefersReducedMotion || interacting || document.hidden) return;
+			const activeVideo = slides[activeIndex].querySelector('video');
+			if (activeVideo && !activeVideo.paused) return;
+			timer = window.setTimeout(function () {
+				showSlide(activeIndex + 1);
+			}, 6000);
+		};
+		const showSlide = function (index) {
+			activeIndex = (index + slides.length) % slides.length;
+			slides.forEach(function (slide, slideIndex) {
+				const active = slideIndex === activeIndex;
+				slide.hidden = !active;
+				slide.classList.toggle('is-active', active);
+				const video = slide.querySelector('video');
+				if (video && !active) video.pause();
+			});
+			if (dots) {
+				Array.from(dots.children).forEach(function (dot, dotIndex) {
+					const active = dotIndex === activeIndex;
+					dot.classList.toggle('is-active', active);
+					dot.setAttribute('aria-current', active ? 'true' : 'false');
+				});
+			}
+			scheduleNext();
+		};
+		if (dots) {
+			slides.forEach(function (_, index) {
+				const dot = document.createElement('button');
+				dot.type = 'button';
+				dot.className = 'advit-pte-promo-dot';
+				dot.setAttribute('aria-label', 'Show promotion slide ' + (index + 1));
+				dot.addEventListener('click', function () { showSlide(index); });
+				dots.appendChild(dot);
+			});
+		}
+		if (previous) previous.addEventListener('click', function () { showSlide(activeIndex - 1); });
+		if (next) next.addEventListener('click', function () { showSlide(activeIndex + 1); });
+		carousel.addEventListener('pointerenter', function () {
+			interacting = true;
+			clearTimer();
+		});
+		carousel.addEventListener('pointerleave', function () {
+			interacting = false;
+			scheduleNext();
+		});
+		carousel.addEventListener('focusin', function () {
+			interacting = true;
+			clearTimer();
+		});
+		carousel.addEventListener('focusout', function (event) {
+			if (!carousel.contains(event.relatedTarget)) {
+				interacting = false;
+				scheduleNext();
+			}
+		});
+		carousel.querySelectorAll('video').forEach(function (video) {
+			video.addEventListener('play', clearTimer);
+			video.addEventListener('pause', scheduleNext);
+			video.addEventListener('ended', function () { showSlide(activeIndex + 1); });
+		});
+		document.addEventListener('visibilitychange', scheduleNext);
+		showSlide(0);
+	});
+
 	// 3. IELTS Band Score Estimator (official half-band rounding rule).
 	const estForm = document.getElementById('advit-band-estimator');
 	if (estForm) {

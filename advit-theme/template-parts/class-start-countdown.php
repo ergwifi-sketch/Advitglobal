@@ -44,6 +44,14 @@ if ( '' === $title ) {
 		$course_label
 	);
 }
+$class_modes = array(
+	'demo' => __( 'Demo class', 'advit-theme' ),
+	'online' => __( 'Online class', 'advit-theme' ),
+	'physical' => __( 'Physical class', 'advit-theme' ),
+	'hybrid' => __( 'Hybrid class', 'advit-theme' ),
+	'other' => __( 'Other class', 'advit-theme' ),
+);
+$class_mode = $class_modes[ sanitize_key( (string) ( $page_data['class_start_mode'] ?? 'demo' ) ) ] ?? $class_modes['demo'];
 $countdown_color = static function ( string $key, string $default ) use ( $page_data ): string {
 	return sanitize_hex_color( (string) ( $page_data[ $key ] ?? $default ) ) ?: $default;
 };
@@ -67,16 +75,13 @@ $countdown_style  = sprintf(
 	style="<?php echo esc_attr( $countdown_style ); ?>"
 >
 	<span class="advit-class-start-countdown__eyebrow"><?php esc_html_e( 'UPCOMING CLASS', 'advit-theme' ); ?></span>
+	<p class="advit-class-start-countdown__mode"><?php echo esc_html( $class_mode ); ?></p>
 	<h2><?php echo esc_html( $title ); ?></h2>
 	<p class="advit-class-start-countdown__date">
-		<?php
-		printf(
-			/* translators: 1: formatted date and time, 2: timezone */
-			esc_html__( 'Starts %1$s (%2$s)', 'advit-theme' ),
-			esc_html( wp_date( 'l, F j · g:i A', $start->getTimestamp(), $timezone ) ),
-			esc_html__( 'Nepal time', 'advit-theme' )
-		);
-		?>
+		<?php esc_html_e( 'Starts', 'advit-theme' ); ?>
+		<?php echo esc_html( wp_date( 'l, F j', $start->getTimestamp(), $timezone ) ); ?>
+		· <strong class="advit-class-start-countdown__time"><?php echo esc_html( wp_date( 'g:i A', $start->getTimestamp(), $timezone ) ); ?></strong>
+		(<?php esc_html_e( 'Nepal time', 'advit-theme' ); ?>)
 	</p>
 	<div class="advit-campaign-countdown-units" role="timer" aria-label="<?php esc_attr_e( 'Time remaining until class starts', 'advit-theme' ); ?>">
 		<strong><span data-countdown-days>0</span><small><?php esc_html_e( 'Days', 'advit-theme' ); ?></small></strong>

@@ -32,10 +32,19 @@ $advit_sections     = advit_theme_get_home_sections_data();
 $advit_course_settings = $advit_sections['course_cards'] ?? array();
 $advit_package_count = max( 1, min( 12, (int) ( $advit_course_settings['pte_package_count'] ?? 4 ) ) );
 $advit_package_columns = max( 1, min( 4, (int) ( $advit_course_settings['pte_package_columns'] ?? 2 ) ) );
-$advit_package_style = sanitize_html_class( (string) ( $advit_course_settings['card_style'] ?? 'standard' ) );
+$advit_package_style = sanitize_html_class( (string) ( $advit_course_settings['pte_package_card_style'] ?? $advit_course_settings['card_style'] ?? 'standard' ) );
+$advit_package_show_image = ! empty( $advit_course_settings['pte_package_show_image'] ?? true );
+$advit_package_show_title = ! empty( $advit_course_settings['pte_package_show_title'] ?? true );
+$advit_package_show_meta = ! empty( $advit_course_settings['pte_package_show_meta'] ?? true );
+$advit_package_show_description = ! empty( $advit_course_settings['pte_package_show_description'] ?? true );
+$advit_package_show_details = ! empty( $advit_course_settings['pte_package_show_details'] ?? true );
+$advit_package_show_price = ! empty( $advit_course_settings['pte_package_show_price'] ?? true );
+$advit_package_show_button = ! empty( $advit_course_settings['pte_package_show_button'] ?? true );
 $advit_package_kicker = (string) ( $advit_course_settings['pte_package_kicker'] ?? 'ADVIT SPECIALTY' );
 $advit_package_title = (string) ( $advit_course_settings['pte_package_title'] ?? 'PTE preparation packages' );
 $advit_package_body = (string) ( $advit_course_settings['pte_package_body'] ?? '' );
+$advit_pte_promo_enabled = ! empty( $advit_course_settings['pte_promo_enabled'] );
+$advit_pte_promo_slides = is_array( $advit_course_settings['pte_promo_slides'] ?? null ) ? $advit_course_settings['pte_promo_slides'] : array();
 $advit_campaign_end_at = trim( (string) ( $advit_hero['campaign_ends_at'] ?? '' ) );
 $advit_campaign_end_date = '' !== $advit_campaign_end_at ? DateTimeImmutable::createFromFormat( 'Y-m-d\TH:i', $advit_campaign_end_at, wp_timezone() ) : false;
 $advit_campaign_end_date = $advit_campaign_end_date instanceof DateTimeImmutable && $advit_campaign_end_date->format( 'Y-m-d\TH:i' ) === $advit_campaign_end_at ? $advit_campaign_end_date : false;
@@ -184,11 +193,63 @@ $advit_pte_packages = new WP_Query(
 	)
 );
 ?>
-<?php if ( $advit_pte_packages->have_posts() ) : ?>
+<?php if ( $advit_pte_packages->have_posts() || ( $advit_pte_promo_enabled && ! empty( $advit_pte_promo_slides ) ) ) : ?>
 	<section class="advit-section advit-section-alt advit-pte-packages" id="pte-packages">
 		<div class="advit-container">
+			<?php
+			$advit_promo_show_desktop = ! empty( $advit_course_settings['pte_promo_show_desktop'] );
+			$advit_promo_show_tablet = ! empty( $advit_course_settings['pte_promo_show_tablet'] );
+			$advit_promo_show_mobile = ! empty( $advit_course_settings['pte_promo_show_mobile'] );
+			$advit_promo_width = max( 30, min( 100, (int) ( $advit_course_settings['pte_promo_width'] ?? 100 ) ) );
+			$advit_promo_height = max( 120, min( 720, (int) ( $advit_course_settings['pte_promo_height'] ?? 320 ) ) );
+			$advit_promo_valid_slides = array();
+			foreach ( $advit_pte_promo_slides as $advit_promo_slide ) {
+				if ( ! is_array( $advit_promo_slide ) ) {
+					continue;
+				}
+				$advit_media_type = (string) ( $advit_promo_slide['media_type'] ?? 'image' );
+				$advit_attachment_id = 'video' === $advit_media_type ? (int) ( $advit_promo_slide['video_id'] ?? 0 ) : (int) ( $advit_promo_slide['image_id'] ?? 0 );
+				$advit_media_url = 'video' === $advit_media_type ? wp_get_attachment_url( $advit_attachment_id ) : wp_get_attachment_image_url( $advit_attachment_id, 'large' );
+				if ( $advit_attachment_id > 0 && is_string( $advit_media_url ) && '' !== $advit_media_url ) {
+					$advit_promo_valid_slides[] = $advit_promo_slide;
+				}
+			}
+			?>
+			<?php if ( $advit_pte_promo_enabled && ! empty( $advit_promo_valid_slides ) ) : ?>
+				<div class="advit-pte-promo<?php echo $advit_promo_show_desktop ? '' : ' is-hidden-desktop'; ?><?php echo $advit_promo_show_tablet ? '' : ' is-hidden-tablet'; ?><?php echo $advit_promo_show_mobile ? '' : ' is-hidden-mobile'; ?>" data-advit-promo-carousel role="region" style="--advit-promo-width:<?php echo esc_attr( (string) $advit_promo_width ); ?>%;--advit-promo-height:<?php echo esc_attr( (string) $advit_promo_height ); ?>px" aria-label="<?php esc_attr_e( 'PTE class promotion', 'advit-theme' ); ?>">
+					<div class="advit-pte-promo-track" data-advit-promo-track>
+						<?php foreach ( $advit_promo_valid_slides as $advit_promo_index => $advit_promo_slide ) : ?>
+							<?php
+							$advit_promo_type = (string) ( $advit_promo_slide['media_type'] ?? 'image' );
+							$advit_promo_attachment_id = 'video' === $advit_promo_type ? (int) ( $advit_promo_slide['video_id'] ?? 0 ) : (int) ( $advit_promo_slide['image_id'] ?? 0 );
+							$advit_promo_caption = trim( (string) ( $advit_promo_slide['caption'] ?? '' ) );
+							$advit_promo_alt = trim( (string) ( $advit_promo_slide['alt'] ?? '' ) );
+							?>
+							<div class="advit-pte-promo-slide<?php echo 0 === $advit_promo_index ? ' is-active' : ''; ?>" data-advit-promo-slide <?php echo 0 === $advit_promo_index ? '' : 'hidden'; ?>>
+								<?php if ( 'video' === $advit_promo_type ) : ?>
+									<?php $advit_promo_video_url = wp_get_attachment_url( $advit_promo_attachment_id ); ?>
+									<?php if ( is_string( $advit_promo_video_url ) && '' !== $advit_promo_video_url ) : ?>
+										<video src="<?php echo esc_url( $advit_promo_video_url ); ?>" controls muted playsinline preload="none" aria-label="<?php echo esc_attr( '' !== $advit_promo_alt ? $advit_promo_alt : $advit_promo_caption ); ?>"></video>
+									<?php endif; ?>
+								<?php else : ?>
+									<?php echo wp_get_attachment_image( $advit_promo_attachment_id, 'large', false, array( 'class' => 'advit-pte-promo-image', 'alt' => $advit_promo_alt, 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(max-width: 700px) 100vw, 1100px' ) ); ?>
+								<?php endif; ?>
+								<?php if ( '' !== $advit_promo_caption ) : ?><p class="advit-pte-promo-caption"><?php echo esc_html( $advit_promo_caption ); ?></p><?php endif; ?>
+							</div>
+						<?php endforeach; ?>
+					</div>
+					<?php if ( count( $advit_promo_valid_slides ) > 1 ) : ?>
+						<div class="advit-pte-promo-controls">
+							<button type="button" class="advit-pte-promo-control" data-advit-promo-prev aria-label="<?php esc_attr_e( 'Previous promotion slide', 'advit-theme' ); ?>">&#8592;</button>
+							<div class="advit-pte-promo-dots" data-advit-promo-dots aria-label="<?php esc_attr_e( 'Choose a promotion slide', 'advit-theme' ); ?>"></div>
+							<button type="button" class="advit-pte-promo-control" data-advit-promo-next aria-label="<?php esc_attr_e( 'Next promotion slide', 'advit-theme' ); ?>">&#8594;</button>
+						</div>
+					<?php endif; ?>
+				</div>
+			<?php endif; ?>
 			<?php advit_theme_render_home_section_heading( (array) ( $advit_course_settings['pte_heading_design'] ?? array() ), $advit_package_title, $advit_package_body, $advit_package_kicker ); ?>
-			<div class="advit-package-grid advit-card-layout advit-card-layout--<?php echo esc_attr( $advit_package_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_package_columns ); ?>">
+			<?php if ( $advit_pte_packages->have_posts() ) : ?>
+				<div class="advit-package-grid advit-card-layout advit-card-layout--<?php echo esc_attr( $advit_package_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_package_columns ); ?>">
 				<?php
 				while ( $advit_pte_packages->have_posts() ) :
 					$advit_pte_packages->the_post();
@@ -206,17 +267,17 @@ $advit_pte_packages = new WP_Query(
 					$advit_package_cta_color = sanitize_hex_color( (string) get_post_meta( get_the_ID(), '_advit_package_cta_color', true ) ) ?: '#956b00';
 					?>
 					<article class="advit-package-card">
-						<?php if ( has_post_thumbnail() ) : ?>
+						<?php if ( $advit_package_show_image && has_post_thumbnail() ) : ?>
 							<div class="advit-package-image"><?php the_post_thumbnail( 'large', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></div>
 						<?php endif; ?>
 						<?php if ( '' !== $advit_badge ) : ?><span class="advit-card-tag"><?php echo esc_html( $advit_badge ); ?></span><?php endif; ?>
-						<h3><?php the_title(); ?></h3>
-						<div class="advit-package-meta">
+						<?php if ( $advit_package_show_title ) : ?><h3><?php the_title(); ?></h3><?php endif; ?>
+						<?php if ( $advit_package_show_meta ) : ?><div class="advit-package-meta">
 							<?php if ( '' !== $advit_duration ) : ?><span><?php echo esc_html( $advit_duration ); ?></span><?php endif; ?>
 							<?php if ( '' !== $advit_mode ) : ?><span><?php echo esc_html( $advit_mode ); ?></span><?php endif; ?>
-						</div>
-						<div class="advit-package-description"><?php the_excerpt(); ?></div>
-						<?php if ( $advit_has_details ) : ?>
+						</div><?php endif; ?>
+						<?php if ( $advit_package_show_description ) : ?><div class="advit-package-description"><?php the_excerpt(); ?></div><?php endif; ?>
+						<?php if ( $advit_package_show_details && $advit_has_details ) : ?>
 							<details class="advit-package-details">
 								<summary><?php esc_html_e( 'View more details', 'advit-theme' ); ?></summary>
 								<div class="advit-package-details-content">
@@ -228,12 +289,13 @@ $advit_pte_packages = new WP_Query(
 								</div>
 							</details>
 						<?php endif; ?>
-						<strong class="advit-package-fee"><?php echo esc_html( '' !== $advit_fee ? $advit_fee : __( 'Contact us for current fee', 'advit-theme' ) ); ?></strong>
-						<a class="advit-btn advit-btn-primary" style="--advit-package-cta-color: <?php echo esc_attr( $advit_package_cta_color ); ?>" href="<?php echo esc_url( $advit_package_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( (string) get_post_meta( get_the_ID(), '_advit_package_cta_label', true ) ?: __( 'Ask about this package', 'advit-theme' ) ); ?></a>
+						<?php if ( $advit_package_show_price ) : ?><strong class="advit-package-fee"><?php echo esc_html( '' !== $advit_fee ? $advit_fee : __( 'Contact us for current fee', 'advit-theme' ) ); ?></strong><?php endif; ?>
+						<?php if ( $advit_package_show_button ) : ?><a class="advit-btn advit-btn-primary" style="--advit-package-cta-color: <?php echo esc_attr( $advit_package_cta_color ); ?>" href="<?php echo esc_url( $advit_package_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( (string) get_post_meta( get_the_ID(), '_advit_package_cta_label', true ) ?: __( 'Ask about this package', 'advit-theme' ) ); ?></a><?php endif; ?>
 					</article>
 				<?php endwhile; ?>
-			</div>
-			<?php wp_reset_postdata(); ?>
+				</div>
+				<?php wp_reset_postdata(); ?>
+			<?php endif; ?>
 		</div>
 	</section>
 <?php endif; ?>
@@ -366,6 +428,11 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			$advit_resource_count = max( 1, min( 12, (int) ( $advit_sec['card_count'] ?? 4 ) ) );
 			$advit_resource_columns = max( 1, min( 4, (int) ( $advit_sec['columns'] ?? 3 ) ) );
 			$advit_resource_style = sanitize_html_class( (string) ( $advit_sec['card_style'] ?? 'standard' ) );
+			$advit_resource_show_image = ! empty( $advit_sec['show_image'] ?? true );
+			$advit_resource_show_category = ! empty( $advit_sec['show_category'] ?? true );
+			$advit_resource_show_title = ! empty( $advit_sec['show_title'] ?? true );
+			$advit_resource_show_description = ! empty( $advit_sec['show_description'] ?? true );
+			$advit_resource_show_button = ! empty( $advit_sec['show_button'] ?? true );
 			$advit_pte_resources = $advit_pte_category_ids
 				? new WP_Query(
 					array(
@@ -405,14 +472,14 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 								$advit_resource_excerpt = wp_trim_words( wp_strip_all_tags( (string) $advit_resource_content ), 20 );
 								?>
 								<article class="advit-card advit-card-layout__item advit-pte-resource-card">
-									<?php if ( has_post_thumbnail() ) : ?>
+									<?php if ( $advit_resource_show_image && has_post_thumbnail() ) : ?>
 										<a class="advit-pte-resource-image" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php the_post_thumbnail( 'large', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></a>
 									<?php endif; ?>
 									<div class="advit-pte-resource-content">
-										<?php if ( '' !== $advit_resource_category ) : ?><span class="advit-card-tag"><?php echo esc_html( $advit_resource_category ); ?></span><?php endif; ?>
-										<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-										<p class="advit-pte-resource-excerpt"><?php echo esc_html( $advit_resource_excerpt ); ?></p>
-										<a class="advit-btn advit-btn-outline advit-btn-sm advit-pte-resource-link" href="<?php the_permalink(); ?>"><?php esc_html_e( 'Read more', 'advit-theme' ); ?> →</a>
+										<?php if ( $advit_resource_show_category && '' !== $advit_resource_category ) : ?><span class="advit-card-tag"><?php echo esc_html( $advit_resource_category ); ?></span><?php endif; ?>
+										<?php if ( $advit_resource_show_title ) : ?><h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3><?php endif; ?>
+										<?php if ( $advit_resource_show_description ) : ?><p class="advit-pte-resource-excerpt"><?php echo esc_html( $advit_resource_excerpt ); ?></p><?php endif; ?>
+										<?php if ( $advit_resource_show_button ) : ?><a class="advit-btn advit-btn-outline advit-btn-sm advit-pte-resource-link" href="<?php the_permalink(); ?>"><?php esc_html_e( 'Read more', 'advit-theme' ); ?> →</a><?php endif; ?>
 									</div>
 								</article>
 							<?php endwhile; ?>
@@ -544,7 +611,6 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 										<?php if ( '' !== $advit_teacher_specialty ) : ?><p><?php echo esc_html( $advit_teacher_specialty ); ?></p><?php endif; ?>
 										<?php if ( '' !== $advit_teacher_experience ) : ?><p><?php echo esc_html( $advit_teacher_experience ); ?></p><?php endif; ?>
 										<?php if ( '' !== $advit_teacher_credential && ! $advit_teacher_demo ) : ?><p><?php echo esc_html( $advit_teacher_credential ); ?></p><?php endif; ?>
-										<?php if ( $advit_teacher_demo ) : ?><p class="advit-teacher-sample-note"><?php esc_html_e( 'Sample profile only. Replace with verified instructor details before publishing.', 'advit-theme' ); ?></p><?php endif; ?>
 										<div class="advit-teacher-bio"><?php the_excerpt(); ?></div>
 									</div>
 								</article>
@@ -592,7 +658,8 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 				<div class="advit-container">
 					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'], __( 'LEARNER ACHIEVEMENTS', 'advit-theme' ) ); ?>
 					<?php if ( $advit_wall_query->have_posts() ) : ?>
-						<div class="advit-grid-configurable advit-wall-grid advit-card-layout--<?php echo esc_attr( $advit_wall_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_wall_columns ); ?>">
+						<div class="advit-testimonial-carousel advit-wall-carousel" data-advit-carousel>
+							<div class="advit-wall-grid advit-wall-track advit-testimonial-track advit-card-layout--<?php echo esc_attr( $advit_wall_style ); ?>" data-advit-carousel-track style="--advit-card-columns:<?php echo esc_attr( (string) $advit_wall_columns ); ?>;--advit-carousel-card-width:calc((100% - <?php echo esc_attr( (string) ( 20 * ( $advit_wall_columns - 1 ) ) ); ?>px) / <?php echo esc_attr( (string) $advit_wall_columns ); ?>)">
 							<?php while ( $advit_wall_query->have_posts() ) : $advit_wall_query->the_post(); ?>
 								<?php
 								$advit_wall_demo = '1' === (string) get_post_meta( get_the_ID(), '_advit_testimonial_demo', true );
@@ -610,14 +677,16 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 											<h3><?php the_title(); ?></h3>
 										</div>
 									</div>
-									<div class="advit-wall-result">
-										<?php if ( $advit_wall_has_scorecard ) : ?>
-											<?php echo wp_get_attachment_image( $advit_wall_scorecard_id, 'medium', false, array( 'class' => 'advit-wall-scorecard-image', 'loading' => 'lazy', 'decoding' => 'async', 'alt' => sprintf( __( 'Verified PTE score card for %s', 'advit-theme' ), get_the_title() ) ) ); ?>
+									<div class="advit-wall-achievement<?php echo $advit_wall_has_scorecard ? ' has-scorecard' : ''; ?>">
+										<div class="advit-wall-result">
 											<span><?php echo $advit_wall_demo ? esc_html__( 'SAMPLE RESULT CARD', 'advit-theme' ) : esc_html__( 'VERIFIED PTE RESULT', 'advit-theme' ); ?></span>
-										<?php else : ?>
-											<span><?php echo $advit_wall_demo ? esc_html__( 'SAMPLE RESULT CARD', 'advit-theme' ) : esc_html__( 'PTE RESULT', 'advit-theme' ); ?></span>
 											<strong><?php echo '' === $advit_wall_score ? esc_html__( '—', 'advit-theme' ) : esc_html( $advit_wall_score ); ?></strong>
 											<small><?php echo $advit_wall_demo ? esc_html__( 'Demo only · not a real score', 'advit-theme' ) : esc_html__( 'Shared with student permission', 'advit-theme' ); ?></small>
+										</div>
+										<?php if ( $advit_wall_has_scorecard ) : ?>
+											<a class="advit-wall-scorecard-link" href="<?php echo esc_url( wp_get_attachment_url( $advit_wall_scorecard_id ) ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'View the score card for %s', 'advit-theme' ), get_the_title() ) ); ?>">
+												<?php echo wp_get_attachment_image( $advit_wall_scorecard_id, 'medium', false, array( 'class' => 'advit-wall-scorecard-image', 'loading' => 'lazy', 'decoding' => 'async', 'alt' => sprintf( __( 'PTE score card for %s', 'advit-theme' ), get_the_title() ), 'sizes' => '(max-width: 700px) 100vw, 360px' ) ); ?>
+											</a>
 										<?php endif; ?>
 									</div>
 									<div class="advit-wall-copy">
@@ -627,12 +696,20 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 									</div>
 								</article>
 							<?php endwhile; ?>
+							</div>
+							<?php if ( $advit_wall_query->post_count > 1 ) : ?>
+								<div class="advit-carousel-controls">
+									<button type="button" class="advit-carousel-button" data-advit-carousel-prev aria-label="<?php esc_attr_e( 'Previous Wall of Fame results', 'advit-theme' ); ?>">←</button>
+									<div class="advit-carousel-dots" data-advit-carousel-dots></div>
+									<button type="button" class="advit-carousel-button" data-advit-carousel-next aria-label="<?php esc_attr_e( 'Next Wall of Fame results', 'advit-theme' ); ?>">→</button>
+								</div>
+							<?php endif; ?>
 						</div>
 					<?php else : ?>
 						<div class="advit-card"><p><?php esc_html_e( 'Verified PTE achievements will appear here after the result and student’s permission are confirmed.', 'advit-theme' ); ?></p></div>
 					<?php endif; ?>
 					<?php wp_reset_postdata(); ?>
-					<?php if ( ! empty( $advit_sec['button_label'] ) ) : ?><p class="advit-section-action"><a class="advit-btn advit-btn-outline advit-btn-sm" href="<?php echo esc_url( advit_theme_resolve_url( (string) $advit_sec['button_url'] ) ); ?>"><?php echo esc_html( (string) $advit_sec['button_label'] ); ?></a></p><?php endif; ?>
+					<p class="advit-section-action"><a class="advit-btn advit-btn-outline advit-btn-sm" href="<?php echo esc_url( advit_theme_resolve_url( '/testimonials/' ) ); ?>"><?php esc_html_e( 'Show all', 'advit-theme' ); ?></a></p>
 				</div>
 			</section>
 			<?php
@@ -725,9 +802,13 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			break;
 
 		case 'blog_posts':
-			$advit_blog_count = max( 1, min( 12, (int) ( $advit_sec['card_count'] ?? 3 ) ) );
-			$advit_blog_columns = max( 1, min( 4, (int) ( $advit_sec['columns'] ?? 3 ) ) );
+			$advit_blog_count = max( 1, min( 12, (int) ( $advit_sec['card_count'] ?? 2 ) ) );
+			$advit_blog_columns = max( 1, min( 4, (int) ( $advit_sec['columns'] ?? 2 ) ) );
 			$advit_blog_style = sanitize_html_class( (string) ( $advit_sec['card_style'] ?? 'standard' ) );
+			$advit_blog_image_size = in_array( (string) ( $advit_sec['image_size'] ?? 'medium' ), array( 'medium', 'medium_large', 'large' ), true ) ? (string) $advit_sec['image_size'] : 'medium';
+			$advit_blog_image_height = max( 120, min( 400, (int) ( $advit_sec['image_height'] ?? 180 ) ) );
+			$advit_blog_excerpt_enabled = ! empty( $advit_sec['excerpt_enabled'] ?? true );
+			$advit_blog_excerpt_words = max( 10, min( 60, (int) ( $advit_sec['excerpt_words'] ?? 24 ) ) );
 			$advit_blog_query = new WP_Query(
 				array(
 					'post_type'           => 'post',
@@ -746,12 +827,12 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 							<?php while ( $advit_blog_query->have_posts() ) : $advit_blog_query->the_post(); ?>
 								<article class="advit-card advit-card-layout__item advit-blog-card">
 									<div class="advit-blog-card-content">
-										<?php if ( has_post_thumbnail() ) : ?>
-											<a class="advit-blog-image" href="<?php the_permalink(); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Read %s', 'advit-theme' ), get_the_title() ) ); ?>"><?php the_post_thumbnail( 'medium', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></a>
+										<?php if ( ! empty( $advit_sec['image_enabled'] ?? true ) && has_post_thumbnail() ) : ?>
+											<a class="advit-blog-image" style="--advit-blog-image-height:<?php echo esc_attr( (string) $advit_blog_image_height ); ?>px" href="<?php the_permalink(); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Read %s', 'advit-theme' ), get_the_title() ) ); ?>"><?php the_post_thumbnail( $advit_blog_image_size, array( 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(max-width: 700px) 100vw, 600px' ) ); ?></a>
 										<?php endif; ?>
 										<time class="advit-card-tag" datetime="<?php echo esc_attr( get_the_date( DATE_W3C ) ); ?>"><?php echo esc_html( get_the_date() ); ?></time>
 										<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-										<div class="advit-package-description"><?php the_excerpt(); ?></div>
+										<?php if ( $advit_blog_excerpt_enabled ) : ?><div class="advit-package-description"><?php echo esc_html( wp_trim_words( get_the_excerpt(), $advit_blog_excerpt_words ) ); ?></div><?php endif; ?>
 									</div>
 								</article>
 							<?php endwhile; ?>
@@ -760,9 +841,9 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 						<div class="advit-card"><p><?php esc_html_e( 'Articles from ADVIT will appear here as soon as they are published.', 'advit-theme' ); ?></p></div>
 					<?php endif; ?>
 					<?php wp_reset_postdata(); ?>
-					<?php if ( ! empty( $advit_sec['button_label'] ) ) : ?>
-						<p style="margin-top:22px"><a class="advit-btn advit-btn-outline advit-btn-sm" href="<?php echo esc_url( advit_theme_resolve_url( (string) ( $advit_sec['button_url'] ?? '/blog-news/' ) ) ); ?>"><?php echo esc_html( (string) $advit_sec['button_label'] ); ?></a></p>
-					<?php endif; ?>
+					<?php $advit_blog_button_label = trim( (string) ( $advit_sec['button_label'] ?? '' ) ); ?>
+					<?php $advit_blog_button_url = trim( (string) ( $advit_sec['button_url'] ?? '' ) ); ?>
+					<p class="advit-section-action"><a class="advit-btn advit-btn-outline advit-btn-sm" href="<?php echo esc_url( advit_theme_resolve_url( '' !== $advit_blog_button_url ? $advit_blog_button_url : '/blog-news/' ) ); ?>"><?php echo esc_html( '' !== $advit_blog_button_label ? $advit_blog_button_label : __( 'All Articles', 'advit-theme' ) ); ?></a></p>
 				</div>
 			</section>
 			<?php
@@ -924,7 +1005,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 			?>
 			<section class="advit-section">
 				<div class="advit-container">
-					<div class="advit-cta-band">
+					<div class="advit-cta-band advit-final-cta-band">
 						<div>
 							<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) $advit_sec['body'] ); ?>
 						</div>

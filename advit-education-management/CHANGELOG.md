@@ -1,5 +1,10 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.49]
+### Added
+- Website Manager controls for PTE promotion slides, package/resource card visibility, blog thumbnails/excerpts, and Wall of Fame pagination.
+- Homepage section order remains fully adjustable in Website customization.
+
 ## [1.9.48]
 ### Added
 - Teacher dashboard overview with assigned-batch and learner metrics, real task-completion progress, upcoming classes and events, and quick links to existing teaching tools.

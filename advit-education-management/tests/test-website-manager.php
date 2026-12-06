@@ -175,18 +175,20 @@ advit_assert( 2 === count( $contact_settings['whatsapp_numbers'] ), 'WhatsApp re
 advit_assert( 'https://wa.me/9779811111111' === $contact_settings['whatsapp_url'], 'WhatsApp profile URL is editable and sanitized' );
 $home_defaults = Advit_Website_Schema::get_defaults()['home_sections'];
 advit_assert( ! empty( $home_defaults['faq']['enabled'] ) && count( $home_defaults['faq']['items'] ) >= 4, 'Homepage FAQ is enabled with demo answers by default' );
-advit_assert( 3 === $home_defaults['classroom_online']['order'] && 4 === $home_defaults['teachers']['order'], 'Classroom and online modes default before teacher profiles' );
+advit_assert( 1 === $home_defaults['classroom_online']['order'] && 2 === $home_defaults['course_cards']['order'] && 3 === $home_defaults['pte_resources']['order'], 'Classroom flexibility, preparation cards, and PTE resources have the requested default order' );
 $GLOBALS['advit_test_options'][ Advit_Website_Store::CACHE_OPTION ] = array(
 	'schema_version' => Advit_Website_Schema::SCHEMA_VERSION,
 	'home_sections' => array(
 		'teachers' => array( 'order' => 3 ),
-		'classroom_online' => array( 'order' => 6 ),
+		'course_cards' => array( 'order' => 6 ),
+		'pte_resources' => array( 'order' => 7 ),
+		'classroom_online' => array( 'order' => 8 ),
 	),
 );
 $saved_section_order = array_keys( advit_get_home_sections() );
 advit_assert(
-	array_search( 'classroom_online', $saved_section_order, true ) < array_search( 'teachers', $saved_section_order, true ),
-	'Classroom and online modes render before teacher profiles even when saved after them'
+	array( 'teachers', 'course_cards', 'pte_resources', 'classroom_online' ) === array_values( array_intersect( $saved_section_order, array( 'teachers', 'course_cards', 'pte_resources', 'classroom_online' ) ) ),
+	'Website customization can move each homepage section to any saved position'
 );
 unset( $GLOBALS['advit_test_options'][ Advit_Website_Store::CACHE_OPTION ] );
 $default_heading = $home_defaults['course_cards']['heading_design'];
@@ -214,12 +216,29 @@ $home_card_settings = Advit_Website_Schema::sanitize_home_sections(
 			'pte_package_count'  => 5,
 			'pte_package_columns' => 4,
 			'pte_package_title'  => 'Updated PTE packages',
+			'pte_package_card_style' => 'featured',
+			'pte_package_show_price' => '0',
 		),
 		'pte_resources' => array(
 			'enabled'    => '1',
 			'card_count' => 7,
 			'columns'    => 4,
 			'card_style' => 'gradient',
+			'show_title' => '0',
+			'show_description' => '0',
+			'show_category' => '0',
+		),
+		'blog_posts' => array(
+			'card_count' => 2,
+			'columns' => 4,
+			'image_enabled' => '0',
+			'image_size' => 'medium_large',
+			'image_height' => 500,
+			'excerpt_enabled' => '0',
+			'excerpt_words' => 80,
+		),
+		'wall_of_fame' => array(
+			'page_count' => 60,
 		),
 		'why_advit' => array(
 			'card_style' => 'bordered',
@@ -243,6 +262,12 @@ $home_card_settings = Advit_Website_Schema::sanitize_home_sections(
 );
 advit_assert( 3 === $home_card_settings['course_cards']['card_count'] && 5 === $home_card_settings['course_cards']['pte_package_count'], 'Program and PTE package card counts are independently editable' );
 advit_assert( 4 === $home_card_settings['course_cards']['pte_package_columns'] && 'Updated PTE packages' === $home_card_settings['course_cards']['pte_package_title'], 'PTE package layout and heading are editable' );
+advit_assert( 'featured' === $home_card_settings['course_cards']['pte_package_card_style'] && false === $home_card_settings['course_cards']['pte_package_show_price'], 'PTE package card design and price visibility are independently configurable' );
+advit_assert( false === $home_card_settings['pte_resources']['show_title'] && false === $home_card_settings['pte_resources']['show_description'] && false === $home_card_settings['pte_resources']['show_category'], 'PTE resource card title, description, and category visibility can be disabled' );
+advit_assert( 2 === $home_defaults['blog_posts']['card_count'] && 2 === $home_card_settings['blog_posts']['card_count'] && 4 === $home_card_settings['blog_posts']['columns'], 'Homepage blog cards default to two posts and support configurable counts and columns' );
+advit_assert( false === $home_card_settings['blog_posts']['image_enabled'] && 'medium_large' === $home_card_settings['blog_posts']['image_size'] && 400 === $home_card_settings['blog_posts']['image_height'], 'Blog thumbnails can be hidden and their resolution and height are bounded' );
+advit_assert( false === $home_card_settings['blog_posts']['excerpt_enabled'] && 60 === $home_card_settings['blog_posts']['excerpt_words'], 'Blog excerpts can be hidden and their word count is capped' );
+advit_assert( 48 === $home_card_settings['wall_of_fame']['page_count'], 'Wall of Fame page size is capped safely' );
 $heading_settings = Advit_Website_Schema::sanitize_home_sections(
 	array(
 		'pte_resources' => array(
@@ -306,6 +331,7 @@ $course_pages  = Advit_Website_Schema::sanitize_pages(
 			array(
 				'class_start_enabled' => '1',
 				'class_start_title'   => '<b>New PTE batch</b>',
+				'class_start_mode'    => 'physical',
 				'class_start_at'      => '2027-01-15T10:30',
 				'class_start_background_color' => 'not-a-color',
 				'class_start_tile_background_color' => '#123456',
@@ -322,9 +348,12 @@ $course_pages  = Advit_Website_Schema::sanitize_pages(
 	)
 );
 advit_assert( true === $course_pages['pte']['class_start_enabled'] && 'New PTE batch' === $course_pages['pte']['class_start_title'], 'Upcoming PTE class settings are sanitized and retain the visibility toggle' );
+advit_assert( 'physical' === $course_pages['pte']['class_start_mode'] && 'demo' === $course_pages['ielts']['class_start_mode'], 'Upcoming class mode is customizable and defaults safely when missing' );
 advit_assert( '2027-01-15T10:30' === $course_pages['pte']['class_start_at'] && '' === $course_pages['ielts']['class_start_at'], 'Course countdown dates accept valid Nepal-local times and reject invalid values' );
 advit_assert( false === $course_pages['ielts']['class_start_enabled'], 'IELTS class countdown can be hidden independently' );
 advit_assert( '#fff4bd' === $course_pages['pte']['class_start_background_color'] && '#123456' === $course_pages['pte']['class_start_tile_background_color'] && 32 === $course_pages['pte']['class_start_card_radius'], 'Countdown design colors are sanitized and card radius is capped' );
+$invalid_class_mode = Advit_Website_Schema::sanitize_pages( array( 'pte' => array( 'class_start_mode' => 'invalid' ) ) );
+advit_assert( 'demo' === $invalid_class_mode['pte']['class_start_mode'], 'Invalid upcoming class modes use the safe default' );
 
 // SVG upload rejection test.
 $svg_post            = new WP_Post();
@@ -347,6 +376,26 @@ $GLOBALS['advit_test_posts'][101] = $video_post;
 $GLOBALS['advit_test_mimes'][101] = 'video/mp4';
 advit_assert( 101 === Advit_Website_Schema::sanitize_video_attachment_id( 101 ), 'Video attachment sanitiser accepts MP4 MIME type' );
 advit_assert( 0 === Advit_Website_Schema::sanitize_video_attachment_id( 100 ), 'Video attachment sanitiser rejects image attachments' );
+$promo_settings = Advit_Website_Schema::sanitize_home_sections(
+	array(
+		'course_cards' => array(
+			'pte_promo_enabled' => '1',
+			'pte_promo_width' => 120,
+			'pte_promo_height' => 900,
+			'pte_promo_show_desktop' => '0',
+			'pte_promo_show_tablet' => '1',
+			'pte_promo_show_mobile' => '1',
+			'pte_promo_slides' => array(
+				array( 'media_type' => 'image', 'image_id' => 100, 'alt' => 'New class banner', 'caption' => 'Join our class' ),
+				array( 'media_type' => 'video', 'video_id' => 101, 'caption' => 'Watch the class introduction' ),
+				array( 'media_type' => 'image', 'image_id' => 99 ),
+			),
+		),
+	)
+);
+advit_assert( true === $promo_settings['course_cards']['pte_promo_enabled'] && 100 === $promo_settings['course_cards']['pte_promo_width'] && 720 === $promo_settings['course_cards']['pte_promo_height'], 'PTE promo banner settings are enabled and dimensions are capped safely' );
+advit_assert( false === $promo_settings['course_cards']['pte_promo_show_desktop'] && true === $promo_settings['course_cards']['pte_promo_show_tablet'] && 2 === count( $promo_settings['course_cards']['pte_promo_slides'] ), 'PTE promo visibility and valid image/video slides are sanitized' );
+advit_assert( 'New class banner' === $promo_settings['course_cards']['pte_promo_slides'][0]['alt'] && 'video' === $promo_settings['course_cards']['pte_promo_slides'][1]['media_type'], 'PTE promotion slides preserve accessible text and media type' );
 $portal_banner_settings = Advit_Website_Schema::sanitize_pages(
 	array(
 		'portals' => array(

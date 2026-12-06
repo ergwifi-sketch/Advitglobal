@@ -57,7 +57,6 @@ $advit_teachers = new WP_Query(
 							<?php if ( '' !== $advit_experience && ! $advit_is_demo ) : ?>
 								<div><strong><?php esc_html_e( 'Experience:', 'advit-theme' ); ?></strong> <?php echo esc_html( $advit_experience ); ?></div>
 							<?php endif; ?>
-							<?php if ( $advit_is_demo ) : ?><p class="advit-teacher-sample-note"><?php esc_html_e( 'Sample profile only. Replace with verified instructor details before publishing.', 'advit-theme' ); ?></p><?php endif; ?>
 						</div>
 					</article>
 					<?php

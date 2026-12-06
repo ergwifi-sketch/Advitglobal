@@ -46,6 +46,11 @@
 			const target = document.querySelector(addBtn.getAttribute('data-target'));
 			const tpl = document.querySelector(addBtn.getAttribute('data-template'));
 			if (target && tpl) {
+				const maxRows = Number.parseInt(addBtn.getAttribute('data-max-rows') || '0', 10);
+				if (maxRows > 0 && target.querySelectorAll('.advit-repeater-row').length >= maxRows) {
+					addBtn.disabled = true;
+					return;
+				}
 				const idx = Date.now() + Math.floor(Math.random() * 100);
 				const html = tpl.innerHTML.replace(/__INDEX__/g, String(idx));
 				const empty = target.querySelector('.advit-empty-state');
@@ -53,6 +58,9 @@
 					empty.remove();
 				}
 				target.insertAdjacentHTML('beforeend', html);
+				if (maxRows > 0 && target.querySelectorAll('.advit-repeater-row').length >= maxRows) {
+					addBtn.disabled = true;
+				}
 				isDirty = true;
 			}
 			return;
@@ -62,7 +70,12 @@
 		if (removeBtn) {
 			const row = removeBtn.closest('.advit-repeater-row');
 			if (row) {
+				const target = row.parentElement;
 				row.remove();
+				if (target && target.id) {
+					const addButton = document.querySelector('.advit-add-row[data-target="#' + target.id + '"][data-max-rows]');
+					if (addButton) addButton.disabled = false;
+				}
 				isDirty = true;
 			}
 			return;

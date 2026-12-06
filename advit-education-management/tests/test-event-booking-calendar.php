@@ -430,6 +430,12 @@ $guest_markup = Advit_Event_Bookings::render_calendar( array( 'type' => 'mock_te
 if ( ! str_contains( $guest_markup, 'event_date=' . $test_event_date->format( 'Y-m-d' ) ) || ! str_contains( $guest_markup, '#advit-event-schedule-list' ) || ! str_contains( $guest_markup, 'Events on ' . $test_event_date->format( 'F j, Y' ) ) || ! str_contains( $guest_markup, 'advit-event-card__booking" open' ) ) {
 	$failures[] = 'selecting an event date should show all same-day events and open the requested booking form';
 }
+$filter_form_start = strpos( $guest_markup, '<form class="advit-event-calendar__filter"' );
+$filter_form_end = false === $filter_form_start ? false : strpos( $guest_markup, '</form>', $filter_form_start );
+$filter_form_markup = false === $filter_form_end ? '' : substr( $guest_markup, $filter_form_start, $filter_form_end - $filter_form_start );
+if ( false === strpos( $filter_form_markup, '#advit-event-schedule-list' ) ) {
+	$failures[] = 'the Show dates filter should take visitors directly to the filtered schedule list';
+}
 if ( ! str_contains( $guest_markup, '18 seats left' ) || ! str_contains( $guest_markup, 'NPR 1,500.00' ) || ! str_contains( $guest_markup, '>Book Now</summary>' ) || ! str_contains( $guest_markup, 'IELTS mock test' ) || ! str_contains( $guest_markup, 'data-event-timezone' ) || ! str_contains( $guest_markup, 'name="visitor_timezone"' ) || ! str_contains( $guest_markup, '10:00 AM' ) ) {
 	$failures[] = 'selected dates should show test category, remaining seats, fee, and a Book Now option';
 }

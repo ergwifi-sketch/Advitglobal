@@ -231,31 +231,32 @@ class Advit_Reception_Workspace {
 					<?php if ( empty( $threads ) ) : ?><p><?php esc_html_e( 'No conversations yet.', 'advit-ems' ); ?></p><?php else : ?>
 						<ul><?php foreach ( $threads as $item ) : ?><li class="<?php echo (int) $item->thread_id === $thread_id ? 'is-selected' : ''; ?>"><a href="<?php echo esc_url( add_query_arg( 'advit_message_thread', (int) $item->thread_id ) . '#advit-dashboard-messages' ); ?>"><strong><?php echo esc_html( $super_admin ? (string) $item->sender_name . ' · ' . (string) $item->subject : (string) $item->subject ); ?></strong><?php if ( $super_admin ) : ?><span><?php echo esc_html( (string) $item->sender_name ); ?></span><?php endif; ?><span><?php echo esc_html( wp_trim_words( (string) $item->last_message, 14 ) ); ?></span><?php if ( (int) $item->unread_count > 0 ) : ?><small><?php printf( esc_html__( '%d unread', 'advit-ems' ), (int) $item->unread_count ); ?></small><?php endif; ?></a></li><?php endforeach; ?></ul>
 					<?php endif; ?>
-					<?php if ( ! $super_admin ) : ?>
-						<details class="advit-management-form"><summary><?php esc_html_e( 'Start a message to Super Admin', 'advit-ems' ); ?></summary>
-							<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-								<?php wp_nonce_field( 'advit_reception_message_send' ); ?><input type="hidden" name="action" value="advit_reception_message_send">
-								<label><?php esc_html_e( 'Subject', 'advit-ems' ); ?><input name="subject" maxlength="160" required></label>
-								<label><?php esc_html_e( 'Message', 'advit-ems' ); ?><textarea name="message" rows="4" maxlength="4000" required></textarea></label>
-								<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Send message', 'advit-ems' ); ?></button>
-							</form>
-						</details>
-					<?php endif; ?>
 				</div>
 				<div class="advit-message-thread">
 					<?php if ( $thread && $messages ) : ?>
 						<h3><?php echo esc_html( (string) $thread->subject ); ?></h3>
-						<ol><?php foreach ( $messages as $message ) : ?><li class="<?php echo (int) $message->sender_id === $user_id ? 'is-mine' : ''; ?>"><strong><?php echo esc_html( (string) $message->display_name ); ?></strong><time><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( (string) $message->created_at ), wp_timezone() ) ); ?></time><p><?php echo nl2br( esc_html( (string) $message->message ) ); ?></p></li><?php endforeach; ?></ol>
-						<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<ol data-advit-message-history aria-label="<?php esc_attr_e( 'Conversation history', 'advit-ems' ); ?>"><?php foreach ( $messages as $message ) : ?><li class="<?php echo (int) $message->sender_id === $user_id ? 'is-mine' : ''; ?>"><strong><?php echo esc_html( (string) $message->display_name ); ?></strong><time><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( (string) $message->created_at ), wp_timezone() ) ); ?></time><p><?php echo nl2br( esc_html( (string) $message->message ) ); ?></p></li><?php endforeach; ?></ol>
+						<form class="advit-portal-form advit-message-reply-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 							<?php wp_nonce_field( 'advit_reception_message_reply_' . (int) $thread->id ); ?><input type="hidden" name="action" value="advit_reception_message_reply"><input type="hidden" name="thread_id" value="<?php echo esc_attr( (string) $thread->id ); ?>">
 							<label><?php esc_html_e( 'Reply', 'advit-ems' ); ?><textarea name="message" rows="3" maxlength="4000" required></textarea></label>
 							<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Send reply', 'advit-ems' ); ?></button>
 						</form>
 					<?php else : ?>
-						<p><?php esc_html_e( 'Choose a conversation to read and reply.', 'advit-ems' ); ?></p>
+						<p><?php esc_html_e( 'Choose a conversation or start a new message below.', 'advit-ems' ); ?></p>
 					<?php endif; ?>
 				</div>
 			</div>
+			<?php if ( ! $super_admin ) : ?>
+				<details class="advit-management-form advit-message-compose" open>
+					<summary><?php esc_html_e( 'Start a message to Super Admin', 'advit-ems' ); ?></summary>
+					<form class="advit-portal-form advit-message-compose-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<?php wp_nonce_field( 'advit_reception_message_send' ); ?><input type="hidden" name="action" value="advit_reception_message_send">
+						<label><?php esc_html_e( 'Subject', 'advit-ems' ); ?><input name="subject" maxlength="160" required></label>
+						<label><?php esc_html_e( 'Message', 'advit-ems' ); ?><textarea name="message" rows="6" maxlength="4000" required></textarea></label>
+						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Send message', 'advit-ems' ); ?></button>
+					</form>
+				</details>
+			<?php endif; ?>
 		</section>
 		<?php
 	}
@@ -268,6 +269,40 @@ class Advit_Reception_Workspace {
 			'' !== $course ? $course : __( 'an ADVIT program', 'advit-ems' )
 		);
 		return self::notify_super_admins( __( 'New Reception inquiry', 'advit-ems' ), $message, 'reception_inquiry' );
+	}
+
+	public static function notify_super_admins_new_website_request( string $student_name, string $course, string $request_type, string $source_page ): bool {
+		$labels = array(
+			'inquiry' => __( 'general inquiry', 'advit-ems' ),
+			'admission' => __( 'admission request', 'advit-ems' ),
+			'portal_access' => __( 'student portal request', 'advit-ems' ),
+			'mock_test' => __( 'mock test request', 'advit-ems' ),
+		);
+		$type_label = $labels[ sanitize_key( $request_type ) ] ?? __( 'website request', 'advit-ems' );
+		$message = sprintf(
+			/* translators: 1: request type, 2: visitor name, 3: course, 4: source page */
+			__( 'A website %1$s from %2$s about %3$s was added to the Reception inquiry tracker. Page: %4$s', 'advit-ems' ),
+			$type_label,
+			$student_name,
+			'' !== $course ? $course : __( 'an ADVIT program', 'advit-ems' ),
+			'' !== $source_page ? $source_page : __( 'not specified', 'advit-ems' )
+		);
+
+		$title = __( 'New website request', 'advit-ems' );
+		$super_admins_notified = self::notify_super_admins( $title, $message, 'reception_inquiry' );
+		$receptionists = get_users(
+			array(
+				'role' => 'advit_receptionist',
+				'fields' => 'ID',
+				'number' => -1,
+			)
+		);
+		$receptionists_notified = true;
+		foreach ( array_diff( array_unique( array_map( 'absint', (array) $receptionists ) ), self::super_admin_ids() ) as $receptionist_id ) {
+			$receptionists_notified = self::insert_notification( $receptionist_id, $title, $message, 'reception_inquiry' ) && $receptionists_notified;
+		}
+
+		return $super_admins_notified && $receptionists_notified;
 	}
 
 	public static function notify_super_admins_new_event_booking( string $student_name, string $event_label ): bool {
