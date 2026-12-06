@@ -39,4 +39,5 @@ get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'abo
 </section>
 <?php
 get_template_part( 'template-parts/content-blocks', null, array( 'page_key' => 'about' ) );
+get_template_part( 'template-parts/about-achievement-gallery' );
 get_footer();

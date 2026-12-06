@@ -1451,6 +1451,93 @@ class Advit_Website_Admin {
 			</table>
 		<?php endif; ?>
 
+		<?php if ( 'about' === $active_pg ) : ?>
+			<?php
+			$gallery      = isset( $pg['achievement_gallery'] ) && is_array( $pg['achievement_gallery'] ) ? $pg['achievement_gallery'] : array();
+			$gallery_pfx  = $pfx . '[achievement_gallery]';
+			$gallery_items = isset( $gallery['items'] ) && is_array( $gallery['items'] ) ? $gallery['items'] : array();
+			?>
+			<h3><?php esc_html_e( 'Company Achievement Gallery', 'advit-ems' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'Choose a grid or slider, customize its cards, and add image or video highlights. The three bundled sample photos are marked DEMO; replace them with approved company media before publishing.', 'advit-ems' ); ?></p>
+			<table class="form-table">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Gallery visibility', 'advit-ems' ); ?></th>
+					<td>
+						<input type="hidden" name="<?php echo esc_attr( $gallery_pfx ); ?>[enabled]" value="0" />
+						<label><input type="checkbox" name="<?php echo esc_attr( $gallery_pfx ); ?>[enabled]" value="1" <?php checked( ! empty( $gallery['enabled'] ) ); ?> <?php disabled( ! $can_edit ); ?> /> <?php esc_html_e( 'Show the achievement gallery on About Us', 'advit-ems' ); ?></label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label><?php esc_html_e( 'Gallery heading and intro', 'advit-ems' ); ?></label></th>
+					<td>
+						<p><input type="text" class="large-text" maxlength="120" name="<?php echo esc_attr( $gallery_pfx ); ?>[title]" value="<?php echo esc_attr( (string) ( $gallery['title'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Our Achievements & Moments', 'advit-ems' ); ?>" <?php disabled( ! $can_edit ); ?> /></p>
+						<textarea rows="2" class="large-text" maxlength="500" name="<?php echo esc_attr( $gallery_pfx ); ?>[intro]" <?php disabled( ! $can_edit ); ?>><?php echo esc_textarea( (string) ( $gallery['intro'] ?? '' ) ); ?></textarea>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Layout and card design', 'advit-ems' ); ?></th>
+					<td>
+						<div class="advit-grid-2">
+							<p><label><?php esc_html_e( 'Layout', 'advit-ems' ); ?>
+								<select name="<?php echo esc_attr( $gallery_pfx ); ?>[layout]" <?php disabled( ! $can_edit ); ?>>
+									<option value="grid" <?php selected( (string) ( $gallery['layout'] ?? 'grid' ), 'grid' ); ?>><?php esc_html_e( 'Responsive grid', 'advit-ems' ); ?></option>
+									<option value="slider" <?php selected( (string) ( $gallery['layout'] ?? 'grid' ), 'slider' ); ?>><?php esc_html_e( 'Horizontal slider', 'advit-ems' ); ?></option>
+								</select>
+							</label></p>
+							<p><label><?php esc_html_e( 'Desktop columns / visible slides', 'advit-ems' ); ?>
+								<select name="<?php echo esc_attr( $gallery_pfx ); ?>[columns]" <?php disabled( ! $can_edit ); ?>>
+									<?php foreach ( array( 2, 3, 4 ) as $column_count ) : ?>
+										<option value="<?php echo esc_attr( (string) $column_count ); ?>" <?php selected( (int) ( $gallery['columns'] ?? 3 ), $column_count ); ?>><?php echo esc_html( (string) $column_count ); ?></option>
+									<?php endforeach; ?>
+								</select>
+							</label></p>
+							<p><label><?php esc_html_e( 'Card style', 'advit-ems' ); ?>
+								<select name="<?php echo esc_attr( $gallery_pfx ); ?>[card_style]" <?php disabled( ! $can_edit ); ?>>
+									<option value="elevated" <?php selected( (string) ( $gallery['card_style'] ?? 'elevated' ), 'elevated' ); ?>><?php esc_html_e( 'Elevated', 'advit-ems' ); ?></option>
+									<option value="bordered" <?php selected( (string) ( $gallery['card_style'] ?? 'elevated' ), 'bordered' ); ?>><?php esc_html_e( 'Bordered', 'advit-ems' ); ?></option>
+									<option value="minimal" <?php selected( (string) ( $gallery['card_style'] ?? 'elevated' ), 'minimal' ); ?>><?php esc_html_e( 'Minimal', 'advit-ems' ); ?></option>
+								</select>
+							</label></p>
+							<p><label><?php esc_html_e( 'Card corner radius (px)', 'advit-ems' ); ?><input type="number" min="8" max="32" name="<?php echo esc_attr( $gallery_pfx ); ?>[border_radius]" value="<?php echo esc_attr( (string) ( $gallery['border_radius'] ?? 20 ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
+							<p><label><?php esc_html_e( 'Media height (px)', 'advit-ems' ); ?><input type="number" min="140" max="460" name="<?php echo esc_attr( $gallery_pfx ); ?>[image_height]" value="<?php echo esc_attr( (string) ( $gallery['image_height'] ?? 240 ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
+						</div>
+						<p class="description"><?php esc_html_e( 'Grid cards adapt to tablet and mobile widths. Sliders show arrows and dots, and support swipe/drag.', 'advit-ems' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Gallery colors', 'advit-ems' ); ?></th>
+					<td>
+						<div class="advit-grid-2">
+							<p><label><?php esc_html_e( 'Section background', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $gallery_pfx ); ?>[background_color]" value="<?php echo esc_attr( (string) ( $gallery['background_color'] ?? '#f6f8fc' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
+							<p><label><?php esc_html_e( 'Card background', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $gallery_pfx ); ?>[card_background_color]" value="<?php echo esc_attr( (string) ( $gallery['card_background_color'] ?? '#ffffff' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
+							<p><label><?php esc_html_e( 'Accent / badge color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $gallery_pfx ); ?>[accent_color]" value="<?php echo esc_attr( (string) ( $gallery['accent_color'] ?? '#956b00' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
+							<p><label><?php esc_html_e( 'Card text color', 'advit-ems' ); ?><input type="color" name="<?php echo esc_attr( $gallery_pfx ); ?>[text_color]" value="<?php echo esc_attr( (string) ( $gallery['text_color'] ?? '#0a1f44' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
+						</div>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Slider autoplay', 'advit-ems' ); ?></th>
+					<td>
+						<input type="hidden" name="<?php echo esc_attr( $gallery_pfx ); ?>[autoplay_enabled]" value="0" />
+						<label><input type="checkbox" name="<?php echo esc_attr( $gallery_pfx ); ?>[autoplay_enabled]" value="1" <?php checked( ! empty( $gallery['autoplay_enabled'] ) ); ?> <?php disabled( ! $can_edit ); ?> /> <?php esc_html_e( 'Automatically advance slides (only applies to slider layout)', 'advit-ems' ); ?></label>
+						<p><label><?php esc_html_e( 'Seconds between slides (3–30)', 'advit-ems' ); ?><input type="number" min="3" max="30" name="<?php echo esc_attr( $gallery_pfx ); ?>[autoplay_seconds]" value="<?php echo esc_attr( (string) ( $gallery['autoplay_seconds'] ?? 5 ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
+					</td>
+				</tr>
+			</table>
+
+			<h4><?php esc_html_e( 'Achievement cards', 'advit-ems' ); ?></h4>
+			<input type="hidden" name="<?php echo esc_attr( $gallery_pfx ); ?>[items_present]" value="1" />
+			<div id="advit-about-achievements-repeater" class="advit-repeater">
+				<?php foreach ( $gallery_items as $item_index => $item ) : ?>
+					<?php self::render_achievement_gallery_row( $gallery_pfx . '[items]', (int) $item_index, (array) $item, $can_edit ); ?>
+				<?php endforeach; ?>
+			</div>
+			<?php if ( $can_edit ) : ?>
+				<p><button type="button" class="button advit-add-row" data-target="#advit-about-achievements-repeater" data-template="#advit-tpl-about-achievement" data-max-rows="12"><?php esc_html_e( '+ Add achievement card', 'advit-ems' ); ?></button></p>
+				<script type="text/html" id="advit-tpl-about-achievement"><?php self::render_achievement_gallery_row( $gallery_pfx . '[items]', '__INDEX__', array( 'enabled' => true, 'title' => '', 'description' => '', 'media_type' => 'image', 'image_id' => 0, 'video_id' => 0, 'demo_image' => 'none', 'is_demo' => false ), true ); ?></script>
+			<?php endif; ?>
+		<?php endif; ?>
+
 		<h3><?php esc_html_e( 'Content Blocks', 'advit-ems' ); ?></h3>
 		<div id="advit-page-blocks-repeater" class="advit-repeater">
 			<?php
@@ -1473,6 +1560,83 @@ class Advit_Website_Admin {
 				<?php self::render_page_block_row( $active_pg, '__INDEX__', array( 'heading' => '', 'content' => '', 'image_id' => 0, 'button_label' => '', 'button_url' => '' ), true ); ?>
 			</script>
 		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Render an editable About page achievement card.
+	 *
+	 * @param string               $base     Field prefix.
+	 * @param int|string           $index    Row index.
+	 * @param array<string, mixed> $item     Card data.
+	 * @param bool                 $can_edit Edit permission.
+	 * @return void
+	 */
+	private static function render_achievement_gallery_row( string $base, int|string $index, array $item, bool $can_edit ): void {
+		$prefix = $base . '[' . $index . ']';
+		?>
+		<div class="advit-repeater-row">
+			<div class="advit-repeater-head">
+				<strong><?php esc_html_e( 'Achievement card', 'advit-ems' ); ?></strong>
+				<div>
+					<input type="hidden" name="<?php echo esc_attr( $prefix ); ?>[enabled]" value="0" />
+					<label><input type="checkbox" name="<?php echo esc_attr( $prefix ); ?>[enabled]" value="1" <?php checked( ! empty( $item['enabled'] ) ); ?> <?php disabled( ! $can_edit ); ?> /> <?php esc_html_e( 'Visible', 'advit-ems' ); ?></label>
+					<?php if ( $can_edit ) : ?>
+						<button type="button" class="button-link advit-remove-row"><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
+					<?php endif; ?>
+				</div>
+			</div>
+			<div class="advit-grid-2">
+				<p>
+					<label><?php esc_html_e( 'Title', 'advit-ems' ); ?><input type="text" class="widefat" maxlength="140" name="<?php echo esc_attr( $prefix ); ?>[title]" value="<?php echo esc_attr( (string) ( $item['title'] ?? '' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label>
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Media type', 'advit-ems' ); ?>
+						<select name="<?php echo esc_attr( $prefix ); ?>[media_type]" <?php disabled( ! $can_edit ); ?>>
+							<option value="image" <?php selected( (string) ( $item['media_type'] ?? 'image' ), 'image' ); ?>><?php esc_html_e( 'Image', 'advit-ems' ); ?></option>
+							<option value="video" <?php selected( (string) ( $item['media_type'] ?? 'image' ), 'video' ); ?>><?php esc_html_e( 'Video', 'advit-ems' ); ?></option>
+						</select>
+					</label>
+				</p>
+				<p class="advit-col-span-2">
+					<label><?php esc_html_e( 'Short description', 'advit-ems' ); ?><textarea rows="2" class="widefat" maxlength="600" name="<?php echo esc_attr( $prefix ); ?>[description]" <?php disabled( ! $can_edit ); ?>><?php echo esc_textarea( (string) ( $item['description'] ?? '' ) ); ?></textarea></label>
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Bundled demo photo (used until a real image is selected)', 'advit-ems' ); ?>
+						<select name="<?php echo esc_attr( $prefix ); ?>[demo_image]" <?php disabled( ! $can_edit ); ?>>
+							<?php
+							$demo_image_options = array(
+								'none' => __( 'None', 'advit-ems' ),
+								'demo-classroom.jpg' => __( 'Classroom', 'advit-ems' ),
+								'demo-ielts.jpg' => __( 'IELTS', 'advit-ems' ),
+								'demo-learning.jpg' => __( 'Learning', 'advit-ems' ),
+								'demo-online.jpg' => __( 'Online class', 'advit-ems' ),
+								'demo-pte.jpg' => __( 'PTE', 'advit-ems' ),
+								'demo-guidance.jpg' => __( 'Guidance', 'advit-ems' ),
+								'demo-spoken.jpg' => __( 'Spoken English', 'advit-ems' ),
+							);
+							foreach ( $demo_image_options as $image_key => $image_label ) :
+								?>
+								<option value="<?php echo esc_attr( $image_key ); ?>" <?php selected( (string) ( $item['demo_image'] ?? 'none' ), $image_key ); ?>><?php echo esc_html( $image_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</label>
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Uploaded image (takes priority over demo photo)', 'advit-ems' ); ?></label>
+					<?php self::render_media_picker( $prefix . '[image_id]', (int) ( $item['image_id'] ?? 0 ), $can_edit ); ?>
+				</p>
+				<p>
+					<label><?php esc_html_e( 'Video attachment (MP4, WebM, or OGG)', 'advit-ems' ); ?></label>
+					<?php self::render_video_picker( $prefix . '[video_id]', (int) ( $item['video_id'] ?? 0 ), $can_edit ); ?>
+				</p>
+				<div>
+					<input type="hidden" name="<?php echo esc_attr( $prefix ); ?>[is_demo]" value="0" />
+					<label><input type="checkbox" name="<?php echo esc_attr( $prefix ); ?>[is_demo]" value="1" <?php checked( ! empty( $item['is_demo'] ) ); ?> <?php disabled( ! $can_edit ); ?> /> <?php esc_html_e( 'Show a DEMO label on this card', 'advit-ems' ); ?></label>
+					<p class="description"><?php esc_html_e( 'Keep this enabled until the media and achievement details are verified.', 'advit-ems' ); ?></p>
+				</div>
+			</div>
+		</div>
 		<?php
 	}
 

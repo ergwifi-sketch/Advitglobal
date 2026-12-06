@@ -254,6 +254,7 @@
 		const previous = carousel.querySelector('[data-advit-carousel-prev]');
 		const next = carousel.querySelector('[data-advit-carousel-next]');
 		const dots = carousel.querySelector('[data-advit-carousel-dots]');
+		const carouselLabel = carousel.getAttribute('data-advit-carousel-label') || 'testimonial';
 		if (cards.length < 2) {
 			if (controls) controls.hidden = true;
 			return;
@@ -325,7 +326,7 @@
 					const dot = document.createElement('button');
 					dot.type = 'button';
 					dot.className = 'advit-carousel-dot';
-					dot.setAttribute('aria-label', 'Show testimonial page ' + (index + 1));
+					dot.setAttribute('aria-label', 'Show ' + carouselLabel + ' page ' + (index + 1));
 					dot.addEventListener('click', function () {
 						goToPage(index);
 					});

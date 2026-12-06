@@ -219,6 +219,52 @@ $default_heading = $home_defaults['course_cards']['heading_design'];
 advit_assert( 'banner' === $default_heading['style'] && 'auto' === $default_heading['icon'] && '3d' === $default_heading['text_effect'] && '#071a37' === $default_heading['background_start'], 'Homepage headings default to the navy banner, automatic title-specific symbol, and 3D title text' );
 $education_defaults = Advit_Website_Schema::get_defaults()['pages']['education_consulting']['blocks'];
 advit_assert( 3 === count( $education_defaults ) && str_contains( $education_defaults[0]['content'], 'DEMO PROFILE' ), 'Education Consulting defaults include clearly marked destination profiles' );
+$about_gallery_defaults = Advit_Website_Schema::get_defaults()['pages']['about']['achievement_gallery'];
+advit_assert( true === $about_gallery_defaults['enabled'] && 'grid' === $about_gallery_defaults['layout'] && 3 === count( $about_gallery_defaults['items'] ), 'About Us defaults include an enabled achievement grid with three demo cards' );
+advit_assert( true === $about_gallery_defaults['items'][0]['is_demo'] && 'demo-ielts.jpg' === $about_gallery_defaults['items'][0]['demo_image'], 'Bundled gallery samples are identified as demos and use local sample media' );
+$sparse_about_settings = Advit_Website_Schema::sanitize_pages( array( 'about' => array( 'title' => 'Updated About Us' ) ) );
+advit_assert( 3 === count( $sparse_about_settings['about']['achievement_gallery']['items'] ), 'Older About Us page settings receive the new gallery defaults' );
+$GLOBALS['advit_test_posts'][101] = new WP_Post();
+$GLOBALS['advit_test_posts'][102] = new WP_Post();
+$GLOBALS['advit_test_posts'][103] = new WP_Post();
+$GLOBALS['advit_test_mimes'][101] = 'image/jpeg';
+$GLOBALS['advit_test_mimes'][102] = 'video/mp4';
+$GLOBALS['advit_test_mimes'][103] = 'image/png';
+$custom_about_settings = Advit_Website_Schema::sanitize_pages(
+	array(
+		'about' => array(
+			'achievement_gallery' => array(
+				'enabled' => '0',
+				'layout' => 'slider',
+				'columns' => 99,
+				'card_style' => 'minimal',
+				'background_color' => 'invalid',
+				'border_radius' => 100,
+				'autoplay_enabled' => '1',
+				'autoplay_seconds' => 1,
+				'items_present' => '1',
+				'items' => array(
+					array( 'enabled' => '0', 'title' => 'Hidden demo', 'description' => 'Keep this card for later.', 'image_id' => 101, 'demo_image' => 'unexpected.jpg', 'is_demo' => '1' ),
+					array( 'enabled' => '1', 'title' => 'Video highlight', 'description' => 'A verified video.', 'media_type' => 'video', 'video_id' => 102, 'demo_image' => 'none' ),
+					array( 'enabled' => '1', 'title' => 'Invalid video', 'media_type' => 'video', 'video_id' => 103, 'demo_image' => 'none' ),
+				),
+			),
+		),
+	)
+);
+$sanitized_gallery = $custom_about_settings['about']['achievement_gallery'];
+advit_assert( false === $sanitized_gallery['enabled'] && 'slider' === $sanitized_gallery['layout'] && 4 === $sanitized_gallery['columns'], 'Achievement gallery visibility and slider layout are editable with bounded columns' );
+advit_assert( '#f6f8fc' === $sanitized_gallery['background_color'] && 32 === $sanitized_gallery['border_radius'] && 3 === $sanitized_gallery['autoplay_seconds'], 'Achievement gallery colors, card radius, and autoplay interval are safely bounded' );
+advit_assert( false === $sanitized_gallery['items'][0]['enabled'] && 'none' === $sanitized_gallery['items'][0]['demo_image'], 'Hidden gallery cards remain editable and demo media choices are allowlisted' );
+advit_assert( 102 === $sanitized_gallery['items'][1]['video_id'] && 0 === $sanitized_gallery['items'][2]['video_id'], 'Gallery videos accept supported video attachments and reject non-video files' );
+$empty_about_gallery = Advit_Website_Schema::sanitize_pages(
+	array(
+		'about' => array(
+			'achievement_gallery' => array( 'items_present' => '1' ),
+		),
+	)
+);
+advit_assert( array() === $empty_about_gallery['about']['achievement_gallery']['items'], 'Removing every gallery card does not restore demo rows on save' );
 $faq_settings = Advit_Website_Schema::sanitize_home_sections(
 	array(
 		'faq' => array(
@@ -658,8 +704,9 @@ $GLOBALS['advit_test_options'] = array(
 	Advit_Website_Store::CACHE_OPTION => array( 'schema_version' => 25 ),
 );
 $header_settings_upgrade = Advit_Website_Store::get_all();
-advit_assert( 4 === $header_settings_upgrade['home_sections']['teachers']['columns'], 'Schema 26 preserves custom grids from schema 25 settings' );
-advit_assert( 'Saved tagline' === $header_settings_upgrade['brand']['header_tagline'] && '#fffdf8' === $header_settings_upgrade['brand']['header_background_color'], 'Schema 26 adds navigation defaults without replacing saved branding' );
+advit_assert( 4 === $header_settings_upgrade['home_sections']['teachers']['columns'], 'Schema upgrade retains custom grids saved under version 25' );
+advit_assert( 'Saved tagline' === $header_settings_upgrade['brand']['header_tagline'] && '#fffdf8' === $header_settings_upgrade['brand']['header_background_color'], 'Schema upgrade merges navigation defaults without replacing saved branding' );
+advit_assert( 3 === count( $header_settings_upgrade['pages']['about']['achievement_gallery']['items'] ), 'Schema upgrade adds demo achievement cards to existing About Us settings' );
 
 $GLOBALS['advit_test_options']    = array();
 $GLOBALS['advit_test_theme_mods'] = array(

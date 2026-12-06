@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 26;
+	public const SCHEMA_VERSION = 27;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -419,6 +419,54 @@ class Advit_Website_Schema {
 				'image_id'     => 0,
 				'button_label' => '',
 				'button_url'   => '',
+			),
+		);
+		$pages['about']['achievement_gallery'] = array(
+			'enabled' => true,
+			'title' => 'Our Achievements & Moments',
+			'intro' => 'A look at learning, progress, and community at ADVIT. These sample photos are demos—replace them with verified company moments.',
+			'layout' => 'grid',
+			'columns' => 3,
+			'card_style' => 'elevated',
+			'background_color' => '#f6f8fc',
+			'card_background_color' => '#ffffff',
+			'accent_color' => '#956b00',
+			'text_color' => '#0a1f44',
+			'border_radius' => 20,
+			'image_height' => 240,
+			'autoplay_enabled' => false,
+			'autoplay_seconds' => 5,
+			'items' => array(
+				array(
+					'enabled' => true,
+					'title' => 'IELTS Learning Workshop',
+					'description' => 'Demo photo for a learning-workshop highlight. Replace this sample with an approved ADVIT event photo and verified details.',
+					'media_type' => 'image',
+					'image_id' => 0,
+					'video_id' => 0,
+					'demo_image' => 'demo-ielts.jpg',
+					'is_demo' => true,
+				),
+				array(
+					'enabled' => true,
+					'title' => 'PTE Preparation Class',
+					'description' => 'Demo photo for a classroom highlight. Add a real photo or video and update the description before presenting it as an achievement.',
+					'media_type' => 'image',
+					'image_id' => 0,
+					'video_id' => 0,
+					'demo_image' => 'demo-pte.jpg',
+					'is_demo' => true,
+				),
+				array(
+					'enabled' => true,
+					'title' => 'Learning Together at ADVIT',
+					'description' => 'Demo photo for a community highlight. Replace it with a verified ADVIT photo, video, title, and description.',
+					'media_type' => 'image',
+					'image_id' => 0,
+					'video_id' => 0,
+					'demo_image' => 'demo-classroom.jpg',
+					'is_demo' => true,
+				),
 			),
 		);
 		$pages['education_consulting']['blocks'] = array(
@@ -1604,6 +1652,13 @@ class Advit_Website_Schema {
 					);
 				}
 			}
+			$gallery_defaults     = $def['achievement_gallery'] ?? array();
+			$gallery_raw          = isset( $src['achievement_gallery'] ) && is_array( $src['achievement_gallery'] ) ? $src['achievement_gallery'] : array();
+			$gallery_source       = array_merge( $gallery_defaults, $gallery_raw );
+			$gallery_items_source = isset( $gallery_raw['items'] ) && is_array( $gallery_raw['items'] )
+				? $gallery_raw['items']
+				: ( ! empty( $gallery_raw['items_present'] ) ? array() : ( $gallery_defaults['items'] ?? array() ) );
+			$gallery_source['items'] = $gallery_items_source;
 
 			$clean_page = array(
 				'title'           => self::sanitize_field( $src['title'] ?? $def['title'], 'text', array( 'max_len' => 160 ) ),
@@ -1645,6 +1700,9 @@ class Advit_Website_Schema {
 				'seo_title'       => self::sanitize_field( $src['seo_title'] ?? $def['seo_title'], 'text', array( 'max_len' => 160 ) ),
 				'seo_description' => self::sanitize_field( $src['seo_description'] ?? $def['seo_description'], 'textarea', array( 'max_len' => 320 ) ),
 			);
+			if ( 'about' === $page_key ) {
+				$clean_page['achievement_gallery'] = self::sanitize_achievement_gallery( $gallery_source, $gallery_defaults );
+			}
 			if ( in_array( $page_key, array( 'pte', 'ielts' ), true ) ) {
 				$course_label = 'pte' === $page_key ? 'PTE' : 'IELTS';
 				$clean_page['class_start_enabled'] = self::sanitize_field( $src['class_start_enabled'] ?? false, 'boolean' );
@@ -1668,6 +1726,61 @@ class Advit_Website_Schema {
 		}
 
 		return $clean;
+	}
+
+	/**
+	 * Sanitize the About page achievement gallery settings and media items.
+	 *
+	 * @param array<string, mixed> $raw      Raw gallery settings.
+	 * @param array<string, mixed> $defaults Default gallery settings.
+	 * @return array<string, mixed>
+	 */
+	private static function sanitize_achievement_gallery( array $raw, array $defaults ): array {
+		$items       = array();
+		$demo_images = array( 'none', 'demo-classroom.jpg', 'demo-ielts.jpg', 'demo-learning.jpg', 'demo-online.jpg', 'demo-pte.jpg', 'demo-guidance.jpg', 'demo-spoken.jpg' );
+		$raw_items   = isset( $raw['items'] ) && is_array( $raw['items'] ) ? $raw['items'] : array();
+
+		foreach ( $raw_items as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$title = self::sanitize_field( $item['title'] ?? '', 'text', array( 'max_len' => 140 ) );
+			$description = self::sanitize_field( $item['description'] ?? '', 'textarea', array( 'max_len' => 600 ) );
+			if ( '' === $title && '' === $description ) {
+				continue;
+			}
+			$items[] = array(
+				'enabled' => self::sanitize_field( $item['enabled'] ?? true, 'boolean' ),
+				'title' => $title,
+				'description' => $description,
+				'media_type' => self::sanitize_field( $item['media_type'] ?? 'image', 'enum', array( 'choices' => array( 'image', 'video' ), 'default' => 'image' ) ),
+				'image_id' => self::sanitize_field( $item['image_id'] ?? 0, 'attachment_id' ),
+				'video_id' => self::sanitize_field( $item['video_id'] ?? 0, 'video_attachment_id' ),
+				'demo_image' => self::sanitize_field( $item['demo_image'] ?? 'none', 'enum', array( 'choices' => $demo_images, 'default' => 'none' ) ),
+				'is_demo' => self::sanitize_field( $item['is_demo'] ?? false, 'boolean' ),
+			);
+			if ( count( $items ) >= 12 ) {
+				break;
+			}
+		}
+
+		return array(
+			'enabled' => self::sanitize_field( $raw['enabled'] ?? $defaults['enabled'] ?? false, 'boolean' ),
+			'title' => self::sanitize_field( $raw['title'] ?? $defaults['title'] ?? '', 'text', array( 'max_len' => 120 ) ),
+			'intro' => self::sanitize_field( $raw['intro'] ?? $defaults['intro'] ?? '', 'textarea', array( 'max_len' => 500 ) ),
+			'layout' => self::sanitize_field( $raw['layout'] ?? $defaults['layout'] ?? 'grid', 'enum', array( 'choices' => array( 'grid', 'slider' ), 'default' => 'grid' ) ),
+			'columns' => self::sanitize_field( $raw['columns'] ?? $defaults['columns'] ?? 3, 'int_range', array( 'min' => 2, 'max' => 4 ) ),
+			'card_style' => self::sanitize_field( $raw['card_style'] ?? $defaults['card_style'] ?? 'elevated', 'enum', array( 'choices' => array( 'elevated', 'bordered', 'minimal' ), 'default' => 'elevated' ) ),
+			'background_color' => self::sanitize_field( $raw['background_color'] ?? $defaults['background_color'] ?? '#f6f8fc', 'hex_color', array( 'default' => '#f6f8fc' ) ),
+			'card_background_color' => self::sanitize_field( $raw['card_background_color'] ?? $defaults['card_background_color'] ?? '#ffffff', 'hex_color', array( 'default' => '#ffffff' ) ),
+			'accent_color' => self::sanitize_field( $raw['accent_color'] ?? $defaults['accent_color'] ?? '#956b00', 'hex_color', array( 'default' => '#956b00' ) ),
+			'text_color' => self::sanitize_field( $raw['text_color'] ?? $defaults['text_color'] ?? '#0a1f44', 'hex_color', array( 'default' => '#0a1f44' ) ),
+			'border_radius' => self::sanitize_field( $raw['border_radius'] ?? $defaults['border_radius'] ?? 20, 'int_range', array( 'min' => 8, 'max' => 32 ) ),
+			'image_height' => self::sanitize_field( $raw['image_height'] ?? $defaults['image_height'] ?? 240, 'int_range', array( 'min' => 140, 'max' => 460 ) ),
+			'autoplay_enabled' => self::sanitize_field( $raw['autoplay_enabled'] ?? $defaults['autoplay_enabled'] ?? false, 'boolean' ),
+			'autoplay_seconds' => self::sanitize_field( $raw['autoplay_seconds'] ?? $defaults['autoplay_seconds'] ?? 5, 'int_range', array( 'min' => 3, 'max' => 30 ) ),
+			'items' => $items,
+		);
 	}
 
 	/**

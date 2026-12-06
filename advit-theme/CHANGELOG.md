@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.43]
+### Added
+- Added a responsive About Us achievement gallery with customizable grid/slider layouts, image/video cards, and demo-content labels.
+
 ## [1.9.42]
 ### Added
 - Apply admin-configurable header and responsive navigation styling from Website → Brand & Design.

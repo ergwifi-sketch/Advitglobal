@@ -1,5 +1,10 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.61]
+### Added
+- Added an editable About Us achievement gallery with image/video cards, grid or slider layouts, per-card visibility, and customizable styling.
+- Added three clearly labeled demo gallery photos and safe gallery settings migration defaults.
+
 ## [1.9.60]
 ### Added
 - Added responsive header and navigation appearance controls to Website → Brand & Design, including per-item colours, sizing, spacing, dropdown styling, and mobile menu panel settings.
