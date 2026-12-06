@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.56]
+### Fixed
+- Constrain expanded dashboard section wrappers and their contents to the available column width, preventing desktop and mobile clipping across dashboards.
+
 ## [1.9.55]
 ### Fixed
 - Dashboard grids adapt to their available content width, keeping Reception and other role dashboards responsive without clipping wide tables.

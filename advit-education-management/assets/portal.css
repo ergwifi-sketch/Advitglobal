@@ -4334,6 +4334,19 @@
 	container-type: inline-size;
 }
 
+.advit-portal-dashboard .advit-dashboard-section-body,
+.advit-portal-dashboard .advit-dashboard-section-content {
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.advit-portal-dashboard .advit-dashboard-section-body > *,
+.advit-portal-dashboard .advit-dashboard-section-content > * {
+	min-width: 0;
+	max-width: 100%;
+}
+
 .advit-portal-dashboard .advit-portal-grid {
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
 }
