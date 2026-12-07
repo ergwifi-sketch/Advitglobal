@@ -616,6 +616,7 @@ class Advit_Website_Admin {
 	private static function render_home_sections_tab( array $sections, bool $can_edit ): void {
 		$disabled = $can_edit ? '' : 'disabled';
 		$labels   = array(
+			'statistics'       => __( 'Homepage Statistics', 'advit-ems' ),
 			'band_estimator'   => __( 'IELTS Band Score Estimator', 'advit-ems' ),
 			'course_cards'     => __( 'Course Cards', 'advit-ems' ),
 			'pte_resources'   => __( 'PTE Practice Materials', 'advit-ems' ),
@@ -884,6 +885,34 @@ class Advit_Website_Admin {
 									<option value="gradient" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'gradient' ); ?>><?php esc_html_e( 'Gradient', 'advit-ems' ); ?></option>
 								</select>
 							</p>
+						<?php endif; ?>
+						<?php if ( 'statistics' === $key ) : ?>
+							<p class="advit-col-span-2"><span class="description"><?php esc_html_e( 'Hide any statistic without removing it. Student count can update automatically from the enrolled student records or use a manual value.', 'advit-ems' ); ?></span></p>
+							<p>
+								<input type="hidden" name="<?php echo esc_attr( $pfx ); ?>[google_rating_enabled]" value="0" <?php echo esc_attr( $disabled ); ?> />
+								<label><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[google_rating_enabled]" value="1" <?php checked( ! empty( $sec['google_rating_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Show Google rating statistic', 'advit-ems' ); ?></label>
+							</p>
+							<p><label><?php esc_html_e( 'Google rating value', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[google_rating]" value="<?php echo esc_attr( (string) ( $sec['google_rating'] ?? '99%' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							<p><label><?php esc_html_e( 'Google rating label', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[google_rating_label]" value="<?php echo esc_attr( (string) ( $sec['google_rating_label'] ?? '5★ GOOGLE RATINGS' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							<p>
+								<input type="hidden" name="<?php echo esc_attr( $pfx ); ?>[instructors_enabled]" value="0" <?php echo esc_attr( $disabled ); ?> />
+								<label><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[instructors_enabled]" value="1" <?php checked( ! empty( $sec['instructors_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Show instructor statistic', 'advit-ems' ); ?></label>
+							</p>
+							<p><label><?php esc_html_e( 'Instructor value', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[instructors_value]" value="<?php echo esc_attr( (string) ( $sec['instructors_value'] ?? '90/90' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							<p><label><?php esc_html_e( 'Instructor label', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[instructors_label]" value="<?php echo esc_attr( (string) ( $sec['instructors_label'] ?? 'INSTRUCTORS' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							<p>
+								<input type="hidden" name="<?php echo esc_attr( $pfx ); ?>[students_enabled]" value="0" <?php echo esc_attr( $disabled ); ?> />
+								<label><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[students_enabled]" value="1" <?php checked( ! empty( $sec['students_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Show student statistic', 'advit-ems' ); ?></label>
+							</p>
+							<p>
+								<label><?php esc_html_e( 'Student count source', 'advit-ems' ); ?></label>
+								<select name="<?php echo esc_attr( $pfx ); ?>[students_source]" <?php echo esc_attr( $disabled ); ?>>
+									<option value="automatic" <?php selected( (string) ( $sec['students_source'] ?? 'automatic' ), 'automatic' ); ?>><?php esc_html_e( 'Automatic — enrolled student records', 'advit-ems' ); ?></option>
+									<option value="manual" <?php selected( (string) ( $sec['students_source'] ?? 'automatic' ), 'manual' ); ?>><?php esc_html_e( 'Manual — use value below', 'advit-ems' ); ?></option>
+								</select>
+							</p>
+							<p><label><?php esc_html_e( 'Manual student count', 'advit-ems' ); ?><input type="number" min="0" max="100000000" name="<?php echo esc_attr( $pfx ); ?>[students_manual_value]" value="<?php echo esc_attr( (string) ( $sec['students_manual_value'] ?? 5000 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+							<p><label><?php esc_html_e( 'Student label', 'advit-ems' ); ?><input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[students_label]" value="<?php echo esc_attr( (string) ( $sec['students_label'] ?? 'STUDENTS' ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
 						<?php endif; ?>
 					</div>
 					<details class="advit-home-heading-settings">
@@ -1762,6 +1791,11 @@ class Advit_Website_Admin {
 			<p><button type="button" class="button advit-add-row" data-target="#advit-contact-whatsapp" data-template="#advit-tpl-contact-whatsapp"><?php esc_html_e( '+ Add WhatsApp Number', 'advit-ems' ); ?></button></p>
 			<script type="text/html" id="advit-tpl-contact-whatsapp"><?php self::render_contact_number_row( 'whatsapp_numbers', '__INDEX__', '', true ); ?></script>
 		<?php endif; ?>
+		<p>
+			<label for="advit-package-whatsapp"><strong><?php esc_html_e( 'Course/package card WhatsApp number (separate)', 'advit-ems' ); ?></strong></label><br />
+			<input type="tel" id="advit-package-whatsapp" name="contact[package_whatsapp]" value="<?php echo esc_attr( (string) ( $contact['package_whatsapp'] ?? '' ) ); ?>" class="regular-text" placeholder="+977 98XXXXXXXX" <?php echo esc_attr( $disabled ); ?> />
+			<span class="description"><?php esc_html_e( 'Used by “Ask about this package” buttons only. Leave blank to use the first WhatsApp number above. The floating WhatsApp button continues using the number list above.', 'advit-ems' ); ?></span>
+		</p>
 		<table class="form-table">
 			<tr>
 				<th><label for="contact_admin_email"><?php esc_html_e( 'Admin Gmail / public contact email', 'advit-ems' ); ?></label></th>

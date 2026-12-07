@@ -70,10 +70,13 @@ $packages = new WP_Query(
 								<span class="advit-package-kicker"><?php echo esc_html( ucwords( str_replace( array( '-', '_' ), ' ', $course ) ) ); ?></span>
 							<?php endif; ?>
 							<h3><?php the_title(); ?></h3>
+							<?php if ( $fee ) : ?>
+								<p class="advit-package-fee advit-package-price-badge"><strong><?php echo esc_html( $fee ); ?></strong></p>
+							<?php endif; ?>
 							<?php if ( $focus || $duration || $mode ) : ?>
 								<div class="advit-package-meta">
 									<?php if ( $focus ) : ?><span><?php echo esc_html( $focus ); ?></span><?php endif; ?>
-									<?php if ( $duration ) : ?><span><?php echo esc_html( $duration ); ?></span><?php endif; ?>
+									<?php if ( $duration ) : ?><span><strong><?php esc_html_e( 'Duration:', 'advit-theme' ); ?></strong> <?php echo esc_html( $duration ); ?></span><?php endif; ?>
 									<?php if ( $mode ) : ?><span><?php echo esc_html( $mode ); ?></span><?php endif; ?>
 								</div>
 							<?php endif; ?>
@@ -94,11 +97,6 @@ $packages = new WP_Query(
 								</ul>
 								<?php endif; ?>
 
-							<?php if ( $fee ) : ?>
-								<p class="advit-package-fee"><strong><?php echo esc_html( $fee ); ?></strong></p>
-							<?php else : ?>
-								<p class="advit-package-fee"><strong><?php esc_html_e( 'Contact us for current fees', 'advit-theme' ); ?></strong></p>
-							<?php endif; ?>
 
 							<a class="advit-btn advit-btn-primary" style="--advit-package-cta-color: <?php echo esc_attr( $cta_color ); ?>" href="<?php echo esc_url( $cta_url ); ?>" target="_blank" rel="noopener noreferrer">
 								<?php echo esc_html( $cta_label ? $cta_label : __( 'Ask about this course', 'advit-theme' ) ); ?>

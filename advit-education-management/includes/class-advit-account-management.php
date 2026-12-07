@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Advit_Account_Management {
 
 	private const NOTIFICATION_EMAIL_OPTION = 'advit_admin_notification_email';
-	private const DEFAULT_NOTIFICATION_EMAIL = 'advidglobaleducation@gmail.com';
+	private const DEFAULT_NOTIFICATION_EMAIL = 'advitglobaleducation@gmail.com';
 	private const REMOVED_ACCOUNTS_OPTION = 'advit_removed_managed_account_ids';
 	private const ARCHIVED_STUDENT_EMAIL_META = 'advit_archived_student_email';
 	private static bool $admin_notification_sent = false;
@@ -647,6 +647,10 @@ class Advit_Account_Management {
 
 	public static function admin_notification_email(): string {
 		$email = sanitize_email( (string) get_option( self::NOTIFICATION_EMAIL_OPTION, self::DEFAULT_NOTIFICATION_EMAIL ) );
+		if ( in_array( strtolower( $email ), array( 'advidglobaleducation@gmail.com', 'advdiglobaleducation@gmail.com' ), true ) ) {
+			$email = self::DEFAULT_NOTIFICATION_EMAIL;
+			update_option( self::NOTIFICATION_EMAIL_OPTION, $email );
+		}
 		return is_email( $email ) ? $email : self::DEFAULT_NOTIFICATION_EMAIL;
 	}
 

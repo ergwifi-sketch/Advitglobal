@@ -190,11 +190,13 @@ $contact_settings = Advit_Website_Schema::sanitize_contact(
 	array(
 		'phone_numbers' => array( '+977 9800000000', '+977 9800000000', 'not a phone' ),
 		'whatsapp_numbers' => array( '+977 9811111111', '+977 9822222222' ),
+		'package_whatsapp' => '+977 9833333333',
 		'whatsapp_url' => 'https://wa.me/9779811111111',
 	)
 );
 advit_assert( array( '+977 9800000000' ) === $contact_settings['phone_numbers'], 'Phone repeater removes duplicates and invalid values' );
 advit_assert( 2 === count( $contact_settings['whatsapp_numbers'] ), 'WhatsApp repeater keeps multiple valid contacts' );
+advit_assert( '+977 9833333333' === $contact_settings['package_whatsapp'], 'Package WhatsApp contact is stored separately from floating-button numbers' );
 advit_assert( 'https://wa.me/9779811111111' === $contact_settings['whatsapp_url'], 'WhatsApp profile URL is editable and sanitized' );
 $home_defaults = Advit_Website_Schema::get_defaults()['home_sections'];
 advit_assert( ! empty( $home_defaults['faq']['enabled'] ) && count( $home_defaults['faq']['items'] ) >= 4, 'Homepage FAQ is enabled with demo answers by default' );

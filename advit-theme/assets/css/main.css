@@ -1896,6 +1896,96 @@ button.advit-class-calendar-day.is-selected {
 	font-size: 1.05rem;
 }
 
+.advit-package-price-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: fit-content;
+	min-height: 34px;
+	margin: 0;
+	padding: 7px 14px;
+	border-radius: 999px;
+	background: #ea5a2a;
+	color: #ffffff;
+	font-size: 0.9rem;
+	line-height: 1.2;
+	text-transform: uppercase;
+}
+
+.advit-course-catalog-card .advit-package-price-badge {
+	position: absolute;
+	top: 18px;
+	right: 18px;
+	border-radius: 6px;
+	box-shadow: 0 8px 18px rgba(199, 64, 20, 0.22);
+}
+
+.advit-statistics-strip {
+	width: 100%;
+	background: #e74a23;
+	color: #ffffff;
+}
+
+.advit-statistics-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	align-items: center;
+	gap: clamp(18px, 4vw, 64px);
+	min-height: 180px;
+}
+
+.advit-statistic {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 18px;
+}
+
+.advit-statistic-icon {
+	display: grid;
+	flex: 0 0 82px;
+	width: 82px;
+	height: 82px;
+	place-items: center;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.12);
+}
+
+.advit-statistic-icon svg {
+	width: 42px;
+	height: 42px;
+	fill: #ffffff;
+}
+
+.advit-statistic div {
+	display: grid;
+}
+
+.advit-statistic strong {
+	font-size: clamp(2.5rem, 5vw, 4.2rem);
+	line-height: 1;
+	letter-spacing: -0.04em;
+}
+
+.advit-statistic span:not(.advit-statistic-icon) {
+	margin-top: 8px;
+	font-size: clamp(0.85rem, 1.5vw, 1.15rem);
+	font-weight: 800;
+	text-transform: uppercase;
+}
+
+@media (max-width: 900px) {
+	.advit-statistics-grid {
+		grid-template-columns: 1fr;
+		padding-top: 24px;
+		padding-bottom: 24px;
+	}
+
+	.advit-statistic {
+		justify-content: flex-start;
+	}
+}
+
 .advit-package-card .advit-btn {
 	width: 100%;
 	background: var(--advit-package-cta-color, #c62828);
@@ -5056,7 +5146,7 @@ button.advit-class-calendar-day.is-selected {
 
 .advit-why-grid {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 16px;
 }
 
@@ -6199,6 +6289,83 @@ body {
 	width: 100%;
 	max-width: none;
 	text-shadow: 0 1px 0 rgba(255, 255, 255, .22), 0 3px 0 rgba(72, 43, 26, .48), 0 8px 18px rgba(0, 0, 0, .28);
+}
+
+@media (min-width: 901px) {
+	.advit-page-banner .advit-page-banner__intro {
+		max-width: none;
+		white-space: nowrap;
+	}
+}
+
+.advit-course-detail-copy {
+	padding: 12px 0;
+}
+
+.advit-course-detail-copy > h2 {
+	display: table;
+	margin: 16px 0 14px;
+	padding: 5px 12px 7px 0;
+	color: var(--advit-navy);
+	font-size: clamp(1.55rem, 3vw, 2.35rem);
+	line-height: 1.18;
+	background: linear-gradient(180deg, transparent 58%, rgba(231, 185, 67, .32) 58%, rgba(231, 185, 67, .32) 100%);
+}
+
+.advit-course-detail-copy .advit-card-tag {
+	padding: 7px 13px;
+	border: 1px solid rgba(149, 107, 0, .24);
+}
+
+.advit-course-feature-card {
+	position: relative;
+	overflow: hidden;
+	border-color: rgba(10, 31, 68, .12);
+	background: linear-gradient(145deg, #ffffff 0%, #f7f9fd 100%);
+	transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.advit-course-feature-card::before {
+	position: absolute;
+	top: 0;
+	right: 18px;
+	left: 18px;
+	height: 3px;
+	border-radius: 0 0 6px 6px;
+	background: linear-gradient(90deg, #d99a19, #f2cf70);
+	content: "";
+}
+
+.advit-course-feature-card:hover {
+	transform: translateY(-3px);
+	border-color: rgba(149, 107, 0, .38);
+	box-shadow: 0 16px 32px rgba(10, 31, 68, .11);
+}
+
+.advit-form-card > h3 {
+	position: relative;
+	display: table;
+	margin: 0 0 20px;
+	padding-bottom: 8px;
+	color: var(--advit-navy);
+}
+
+.advit-form-card > h3::after {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 3px;
+	border-radius: 999px;
+	background: linear-gradient(90deg, #d99a19 0 64%, #f2cf70 64%);
+	content: "";
+}
+
+.advit-section-heading h2 {
+	display: table;
+	margin-inline: auto;
+	padding: 3px 10px 8px;
+	background: linear-gradient(180deg, transparent 64%, rgba(231, 185, 67, .24) 64%);
 }
 
 .advit-section h2,

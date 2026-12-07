@@ -254,12 +254,16 @@ function advit_audit( string $event, string $module, int $user_id, array $detail
 require_once __DIR__ . '/../includes/class-advit-account-management.php';
 
 $failures = array();
-if ( 'advidglobaleducation@gmail.com' !== Advit_Account_Management::admin_notification_email() ) {
+if ( 'advitglobaleducation@gmail.com' !== Advit_Account_Management::admin_notification_email() ) {
 	$failures[] = 'admin notifications should default to the configured ADVIT Gmail address';
 }
 update_option( 'advit_admin_notification_email', 'not-an-email' );
-if ( 'advidglobaleducation@gmail.com' !== Advit_Account_Management::admin_notification_email() ) {
+if ( 'advitglobaleducation@gmail.com' !== Advit_Account_Management::admin_notification_email() ) {
 	$failures[] = 'invalid admin notification email settings should fall back to the default address';
+}
+update_option( 'advit_admin_notification_email', 'advidglobaleducation@gmail.com' );
+if ( 'advitglobaleducation@gmail.com' !== Advit_Account_Management::admin_notification_email() ) {
+	$failures[] = 'legacy misspelled admin notification email should be corrected';
 }
 update_option( 'advit_admin_notification_email', 'notifications@example.com' );
 if ( 'notifications@example.com' !== Advit_Account_Management::admin_notification_email() ) {

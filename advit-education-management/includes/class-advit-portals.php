@@ -78,7 +78,7 @@ class Advit_Portals {
 				<?php if ( 'student' === $portal ) : ?>
 					<p class="advit-login-access-help"><?php esc_html_e( 'New student? You can create a student account below.', 'advit-ems' ); ?> <a href="<?php echo esc_url( add_query_arg( 'auth', 'register', home_url( '/student-login/' ) ) ); ?>"><?php esc_html_e( 'Create student account', 'advit-ems' ); ?></a></p>
 				<?php else : ?>
-					<p class="advit-login-access-help"><?php esc_html_e( 'Need an admin or staff account? These accounts are created by an authorized ADVIT administrator.', 'advit-ems' ); ?> <a href="mailto:<?php echo esc_attr( class_exists( 'Advit_Account_Management' ) ? Advit_Account_Management::admin_notification_email() : 'advidglobaleducation@gmail.com' ); ?>"><?php esc_html_e( 'Request access', 'advit-ems' ); ?></a></p>
+					<p class="advit-login-access-help"><?php esc_html_e( 'Need an admin or staff account? These accounts are created by an authorized ADVIT administrator.', 'advit-ems' ); ?> <a href="mailto:<?php echo esc_attr( class_exists( 'Advit_Account_Management' ) ? Advit_Account_Management::admin_notification_email() : 'advitglobaleducation@gmail.com' ); ?>"><?php esc_html_e( 'Request access', 'advit-ems' ); ?></a></p>
 				<?php endif; ?>
 			<?php elseif ( 'role' === $error ) : ?>
 				<div class="advit-role-login-error" role="alert"><?php esc_html_e( 'This account does not have access to this portal. Choose the correct sign-in option.', 'advit-ems' ); ?></div>

@@ -285,7 +285,7 @@ $advit_pte_packages = new WP_Query(
 						<?php if ( '' !== $advit_badge ) : ?><span class="advit-card-tag"><?php echo esc_html( $advit_badge ); ?></span><?php endif; ?>
 						<?php if ( $advit_package_show_title ) : ?><h3><?php the_title(); ?></h3><?php endif; ?>
 						<?php if ( $advit_package_show_meta ) : ?><div class="advit-package-meta">
-							<?php if ( '' !== $advit_duration ) : ?><span><?php echo esc_html( $advit_duration ); ?></span><?php endif; ?>
+							<?php if ( '' !== $advit_duration ) : ?><span><strong><?php esc_html_e( 'Duration:', 'advit-theme' ); ?></strong> <?php echo esc_html( $advit_duration ); ?></span><?php endif; ?>
 							<?php if ( '' !== $advit_mode ) : ?><span><?php echo esc_html( $advit_mode ); ?></span><?php endif; ?>
 						</div><?php endif; ?>
 						<?php if ( $advit_package_show_description ) : ?><div class="advit-package-description"><?php the_excerpt(); ?></div><?php endif; ?>
@@ -301,7 +301,7 @@ $advit_pte_packages = new WP_Query(
 								</div>
 							</details>
 						<?php endif; ?>
-						<?php if ( $advit_package_show_price ) : ?><strong class="advit-package-fee"><?php echo esc_html( '' !== $advit_fee ? $advit_fee : __( 'Contact us for current fee', 'advit-theme' ) ); ?></strong><?php endif; ?>
+						<?php if ( $advit_package_show_price && '' !== $advit_fee ) : ?><strong class="advit-package-fee advit-package-price-badge"><?php echo esc_html( $advit_fee ); ?></strong><?php endif; ?>
 						<?php if ( $advit_package_show_button ) : ?><a class="advit-btn advit-btn-primary" style="--advit-package-cta-color: <?php echo esc_attr( $advit_package_cta_color ); ?>" href="<?php echo esc_url( $advit_package_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( (string) get_post_meta( get_the_ID(), '_advit_package_cta_label', true ) ?: __( 'Ask about this package', 'advit-theme' ) ); ?></a><?php endif; ?>
 					</article>
 				<?php endwhile; ?>
@@ -318,6 +318,47 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 		continue;
 	}
 	switch ( $advit_sec_key ) :
+		case 'statistics':
+			$advit_google_rating = (string) ( $advit_sec['google_rating'] ?? '99%' );
+			$advit_google_label = (string) ( $advit_sec['google_rating_label'] ?? '5★ GOOGLE RATINGS' );
+			$advit_instructors = (string) ( $advit_sec['instructors_value'] ?? '90/90' );
+			$advit_instructors_label = (string) ( $advit_sec['instructors_label'] ?? 'INSTRUCTORS' );
+			$advit_students = 'manual' === (string) ( $advit_sec['students_source'] ?? 'automatic' )
+				? max( 0, (int) ( $advit_sec['students_manual_value'] ?? 5000 ) )
+				: ( class_exists( 'Advit_Students' ) ? Advit_Students::get_public_enrolled_count() : 0 );
+			$advit_students_label = (string) ( $advit_sec['students_label'] ?? 'STUDENTS' );
+			?>
+			<section class="advit-statistics-strip" aria-label="<?php esc_attr_e( 'ADVIT statistics', 'advit-theme' ); ?>">
+				<div class="advit-container advit-statistics-grid">
+					<?php if ( ! empty( $advit_sec['google_rating_enabled'] ) ) : ?>
+						<div class="advit-statistic">
+							<span class="advit-statistic-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24"><path d="M4 5h12v10H9l-3 3v-3H4V5Zm14 4h2v8h-3l-2 2v-2h-5v-2h8V9ZM7 7h2v2H7V7Zm4 0h3v2h-3V7Z"/></svg>
+							</span>
+							<div><strong><?php echo esc_html( $advit_google_rating ); ?></strong><span><?php echo esc_html( $advit_google_label ); ?></span></div>
+						</div>
+					<?php endif; ?>
+					<?php if ( ! empty( $advit_sec['instructors_enabled'] ) ) : ?>
+						<div class="advit-statistic">
+							<span class="advit-statistic-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24"><path d="M3 5h15v9H8l-3 3v-3H3V5Zm2 2v7h3v1.2l1.2-1.2H16V7H5Zm16-3v12h-2V6H9V4h14Z"/></svg>
+							</span>
+							<div><strong><?php echo esc_html( $advit_instructors ); ?></strong><span><?php echo esc_html( $advit_instructors_label ); ?></span></div>
+						</div>
+					<?php endif; ?>
+					<?php if ( ! empty( $advit_sec['students_enabled'] ) ) : ?>
+						<div class="advit-statistic">
+							<span class="advit-statistic-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24"><path d="M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm8 1a3 3 0 1 1 0-6 3 3 0 0 1 0 6ZM2 19c0-4 2-6 6-6s6 2 6 6v2H2v-2Zm10 0c0-2.7.8-4.7 2.4-5.8 1-.7 2.2-1.1 3.6-1.1 3.3 0 5 2 5 5v3h-11v-1Z"/></svg>
+							</span>
+							<div><strong><?php echo esc_html( number_format_i18n( $advit_students ) . '+' ); ?></strong><span><?php echo esc_html( $advit_students_label ); ?></span></div>
+						</div>
+					<?php endif; ?>
+				</div>
+			</section>
+			<?php
+			break;
+
 		case 'band_estimator':
 			?>
 			<section class="advit-section advit-section-alt" id="band-estimator">

@@ -1,5 +1,12 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.62]
+### Added
+- Added a separate dashboard-configurable WhatsApp number for course/package cards while preserving the floating WhatsApp contact list.
+- Added editable homepage statistics with live enrolled-student totals and a manual count option.
+### Fixed
+- Corrected the default admin notification email spelling and normalize known legacy misspellings.
+
 ## [1.9.61]
 ### Added
 - Added an editable About Us achievement gallery with image/video cards, grid or slider layouts, per-card visibility, and customizable styling.

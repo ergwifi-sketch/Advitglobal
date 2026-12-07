@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 27;
+	public const SCHEMA_VERSION = 28;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -564,6 +564,24 @@ class Advit_Website_Schema {
 				'destinations'    => $destinations,
 			),
 			'home_sections'  => array(
+				'statistics'       => array(
+					'enabled'                 => true,
+					'order'                   => 1,
+					'title'                   => '',
+					'body'                    => '',
+					'button_label'            => '',
+					'button_url'              => '',
+					'google_rating_enabled'   => true,
+					'google_rating'           => '99%',
+					'google_rating_label'     => '5★ GOOGLE RATINGS',
+					'instructors_enabled'     => true,
+					'instructors_value'       => '90/90',
+					'instructors_label'       => 'INSTRUCTORS',
+					'students_enabled'        => true,
+					'students_source'         => 'automatic',
+					'students_manual_value'   => 5000,
+					'students_label'          => 'STUDENTS',
+				),
 				'course_cards'     => array(
 					'enabled'      => true,
 					'order'        => 2,
@@ -831,6 +849,7 @@ class Advit_Website_Schema {
 				'address'       => 'Sahkhamul, Kathmandu, Nepal',
 				'whatsapp'      => '+9779849027548',
 				'whatsapp_numbers' => array( '+9779849027548' ),
+				'package_whatsapp' => '',
 				'whatsapp_url'  => '',
 				'show_scroll_to_top' => true,
 				'facebook'      => '',
@@ -1496,6 +1515,22 @@ class Advit_Website_Schema {
 				}
 				$row['course'] = self::sanitize_field( $src['course'] ?? $def['course'], 'text', array( 'max_len' => 100 ) );
 			}
+			if ( 'statistics' === $key ) {
+				foreach ( array( 'google_rating_enabled', 'instructors_enabled', 'students_enabled' ) as $field ) {
+					$row[ $field ] = self::sanitize_field( $src[ $field ] ?? $def[ $field ], 'boolean' );
+				}
+				$row['google_rating'] = self::sanitize_field( $src['google_rating'] ?? $def['google_rating'], 'text', array( 'max_len' => 20 ) );
+				$row['google_rating_label'] = self::sanitize_field( $src['google_rating_label'] ?? $def['google_rating_label'], 'text', array( 'max_len' => 80 ) );
+				$row['instructors_value'] = self::sanitize_field( $src['instructors_value'] ?? $def['instructors_value'], 'text', array( 'max_len' => 20 ) );
+				$row['instructors_label'] = self::sanitize_field( $src['instructors_label'] ?? $def['instructors_label'], 'text', array( 'max_len' => 80 ) );
+				$row['students_source'] = self::sanitize_field(
+					$src['students_source'] ?? $def['students_source'],
+					'enum',
+					array( 'choices' => array( 'automatic', 'manual' ), 'default' => 'automatic' )
+				);
+				$row['students_manual_value'] = self::sanitize_field( $src['students_manual_value'] ?? $def['students_manual_value'], 'int_range', array( 'min' => 0, 'max' => 100000000 ) );
+				$row['students_label'] = self::sanitize_field( $src['students_label'] ?? $def['students_label'], 'text', array( 'max_len' => 80 ) );
+			}
 			if ( 'why_advit' === $key ) {
 				$row['card_style'] = self::sanitize_field(
 					$src['card_style'] ?? $def['card_style'],
@@ -1847,6 +1882,7 @@ class Advit_Website_Schema {
 			'address'       => self::sanitize_field( $raw['address'] ?? $defaults['address'], 'text', array( 'max_len' => 240 ) ),
 			'whatsapp'      => $whatsapp_numbers[0] ?? '',
 			'whatsapp_numbers' => $whatsapp_numbers,
+			'package_whatsapp' => ( self::sanitize_number_list( $raw['package_whatsapp'] ?? '' )[0] ?? '' ),
 			'whatsapp_url'  => self::sanitize_field( $raw['whatsapp_url'] ?? '', 'url' ),
 			'show_scroll_to_top' => ! empty( $raw['show_scroll_to_top'] ),
 			'facebook'      => self::sanitize_field( $raw['facebook'] ?? '', 'url' ),

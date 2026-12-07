@@ -49,10 +49,10 @@ get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'oth
 						<?php if ( has_post_thumbnail() ) : ?><div class="advit-package-image"><?php the_post_thumbnail( 'large', array( 'loading' => 'lazy' ) ); ?></div><?php endif; ?>
 						<?php if ( $badge ) : ?><span class="advit-package-kicker"><?php echo esc_html( $badge ); ?></span><?php endif; ?>
 						<h3><?php the_title(); ?></h3>
-						<?php if ( $focus || $duration || $mode ) : ?><div class="advit-package-meta"><?php if ( $focus ) : ?><span><?php echo esc_html( $focus ); ?></span><?php endif; ?><?php if ( $duration ) : ?><span><?php echo esc_html( $duration ); ?></span><?php endif; ?><?php if ( $mode ) : ?><span><?php echo esc_html( $mode ); ?></span><?php endif; ?></div><?php endif; ?>
+						<?php if ( $fee ) : ?><p class="advit-package-fee advit-package-price-badge"><strong><?php echo esc_html( $fee ); ?></strong></p><?php endif; ?>
+						<?php if ( $focus || $duration || $mode ) : ?><div class="advit-package-meta"><?php if ( $focus ) : ?><span><?php echo esc_html( $focus ); ?></span><?php endif; ?><?php if ( $duration ) : ?><span><strong><?php esc_html_e( 'Duration:', 'advit-theme' ); ?></strong> <?php echo esc_html( $duration ); ?></span><?php endif; ?><?php if ( $mode ) : ?><span><?php echo esc_html( $mode ); ?></span><?php endif; ?></div><?php endif; ?>
 						<div class="advit-package-description"><?php the_excerpt(); ?></div>
 						<?php if ( ! empty( $features ) ) : ?><ul><?php foreach ( $features as $feature ) : ?><li><?php echo esc_html( $feature ); ?></li><?php endforeach; ?></ul><?php endif; ?>
-						<p class="advit-package-fee"><strong><?php echo esc_html( $fee ? $fee : __( 'Contact us for current fees', 'advit-theme' ) ); ?></strong></p>
 						<a class="advit-btn advit-btn-primary" style="--advit-package-cta-color:<?php echo esc_attr( $cta_color ); ?>" href="<?php echo esc_url( $cta_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $cta_label ? $cta_label : __( 'Ask about this program', 'advit-theme' ) ); ?></a>
 					</article>
 				<?php endwhile; ?>

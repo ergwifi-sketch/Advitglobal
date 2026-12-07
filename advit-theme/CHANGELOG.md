@@ -1,5 +1,12 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.44]
+### Added
+- Added homepage statistics, improved course/package price and duration presentation, and a distinct WhatsApp destination for package enquiries.
+- Added refined course headings, feature cards, and desktop page-banner intro styling.
+### Fixed
+- Linked the PTE packages button to its package section and hide course prices when no fee is set.
+
 ## [1.9.43]
 ### Added
 - Added a responsive About Us achievement gallery with customizable grid/slider layouts, image/video cards, and demo-content labels.

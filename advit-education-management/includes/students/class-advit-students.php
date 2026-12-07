@@ -632,6 +632,25 @@ class Advit_Students {
 		return $stats;
 	}
 
+	/**
+	 * Return the public total of enrolled students for homepage statistics.
+	 *
+	 * Archived records are excluded. This method intentionally has no admin
+	 * capability check because it is read by the public theme.
+	 */
+	public static function get_public_enrolled_count(): int {
+		global $wpdb;
+		$table = $wpdb->prefix . 'advit_students';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$count = $wpdb->get_var(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			"SELECT COUNT(*) FROM `{$table}` WHERE status <> 'archived'"
+		);
+
+		return max( 0, (int) $count );
+	}
+
 	// -------------------------------------------------------------------------
 	// IMPORT CSV
 	// -------------------------------------------------------------------------

@@ -208,9 +208,13 @@ function advit_theme_get_package_cta_url( int $package_id ): string {
 	}
 
 	$contact          = advit_theme_get_contact_data();
+	$package_whatsapp = preg_replace( '/[^0-9]/', '', (string) ( $contact['package_whatsapp'] ?? '' ) );
 	$whatsapp_numbers = isset( $contact['whatsapp_numbers'] ) && is_array( $contact['whatsapp_numbers'] )
 		? $contact['whatsapp_numbers']
 		: array( (string) ( $contact['whatsapp'] ?? '' ) );
+	if ( '' !== $package_whatsapp ) {
+		$whatsapp_numbers = array( $package_whatsapp );
+	}
 
 	foreach ( $whatsapp_numbers as $whatsapp_number ) {
 		$whatsapp_number = preg_replace( '/[^0-9]/', '', (string) $whatsapp_number );
