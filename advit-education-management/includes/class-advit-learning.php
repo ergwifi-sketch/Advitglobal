@@ -589,8 +589,8 @@ class Advit_Learning {
 				<?php endif; ?>
 				<?php if ( $can_manage_staff_calendar && isset( $_GET['advit_calendar_notice'] ) && is_string( $_GET['advit_calendar_notice'] ) ) : ?>
 					<?php $calendar_notice = sanitize_key( wp_unslash( $_GET['advit_calendar_notice'] ) ); ?>
-					<?php if ( 'sent' === $calendar_notice ) : ?><p class="advit-staff-calendar-notice is-success" role="status"><?php esc_html_e( 'The event was added and email notifications were sent to the assigned staff.', 'advit-ems' ); ?></p>
-					<?php elseif ( 'partial' === $calendar_notice ) : ?><p class="advit-staff-calendar-notice is-warning" role="alert"><?php esc_html_e( 'The event was added, but one or more emails could not be sent. Check the staff email addresses and WordPress mail delivery.', 'advit-ems' ); ?></p><?php endif; ?>
+					<?php if ( 'sent' === $calendar_notice ) : ?><p class="advit-staff-calendar-notice is-success" role="status"><?php esc_html_e( 'The event was added and email and dashboard notifications were sent to the assigned staff.', 'advit-ems' ); ?></p>
+					<?php elseif ( 'partial' === $calendar_notice ) : ?><p class="advit-staff-calendar-notice is-warning" role="alert"><?php esc_html_e( 'The event was added, but one or more email or dashboard notifications could not be delivered. Check the staff email addresses and site mail settings.', 'advit-ems' ); ?></p><?php endif; ?>
 				<?php endif; ?>
 				<?php if ( empty( $staff_calendar_events ) ) : ?><p><?php esc_html_e( 'No staff meetings or tasks are scheduled.', 'advit-ems' ); ?></p>
 				<?php else : ?>
@@ -599,7 +599,7 @@ class Advit_Learning {
 							<tr>
 								<td><?php echo esc_html( self::format_datetime( (string) $event->starts_at ) ); ?><?php if ( 'task' === $event->event_type && $event->starts_at < current_time( 'mysql' ) ) : ?><br><strong class="advit-staff-calendar-overdue"><?php esc_html_e( 'Overdue task', 'advit-ems' ); ?></strong><?php endif; ?><?php if ( $event->ends_at ) : ?><br><?php esc_html_e( 'Until', 'advit-ems' ); ?> <?php echo esc_html( self::format_datetime( (string) $event->ends_at, false ) ); ?><?php endif; ?></td>
 								<td><strong><?php echo esc_html( $event->title ); ?></strong><br><?php echo esc_html( self::staff_calendar_type_label( (string) $event->event_type ) ); ?></td>
-								<td><?php echo esc_html( (string) $event->description ); ?></td>
+								<td><?php echo esc_html( (string) $event->description ); ?><?php if ( ! empty( $event->join_url ) ) : ?><br><a class="advit-portal-button" href="<?php echo esc_url( (string) $event->join_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join meeting', 'advit-ems' ); ?></a><?php endif; ?></td>
 								<?php if ( $can_manage_staff_calendar ) : ?><td><?php echo esc_html( (string) $event->assigned_staff ); ?></td><?php endif; ?>
 							</tr>
 						<?php endforeach; ?>
@@ -661,7 +661,7 @@ class Advit_Learning {
 		<?php if ( $can_manage_staff_calendar ) : ?>
 			<div class="advit-portal-card" id="advit-staff-calendar-add">
 				<h2><?php esc_html_e( 'Schedule a staff meeting or task', 'advit-ems' ); ?></h2>
-				<p><?php esc_html_e( 'Choose staff by name. Each selected person will see the event on their dashboard and receive an email notification.', 'advit-ems' ); ?></p>
+				<p><?php esc_html_e( 'Choose staff by name. Each selected person will see the event and meeting link on their dashboard and receive an email notification.', 'advit-ems' ); ?></p>
 				<?php if ( empty( $staff_users ) ) : ?>
 					<p><?php esc_html_e( 'No staff accounts are available to assign. Create staff accounts before scheduling an event.', 'advit-ems' ); ?></p>
 				<?php else : ?>
@@ -670,6 +670,7 @@ class Advit_Learning {
 						<label><?php esc_html_e( 'Event type', 'advit-ems' ); ?><select name="event_type" required><option value="meeting"><?php esc_html_e( 'Meeting', 'advit-ems' ); ?></option><option value="task"><?php esc_html_e( 'Task', 'advit-ems' ); ?></option><option value="other"><?php esc_html_e( 'Other', 'advit-ems' ); ?></option></select></label>
 						<label><?php esc_html_e( 'Title', 'advit-ems' ); ?><input name="title" maxlength="200" required></label>
 						<label class="advit-learning-task-full-row"><?php esc_html_e( 'Instructions / details', 'advit-ems' ); ?><textarea name="description" rows="3" maxlength="2000"></textarea></label>
+						<label><?php esc_html_e( 'Meeting URL (optional)', 'advit-ems' ); ?><input type="url" name="join_url" maxlength="500" placeholder="https://..."></label>
 						<label><?php esc_html_e( 'Date and time', 'advit-ems' ); ?><input type="datetime-local" name="starts_at" required></label>
 						<label><?php esc_html_e( 'End date and time (optional)', 'advit-ems' ); ?><input type="datetime-local" name="ends_at"></label>
 						<fieldset class="advit-staff-calendar-recipient-fieldset">
@@ -734,7 +735,7 @@ class Advit_Learning {
 		if ( $can_manage ) {
 			$events = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT e.id, e.title, e.event_type, e.starts_at, e.ends_at, e.description,
+					"SELECT e.id, e.title, e.event_type, e.starts_at, e.ends_at, e.description, e.join_url,
 						(SELECT GROUP_CONCAT(u.display_name ORDER BY u.display_name SEPARATOR ', ')
 						FROM {$assignment_table} a INNER JOIN {$wpdb->users} u ON u.ID = a.staff_user_id
 						WHERE a.event_id = e.id) AS assigned_staff
@@ -749,7 +750,7 @@ class Advit_Learning {
 		} else {
 			$events = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT e.id, e.title, e.event_type, e.starts_at, e.ends_at, e.description, '' AS assigned_staff
+					"SELECT e.id, e.title, e.event_type, e.starts_at, e.ends_at, e.description, e.join_url, '' AS assigned_staff
 					FROM {$events_table} e
 					INNER JOIN {$assignment_table} a ON a.event_id = e.id
 					WHERE a.staff_user_id = %d AND (e.starts_at >= %s OR e.event_type = 'task')
@@ -1137,6 +1138,11 @@ class Advit_Learning {
 		$message = sprintf( __( 'A new %1$s is scheduled for %2$s: %3$s', 'advit-ems' ), str_replace( '_', ' ', $type ), self::format_datetime( $start ), $title );
 		if ( '' !== $join_url ) {
 			$message .= "\n\n" . sprintf( __( 'Join the online class: %s', 'advit-ems' ), $join_url );
+			self::notify_batch_meeting_link(
+				(string) $batch->name,
+				__( 'New class meeting link', 'advit-ems' ),
+				sprintf( __( '%1$s has a meeting link scheduled for %2$s. Open Learning & calendar on your dashboard to join.', 'advit-ems' ), $title, self::format_datetime( $start ) )
+			);
 		}
 		self::notify_batch( (string) $batch->name, $title, $message );
 		self::notify_staff( (int) $batch->teacher_id, __( 'New batch calendar event', 'advit-ems' ), sprintf( __( '%1$s is scheduled for batch %2$s at %3$s.', 'advit-ems' ), $title, $batch->name, self::format_datetime( $start ) ) );
@@ -1145,6 +1151,45 @@ class Advit_Learning {
 		self::schedule_reminder( $timestamp, 'event', $event_id, HOUR_IN_SECONDS );
 		advit_audit( 'learning_calendar_event_added', 'learning', $event_id, array( 'batch' => $batch->name, 'type' => $type ) );
 		self::redirect_back();
+	}
+
+	public static function notify_batch_meeting_link( string $batch_code, string $title, string $message ): bool {
+		global $wpdb;
+		$students_table = $wpdb->prefix . 'advit_students';
+		$user_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT user_id FROM {$students_table}
+				WHERE batch_code = %s AND archived = 0 AND status = 'active' AND user_id > 0
+				AND (remarks IS NULL OR remarks NOT LIKE '%%DEMO DATA%%')",
+				$batch_code
+			)
+		);
+		if ( ! is_array( $user_ids ) ) {
+			error_log( 'ADVIT meeting-link dashboard notification recipient lookup failed for batch ' . $batch_code . ': ' . $wpdb->last_error );
+			return false;
+		}
+
+		$all_notified = true;
+		foreach ( array_unique( array_filter( array_map( 'absint', $user_ids ) ) ) as $user_id ) {
+			$inserted = $wpdb->insert(
+				$wpdb->prefix . 'advit_notifications',
+				array(
+					'user_id' => $user_id,
+					'title' => $title,
+					'message' => wp_html_excerpt( $message, 500, '' ),
+					'link' => 'student-dashboard/#advit-dashboard-learning',
+					'type' => 'meeting_link',
+					'is_read' => 0,
+					'created_at' => current_time( 'mysql' ),
+				),
+				array( '%d', '%s', '%s', '%s', '%s', '%d', '%s' )
+			);
+			if ( false === $inserted ) {
+				error_log( 'ADVIT meeting-link dashboard notification failed for student user #' . $user_id . ': ' . $wpdb->last_error );
+				$all_notified = false;
+			}
+		}
+		return $all_notified;
 	}
 
 	public static function handle_add_staff_event(): void {
@@ -1156,6 +1201,7 @@ class Advit_Learning {
 		$title = sanitize_text_field( self::post_string( 'title' ) );
 		$type = sanitize_key( self::post_string( 'event_type' ) );
 		$description = sanitize_textarea_field( self::post_string( 'description' ) );
+		$join_url = esc_url_raw( self::post_string( 'join_url' ) );
 		$start = self::parse_local_datetime( self::post_string( 'starts_at' ), false );
 		$end = self::parse_local_datetime( self::post_string( 'ends_at' ), true );
 		$submitted_ids = isset( $_POST['staff_user_ids'] ) && is_array( $_POST['staff_user_ids'] )
@@ -1172,6 +1218,9 @@ class Advit_Learning {
 		}
 		if ( $end && $end <= $start ) {
 			wp_die( esc_html__( 'The end date and time must be later than the start date and time.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( '' !== $join_url && false === wp_http_validate_url( $join_url ) ) {
+			wp_die( esc_html__( 'Enter a valid HTTP or HTTPS meeting URL.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
 		foreach ( $staff_ids as $staff_id ) {
 			if ( ! isset( $staff_users[ $staff_id ] ) ) {
@@ -1190,12 +1239,13 @@ class Advit_Learning {
 				'event_type' => $type,
 				'title' => $title,
 				'description' => $description,
+				'join_url' => $join_url,
 				'starts_at' => $start,
 				'ends_at' => $end,
 				'created_by' => get_current_user_id(),
 				'created_at' => current_time( 'mysql' ),
 			),
-			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s' )
+			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s' )
 		);
 		if ( false === $inserted ) {
 			wp_die( esc_html__( 'Unable to save the staff calendar event.', 'advit-ems' ), '', array( 'response' => 500 ) );
@@ -1240,8 +1290,12 @@ class Advit_Learning {
 			$detail_line
 		);
 		$message .= "\n\n" . sprintf( __( 'Open your staff dashboard: %s', 'advit-ems' ), $dashboard_url );
+		if ( '' !== $join_url ) {
+			$message .= "\n\n" . sprintf( __( 'Join the meeting: %s', 'advit-ems' ), $join_url );
+		}
 		$subject = sprintf( __( '%1$s: new %2$s - %3$s', 'advit-ems' ), get_bloginfo( 'name' ), self::staff_calendar_type_label( $type ), $title );
 		$email_failures = self::notify_staff_event_users( $staff_ids, $subject, $message );
+		$dashboard_notification_failures = self::notify_staff_calendar_dashboard( $staff_ids, $title, $when, $type, $join_url );
 		Advit_Push_Notifications::send_to_staff( $staff_ids, $event_id, $type );
 		$timestamp = self::local_datetime_timestamp( $start );
 		self::schedule_reminder( $timestamp, 'event', $event_id, DAY_IN_SECONDS );
@@ -1249,7 +1303,7 @@ class Advit_Learning {
 		advit_audit( 'staff_calendar_event_added', 'learning', $event_id, array( 'type' => $type, 'assignee_count' => count( $staff_ids ) ) );
 
 		$redirect_to = wp_get_referer() ?: home_url( '/' );
-		wp_safe_redirect( add_query_arg( 'advit_calendar_notice', $email_failures ? 'partial' : 'sent', $redirect_to ) );
+		wp_safe_redirect( add_query_arg( 'advit_calendar_notice', ( $email_failures || $dashboard_notification_failures ) ? 'partial' : 'sent', $redirect_to ) );
 		exit;
 	}
 
@@ -1476,6 +1530,40 @@ class Advit_Learning {
 			}
 			if ( ! wp_mail( $user->user_email, $subject, $message ) ) {
 				error_log( 'ADVIT staff calendar email delivery failed for user ID ' . (int) $staff_id );
+				++$failures;
+			}
+		}
+		return $failures;
+	}
+
+	private static function notify_staff_calendar_dashboard( array $staff_ids, string $title, string $when, string $event_type, string $join_url ): int {
+		global $wpdb;
+		$message = sprintf(
+			__( 'A new %1$s, "%2$s", is scheduled for %3$s. Open your staff calendar for details.', 'advit-ems' ),
+			strtolower( self::staff_calendar_type_label( $event_type ) ),
+			$title,
+			$when
+		);
+		if ( '' !== $join_url ) {
+			$message .= ' ' . __( 'A meeting link is available in the event details.', 'advit-ems' );
+		}
+		$failures = 0;
+		foreach ( array_values( array_unique( array_filter( array_map( 'absint', $staff_ids ) ) ) ) as $staff_id ) {
+			$inserted = $wpdb->insert(
+				$wpdb->prefix . 'advit_notifications',
+				array(
+					'user_id' => $staff_id,
+					'title' => __( 'New staff calendar event', 'advit-ems' ),
+					'message' => wp_html_excerpt( $message, 500, '' ),
+					'link' => 'role-dashboard/#advit-staff-calendar',
+					'type' => 'staff_calendar',
+					'is_read' => 0,
+					'created_at' => current_time( 'mysql' ),
+				),
+				array( '%d', '%s', '%s', '%s', '%s', '%d', '%s' )
+			);
+			if ( false === $inserted ) {
+				error_log( 'ADVIT staff meeting dashboard notification failed for user #' . $staff_id . ': ' . $wpdb->last_error );
 				++$failures;
 			}
 		}

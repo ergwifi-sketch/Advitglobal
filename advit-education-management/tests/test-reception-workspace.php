@@ -17,15 +17,69 @@ class Advit_Test_Reception_Workspace_WPDB {
 	public string $prefix = 'wp_';
 	public string $last_error = '';
 	public array $inserts = array();
+	public array $messages = array();
+	public int $insert_id = 0;
+	public int $latest_unread_thread = 0;
+	private int $next_message_id = 501;
+
+	public function prepare( string $query, ...$args ): string {
+		return $query;
+	}
 
 	public function insert( string $table, array $data, ?array $formats = null ): int {
 		$this->inserts[] = array( 'table' => $table, 'data' => $data );
+		if ( 'wp_advit_reception_messages' === $table ) {
+			$this->insert_id = $this->next_message_id++;
+			$this->messages[ $this->insert_id ] = array_merge( array( 'id' => $this->insert_id ), $data );
+		}
+		return 1;
+	}
+
+	public function query( string $query ): int {
+		return 1;
+	}
+
+	public function get_row( string $query ) {
+		return (object) array( 'total' => 0, 'new_this_month' => 0 );
+	}
+
+	public function get_var( string $query ) {
+		if ( false !== strpos( $query, 'MAX(id)' ) ) {
+			return 501;
+		}
+		if ( false !== strpos( $query, 'SELECT thread_id' ) ) {
+			return $this->latest_unread_thread;
+		}
+		if ( false !== strpos( $query, 'advit_reception_messages' ) ) {
+			return 1;
+		}
+		return 0;
+	}
+
+	public function update( string $table, array $data, array $where, ?array $formats = null, ?array $where_formats = null ): int {
+		if ( 'wp_advit_reception_messages' === $table && isset( $this->messages[ $where['id'] ?? 0 ] ) ) {
+			$this->messages[ $where['id'] ] = array_merge( $this->messages[ $where['id'] ], $data );
+		}
 		return 1;
 	}
 }
 
 $GLOBALS['wpdb'] = new Advit_Test_Reception_Workspace_WPDB();
 $GLOBALS['advit_test_hooks'] = array();
+$GLOBALS['advit_test_user'] = (object) array( 'ID' => 99, 'roles' => array( 'advit_receptionist' ) );
+$GLOBALS['advit_test_media_upload_options'] = array();
+
+class WP_Error {
+	private string $message;
+
+	public function __construct( string $code = '', string $message = '' ) {
+		$this->message = $message;
+	}
+
+	public function get_error_message(): string {
+		return $this->message;
+	}
+}
 
 function add_action( string $hook, callable $callback ): void {
 	$GLOBALS['advit_test_hooks'][ $hook ] = $callback;
@@ -43,6 +97,18 @@ function get_current_user_id(): int {
 	return 99;
 }
 
+function is_user_logged_in(): bool {
+	return true;
+}
+
+function wp_get_current_user() {
+	return $GLOBALS['advit_test_user'];
+}
+
+function current_user_can( string $capability ): bool {
+	return false;
+}
+
 function get_users( array $args = array() ): array {
 	if ( 'advit_receptionist' === ( $args['role'] ?? '' ) ) {
 		return array( 21, 22 );
@@ -53,6 +119,88 @@ function get_users( array $args = array() ): array {
 function absint( $value ): int {
 	return abs( (int) $value );
 }
+
+function check_admin_referer( string $action ): void {}
+
+function check_ajax_referer( string $action, string $query_arg = '_ajax_nonce' ): void {}
+
+function sanitize_text_field( string $value ): string {
+	return trim( strip_tags( $value ) );
+}
+
+function sanitize_textarea_field( string $value ): string {
+	return trim( strip_tags( $value ) );
+}
+
+function wp_unslash( $value ) {
+	return is_string( $value ) ? stripslashes( $value ) : $value;
+}
+
+function wp_max_upload_size(): int {
+	return 8 * 1024 * 1024;
+}
+
+function wp_check_filetype_and_ext( string $file, string $filename, array $mimes ): array {
+	$extension = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
+	$types = array(
+		'png' => 'image/png',
+		'mp4' => 'video/mp4',
+		'txt' => 'text/plain',
+	);
+	return array( 'type' => $types[ $extension ] ?? '', 'ext' => $extension );
+}
+
+function media_handle_upload( string $file, int $post_id, array $post_data = array(), array $overrides = array() ): int {
+	$GLOBALS['advit_test_media_upload_options'] = $overrides;
+	return 700;
+}
+
+function is_wp_error( $thing ): bool {
+	return $thing instanceof WP_Error;
+}
+
+function esc_html__( string $text, string $domain = 'default' ): string {
+	return $text;
+}
+
+function wp_die( string $message, string $title = '', array $args = array() ): void {
+	throw new RuntimeException( (string) ( $args['response'] ?? 500 ) . ':' . $message );
+}
+
+function home_url( string $path = '/' ): string {
+	return 'https://example.test' . $path;
+}
+
+function get_page_by_path( string $slug ) {
+	return false;
+}
+
+function wp_get_referer(): string {
+	return 'https://example.test/role-dashboard/';
+}
+
+function wp_validate_redirect( string $location, string $fallback = '' ): string {
+	return 0 === strpos( $location, 'https://example.test/' ) ? $location : $fallback;
+}
+
+function remove_query_arg( $keys, string $url ): string {
+	return $url;
+}
+
+function add_query_arg( $args, string $url ): string {
+	return $url . '?' . http_build_query( (array) $args );
+}
+
+function wp_safe_redirect( string $url ): void {
+	throw new RuntimeException( 'redirect:' . $url );
+}
+
+function wp_send_json_success( array $response ): void {
+	$GLOBALS['advit_test_live_response'] = $response;
+	throw new RuntimeException( 'json-response' );
+}
+
+function advit_audit( string $action, string $module, int $object_id, array $metadata = array() ): void {}
 
 function sanitize_key( string $value ): string {
 	return strtolower( preg_replace( '/[^a-z0-9_\-]/', '', $value ) );
@@ -120,6 +268,55 @@ if (
 	|| false === strpos( $website_request_notifications[2]['data']['link'], 'advit-dashboard-inquiries' )
 ) {
 	$failures[] = 'Public website requests should notify both Super Admin and Reception accounts';
+}
+
+$_POST = array(
+	'subject' => 'Schedule update',
+	'message' => 'Please confirm tomorrow’s class schedule.',
+);
+$_FILES = array(
+	'attachment' => array(
+		'name' => 'schedule.mp4',
+		'type' => 'video/mp4',
+		'tmp_name' => 'schedule.mp4',
+		'error' => UPLOAD_ERR_OK,
+		'size' => 1024,
+	),
+);
+try {
+	Advit_Reception_Workspace::handle_message_send();
+	$failures[] = 'sending a Reception message should redirect to its saved conversation';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/role-dashboard/?advit_message_notice=sent&advit_message_thread=501#advit-dashboard-messages' !== $error->getMessage() ) {
+		$failures[] = 'a saved message should return to its conversation history with a sent status';
+	}
+}
+$sent_message = $GLOBALS['wpdb']->messages[501] ?? array();
+if (
+	501 !== (int) ( $sent_message['thread_id'] ?? 0 )
+	|| 99 !== (int) ( $sent_message['sender_id'] ?? 0 )
+	|| 0 !== (int) ( $sent_message['recipient_id'] ?? -1 )
+	|| 'Please confirm tomorrow’s class schedule.' !== (string) ( $sent_message['message'] ?? '' )
+	|| 700 !== (int) ( $sent_message['attachment_id'] ?? 0 )
+	|| false !== ( $GLOBALS['advit_test_media_upload_options']['test_form'] ?? true )
+	|| ! isset( $GLOBALS['advit_test_media_upload_options']['mimes']['mp4|m4v'] )
+) {
+	$failures[] = 'Reception messages and approved video attachments should be saved to a conversation without requiring upload_files';
+}
+$GLOBALS['wpdb']->latest_unread_thread = 501;
+try {
+	Advit_Reception_Workspace::handle_live_status();
+	$failures[] = 'live message status should return its thread details';
+} catch ( RuntimeException $error ) {
+	if ( 'json-response' !== $error->getMessage() ) {
+		$failures[] = 'live message status should return a JSON response';
+	}
+}
+if (
+	'501' !== (string) ( $GLOBALS['advit_test_live_response']['latest_message'] ?? '' )
+	|| 501 !== (int) ( $GLOBALS['advit_test_live_response']['latest_unread_thread'] ?? 0 )
+) {
+	$failures[] = 'live updates should identify the latest unread conversation for the current recipient';
 }
 
 if ( $failures ) {

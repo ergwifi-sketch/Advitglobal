@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.9.45' );
+define( 'ADVIT_THEME_VERSION', '1.9.48' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 
@@ -273,6 +273,79 @@ function advit_theme_add_study_tools_to_primary_submenu( array $items, object $a
 	return $items;
 }
 add_filter( 'wp_nav_menu_objects', 'advit_theme_add_study_tools_to_primary_submenu', 15, 2 );
+
+/**
+ * Avoid marking homepage section anchors and their dropdown parents as active pages.
+ *
+ * @param array<int, WP_Post> $items Menu items.
+ * @param object              $args  Menu arguments.
+ * @return array<int, WP_Post>
+ */
+function advit_theme_clear_front_page_anchor_menu_state( array $items, object $args ): array {
+	if ( 'primary' !== ( $args->theme_location ?? '' ) || ! is_front_page() ) {
+		return $items;
+	}
+
+	$home_parts = wp_parse_url( home_url( '/' ) );
+	if ( ! is_array( $home_parts ) ) {
+		return $items;
+	}
+	$home_host = strtolower( (string) ( $home_parts['host'] ?? '' ) );
+	$home_path = untrailingslashit( (string) ( $home_parts['path'] ?? '/' ) );
+	$home_path = '' === $home_path ? '/' : $home_path;
+	$current_classes = array( 'current-menu-item', 'current_page_item' );
+	$ancestor_classes = array( 'current-menu-ancestor', 'current_page_ancestor', 'current-menu-parent', 'current_page_parent' );
+	$items_by_id = array();
+
+	foreach ( $items as $item ) {
+		$items_by_id[ (int) ( $item->ID ?? 0 ) ] = $item;
+		$item_parts = wp_parse_url( (string) ( $item->url ?? '' ) );
+		if ( ! is_array( $item_parts ) || empty( $item_parts['fragment'] ) ) {
+			continue;
+		}
+		$item_host = strtolower( (string) ( $item_parts['host'] ?? '' ) );
+		$item_path = untrailingslashit( (string) ( $item_parts['path'] ?? '/' ) );
+		$item_path = '' === $item_path ? '/' : $item_path;
+		if ( ( '' !== $item_host && $item_host !== $home_host ) || $item_path !== $home_path ) {
+			continue;
+		}
+
+		$item->classes = array_values( array_diff( (array) ( $item->classes ?? array() ), $current_classes, $ancestor_classes ) );
+		$item->current = false;
+		$item->current_item_parent = false;
+		$item->current_item_ancestor = false;
+	}
+
+	foreach ( $items as $item ) {
+		$classes = (array) ( $item->classes ?? array() );
+		if ( ! array_intersect( $ancestor_classes, $classes ) ) {
+			continue;
+		}
+
+		$has_current_descendant = false;
+		foreach ( $items as $candidate ) {
+			if ( ! $candidate->current && ! array_intersect( $current_classes, (array) ( $candidate->classes ?? array() ) ) ) {
+				continue;
+			}
+			$parent_id = (int) ( $candidate->menu_item_parent ?? 0 );
+			while ( $parent_id > 0 && isset( $items_by_id[ $parent_id ] ) ) {
+				if ( $parent_id === (int) ( $item->ID ?? 0 ) ) {
+					$has_current_descendant = true;
+					break 2;
+				}
+				$parent_id = (int) ( $items_by_id[ $parent_id ]->menu_item_parent ?? 0 );
+			}
+		}
+		if ( ! $has_current_descendant ) {
+			$item->classes = array_values( array_diff( $classes, $ancestor_classes ) );
+			$item->current_item_parent = false;
+			$item->current_item_ancestor = false;
+		}
+	}
+
+	return $items;
+}
+add_filter( 'wp_nav_menu_objects', 'advit_theme_clear_front_page_anchor_menu_state', 20, 2 );
 
 /**
  * Get the current user's role-based dashboard URL.

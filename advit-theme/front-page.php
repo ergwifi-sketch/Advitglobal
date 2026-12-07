@@ -204,6 +204,7 @@ $advit_pte_packages = new WP_Query(
 		'no_found_rows' => true,
 	)
 );
+ob_start();
 ?>
 <?php if ( $advit_pte_packages->have_posts() || ( $advit_pte_promo_enabled && ! empty( $advit_pte_promo_slides ) ) ) : ?>
 	<section class="advit-section advit-section-alt advit-pte-packages" id="pte-packages">
@@ -236,6 +237,12 @@ $advit_pte_packages = new WP_Query(
 							$advit_promo_attachment_id = 'video' === $advit_promo_type ? (int) ( $advit_promo_slide['video_id'] ?? 0 ) : (int) ( $advit_promo_slide['image_id'] ?? 0 );
 							$advit_promo_caption = trim( (string) ( $advit_promo_slide['caption'] ?? '' ) );
 							$advit_promo_alt = trim( (string) ( $advit_promo_slide['alt'] ?? '' ) );
+							$advit_promo_cta_label = trim( (string) ( $advit_promo_slide['cta_label'] ?? '' ) );
+							$advit_promo_cta_url = trim( (string) ( $advit_promo_slide['cta_url'] ?? '' ) );
+							$advit_promo_whatsapp = preg_replace( '/[^0-9]/', '', (string) ( $advit_promo_slide['whatsapp_number'] ?? '' ) );
+							if ( '' !== $advit_promo_whatsapp ) {
+								$advit_promo_cta_url = 'https://wa.me/' . $advit_promo_whatsapp . '?text=' . rawurlencode( '' !== $advit_promo_caption ? $advit_promo_caption : 'I am interested in your program.' );
+							}
 							?>
 							<div class="advit-pte-promo-slide<?php echo 0 === $advit_promo_index ? ' is-active' : ''; ?>" data-advit-promo-slide <?php echo 0 === $advit_promo_index ? '' : 'hidden'; ?>>
 								<?php if ( 'video' === $advit_promo_type ) : ?>
@@ -247,6 +254,9 @@ $advit_pte_packages = new WP_Query(
 									<?php echo wp_get_attachment_image( $advit_promo_attachment_id, 'large', false, array( 'class' => 'advit-pte-promo-image', 'alt' => $advit_promo_alt, 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(max-width: 700px) 100vw, 1100px' ) ); ?>
 								<?php endif; ?>
 								<?php if ( '' !== $advit_promo_caption ) : ?><p class="advit-pte-promo-caption"><?php echo esc_html( $advit_promo_caption ); ?></p><?php endif; ?>
+								<?php if ( '' !== $advit_promo_cta_label && '' !== $advit_promo_cta_url ) : ?>
+									<a class="advit-pte-promo-cta" href="<?php echo esc_url( $advit_promo_cta_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $advit_promo_cta_label ); ?></a>
+								<?php endif; ?>
 							</div>
 						<?php endforeach; ?>
 					</div>
@@ -313,11 +323,15 @@ $advit_pte_packages = new WP_Query(
 <?php endif; ?>
 
 <?php
+$advit_pte_packages_html = (string) ob_get_clean();
 foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 	if ( empty( $advit_sec['enabled'] ) ) {
 		continue;
 	}
 	switch ( $advit_sec_key ) :
+		case 'pte_packages':
+			echo $advit_pte_packages_html;
+			break;
 		case 'statistics':
 			$advit_google_rating = (string) ( $advit_sec['google_rating'] ?? '99%' );
 			$advit_google_label = (string) ( $advit_sec['google_rating_label'] ?? '5★ GOOGLE RATINGS' );

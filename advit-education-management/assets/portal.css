@@ -151,6 +151,45 @@
 	transform: translateY(12px);
 }
 
+.advit-portal-toast--feedback {
+	z-index: 99999;
+}
+
+.advit-portal-toast--feedback.is-error {
+	border-color: #e4a5a0;
+	background: #fff3f1;
+	color: #842d26;
+}
+
+.advit-button-progress {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	margin-left: 10px;
+	color: #695b49;
+	font-size: .88rem;
+	font-weight: 700;
+}
+
+.advit-button-progress::before {
+	width: 14px;
+	height: 14px;
+	border: 2px solid currentColor;
+	border-right-color: transparent;
+	border-radius: 50%;
+	content: "";
+	animation: advit-button-spin .7s linear infinite;
+}
+
+.is-processing {
+	cursor: progress;
+	opacity: .75;
+}
+
+@keyframes advit-button-spin {
+	to { transform: rotate(360deg); }
+}
+
 .advit-target-card {
 	border-color: rgba(217, 154, 34, .35);
 	background: linear-gradient(120deg, #fff 0%, #fff9ec 100%);
@@ -1222,6 +1261,15 @@
 	font-size: .76rem;
 }
 
+.advit-dashboard-user .advit-dashboard-user-address {
+	display: -webkit-box;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	white-space: normal;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
 .advit-dashboard-nav {
 	display: grid;
 	gap: 5px;
@@ -1876,6 +1924,11 @@
 	font-size: 12px;
 	font-weight: 700;
 	line-height: 1;
+}
+
+.advit-dashboard-nav-count[hidden],
+.advit-dashboard-notification-count[hidden] {
+	display: none !important;
 }
 
 .advit-portal-dashboard .advit-portal-form label {
@@ -2841,6 +2894,25 @@
 	outline-color: #b88628;
 }
 
+.advit-profile-photo-library-button {
+	min-height: 38px;
+	padding: 8px 14px;
+	border: 1px solid #c9d4e2;
+	border-radius: 999px;
+	background: #f7f9fc;
+	color: #293d59;
+	font: inherit;
+	font-size: .88rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.advit-profile-photo-library-button:hover,
+.advit-profile-photo-library-button:focus-visible {
+	border-color: #b88628;
+	background: #fffaf0;
+}
+
 .advit-dashboard-profile-card .advit-profile-photo-form small {
 	display: grid;
 	width: auto;
@@ -2887,6 +2959,23 @@
 	border-color: #f2c8c4;
 	background: #fff4f2;
 	color: #842d26;
+}
+
+.advit-profile-save-notice.is-warning {
+	border-color: #efd49a;
+	background: #fff8e8;
+	color: #7a5712;
+}
+
+.advit-profile-contact-summary {
+	display: grid;
+	grid-template-columns: minmax(150px, .35fr) minmax(0, 1fr);
+	gap: 6px 14px;
+	margin-top: 18px;
+	padding: 14px;
+	border: 1px solid #e8dfd1;
+	border-radius: 10px;
+	background: #fffdf9;
 }
 
 @media (max-width: 760px) {
@@ -4448,11 +4537,21 @@
 	background: #fffdfa;
 }
 
-.advit-message-thread-list h3,
 .advit-message-thread h3 {
 	margin: 0 0 12px;
 	color: #352a1e;
 	font-size: 1.05rem;
+}
+
+.advit-message-thread-list > summary {
+	color: #352a1e;
+	cursor: pointer;
+	font-size: 1.05rem;
+	font-weight: 700;
+}
+
+.advit-message-thread-list[open] > summary {
+	margin-bottom: 12px;
 }
 
 .advit-message-thread-list > ul {
@@ -4498,15 +4597,68 @@
 }
 
 .advit-message-thread > ol > li {
+	width: fit-content;
+	max-width: min(88%, 560px);
+	justify-self: start;
 	padding: 12px;
 	border: 1px solid #e8dfd1;
-	border-radius: 12px;
+	border-radius: 14px 14px 14px 4px;
 	background: #fff;
 }
 
 .advit-message-thread > ol > li.is-mine {
+	justify-self: end;
 	border-color: #d7c08f;
+	border-radius: 14px 14px 4px 14px;
 	background: #fff8e9;
+}
+
+.advit-message-thread-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.advit-message-thread-heading h3 {
+	margin: 0;
+}
+
+.advit-message-attachment img,
+.advit-message-attachment video {
+	display: block;
+	max-width: 280px;
+	max-height: 220px;
+	margin-top: 10px;
+	border-radius: 10px;
+}
+
+.advit-message-receipt {
+	float: right;
+	color: #8a6728;
+	font-size: .78rem;
+	font-weight: 800;
+}
+
+.advit-message-delete {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+}
+
+.advit-message-thread > ol > li {
+	position: relative;
+}
+
+.advit-message-delete button {
+	width: 28px;
+	height: 28px;
+	border: 0;
+	border-radius: 50%;
+	background: #f3eee7;
+	color: #9a483d;
+	cursor: pointer;
+	font-size: 1rem;
 }
 
 .advit-message-thread > ol > li > time {

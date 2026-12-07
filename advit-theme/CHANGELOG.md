@@ -1,5 +1,17 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.48]
+### Fixed
+- Prevented homepage section-anchor links from incorrectly highlighting the Programs and Tools dropdowns.
+
+## [1.9.47]
+### Changed
+- Made the PTE packages area follow the homepage section order and visibility settings.
+
+## [1.9.46]
+### Added
+- Added a configurable promotional call-to-action for the PTE banner with WhatsApp contact support.
+
 ## [1.9.45]
 ### Changed
 - Made the homepage statistics strip full-bleed and matched it to the ADVIT navy-and-gold brand palette.

@@ -33,6 +33,8 @@ class Advit_Account_Management {
 		add_action( 'admin_post_advit_send_staff_password_reset', array( __CLASS__, 'handle_send_password_reset' ) );
 		add_action( 'admin_post_advit_update_managed_account_role', array( __CLASS__, 'handle_update_managed_account_role' ) );
 		add_action( 'admin_post_advit_delete_managed_account', array( __CLASS__, 'handle_delete_managed_account' ) );
+		add_action( 'admin_post_advit_approve_profile_phone', array( __CLASS__, 'handle_approve_profile_phone' ) );
+		add_action( 'admin_post_advit_reject_profile_phone', array( __CLASS__, 'handle_reject_profile_phone' ) );
 		add_action( 'user_register', array( __CLASS__, 'notify_admin_on_user_creation' ), 10, 2 );
 	}
 
@@ -62,6 +64,7 @@ class Advit_Account_Management {
 		$role_status = isset( $_GET['account_role'] ) && is_string( $_GET['account_role'] ) ? sanitize_key( wp_unslash( $_GET['account_role'] ) ) : '';
 		$role_updated_user_id = isset( $_GET['account_role_user_id'] ) && is_string( $_GET['account_role_user_id'] ) ? absint( wp_unslash( $_GET['account_role_user_id'] ) ) : 0;
 		$delete_status = isset( $_GET['account_deleted'] ) && is_string( $_GET['account_deleted'] ) ? sanitize_key( wp_unslash( $_GET['account_deleted'] ) ) : '';
+		$phone_change_status = isset( $_GET['phone_change'] ) && is_string( $_GET['phone_change'] ) ? sanitize_key( wp_unslash( $_GET['phone_change'] ) ) : '';
 		$users = get_users(
 			array(
 				'role__in' => array_keys( self::MANAGED_ROLES ),
@@ -74,6 +77,13 @@ class Advit_Account_Management {
 		<div class="wrap advit-ems-wrap">
 			<h1><?php esc_html_e( 'ADVIT Account Management', 'advit-ems' ); ?></h1>
 			<p><?php esc_html_e( 'Create Staff, Accounts, Reception, Teacher, and ADVIT Admin portal accounts. The setup invitation goes to the email address entered for that account; a separate notification goes to the configured ADVIT admin email. Students register themselves and can be closed from Student Accounts while preserving their records; after closure, their email can be used for a separate managed account with a different username. Super Admin accounts continue to use WordPress Users.', 'advit-ems' ); ?></p>
+			<?php if ( 'approved' === $phone_change_status ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Phone number verified and updated successfully.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'rejected' === $phone_change_status ) : ?>
+				<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Phone number change rejected. The account kept the previous number.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'missing' === $phone_change_status ) : ?>
+				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'This phone number request is no longer available.', 'advit-ems' ); ?></p></div>
+			<?php endif; ?>
 			<?php
 			$notification_email_status = isset( $_GET['notification_email'] ) && is_string( $_GET['notification_email'] )
 				? sanitize_key( wp_unslash( $_GET['notification_email'] ) )
@@ -98,6 +108,54 @@ class Advit_Account_Management {
 					</table>
 					<p><button type="submit" class="button button-primary"><?php esc_html_e( 'Save email address', 'advit-ems' ); ?></button></p>
 				</form>
+			</div>
+			<?php
+			$pending_phone_users = get_users(
+				array(
+					'meta_key' => 'advit_pending_phone',
+					'meta_compare' => 'EXISTS',
+					'number' => 200,
+					'orderby' => 'registered',
+					'order' => 'DESC',
+				)
+			);
+			?>
+			<div class="advit-ems-card">
+				<h2><?php esc_html_e( 'Phone number change requests', 'advit-ems' ); ?></h2>
+				<p><?php esc_html_e( 'Verify the requested phone number before approving. The change is not applied to the account or student record until you approve it.', 'advit-ems' ); ?></p>
+				<?php if ( empty( $pending_phone_users ) ) : ?>
+					<p><?php esc_html_e( 'No phone number changes are waiting for verification.', 'advit-ems' ); ?></p>
+				<?php else : ?>
+					<table class="widefat striped">
+						<thead><tr><th><?php esc_html_e( 'User', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Current phone', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Requested phone', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Requested at', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Action', 'advit-ems' ); ?></th></tr></thead>
+						<tbody>
+						<?php foreach ( $pending_phone_users as $pending_user ) : ?>
+							<?php
+							$pending_phone = trim( (string) get_user_meta( $pending_user->ID, 'advit_pending_phone', true ) );
+							if ( '' === $pending_phone ) {
+								continue;
+							}
+							$current_phone = (string) get_user_meta( $pending_user->ID, 'advit_phone', true );
+							$requested_at = (string) get_user_meta( $pending_user->ID, 'advit_pending_phone_requested_at', true );
+							?>
+							<tr>
+								<td><strong><?php echo esc_html( $pending_user->display_name ); ?></strong><br><small><?php echo esc_html( $pending_user->user_email ); ?></small></td>
+								<td><?php echo esc_html( $current_phone ?: __( 'Not set', 'advit-ems' ) ); ?></td>
+								<td><strong><?php echo esc_html( $pending_phone ); ?></strong></td>
+								<td><?php echo esc_html( $requested_at ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $requested_at ), wp_timezone() ) : '—' ); ?></td>
+								<td>
+									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;">
+										<?php wp_nonce_field( 'advit_approve_profile_phone_' . (int) $pending_user->ID ); ?><input type="hidden" name="action" value="advit_approve_profile_phone"><input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $pending_user->ID ); ?>"><button type="submit" class="button button-primary"><?php esc_html_e( 'Verify & approve', 'advit-ems' ); ?></button>
+									</form>
+									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;" onsubmit="return confirm('<?php echo esc_js( __( 'Reject this phone number change?', 'advit-ems' ) ); ?>');">
+										<?php wp_nonce_field( 'advit_reject_profile_phone_' . (int) $pending_user->ID ); ?><input type="hidden" name="action" value="advit_reject_profile_phone"><input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $pending_user->ID ); ?>"><button type="submit" class="button"><?php esc_html_e( 'Reject', 'advit-ems' ); ?></button>
+									</form>
+								</td>
+							</tr>
+						<?php endforeach; ?>
+						</tbody>
+					</table>
+				<?php endif; ?>
 			</div>
 			<?php if ( 'sent' === $status ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php printf( esc_html__( 'Account created. The setup invitation was accepted by the site mail service for the email address entered for this staff account. The separate admin notification was accepted for %1$s. If the staff member cannot find the invitation, ask them to check spam or use Send reset link in Managed ADVIT accounts.', 'advit-ems' ), esc_html( self::admin_notification_email() ) ); ?></p></div>
@@ -652,6 +710,86 @@ class Advit_Account_Management {
 			update_option( self::NOTIFICATION_EMAIL_OPTION, $email );
 		}
 		return is_email( $email ) ? $email : self::DEFAULT_NOTIFICATION_EMAIL;
+	}
+
+	public static function handle_approve_profile_phone(): void {
+		if ( ! self::can_manage_accounts() ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$user_id = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
+		check_admin_referer( 'advit_approve_profile_phone_' . $user_id );
+		$user = get_user_by( 'id', $user_id );
+		$phone = trim( (string) get_user_meta( $user_id, 'advit_pending_phone', true ) );
+		if ( ! $user instanceof WP_User || '' === $phone ) {
+			wp_safe_redirect( add_query_arg( 'phone_change', 'missing', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+			exit;
+		}
+		update_user_meta( $user_id, 'advit_phone', $phone );
+		global $wpdb;
+		$student = $wpdb->get_row( $wpdb->prepare(
+			"SELECT id FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND archived = 0 LIMIT 1",
+			$user_id
+		) );
+		if ( $student ) {
+			$wpdb->update(
+				$wpdb->prefix . 'advit_students',
+				array( 'phone' => $phone, 'updated_at' => current_time( 'mysql' ) ),
+				array( 'id' => (int) $student->id, 'user_id' => $user_id, 'archived' => 0 ),
+				array( '%s', '%s' ),
+				array( '%d', '%d', '%d' )
+			);
+		}
+		delete_user_meta( $user_id, 'advit_pending_phone' );
+		delete_user_meta( $user_id, 'advit_pending_phone_name' );
+		delete_user_meta( $user_id, 'advit_pending_phone_address' );
+		delete_user_meta( $user_id, 'advit_pending_phone_requested_at' );
+		advit_audit( 'profile_phone_verified', 'accounts', $user_id, array( 'phone' => $phone ) );
+		$wpdb->insert(
+			$wpdb->prefix . 'advit_notifications',
+			array(
+				'user_id' => $user_id,
+				'title' => __( 'Phone number verified', 'advit-ems' ),
+				'message' => sprintf( __( 'Super Admin verified and approved your new phone number: %s', 'advit-ems' ), $phone ),
+				'link' => 'role-dashboard/#advit-dashboard-profile',
+				'type' => 'phone_verified',
+				'is_read' => 0,
+				'created_at' => current_time( 'mysql' ),
+			),
+			array( '%d', '%s', '%s', '%s', '%s', '%d', '%s' )
+		);
+		wp_safe_redirect( add_query_arg( 'phone_change', 'approved', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+		exit;
+	}
+
+	public static function handle_reject_profile_phone(): void {
+		if ( ! self::can_manage_accounts() ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$user_id = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
+		check_admin_referer( 'advit_reject_profile_phone_' . $user_id );
+		if ( get_user_by( 'id', $user_id ) ) {
+			delete_user_meta( $user_id, 'advit_pending_phone' );
+			delete_user_meta( $user_id, 'advit_pending_phone_name' );
+			delete_user_meta( $user_id, 'advit_pending_phone_address' );
+			delete_user_meta( $user_id, 'advit_pending_phone_requested_at' );
+			advit_audit( 'profile_phone_rejected', 'accounts', $user_id );
+			global $wpdb;
+			$wpdb->insert(
+				$wpdb->prefix . 'advit_notifications',
+				array(
+					'user_id' => $user_id,
+					'title' => __( 'Phone number change rejected', 'advit-ems' ),
+					'message' => __( 'Super Admin rejected the requested phone number change. Your previous number remains active.', 'advit-ems' ),
+					'link' => 'role-dashboard/#advit-dashboard-profile',
+					'type' => 'phone_rejected',
+					'is_read' => 0,
+					'created_at' => current_time( 'mysql' ),
+				),
+				array( '%d', '%s', '%s', '%s', '%s', '%d', '%s' )
+			);
+		}
+		wp_safe_redirect( add_query_arg( 'phone_change', 'rejected', admin_url( 'admin.php?page=advit-staff-accounts' ) ) );
+		exit;
 	}
 
 	private static function can_manage_accounts(): bool {

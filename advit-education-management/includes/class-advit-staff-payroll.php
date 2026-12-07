@@ -114,7 +114,7 @@ class Advit_Staff_Payroll {
 				<label><?php esc_html_e( 'Payroll month', 'advit-ems' ); ?><input type="month" name="advit_payroll_month" value="<?php echo esc_attr( $month ); ?>"></label>
 				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'View month', 'advit-ems' ); ?></button>
 			</form>
-			<?php if ( $missing_salary > 0 ) : ?><div class="advit-management-notice is-warning"><?php echo esc_html( sprintf( _n( '%d staff member still needs a base salary set for this month; totals include only configured salaries.', '%d staff members still need a base salary set for this month; totals include only configured salaries.', $missing_salary, 'advit-ems' ), $missing_salary ) ); ?></div><?php endif; ?>
+			<?php if ( $missing_salary > 0 ) : ?><div class="advit-management-notice is-warning" data-advit-no-toast><?php echo esc_html( sprintf( _n( '%d staff member still needs a base salary set for this month; totals include only configured salaries.', '%d staff members still need a base salary set for this month; totals include only configured salaries.', $missing_salary, 'advit-ems' ), $missing_salary ) ); ?></div><?php endif; ?>
 			<div class="advit-payroll-totals">
 				<div><span><?php esc_html_e( 'Total payable', 'advit-ems' ); ?></span><strong><?php echo esc_html( self::money( $total_due ) ); ?></strong></div>
 				<div><span><?php esc_html_e( 'Total paid', 'advit-ems' ); ?></span><strong><?php echo esc_html( self::money( $total_paid ) ); ?></strong></div>

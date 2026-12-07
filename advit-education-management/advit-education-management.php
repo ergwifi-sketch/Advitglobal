@@ -3,7 +3,7 @@
  * Plugin Name:       Advit Core
  * Plugin URI:        https://www.advitglobaleducation.com
  * Description:       Complete Education Management System (EMS), RBAC permission matrix, hash-chained audit logs, CPTs, inquiries, and Website Content Manager for ADVIT Global Education.
- * Version:           1.9.62
+ * Version:           1.9.73
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Author:            ADVIT Global Education
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_EMS_VERSION', '1.9.62' );
+define( 'ADVIT_EMS_VERSION', '1.9.73' );
 define( 'ADVIT_EMS_DB_VERSION', '1.9.16' );
 define( 'ADVIT_EMS_FILE', __FILE__ );
 define( 'ADVIT_EMS_DIR', plugin_dir_path( __FILE__ ) );
@@ -62,6 +62,7 @@ require_once ADVIT_EMS_DIR . 'includes/website/class-advit-website-schema.php';
 require_once ADVIT_EMS_DIR . 'includes/website/class-advit-website-store.php';
 require_once ADVIT_EMS_DIR . 'includes/website/class-advit-website-admin.php';
 require_once ADVIT_EMS_DIR . 'includes/admin/class-advit-admin.php';
+require_once ADVIT_EMS_DIR . 'includes/admin/class-advit-notification-sounds.php';
 
 register_activation_hook( __FILE__, array( 'Advit_Install', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'Advit_Install', 'deactivate' ) );
@@ -107,6 +108,7 @@ function advit_ems_bootstrap(): void {
 	if ( is_admin() ) {
 		Advit_Admin::init();
 		Advit_Website_Admin::init();
+		Advit_Notification_Sounds::init();
 	}
 }
 add_action( 'plugins_loaded', 'advit_ems_bootstrap' );

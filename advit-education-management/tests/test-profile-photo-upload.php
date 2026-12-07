@@ -44,6 +44,7 @@ define( 'KB_IN_BYTES', 1024 );
 $GLOBALS['advit_test_post_size'] = 8 * MB_IN_BYTES;
 $GLOBALS['advit_test_nonce_ok'] = false;
 $GLOBALS['advit_test_upload_options'] = array();
+$GLOBALS['advit_test_upload_attachment_id'] = 77;
 $GLOBALS['advit_test_pages'] = array();
 
 class WP_User {
@@ -67,6 +68,65 @@ class WP_User {
 $GLOBALS['advit_test_user'] = new WP_User( array( 'ID' => 42, 'roles' => array( 'advit_teacher' ), 'display_name' => 'Original Name', 'user_email' => 'teacher@example.test' ) );
 $GLOBALS['advit_test_user_update'] = array();
 $GLOBALS['advit_test_user_meta'] = array();
+$GLOBALS['advit_test_post_meta'] = array();
+$GLOBALS['advit_test_attachments'] = array(
+	88 => array( 'post_type' => 'attachment', 'mime' => 'image/jpeg' ),
+	89 => array( 'post_type' => 'attachment', 'mime' => 'image/svg+xml' ),
+);
+$GLOBALS['advit_test_deleted_attachments'] = array();
+
+class Advit_Test_Profile_WPDB {
+	public string $prefix = 'wp_';
+	public string $last_error = '';
+	public string $last_query = '';
+	public array $updates = array();
+	public string $student_address = '';
+	public bool $fail_student_address_update = false;
+	public int $student_photo = 0;
+	public bool $fail_student_photo_update = false;
+	public bool $student_phone_queried = false;
+
+	public function prepare( string $query, ...$args ): string {
+		return $query;
+	}
+
+	public function get_row( string $query ) {
+		$this->last_query = $query;
+		if ( false !== strpos( $query, 'SELECT id, phone' ) ) {
+			$this->student_phone_queried = true;
+		}
+		if ( false !== strpos( $query, 'SELECT id, address' ) ) {
+			return (object) array( 'id' => 12, 'address' => $this->student_address );
+		}
+		return (object) array( 'id' => 12, 'phone' => '9800000000' );
+	}
+
+	public function get_var( string $query ) {
+		if ( false !== strpos( $query, 'SELECT profile_picture' ) ) {
+			return $this->student_photo;
+		}
+		return 0;
+	}
+
+	public function update( string $table, array $data, array $where, array $formats = array(), array $where_formats = array() ): int {
+		$this->updates[] = array( 'table' => $table, 'data' => $data, 'where' => $where );
+		if ( isset( $data['profile_picture'] ) && $this->fail_student_photo_update ) {
+			return 0;
+		}
+		if ( isset( $data['address'] ) && $this->fail_student_address_update ) {
+			return 0;
+		}
+		if ( isset( $data['profile_picture'] ) ) {
+			$this->student_photo = (int) $data['profile_picture'];
+		}
+		if ( isset( $data['address'] ) ) {
+			$this->student_address = (string) $data['address'];
+		}
+		return 1;
+	}
+}
+
+$GLOBALS['wpdb'] = new Advit_Test_Profile_WPDB();
 
 function is_user_logged_in(): bool {
 	return true;
@@ -106,22 +166,60 @@ function wp_get_current_user() {
 	return $GLOBALS['advit_test_user'];
 }
 
+function current_user_can( string $capability ): bool {
+	return 'upload_files' === $capability;
+}
+
+function absint( $value ): int {
+	return abs( (int) $value );
+}
+
 function wp_check_filetype_and_ext( string $file, string $filename, array $mimes ): array {
 	return array( 'type' => 'image/png', 'ext' => 'png' );
 }
 
 function media_handle_upload( string $file, int $post_id, array $post_data, array $overrides ): int {
 	$GLOBALS['advit_test_upload_options'] = $overrides;
-	return 77;
+	return (int) $GLOBALS['advit_test_upload_attachment_id'];
 }
 
 function is_wp_error( $thing ): bool {
 	return false;
 }
 
+function get_post( int $post_id ) {
+	$attachment = $GLOBALS['advit_test_attachments'][ $post_id ] ?? null;
+	return $attachment ? (object) array( 'post_type' => $attachment['post_type'] ) : null;
+}
+
+function get_post_mime_type( int $post_id ): string {
+	return (string) ( $GLOBALS['advit_test_attachments'][ $post_id ]['mime'] ?? '' );
+}
+
+function update_post_meta( int $post_id, string $key, $value ): bool {
+	$GLOBALS['advit_test_post_meta'][ $post_id ][ $key ] = $value;
+	return true;
+}
+
+function get_post_meta( int $post_id, string $key, bool $single = false ) {
+	return $GLOBALS['advit_test_post_meta'][ $post_id ][ $key ] ?? '';
+}
+
+function wp_delete_attachment( int $post_id, bool $force_delete = false ): bool {
+	$GLOBALS['advit_test_deleted_attachments'][] = $post_id;
+	return true;
+}
+
 function update_user_meta( int $user_id, string $key, $value ): bool {
+	if ( isset( $GLOBALS['advit_test_user_meta'][ $key ] ) && $GLOBALS['advit_test_user_meta'][ $key ] === $value ) {
+		return false;
+	}
 	$GLOBALS['advit_test_user_meta'][ $key ] = $value;
 	return true;
+}
+
+function get_user_meta( int $user_id, string $key, bool $single = false ) {
+	return $GLOBALS['advit_test_user_meta'][ $key ] ?? '';
 }
 
 function sanitize_text_field( string $value ): string {
@@ -154,6 +252,10 @@ function wp_insert_post( array $postarr, bool $wp_error = false ): int {
 	return 501;
 }
 
+function wp_update_post( array $postarr, bool $wp_error = false ): int {
+	return (int) ( $postarr['ID'] ?? 0 );
+}
+
 function flush_rewrite_rules( bool $hard = true ): void {}
 
 function has_shortcode( string $content, string $tag ): bool {
@@ -166,6 +268,10 @@ function get_permalink( $post = 0 ): string {
 
 function wp_get_referer(): string {
 	return 'https://example.test/dashboard';
+}
+
+function current_time( string $type ): string {
+	return '2026-12-07 12:00:00';
 }
 
 function home_url( string $path = '/' ): string {
@@ -260,6 +366,33 @@ if ( 'image/jpeg' !== $GLOBALS['advit_test_upload_options']['mimes']['jpg|jpeg|j
 }
 
 $_POST = array(
+	'advit_profile_photo_nonce' => 'valid',
+	'profile_photo_id' => '88',
+);
+$_FILES = array( 'profile_photo' => array( 'error' => UPLOAD_ERR_NO_FILE ) );
+try {
+	Advit_Portals::handle_upload_profile_photo();
+	$failures[] = 'Media Library selection should redirect after saving';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/dashboard?advit_profile_photo=uploaded' !== $error->getMessage() ) {
+		$failures[] = 'an allowed Media Library image should be saved as the profile photo';
+	}
+}
+if ( 88 !== (int) $GLOBALS['advit_test_user_meta']['advit_profile_photo_id'] || array( 77 ) !== $GLOBALS['advit_test_deleted_attachments'] ) {
+	$failures[] = 'Media Library photo selection should persist and only remove the replaced owned upload';
+}
+
+$_POST['profile_photo_id'] = '89';
+try {
+	Advit_Portals::handle_upload_profile_photo();
+	$failures[] = 'unsupported Media Library image should be rejected';
+} catch ( RuntimeException $error ) {
+	if ( '415:Choose an existing JPG, PNG, or WebP image from the Media Library.' !== $error->getMessage() ) {
+		$failures[] = 'unsupported Media Library image should return a clear file-type error';
+	}
+}
+
+$_POST = array(
 	'advit_profile_nonce' => 'valid',
 	'full_name' => 'Updated Teacher',
 	'phone' => '+977 9800000000',
@@ -270,17 +403,131 @@ try {
 	Advit_Portals::handle_save_profile();
 	$failures[] = 'saved profile should redirect to the profile section';
 } catch ( RuntimeException $error ) {
-	if ( 'redirect:https://example.test/role-dashboard/?advit_profile_status=updated#advit-dashboard-profile' !== $error->getMessage() ) {
-		$failures[] = 'valid profile details should be saved and return to My Profile';
+	if ( 'redirect:https://example.test/role-dashboard/?advit_profile_status=phone_pending#advit-dashboard-profile' !== $error->getMessage() ) {
+		$failures[] = 'phone changes should remain pending and return to My Profile';
 	}
 }
 if (
 	'Updated Teacher' !== $GLOBALS['advit_test_user_update']['display_name']
-	|| '+977 9800000000' !== $GLOBALS['advit_test_user_meta']['advit_phone']
 	|| 'Kathmandu' !== $GLOBALS['advit_test_user_meta']['advit_address']
 	|| isset( $GLOBALS['advit_test_user_update']['user_email'] )
+	|| '+977 9800000000' !== ( $GLOBALS['advit_test_user_meta']['advit_pending_phone'] ?? '' )
 ) {
-	$failures[] = 'profile saves should update name, phone, and address without changing email';
+	$failures[] = 'profile saves should update name and address immediately, while queueing phone changes for verification';
+}
+
+$_POST['full_name'] = 'Updated Teacher Again';
+$_POST['address'] = 'Pokhara, Nepal';
+try {
+	Advit_Portals::handle_save_profile();
+	$failures[] = 'editing a saved profile should redirect back to My Profile';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/role-dashboard/?advit_profile_status=phone_pending#advit-dashboard-profile' !== $error->getMessage() ) {
+		$failures[] = 'editing an existing profile should complete and keep the pending-phone notice';
+	}
+}
+if ( 'Pokhara, Nepal' !== $GLOBALS['advit_test_user_meta']['advit_address'] ) {
+	$failures[] = 'a later profile edit should replace the previously saved address';
+}
+
+$GLOBALS['advit_test_user']->roles = array( 'advit_student' );
+unset( $GLOBALS['advit_test_user_meta']['advit_pending_phone'] );
+$_POST = array( 'advit_profile_photo_nonce' => 'valid' );
+$_FILES = array(
+	'profile_photo' => array(
+		'error' => UPLOAD_ERR_OK,
+		'size' => 1000,
+		'tmp_name' => 'student-profile.png',
+		'name' => 'student-profile.png',
+	),
+);
+try {
+	Advit_Portals::handle_upload_profile_photo();
+	$failures[] = 'student photo upload should redirect after saving';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/dashboard?advit_profile_photo=uploaded' !== $error->getMessage() ) {
+		$failures[] = 'student photo upload should save to the student record';
+	}
+}
+$student_photo_saved = false;
+foreach ( $GLOBALS['wpdb']->updates as $student_update ) {
+	if ( isset( $student_update['data']['profile_picture'] ) && 77 === $student_update['data']['profile_picture'] ) {
+		$student_photo_saved = true;
+	}
+}
+if ( ! $student_photo_saved ) {
+	$failures[] = 'student profile photo should update the dashboard student record';
+}
+if ( 77 !== $GLOBALS['wpdb']->student_photo ) {
+	$failures[] = 'student photo upload should be verified against the saved student record';
+}
+
+$GLOBALS['wpdb']->fail_student_photo_update = true;
+$GLOBALS['advit_test_upload_attachment_id'] = 78;
+$_POST = array( 'advit_profile_photo_nonce' => 'valid' );
+$_FILES = array(
+	'profile_photo' => array(
+		'error' => UPLOAD_ERR_OK,
+		'size' => 1000,
+		'tmp_name' => 'student-profile-retry.png',
+		'name' => 'student-profile-retry.png',
+	),
+);
+try {
+	Advit_Portals::handle_upload_profile_photo();
+	$failures[] = 'a student photo that fails database verification should not report success';
+} catch ( RuntimeException $error ) {
+	if ( '500:Your profile photo could not be saved to the student record. Please try again or contact the ADVIT office.' !== $error->getMessage() ) {
+		$failures[] = 'a failed student photo update should return a clear save error';
+	}
+}
+if ( 77 !== $GLOBALS['wpdb']->student_photo || ! in_array( 78, $GLOBALS['advit_test_deleted_attachments'], true ) ) {
+	$failures[] = 'a failed student photo update should preserve the saved photo and remove the unsaved upload';
+}
+$GLOBALS['wpdb']->fail_student_photo_update = false;
+
+$_POST = array(
+	'advit_profile_nonce' => 'valid',
+	'full_name' => 'Student Name',
+	'phone' => '9800000000',
+	'address' => 'Lalitpur',
+);
+try {
+	Advit_Portals::handle_save_profile();
+	$failures[] = 'student profile should redirect after saving';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/student-dashboard/?advit_profile_status=updated#advit-dashboard-profile' !== $error->getMessage() ) {
+		$failures[] = 'an unchanged student phone should not trigger phone verification';
+	}
+}
+$student_address_saved = false;
+foreach ( $GLOBALS['wpdb']->updates as $student_update ) {
+	if ( isset( $student_update['data']['address'] ) && 'Lalitpur' === $student_update['data']['address'] ) {
+		$student_address_saved = true;
+	}
+}
+if (
+	'9800000000' !== $GLOBALS['advit_test_user_meta']['advit_phone']
+	|| ! $student_address_saved
+	|| 'Lalitpur' !== $GLOBALS['wpdb']->student_address
+	|| ! $GLOBALS['wpdb']->student_phone_queried
+) {
+	$failures[] = 'student profile edits should update student-table data and compare the saved phone number';
+}
+
+$GLOBALS['wpdb']->fail_student_address_update = true;
+$_POST['full_name'] = 'Student Name After Failed Save';
+$_POST['address'] = 'Pokhara';
+try {
+	Advit_Portals::handle_save_profile();
+	$failures[] = 'a student address that fails database verification should not report success';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/student-dashboard/?advit_profile_status=error#advit-dashboard-profile' !== $error->getMessage() ) {
+		$failures[] = 'a failed student address update should return an explicit error status';
+	}
+}
+if ( 'Lalitpur' !== $GLOBALS['wpdb']->student_address ) {
+	$failures[] = 'a failed student address update should leave the previously saved address intact';
 }
 
 if ( $failures ) {
@@ -288,4 +535,4 @@ if ( $failures ) {
 	exit( 1 );
 }
 
-echo "6 profile photo and dashboard profile checks passed." . PHP_EOL;
+echo "Profile photo and dashboard profile checks passed." . PHP_EOL;

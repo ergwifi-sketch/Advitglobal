@@ -200,6 +200,16 @@ advit_assert( '+977 9833333333' === $contact_settings['package_whatsapp'], 'Pack
 advit_assert( 'https://wa.me/9779811111111' === $contact_settings['whatsapp_url'], 'WhatsApp profile URL is editable and sanitized' );
 $home_defaults = Advit_Website_Schema::get_defaults()['home_sections'];
 advit_assert( ! empty( $home_defaults['statistics']['enabled'] ) && 1 === $home_defaults['statistics']['order'], 'Homepage statistics are enabled by default and included in section ordering' );
+advit_assert( ! empty( $home_defaults['pte_packages']['enabled'] ) && 2 === $home_defaults['pte_packages']['order'], 'PTE packages are enabled and ordered immediately after homepage statistics' );
+$pte_package_controls = Advit_Website_Schema::sanitize_home_sections(
+	array(
+		'pte_packages' => array(
+			'enabled' => '0',
+			'order' => '5',
+		),
+	)
+);
+advit_assert( false === $pte_package_controls['pte_packages']['enabled'] && 5 === $pte_package_controls['pte_packages']['order'], 'PTE package section visibility and position are editable' );
 $statistics_controls = Advit_Website_Schema::sanitize_home_sections(
 	array(
 		'statistics' => array(
@@ -642,6 +652,7 @@ $GLOBALS['advit_test_options'] = array(
 $refreshed = Advit_Website_Store::get_all();
 advit_assert( 'My saved headline' === $refreshed['hero']['headline'], 'Stale settings cache refresh preserves saved custom copy' );
 advit_assert( 'Duolingo English Test Preparation' === $refreshed['pages']['duolingo']['title'], 'Empty stored page settings refill from current defaults' );
+advit_assert( ! empty( $refreshed['home_sections']['pte_packages']['enabled'] ) && 2 === $refreshed['home_sections']['pte_packages']['order'], 'Existing site settings receive the new PTE package section default' );
 
 $GLOBALS['advit_test_options'] = array(
 	Advit_Website_Store::OPTION_KEY => array(

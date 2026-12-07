@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 28;
+	public const SCHEMA_VERSION = 29;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -581,6 +581,14 @@ class Advit_Website_Schema {
 					'students_source'         => 'automatic',
 					'students_manual_value'   => 5000,
 					'students_label'          => 'STUDENTS',
+				),
+				'pte_packages'     => array(
+					'enabled'      => true,
+					'order'        => 2,
+					'title'        => 'PTE Preparation Packages',
+					'body'         => '',
+					'button_label' => '',
+					'button_url'   => '',
 				),
 				'course_cards'     => array(
 					'enabled'      => true,
@@ -1468,6 +1476,9 @@ class Advit_Website_Schema {
 								'video_id' => $video_id,
 								'alt' => self::sanitize_field( $slide['alt'] ?? '', 'text', array( 'max_len' => 180 ) ),
 								'caption' => self::sanitize_field( $slide['caption'] ?? '', 'text', array( 'max_len' => 180 ) ),
+								'cta_label' => self::sanitize_field( $slide['cta_label'] ?? '', 'text', array( 'max_len' => 60 ) ),
+								'cta_url' => self::sanitize_field( $slide['cta_url'] ?? '', 'url', array( 'max_len' => 500 ) ),
+								'whatsapp_number' => ( self::sanitize_number_list( $slide['whatsapp_number'] ?? '' )[0] ?? '' ),
 							);
 						}
 					}

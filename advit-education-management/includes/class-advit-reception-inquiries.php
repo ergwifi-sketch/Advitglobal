@@ -186,7 +186,7 @@ class Advit_Reception_Inquiries {
 				<?php endif; ?>
 			</div>
 			<p><?php esc_html_e( 'Website requests are added automatically. Track student contact details, course interest and date-wise follow-up notes here.', 'advit-ems' ); ?></p>
-			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry details saved.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $notice ) : ?><div class="advit-management-notice is-warning" role="alert"><?php esc_html_e( 'The inquiry was saved, but Super Admin could not be notified. Check that a Super Admin account is active and try again.', 'advit-ems' ); ?></div><?php elseif ( 'followup' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up note added.', 'advit-ems' ); ?></div><?php elseif ( 'scheduled' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up added to the schedule.', 'advit-ems' ); ?></div><?php elseif ( 'completed' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up marked complete.', 'advit-ems' ); ?></div><?php elseif ( 'archived' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry archived. Super Admin can restore it later.', 'advit-ems' ); ?></div><?php elseif ( 'restored' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry restored to the active list.', 'advit-ems' ); ?></div><?php endif; ?>
+			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Inquiry updated successfully.', 'advit-ems' ); ?></div><?php elseif ( 'created' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'New student inquiry added successfully.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $notice ) : ?><div class="advit-management-notice is-warning" role="alert"><?php esc_html_e( 'The inquiry was saved, but Super Admin could not be notified. Check that a Super Admin account is active and try again.', 'advit-ems' ); ?></div><?php elseif ( 'followup' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up note added.', 'advit-ems' ); ?></div><?php elseif ( 'scheduled' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up added to the schedule.', 'advit-ems' ); ?></div><?php elseif ( 'completed' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up marked complete.', 'advit-ems' ); ?></div><?php elseif ( 'archived' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry archived. Super Admin can restore it later.', 'advit-ems' ); ?></div><?php elseif ( 'restored' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry restored to the active list.', 'advit-ems' ); ?></div><?php endif; ?>
 
 			<?php if ( ! $view_archived ) : ?>
 				<details class="advit-management-form advit-inquiry-quick-add" <?php echo $editing ? 'open' : ''; ?>>
@@ -227,7 +227,7 @@ class Advit_Reception_Inquiries {
 							<?php foreach ( $rows as $row ) : ?>
 								<?php $followups = $followups_by_inquiry[ (int) $row->id ] ?? array(); ?>
 								<tr>
-									<td><strong><?php echo esc_html( $row->full_name ); ?></strong><br><span><?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $row->inquiry_date ) ) ); ?></span><br><small class="advit-lead-source"><?php echo esc_html( $sources[ $row->source ] ?? $sources['other'] ); ?></small></td>
+									<td><strong><?php echo esc_html( $row->full_name ); ?></strong><br><span><?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $row->inquiry_date ) ) ); ?></span><br><small class="advit-lead-source"><?php echo esc_html( $sources[ $row->source ] ?? $sources['other'] ); ?></small><br><small class="advit-lead-updated"><?php echo esc_html( sprintf( __( 'Updated %s', 'advit-ems' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( (string) $row->updated_at ), wp_timezone() ) ) ); ?></small></td>
 									<td><a href="tel:<?php echo esc_attr( preg_replace( '/[^0-9+]/', '', $row->phone ) ); ?>"><?php echo esc_html( $row->phone ); ?></a><?php if ( '' !== $row->email ) : ?><br><a href="mailto:<?php echo esc_attr( $row->email ); ?>"><?php echo esc_html( $row->email ); ?></a><?php endif; ?><?php if ( '' !== $row->contact_time ) : ?><br><small><?php echo esc_html( $row->contact_time ); ?></small><?php endif; ?></td>
 									<td><?php echo esc_html( $row->course_interest ?: '—' ); ?><br><small><?php echo esc_html( self::mode_label( $row->class_mode ) ); ?></small></td>
 									<td><span class="advit-management-badge is-<?php echo esc_attr( sanitize_html_class( $row->status ) ); ?>"><?php echo esc_html( $statuses[ $row->status ] ?? $statuses['new'] ); ?></span><?php if ( '' !== trim( (string) $row->remarks ) ) : ?><p><?php echo esc_html( $row->remarks ); ?></p><?php endif; ?></td>
@@ -322,10 +322,10 @@ class Advit_Reception_Inquiries {
 		?>
 		<div class="advit-crm-overview" aria-label="<?php esc_attr_e( 'Admission CRM overview', 'advit-ems' ); ?>">
 			<div class="advit-crm-kpis">
-				<article><span class="advit-crm-kpi-icon is-blue" aria-hidden="true">▣</span><span><small><?php esc_html_e( 'Active leads', 'advit-ems' ); ?></small><strong><?php echo esc_html( number_format_i18n( $crm['total'] ) ); ?></strong></span></article>
-				<article><span class="advit-crm-kpi-icon is-orange" aria-hidden="true">↗</span><span><small><?php esc_html_e( 'Added this month', 'advit-ems' ); ?></small><strong><?php echo esc_html( number_format_i18n( $crm['new_this_month'] ) ); ?></strong></span></article>
-				<article><span class="advit-crm-kpi-icon is-gold" aria-hidden="true">▤</span><span><small><?php esc_html_e( 'Applications in progress', 'advit-ems' ); ?></small><strong><?php echo esc_html( number_format_i18n( $application_count ) ); ?></strong></span></article>
-				<article><span class="advit-crm-kpi-icon is-red" aria-hidden="true">◷</span><span><small><?php esc_html_e( 'Overdue follow-ups', 'advit-ems' ); ?></small><strong><?php echo esc_html( number_format_i18n( $crm['overdue'] ) ); ?></strong></span></article>
+				<article><span class="advit-crm-kpi-icon is-blue" aria-hidden="true">▣</span><span><small><?php esc_html_e( 'Active leads', 'advit-ems' ); ?></small><strong data-advit-live-kpi="total"><?php echo esc_html( number_format_i18n( $crm['total'] ) ); ?></strong></span></article>
+				<article><span class="advit-crm-kpi-icon is-orange" aria-hidden="true">↗</span><span><small><?php esc_html_e( 'Added this month', 'advit-ems' ); ?></small><strong data-advit-live-kpi="month"><?php echo esc_html( number_format_i18n( $crm['new_this_month'] ) ); ?></strong></span></article>
+				<article><span class="advit-crm-kpi-icon is-gold" aria-hidden="true">▤</span><span><small><?php esc_html_e( 'Applications in progress', 'advit-ems' ); ?></small><strong data-advit-live-kpi="applications"><?php echo esc_html( number_format_i18n( $application_count ) ); ?></strong></span></article>
+				<article><span class="advit-crm-kpi-icon is-red" aria-hidden="true">◷</span><span><small><?php esc_html_e( 'Overdue follow-ups', 'advit-ems' ); ?></small><strong data-advit-live-kpi="overdue"><?php echo esc_html( number_format_i18n( $crm['overdue'] ) ); ?></strong></span></article>
 			</div>
 
 			<div class="advit-crm-visuals">
@@ -430,7 +430,7 @@ class Advit_Reception_Inquiries {
 		advit_audit( $id ? 'reception_inquiry_updated' : 'reception_inquiry_created', 'inquiries', $record_id, array( 'status' => $status, 'inquiry_date' => $date ) );
 		if ( 0 === $id ) {
 			$notified = Advit_Reception_Workspace::notify_super_admins_new_inquiry( $name, $course );
-			self::redirect( $notified ? 'saved' : 'notification_failed' );
+			self::redirect( $notified ? 'created' : 'notification_failed' );
 		}
 		self::redirect( 'saved' );
 	}

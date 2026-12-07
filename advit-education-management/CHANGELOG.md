@@ -1,5 +1,58 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.73]
+### Added
+- Add configurable dashboard notification sounds with four built-in tones, global on/off, and custom audio upload from the ADVIT EMS admin screen.
+
+## [1.9.72]
+### Fixed
+- Show live unread-message badges in the Reception/Super Admin sidebar and notification bell without automatically opening a new conversation.
+
+## [1.9.71]
+### Fixed
+- Keep the recurring missing-base-salary reminder visible in Payroll without turning it into a toast on every dashboard load.
+
+## [1.9.70]
+### Fixed
+- Submit message deletion and conversation clearing as normal confirmed forms so the generic AJAX handler cannot show a false failure after a successful delete.
+
+## [1.9.69]
+### Improved
+- Collapse the conversation preview and new-message form while a thread is open, leaving one active chat history and reply composer.
+- Align sent and received messages as separate chat bubbles.
+
+## [1.9.68]
+### Added
+- Display each user's saved address beneath their name in the shared dashboard sidebar, including student-record addresses.
+
+## [1.9.67]
+### Fixed
+- Require an explicit saved-message status and thread ID before showing a successful message-send confirmation.
+- Show Reception’s latest conversation by default and open newly received message threads from live dashboard updates.
+- Keep custom-role `admin-post.php` submissions working by sanitizing the script basename rather than the full path, so profile and message handlers execute.
+
+## [1.9.66]
+### Fixed
+- Removed the duplicate Reception/Super Admin profile accordion toggle so the profile panel opens and closes consistently.
+- Verify student address writes against the saved student record before reporting a successful profile update.
+- Allow secure image/video message attachments for authorized Reception and Super Admin accounts without requiring the separate Media Library upload capability; clean up files when a message cannot be saved.
+
+## [1.9.65]
+### Fixed
+- Fixed profile address and photo saves across student and staff dashboards; added a Media Library photo selector for authorized users.
+- Restored the active dashboard section and expanded payroll details after form submissions across all dashboards.
+
+## [1.9.64]
+### Added
+- Added PTE Preparation Packages to homepage section visibility and up/down ordering controls.
+
+## [1.9.63]
+### Added
+- Added dashboard notifications for student class meeting links and staff calendar events, with optional meeting URLs in staff meetings.
+- Added expense edit and soft-delete actions with Super Admin dashboard and email summaries.
+- Added profile phone verification requests and clearer dashboard action feedback.
+- Improved inquiry and Reception messaging notifications, history, and attachment handling.
+
 ## [1.9.62]
 ### Added
 - Added a separate dashboard-configurable WhatsApp number for course/package cards while preserving the floating WhatsApp contact list.

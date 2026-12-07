@@ -17,8 +17,24 @@ class WP_Post {
 	public int $object_id = 0;
 	public array $classes = array();
 	public string $title = '';
+	public string $url = '';
+	public bool $current = false;
+	public bool $current_item_parent = false;
+	public bool $current_item_ancestor = false;
 }
 
+function is_front_page(): bool {
+	return (bool) ( $GLOBALS['advit_test_is_front_page'] ?? false );
+}
+function home_url( string $path = '/' ): string {
+	return 'https://example.test' . $path;
+}
+function wp_parse_url( string $url, int $component = -1 ) {
+	return parse_url( $url, $component );
+}
+function untrailingslashit( string $value ): string {
+	return rtrim( $value, '/' );
+}
 function add_action( ...$args ): void {}
 function add_filter( ...$args ): void {}
 function get_template_directory(): string {
@@ -112,6 +128,58 @@ $disabled_item->ID = 45;
 $disabled_attributes = advit_theme_nav_item_style_attributes( array( 'class' => 'menu-link' ), $disabled_item );
 if ( array( 'class' => 'menu-link' ) !== $disabled_attributes ) {
 	$failures[] = 'disabled per-item styles should leave menu attributes unchanged';
+}
+
+$GLOBALS['advit_test_is_front_page'] = true;
+$home = new WP_Post();
+$home->ID = 1;
+$home->url = home_url( '/' );
+$home->classes = array( 'menu-item', 'current-menu-item' );
+$home->current = true;
+$programs = new WP_Post();
+$programs->ID = 2;
+$programs->url = home_url( '/#programs' );
+$programs->classes = array( 'menu-item', 'current-menu-item' );
+$programs->current = true;
+$program_link = new WP_Post();
+$program_link->ID = 3;
+$program_link->menu_item_parent = 2;
+$program_link->url = home_url( '/#pte-preparation' );
+$program_link->classes = array( 'menu-item', 'current-menu-item' );
+$program_link->current = true;
+$tools = new WP_Post();
+$tools->ID = 4;
+$tools->url = home_url( '/free-mock-tests/' );
+$tools->classes = array( 'menu-item', 'current-menu-ancestor' );
+$tools->current_item_ancestor = true;
+$tools_link = new WP_Post();
+$tools_link->ID = 5;
+$tools_link->menu_item_parent = 4;
+$tools_link->url = home_url( '/#pte-learning-materials' );
+$tools_link->classes = array( 'menu-item', 'current-menu-item' );
+$tools_link->current = true;
+$about = new WP_Post();
+$about->ID = 6;
+$about->url = home_url( '/about-us/' );
+$about->classes = array( 'menu-item', 'current-menu-ancestor' );
+$about->current_item_ancestor = true;
+$about_link = new WP_Post();
+$about_link->ID = 7;
+$about_link->menu_item_parent = 6;
+$about_link->url = home_url( '/our-teachers/' );
+$about_link->classes = array( 'menu-item', 'current-menu-item' );
+$about_link->current = true;
+$normalized_items = advit_theme_clear_front_page_anchor_menu_state(
+	array( $home, $programs, $program_link, $tools, $tools_link, $about, $about_link ),
+	(object) array( 'theme_location' => 'primary' )
+);
+if (
+	! in_array( 'current-menu-item', $normalized_items[0]->classes, true )
+	|| in_array( 'current-menu-item', $normalized_items[1]->classes, true )
+	|| in_array( 'current-menu-ancestor', $normalized_items[3]->classes, true )
+	|| ! in_array( 'current-menu-ancestor', $normalized_items[5]->classes, true )
+) {
+	$failures[] = 'homepage section links should not highlight their parent menus while genuine current submenu pages remain active';
 }
 
 if ( $failures ) {

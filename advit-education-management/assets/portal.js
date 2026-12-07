@@ -13,6 +13,109 @@
 		}, 5500);
 	});
 
+	const feedbackKey = 'advit-dashboard-feedback';
+	const showDashboardToast = function (message, isError) {
+		const toast = document.createElement('div');
+		toast.className = 'advit-portal-toast advit-portal-toast--feedback' + (isError ? ' is-error' : '');
+		toast.setAttribute('role', isError ? 'alert' : 'status');
+		toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+		toast.textContent = message;
+		document.body.appendChild(toast);
+		window.setTimeout(function () {
+			toast.classList.add('is-dismissed');
+			window.setTimeout(function () { toast.remove(); }, 350);
+		}, 6000);
+	};
+	try {
+		const savedFeedback = window.sessionStorage.getItem(feedbackKey);
+		if (savedFeedback) {
+			window.sessionStorage.removeItem(feedbackKey);
+			const feedback = JSON.parse(savedFeedback);
+			if (feedback && feedback.message) showDashboardToast(String(feedback.message), Boolean(feedback.error));
+		}
+	} catch (error) {
+		console.warn('ADVIT dashboard feedback could not be restored.', error);
+	}
+	document.querySelectorAll('.advit-portal-dashboard .advit-management-notice, .advit-portal-dashboard .advit-profile-save-notice, .advit-portal-dashboard .advit-staff-calendar-notice').forEach(function (notice) {
+		if (notice.hasAttribute('data-advit-toast') || notice.hasAttribute('data-advit-no-toast') || notice.dataset.advitToastShown) return;
+		notice.dataset.advitToastShown = 'true';
+		const isWarning = notice.getAttribute('role') === 'alert' || notice.classList.contains('is-warning') || notice.classList.contains('is-error');
+		showDashboardToast(notice.textContent.trim(), isWarning);
+	});
+
+	document.addEventListener('submit', function (event) {
+		const form = event.target;
+		if (!(form instanceof HTMLFormElement) || event.defaultPrevented || form.target && '_self' !== form.target.toLowerCase()) return;
+		if (form.matches('.advit-profile-photo-form, .advit-dashboard-profile-form, .advit-message-delete, .advit-message-clear-form')) return;
+		const action = form.getAttribute('action') || '';
+		let actionUrl;
+		try {
+			actionUrl = new URL(action, window.location.href);
+		} catch (error) {
+			return;
+		}
+		if (actionUrl.origin !== window.location.origin || !/\/admin-post\.php$/.test(actionUrl.pathname)) return;
+		const submitter = event.submitter instanceof HTMLElement ? event.submitter : form.querySelector('button[type="submit"], input[type="submit"]');
+		if (submitter && submitter.disabled) return;
+		event.preventDefault();
+		const previousDisabled = submitter ? submitter.disabled : false;
+		if (submitter) {
+			submitter.disabled = true;
+			submitter.setAttribute('aria-busy', 'true');
+			submitter.classList.add('is-processing');
+		}
+		const progress = document.createElement('span');
+		progress.className = 'advit-button-progress';
+		progress.textContent = 'Processing…';
+		if (submitter) submitter.insertAdjacentElement('afterend', progress);
+
+		fetch(actionUrl.href, {
+			method: (form.method || 'POST').toUpperCase(),
+			body: (function () {
+				const formData = new FormData(form);
+				if (submitter && submitter.name) formData.append(submitter.name, submitter.value);
+				return formData;
+			})(),
+			credentials: 'same-origin',
+			redirect: 'follow'
+		}).then(function (response) {
+			if (!response.ok || !response.redirected || !response.url) {
+				throw new Error('The request could not be confirmed. Please review the form and try again.');
+			}
+			const destination = new URL(response.url);
+			if (form.matches('.advit-message-compose-form, .advit-message-reply-form')) {
+				const messageStatus = destination.searchParams.get('advit_message_notice');
+				const messageThread = Number(destination.searchParams.get('advit_message_thread') || 0);
+				if (!['sent', 'notification_failed'].includes(messageStatus) || messageThread < 1) {
+					throw new Error('Message saving could not be confirmed. Check the conversation before trying again.');
+				}
+			}
+			const failureValues = ['failed', 'partial', 'error', 'invalid', 'denied', 'rejected'];
+			const hasFailureNotice = Array.from(destination.searchParams.values()).some(function (value) {
+				return failureValues.includes(value.toLowerCase());
+			});
+			const hasExplicitStatus = Array.from(destination.searchParams.keys()).some(function (key) {
+				return /(notice|status|result|success)/i.test(key);
+			});
+			if (!hasFailureNotice && !hasExplicitStatus) {
+				try {
+					window.sessionStorage.setItem(feedbackKey, JSON.stringify({ message: 'Your request was completed successfully.', error: false }));
+				} catch (error) {
+					console.warn('ADVIT dashboard feedback could not be saved.', error);
+				}
+			}
+			window.location.assign(response.url);
+		}).catch(function (error) {
+			if (submitter) {
+				submitter.disabled = previousDisabled;
+				submitter.removeAttribute('aria-busy');
+				submitter.classList.remove('is-processing');
+			}
+			progress.remove();
+			showDashboardToast(error instanceof Error ? error.message : 'The request could not be completed. Please try again.', true);
+		});
+	}, true);
+
 	const dashboardScrollStateKey = 'advit-dashboard-scroll-state';
 	const readDashboardScrollState = function () {
 		try {
@@ -67,12 +170,15 @@
 				if (
 					state.path === window.location.pathname
 					&& Date.now() - state.savedAt < 30000
-					&& !window.location.hash
 				) {
 					window.requestAnimationFrame(function () {
 						const target = state.targetId ? document.getElementById(state.targetId) : null;
 						let top = Number.isFinite(state.scrollY) ? Math.max(0, state.scrollY) : 0;
 						if (target && dashboard.contains(target)) {
+							const sectionDetails = Array.from(target.querySelectorAll('details'));
+							(state.openDetails || []).forEach(function (index) {
+								if (sectionDetails[index]) sectionDetails[index].open = true;
+							});
 							expandDashboardTarget(target, dashboard);
 							if (Number.isFinite(state.targetOffset)) {
 								top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - state.targetOffset);
@@ -94,11 +200,19 @@
 			const form = event.target;
 			if (!(form instanceof HTMLFormElement) || (form.target && '_self' !== form.target.toLowerCase())) return;
 			const target = form.closest('.advit-portal-card[id], .advit-management-panel[id]') || form.closest('[id]');
+			const openDetails = [];
+			let detail = form.closest('details');
+			while (detail && target && target.contains(detail)) {
+				const detailIndex = Array.from(target.querySelectorAll('details')).indexOf(detail);
+				if (detailIndex >= 0) openDetails.push(detailIndex);
+				detail = detail.parentElement.closest('details');
+			}
 			const state = {
 				path: window.location.pathname,
 				scrollY: window.scrollY,
 				targetId: target && dashboard.contains(target) ? target.id : '',
 				targetOffset: target && dashboard.contains(target) ? target.getBoundingClientRect().top : 0,
+				openDetails: openDetails,
 				savedAt: Date.now()
 			};
 			saveDashboardScrollState(state);
@@ -107,6 +221,106 @@
 
 	document.querySelectorAll('[data-advit-message-history]').forEach(function (history) {
 		history.scrollTop = history.scrollHeight;
+	});
+
+	if (typeof window.advitReceptionLive === 'object') {
+		let liveSignature = '';
+		let liveLatestMessage = '';
+		const livePoll = async function () {
+			const body = new URLSearchParams({
+				action: 'advit_reception_live_status',
+				nonce: window.advitReceptionLive.nonce
+			});
+			try {
+				const response = await fetch(window.advitReceptionLive.ajaxUrl, {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+					body: body.toString()
+				});
+				const payload = await response.json();
+				if (!payload || !payload.success) return;
+				const data = payload.data || {};
+				const nextSignature = [data.latest_message, data.latest_inquiry, data.latest_notification].map(String).join('|');
+				if ('' !== liveSignature && liveSignature !== nextSignature) {
+					const latestThread = Number(data.latest_unread_thread || 0);
+					const latestMessage = String(data.latest_message || '');
+					const newMessageArrived = latestThread > 0 && latestMessage !== liveLatestMessage;
+					if (newMessageArrived) {
+						const notificationSound = window.AdvItNotificationSound;
+						if (notificationSound) {
+							notificationSound.play(window.advitReceptionLive.notificationSound || {});
+						}
+						const messageNavigation = document.querySelector('[data-advit-message-nav]');
+						if (messageNavigation) {
+							const destination = new URL(window.location.href);
+							destination.searchParams.delete('advit_message_notice');
+							destination.searchParams.set('advit_message_thread', String(latestThread));
+							destination.hash = 'advit-dashboard-messages';
+							messageNavigation.href = destination.href;
+							messageNavigation.setAttribute('data-advit-message-refresh', 'true');
+						}
+						showDashboardToast('New message received. Check the Reception messages menu.', false);
+					} else {
+						window.location.reload();
+						return;
+					}
+				}
+				liveSignature = nextSignature;
+				liveLatestMessage = String(data.latest_message || '');
+				const kpis = {
+					total: data.total_inquiries,
+					month: data.new_this_month,
+					applications: data.application_count,
+					overdue: data.overdue
+				};
+				Object.keys(kpis).forEach(function (key) {
+					document.querySelectorAll('[data-advit-live-kpi="' + key + '"]').forEach(function (element) {
+						element.textContent = Number(kpis[key] || 0).toLocaleString();
+					});
+				});
+				document.querySelectorAll('[data-advit-live-unread]').forEach(function (element) {
+					const unread = Number(data.unread_messages || 0);
+					element.hidden = unread < 1;
+					element.textContent = unread + ' unread';
+				});
+				document.querySelectorAll('[data-advit-live-message-count]').forEach(function (element) {
+					const unread = Number(data.unread_messages || 0);
+					element.hidden = unread < 1;
+					element.textContent = unread > 99 ? '99+' : String(unread);
+				});
+				const notificationCount = document.querySelector('.advit-dashboard-notification-count');
+				if (notificationCount) {
+					const unread = Number(data.unread_notifications || 0);
+					if (unread > 0) {
+						notificationCount.textContent = unread > 99 ? '99+' : String(unread);
+						notificationCount.hidden = false;
+					} else {
+						notificationCount.hidden = true;
+					}
+				}
+				const notificationSummary = document.querySelector('.advit-dashboard-notifications > summary');
+				if (notificationSummary) {
+					const unread = Number(data.unread_notifications || 0);
+					const labelTemplate = notificationSummary.getAttribute('data-advit-notification-label') || 'Notifications, %d unread';
+					notificationSummary.setAttribute('aria-label', labelTemplate.replace('%d', String(unread)));
+				}
+			} catch (error) {
+				console.warn('ADVIT live dashboard update could not be loaded.', error);
+			}
+		};
+		livePoll();
+		window.setInterval(livePoll, 15000);
+	}
+
+	document.addEventListener('click', function (event) {
+		const messageNavigation = event.target instanceof Element
+			? event.target.closest('[data-advit-message-nav][data-advit-message-refresh="true"]')
+			: null;
+		if (!messageNavigation) return;
+		event.preventDefault();
+		window.history.replaceState(null, '', messageNavigation.href);
+		window.location.reload();
 	});
 
 	document.querySelectorAll('.advit-portal-dashboard .advit-dashboard-main').forEach(function (dashboard) {
@@ -118,7 +332,11 @@
 				const header = Array.from(card.children).find(function (child) {
 					return child.matches('.advit-management-heading, h2');
 				});
-				if (!header || card.classList.contains('advit-dashboard-section-ready')) return;
+				if (
+					!header
+					|| card.classList.contains('advit-dashboard-profile-card')
+					|| card.classList.contains('advit-dashboard-section-ready')
+				) return;
 
 				disclosureIndex += 1;
 				const body = document.createElement('div');
@@ -360,7 +578,8 @@
 			const maxBytes = Number(input.dataset.maxBytes || 5 * 1024 * 1024);
 			const maxSize = input.dataset.maxSize || '5 MB';
 			if (!file) return;
-			if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+			const extension = file.name.split('.').pop().toLowerCase();
+			if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension) || (file.type && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
 				if (status) status.textContent = 'Choose a JPG, PNG, or WebP image.';
 				input.value = '';
 				return;
@@ -370,6 +589,8 @@
 				input.value = '';
 				return;
 			}
+			const attachmentId = form && form.querySelector('[data-profile-photo-id]');
+			if (attachmentId) attachmentId.value = '';
 			const previewUrl = URL.createObjectURL(file);
 			document.querySelectorAll('[data-profile-photo-preview]').forEach(function (preview) {
 				preview.src = previewUrl;
@@ -386,6 +607,47 @@
 					form.submit();
 				}
 			}
+		});
+	});
+
+	document.querySelectorAll('[data-profile-photo-library]').forEach(function (button) {
+		button.addEventListener('click', function () {
+			const form = button.closest('.advit-profile-photo-form');
+			const status = form && form.querySelector('[data-profile-photo-status]');
+			const input = form && form.querySelector('[data-profile-photo-input]');
+			const attachmentId = form && form.querySelector('[data-profile-photo-id]');
+			if (!form || !window.wp || !window.wp.media || !attachmentId) {
+				if (status) status.textContent = 'The Media Library is unavailable. Upload an image from your device instead.';
+				return;
+			}
+
+			const frame = window.wp.media({
+				title: 'Choose a profile photo',
+				button: { text: 'Use as profile photo' },
+				library: { type: 'image' },
+				multiple: false
+			});
+			frame.on('select', function () {
+				const selected = frame.state().get('selection').first();
+				const attachment = selected && selected.toJSON();
+				if (!attachment || !['image/jpeg', 'image/png', 'image/webp'].includes(attachment.mime)) {
+					if (status) status.textContent = 'Choose a JPG, PNG, or WebP image.';
+					return;
+				}
+				attachmentId.value = String(attachment.id);
+				if (input) input.value = '';
+				const imageUrl = attachment.sizes && attachment.sizes.thumbnail ? attachment.sizes.thumbnail.url : attachment.url;
+				document.querySelectorAll('[data-profile-photo-preview]').forEach(function (preview) {
+					preview.src = imageUrl;
+					preview.hidden = false;
+					const fallback = preview.parentNode && preview.parentNode.querySelector('[data-profile-photo-fallback]');
+					if (fallback) fallback.hidden = true;
+				});
+				if (status) status.textContent = 'Saving selected photo…';
+				if (typeof form.requestSubmit === 'function') form.requestSubmit();
+				else form.submit();
+			});
+			frame.open();
 		});
 	});
 
@@ -512,7 +774,7 @@
 		const status = pushControls.querySelector('[data-advit-staff-push-status]');
 		const strings = pushConfig.strings || {};
 		const expectedWorkerUrl = new URL(pushConfig.serviceWorkerUrl, window.location.href).href;
-		let audioContext = null;
+		const notificationSound = window.AdvItNotificationSound;
 
 		const setStatus = function (message, isError) {
 			if (!status) return;
@@ -571,36 +833,10 @@
 			return bytes;
 		};
 
-		const prepareAudio = function () {
-			const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-			if (!AudioContextConstructor) return Promise.resolve(false);
-			try {
-				audioContext = audioContext || new AudioContextConstructor();
-				return audioContext.resume().then(function () {
-					return true;
-				}).catch(function () {
-					return false;
-				});
-			} catch (error) {
-				return Promise.resolve(false);
-			}
-		};
-
 		const playNotificationSound = function () {
-			if (!audioContext || audioContext.state !== 'running' || document.visibilityState !== 'visible') return;
-			const oscillator = audioContext.createOscillator();
-			const gain = audioContext.createGain();
-			const startAt = audioContext.currentTime;
-			oscillator.type = 'sine';
-			oscillator.frequency.setValueAtTime(660, startAt);
-			oscillator.frequency.setValueAtTime(880, startAt + 0.1);
-			gain.gain.setValueAtTime(0.0001, startAt);
-			gain.gain.exponentialRampToValueAtTime(0.12, startAt + 0.015);
-			gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.22);
-			oscillator.connect(gain);
-			gain.connect(audioContext.destination);
-			oscillator.start(startAt);
-			oscillator.stop(startAt + 0.23);
+			if (notificationSound && window.advitReceptionLive) {
+				notificationSound.play(window.advitReceptionLive.notificationSound || {});
+			}
 		};
 
 		if (!pushConfig.ready) {
@@ -629,7 +865,7 @@
 			if (enableButton) {
 				enableButton.addEventListener('click', async function () {
 					setStatus('');
-					await prepareAudio();
+					if (notificationSound) notificationSound.unlock();
 					try {
 						if (Notification.permission === 'denied') {
 							throw new Error(strings.denied || 'Notifications are blocked for this website.');

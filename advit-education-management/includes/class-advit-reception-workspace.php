@@ -18,6 +18,9 @@ class Advit_Reception_Workspace {
 		add_action( 'admin_post_advit_reception_daily_save', array( __CLASS__, 'handle_daily_save' ) );
 		add_action( 'admin_post_advit_reception_message_send', array( __CLASS__, 'handle_message_send' ) );
 		add_action( 'admin_post_advit_reception_message_reply', array( __CLASS__, 'handle_message_reply' ) );
+		add_action( 'admin_post_advit_reception_message_delete', array( __CLASS__, 'handle_message_delete' ) );
+		add_action( 'admin_post_advit_reception_message_clear', array( __CLASS__, 'handle_message_clear' ) );
+		add_action( 'wp_ajax_advit_reception_live_status', array( __CLASS__, 'handle_live_status' ) );
 	}
 
 	public static function render_daily_register(): void {
@@ -183,6 +186,11 @@ class Advit_Reception_Workspace {
 			wp_die( esc_html__( 'The message inbox could not be loaded. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		$thread_id = isset( $_GET['advit_message_thread'] ) && is_scalar( $_GET['advit_message_thread'] ) ? absint( $_GET['advit_message_thread'] ) : 0;
+		$auto_selected_thread = false;
+		if ( 0 === $thread_id && ! $super_admin && ! empty( $threads ) ) {
+			$thread_id = (int) $threads[0]->thread_id;
+			$auto_selected_thread = true;
+		}
 		$thread = null;
 		$messages = array();
 		if ( $thread_id > 0 ) {
@@ -192,13 +200,15 @@ class Advit_Reception_Workspace {
 				: $wpdb->get_row( $wpdb->prepare( $root_sql . ' AND sender_id = %d', $thread_id, $user_id ) );
 			if ( $root ) {
 				$thread = $root;
-				$marked_read = $wpdb->update( $table, array( 'is_read' => 1 ), array( 'thread_id' => $thread_id, 'recipient_id' => $super_admin ? 0 : $user_id, 'is_read' => 0 ), array( '%d' ), array( '%d', '%d', '%d' ) );
-				if ( false === $marked_read ) {
-					error_log( 'ADVIT reception message read-state update failed: ' . $wpdb->last_error );
+				if ( ! $auto_selected_thread ) {
+					$marked_read = $wpdb->update( $table, array( 'is_read' => 1 ), array( 'thread_id' => $thread_id, 'recipient_id' => $super_admin ? 0 : $user_id, 'is_read' => 0 ), array( '%d' ), array( '%d', '%d', '%d' ) );
+					if ( false === $marked_read ) {
+						error_log( 'ADVIT reception message read-state update failed: ' . $wpdb->last_error );
+					}
 				}
 				$messages = $wpdb->get_results(
 					$wpdb->prepare(
-						"SELECT messages.id, messages.sender_id, messages.message, messages.created_at, users.display_name
+					"SELECT messages.id, messages.sender_id, messages.recipient_id, messages.message, messages.attachment_id, messages.is_read, messages.created_at, users.display_name
 						FROM {$table} messages LEFT JOIN {$wpdb->users} users ON users.ID = messages.sender_id
 						WHERE messages.thread_id = %d ORDER BY messages.id ASC",
 						$thread_id
@@ -222,28 +232,56 @@ class Advit_Reception_Workspace {
 		}
 		?>
 		<section class="advit-portal-card advit-reception-messages" id="advit-dashboard-messages">
-			<div class="advit-management-heading"><div><span class="advit-management-eyebrow"><?php esc_html_e( 'PRIVATE DASHBOARD MESSAGES', 'advit-ems' ); ?></span><h2><?php esc_html_e( 'Reception ↔ Super Admin messages', 'advit-ems' ); ?></h2></div><?php if ( $unread > 0 ) : ?><span class="advit-management-pill"><?php printf( esc_html__( '%d unread', 'advit-ems' ), $unread ); ?></span><?php endif; ?></div>
+			<div class="advit-management-heading"><div><span class="advit-management-eyebrow"><?php esc_html_e( 'PRIVATE DASHBOARD MESSAGES', 'advit-ems' ); ?></span><h2><?php esc_html_e( 'Reception ↔ Super Admin messages', 'advit-ems' ); ?></h2></div><span class="advit-management-pill" data-advit-live-unread <?php echo $unread > 0 ? '' : 'hidden'; ?>><?php printf( esc_html__( '%d unread', 'advit-ems' ), $unread ); ?></span></div>
 			<p><?php esc_html_e( 'Use this private inbox for internal Reception and Super Admin updates. Messages stay in the dashboard; no email is sent.', 'advit-ems' ); ?></p>
 			<?php
 			$message_notice = isset( $_GET['advit_message_notice'] ) && is_string( $_GET['advit_message_notice'] )
 				? sanitize_key( wp_unslash( $_GET['advit_message_notice'] ) )
 				: '';
 			?>
-			<?php if ( 'sent' === $message_notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Message sent. The conversation history is shown below.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $message_notice ) : ?><div class="advit-management-notice is-warning" role="status"><?php esc_html_e( 'Message saved, but the dashboard notification could not be created. Super Admin can still find the conversation in this inbox.', 'advit-ems' ); ?></div><?php endif; ?>
+			<?php if ( 'sent' === $message_notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Message sent. The conversation history is shown below.', 'advit-ems' ); ?></div><?php elseif ( 'deleted' === $message_notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Message deleted.', 'advit-ems' ); ?></div><?php elseif ( 'cleared' === $message_notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Conversation cleared.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $message_notice ) : ?><div class="advit-management-notice is-warning" role="status"><?php esc_html_e( 'Message saved, but the dashboard notification could not be created. Super Admin can still find the conversation in this inbox.', 'advit-ems' ); ?></div><?php endif; ?>
 			<div class="advit-message-layout">
-				<div class="advit-message-thread-list">
-					<h3><?php esc_html_e( 'Conversations', 'advit-ems' ); ?></h3>
+				<details class="advit-message-thread-list" <?php echo $thread && ! empty( $messages ) ? '' : 'open'; ?>>
+					<summary><?php esc_html_e( 'Conversations', 'advit-ems' ); ?></summary>
 					<?php if ( empty( $threads ) ) : ?><p><?php esc_html_e( 'No conversations yet.', 'advit-ems' ); ?></p><?php else : ?>
 						<ul><?php foreach ( $threads as $item ) : ?><li class="<?php echo (int) $item->thread_id === $thread_id ? 'is-selected' : ''; ?>"><a href="<?php echo esc_url( add_query_arg( 'advit_message_thread', (int) $item->thread_id ) . '#advit-dashboard-messages' ); ?>"><strong><?php echo esc_html( $super_admin ? (string) $item->sender_name . ' · ' . (string) $item->subject : (string) $item->subject ); ?></strong><?php if ( $super_admin ) : ?><span><?php echo esc_html( (string) $item->sender_name ); ?></span><?php endif; ?><span><?php echo esc_html( wp_trim_words( (string) $item->last_message, 14 ) ); ?></span><?php if ( (int) $item->unread_count > 0 ) : ?><small><?php printf( esc_html__( '%d unread', 'advit-ems' ), (int) $item->unread_count ); ?></small><?php endif; ?></a></li><?php endforeach; ?></ul>
 					<?php endif; ?>
-				</div>
+				</details>
 				<div class="advit-message-thread">
 					<?php if ( $thread && $messages ) : ?>
-						<h3><?php echo esc_html( (string) $thread->subject ); ?></h3>
-						<ol data-advit-message-history aria-label="<?php esc_attr_e( 'Conversation history', 'advit-ems' ); ?>"><?php foreach ( $messages as $message ) : ?><li class="<?php echo (int) $message->sender_id === $user_id ? 'is-mine' : ''; ?>"><strong><?php echo esc_html( (string) $message->display_name ); ?></strong><time><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( (string) $message->created_at ), wp_timezone() ) ); ?></time><p><?php echo nl2br( esc_html( (string) $message->message ) ); ?></p></li><?php endforeach; ?></ol>
-						<form class="advit-portal-form advit-message-reply-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<div class="advit-message-thread-heading"><h3><?php echo esc_html( (string) $thread->subject ); ?></h3><form class="advit-message-clear-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Clear this entire conversation? This cannot be undone.', 'advit-ems' ) ); ?>');"><?php wp_nonce_field( 'advit_reception_message_clear_' . (int) $thread->id ); ?><input type="hidden" name="action" value="advit_reception_message_clear"><input type="hidden" name="thread_id" value="<?php echo esc_attr( (string) $thread->id ); ?>"><button class="advit-management-link is-danger" type="submit"><?php esc_html_e( 'Clear conversation', 'advit-ems' ); ?></button></form></div>
+						<ol data-advit-message-history aria-label="<?php esc_attr_e( 'Conversation history', 'advit-ems' ); ?>"><?php foreach ( $messages as $message ) : ?>
+							<?php
+							$is_mine = (int) $message->sender_id === $user_id;
+							$attachment_id = (int) ( $message->attachment_id ?? 0 );
+							$attachment_url = $attachment_id > 0 ? wp_get_attachment_url( $attachment_id ) : '';
+							$attachment_type = $attachment_id > 0 ? (string) get_post_mime_type( $attachment_id ) : '';
+							?>
+							<li class="<?php echo $is_mine ? 'is-mine' : ''; ?>">
+								<strong><?php echo esc_html( (string) $message->display_name ); ?></strong>
+								<time><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( (string) $message->created_at ), wp_timezone() ) ); ?></time>
+								<?php if ( '' !== trim( (string) $message->message ) ) : ?><p><?php echo nl2br( esc_html( (string) $message->message ) ); ?></p><?php endif; ?>
+								<?php if ( '' !== $attachment_url ) : ?>
+									<div class="advit-message-attachment">
+										<?php if ( str_starts_with( $attachment_type, 'image/' ) ) : ?>
+											<a href="<?php echo esc_url( $attachment_url ); ?>" target="_blank" rel="noopener noreferrer"><img src="<?php echo esc_url( wp_get_attachment_image_url( $attachment_id, 'medium' ) ?: $attachment_url ); ?>" alt="<?php esc_attr_e( 'Message attachment', 'advit-ems' ); ?>"></a>
+										<?php elseif ( str_starts_with( $attachment_type, 'video/' ) ) : ?>
+											<video controls preload="metadata" src="<?php echo esc_url( $attachment_url ); ?>"></video>
+										<?php else : ?>
+											<a href="<?php echo esc_url( $attachment_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open attachment', 'advit-ems' ); ?></a>
+										<?php endif; ?>
+									</div>
+								<?php endif; ?>
+								<?php if ( $is_mine ) : ?><span class="advit-message-receipt" title="<?php echo (int) $message->is_read ? esc_attr__( 'Read', 'advit-ems' ) : esc_attr__( 'Sent', 'advit-ems' ); ?>"><?php echo (int) $message->is_read ? '✓✓' : '✓'; ?></span><?php endif; ?>
+								<?php if ( $is_mine || $super_admin ) : ?>
+									<form class="advit-message-delete" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Delete this message?', 'advit-ems' ) ); ?>');"><?php wp_nonce_field( 'advit_reception_message_delete_' . (int) $message->id ); ?><input type="hidden" name="action" value="advit_reception_message_delete"><input type="hidden" name="message_id" value="<?php echo esc_attr( (string) $message->id ); ?>"><input type="hidden" name="thread_id" value="<?php echo esc_attr( (string) $thread->id ); ?>"><button type="submit" aria-label="<?php esc_attr_e( 'Delete message', 'advit-ems' ); ?>">×</button></form>
+								<?php endif; ?>
+							</li>
+						<?php endforeach; ?></ol>
+						<form class="advit-portal-form advit-message-reply-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 							<?php wp_nonce_field( 'advit_reception_message_reply_' . (int) $thread->id ); ?><input type="hidden" name="action" value="advit_reception_message_reply"><input type="hidden" name="thread_id" value="<?php echo esc_attr( (string) $thread->id ); ?>">
-							<label><?php esc_html_e( 'Reply', 'advit-ems' ); ?><textarea name="message" rows="3" maxlength="4000" required></textarea></label>
+							<label><?php esc_html_e( 'Reply', 'advit-ems' ); ?><textarea name="message" rows="3" maxlength="4000"></textarea></label>
+							<label><?php esc_html_e( 'Image or video (optional)', 'advit-ems' ); ?><input type="file" name="attachment" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,video/ogg"></label>
 							<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Send reply', 'advit-ems' ); ?></button>
 						</form>
 					<?php else : ?>
@@ -252,12 +290,13 @@ class Advit_Reception_Workspace {
 				</div>
 			</div>
 			<?php if ( ! $super_admin ) : ?>
-				<details class="advit-management-form advit-message-compose" open>
+				<details class="advit-management-form advit-message-compose" <?php echo $thread && ! empty( $messages ) ? '' : 'open'; ?>>
 					<summary><?php esc_html_e( 'Start a message to Super Admin', 'advit-ems' ); ?></summary>
-					<form class="advit-portal-form advit-message-compose-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<form class="advit-portal-form advit-message-compose-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<?php wp_nonce_field( 'advit_reception_message_send' ); ?><input type="hidden" name="action" value="advit_reception_message_send">
 						<label><?php esc_html_e( 'Subject', 'advit-ems' ); ?><input name="subject" maxlength="160" required></label>
 						<label><?php esc_html_e( 'Message', 'advit-ems' ); ?><textarea name="message" rows="6" maxlength="4000" required></textarea></label>
+						<label><?php esc_html_e( 'Image or video (optional)', 'advit-ems' ); ?><input type="file" name="attachment" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,video/ogg"></label>
 						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Send message', 'advit-ems' ); ?></button>
 					</form>
 				</details>
@@ -416,24 +455,31 @@ class Advit_Reception_Workspace {
 		}
 		global $wpdb;
 		$table = $wpdb->prefix . 'advit_reception_messages';
+		$attachment_id = self::handle_message_attachment();
+		if ( is_wp_error( $attachment_id ) ) {
+			wp_die( esc_html( $attachment_id->get_error_message() ), '', array( 'response' => 400 ) );
+		}
 		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+			self::delete_orphaned_attachment( $attachment_id, $table );
 			wp_die( esc_html__( 'The message could not be started. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		$now = current_time( 'mysql' );
 		$inserted = $wpdb->insert(
 			$table,
-			array( 'thread_id' => 0, 'sender_id' => get_current_user_id(), 'recipient_id' => 0, 'subject' => $subject, 'message' => $message, 'is_read' => 0, 'created_at' => $now ),
-			array( '%d', '%d', '%d', '%s', '%s', '%d', '%s' )
+			array( 'thread_id' => 0, 'sender_id' => get_current_user_id(), 'recipient_id' => 0, 'subject' => $subject, 'message' => $message, 'attachment_id' => $attachment_id, 'is_read' => 0, 'created_at' => $now ),
+			array( '%d', '%d', '%d', '%s', '%s', '%d', '%d', '%s' )
 		);
 		$thread_id = (int) $wpdb->insert_id;
 		if ( false === $inserted || $thread_id < 1 || false === $wpdb->update( $table, array( 'thread_id' => $thread_id ), array( 'id' => $thread_id ), array( '%d' ), array( '%d' ) ) ) {
 			$error = $wpdb->last_error;
 			$wpdb->query( 'ROLLBACK' );
+			self::delete_orphaned_attachment( $attachment_id, $table );
 			error_log( 'ADVIT reception message creation failed: ' . $error );
 			wp_die( esc_html__( 'The message could not be saved. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		if ( false === $wpdb->query( 'COMMIT' ) ) {
 			$wpdb->query( 'ROLLBACK' );
+			self::delete_orphaned_attachment( $attachment_id, $table );
 			wp_die( esc_html__( 'The message could not be completed. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		$notifications_sent = true;
@@ -454,11 +500,15 @@ class Advit_Reception_Workspace {
 		$thread_id = isset( $_POST['thread_id'] ) && is_scalar( $_POST['thread_id'] ) ? absint( $_POST['thread_id'] ) : 0;
 		check_admin_referer( 'advit_reception_message_reply_' . $thread_id );
 		$message = self::post_message();
-		if ( $thread_id < 1 || '' === $message ) {
-			wp_die( esc_html__( 'Choose a conversation and enter a reply.', 'advit-ems' ), '', array( 'response' => 400 ) );
-		}
 		global $wpdb;
 		$table = $wpdb->prefix . 'advit_reception_messages';
+		$attachment_id = self::handle_message_attachment();
+		if ( is_wp_error( $attachment_id ) ) {
+			wp_die( esc_html( $attachment_id->get_error_message() ), '', array( 'response' => 400 ) );
+		}
+		if ( $thread_id < 1 || ( '' === $message && 0 === $attachment_id ) ) {
+			wp_die( esc_html__( 'Choose a conversation and enter a reply or add an attachment.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
 		$root = $wpdb->get_row( $wpdb->prepare( "SELECT id, sender_id, subject FROM {$table} WHERE id = %d AND thread_id = id AND recipient_id = 0", $thread_id ) );
 		if ( '' !== $wpdb->last_error ) {
 			error_log( 'ADVIT reception message authorization query failed: ' . $wpdb->last_error );
@@ -470,11 +520,12 @@ class Advit_Reception_Workspace {
 		$recipient_id = self::is_super_admin() ? (int) $root->sender_id : 0;
 		$inserted = $wpdb->insert(
 			$table,
-			array( 'thread_id' => $thread_id, 'sender_id' => get_current_user_id(), 'recipient_id' => $recipient_id, 'subject' => '', 'message' => $message, 'is_read' => 0, 'created_at' => current_time( 'mysql' ) ),
-			array( '%d', '%d', '%d', '%s', '%s', '%d', '%s' )
+			array( 'thread_id' => $thread_id, 'sender_id' => get_current_user_id(), 'recipient_id' => $recipient_id, 'subject' => '', 'message' => $message, 'attachment_id' => $attachment_id, 'is_read' => 0, 'created_at' => current_time( 'mysql' ) ),
+			array( '%d', '%d', '%d', '%s', '%s', '%d', '%d', '%s' )
 		);
 		if ( false === $inserted ) {
 			error_log( 'ADVIT reception message reply failed: ' . $wpdb->last_error );
+			self::delete_orphaned_attachment( $attachment_id, $table );
 			wp_die( esc_html__( 'Your reply could not be saved. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		if ( self::is_super_admin() ) {
@@ -490,6 +541,179 @@ class Advit_Reception_Workspace {
 		}
 		advit_audit( 'reception_message_replied', 'inquiries', $thread_id );
 		self::redirect( $notification_sent ? 'sent' : 'notification_failed', 'advit_message_notice', 'advit-dashboard-messages', array( 'advit_message_thread' => $thread_id ) );
+	}
+
+	public static function handle_message_delete(): void {
+		if ( ! self::is_receptionist() && ! self::is_super_admin() ) {
+			wp_die( esc_html__( 'You cannot delete messages.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$message_id = isset( $_POST['message_id'] ) ? absint( $_POST['message_id'] ) : 0;
+		$thread_id = isset( $_POST['thread_id'] ) ? absint( $_POST['thread_id'] ) : 0;
+		check_admin_referer( 'advit_reception_message_delete_' . $message_id );
+		global $wpdb;
+		$table = $wpdb->prefix . 'advit_reception_messages';
+		$message = $wpdb->get_row( $wpdb->prepare( "SELECT id, thread_id, sender_id, attachment_id FROM {$table} WHERE id = %d AND thread_id = %d", $message_id, $thread_id ) );
+		if ( ! $message ) {
+			wp_die( esc_html__( 'This message is no longer available.', 'advit-ems' ), '', array( 'response' => 404 ) );
+		}
+		if ( self::is_receptionist() && (int) $message->sender_id !== get_current_user_id() ) {
+			wp_die( esc_html__( 'Reception can delete only messages sent from its own account.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$deleted = $wpdb->delete( $table, array( 'id' => $message_id, 'thread_id' => $thread_id ), array( '%d', '%d' ) );
+		if ( false === $deleted ) {
+			wp_die( esc_html__( 'The message could not be deleted.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		self::delete_orphaned_attachment( (int) $message->attachment_id, $table );
+		advit_audit( 'reception_message_deleted', 'inquiries', $message_id );
+		self::redirect( 'deleted', 'advit_message_notice', 'advit-dashboard-messages', array( 'advit_message_thread' => $thread_id ) );
+	}
+
+	public static function handle_message_clear(): void {
+		if ( ! self::is_receptionist() && ! self::is_super_admin() ) {
+			wp_die( esc_html__( 'You cannot clear conversations.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$thread_id = isset( $_POST['thread_id'] ) ? absint( $_POST['thread_id'] ) : 0;
+		check_admin_referer( 'advit_reception_message_clear_' . $thread_id );
+		global $wpdb;
+		$table = $wpdb->prefix . 'advit_reception_messages';
+		$root = $wpdb->get_row( $wpdb->prepare( "SELECT id, sender_id FROM {$table} WHERE id = %d AND thread_id = id", $thread_id ) );
+		if ( ! $root ) {
+			wp_die( esc_html__( 'This conversation is no longer available.', 'advit-ems' ), '', array( 'response' => 404 ) );
+		}
+		if ( self::is_receptionist() && (int) $root->sender_id !== get_current_user_id() ) {
+			wp_die( esc_html__( 'You cannot clear this conversation.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$attachments = $wpdb->get_col( $wpdb->prepare( "SELECT attachment_id FROM {$table} WHERE thread_id = %d AND attachment_id > 0", $thread_id ) );
+		$deleted = $wpdb->delete( $table, array( 'thread_id' => $thread_id ), array( '%d' ) );
+		if ( false === $deleted ) {
+			wp_die( esc_html__( 'The conversation could not be cleared.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		foreach ( array_unique( array_filter( array_map( 'absint', (array) $attachments ) ) ) as $attachment_id ) {
+			self::delete_orphaned_attachment( $attachment_id, $table );
+		}
+		advit_audit( 'reception_message_thread_cleared', 'inquiries', $thread_id );
+		self::redirect( 'cleared', 'advit_message_notice', 'advit-dashboard-messages' );
+	}
+
+	public static function handle_live_status(): void {
+		if ( ! is_user_logged_in() ) {
+			wp_send_json_error( array( 'message' => __( 'Sign in to receive live dashboard updates.', 'advit-ems' ) ), 403 );
+		}
+		check_ajax_referer( 'advit_reception_live_status', 'nonce' );
+		global $wpdb;
+		$user_id = get_current_user_id();
+		$super_admin = self::is_super_admin();
+		$message_table = $wpdb->prefix . 'advit_reception_messages';
+		$recipient_id = $super_admin ? 0 : $user_id;
+		$unread_messages = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$message_table} WHERE is_read = 0 AND recipient_id = %d", $recipient_id ) );
+		$unread_notifications = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}advit_notifications WHERE user_id = %d AND is_read = 0", $user_id ) );
+		$inquiry_table = $wpdb->prefix . 'advit_reception_inquiries';
+		$summary = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT COUNT(*) AS total,
+					SUM(CASE WHEN inquiry_date >= %s THEN 1 ELSE 0 END) AS new_this_month
+				FROM {$inquiry_table} WHERE archived = 0",
+				current_time( 'Y-m-01' )
+			)
+		);
+		$application_count = (int) $wpdb->get_var(
+			"SELECT COUNT(*) FROM {$inquiry_table} WHERE archived = 0 AND status IN ('application_submitted','interview')"
+		);
+		$overdue = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$wpdb->prefix}advit_reception_followup_tasks t INNER JOIN {$inquiry_table} i ON i.id = t.inquiry_id WHERE i.archived = 0 AND t.status = 'pending' AND t.due_date < %s",
+				current_time( 'Y-m-d' )
+			)
+		);
+		$latest_message = (string) $wpdb->get_var(
+			$wpdb->prepare( "SELECT MAX(id) FROM {$message_table} WHERE recipient_id = %d", $recipient_id )
+		);
+		$latest_unread_thread = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT thread_id FROM {$message_table} WHERE recipient_id = %d AND is_read = 0 AND thread_id > 0 ORDER BY id DESC LIMIT 1",
+				$recipient_id
+			)
+		);
+		$latest_inquiry = (string) $wpdb->get_var( "SELECT MAX(updated_at) FROM {$inquiry_table}" );
+		$latest_notification = (string) $wpdb->get_var( $wpdb->prepare(
+			"SELECT MAX(created_at) FROM {$wpdb->prefix}advit_notifications WHERE user_id = %d",
+			$user_id
+		) );
+		wp_send_json_success( array(
+			'total_inquiries' => (int) ( $summary->total ?? 0 ),
+			'new_this_month' => (int) ( $summary->new_this_month ?? 0 ),
+			'application_count' => $application_count,
+			'overdue' => $overdue,
+			'unread_messages' => $unread_messages,
+			'unread_notifications' => $unread_notifications,
+			'latest_message' => $latest_message,
+			'latest_unread_thread' => $latest_unread_thread,
+			'latest_inquiry' => $latest_inquiry,
+			'latest_notification' => $latest_notification,
+			'server_time' => current_time( 'mysql' ),
+		) );
+	}
+
+	private static function handle_message_attachment() {
+		$file = isset( $_FILES['attachment'] ) && is_array( $_FILES['attachment'] ) ? $_FILES['attachment'] : array();
+		$file_error = isset( $file['error'] ) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
+		if ( UPLOAD_ERR_NO_FILE === $file_error ) {
+			return 0;
+		}
+		if ( UPLOAD_ERR_OK !== $file_error ) {
+			return new WP_Error( 'advit_message_attachment_upload', __( 'The attachment upload did not complete. Please try again with a smaller file.', 'advit-ems' ) );
+		}
+		$allowed_mimes = array(
+			'jpg|jpeg|jpe' => 'image/jpeg',
+			'png' => 'image/png',
+			'gif' => 'image/gif',
+			'webp' => 'image/webp',
+			'mp4|m4v' => 'video/mp4',
+			'webm' => 'video/webm',
+			'mov|qt' => 'video/quicktime',
+			'ogv' => 'video/ogg',
+		);
+		$max_size = (int) wp_max_upload_size();
+		if ( $max_size > 0 && (int) ( $file['size'] ?? 0 ) > $max_size ) {
+			return new WP_Error( 'advit_message_attachment_size', __( 'The attachment is larger than this site allows. Choose a smaller image or video.', 'advit-ems' ) );
+		}
+		$file_type = wp_check_filetype_and_ext(
+			(string) ( $file['tmp_name'] ?? '' ),
+			(string) ( $file['name'] ?? '' ),
+			$allowed_mimes
+		);
+		if ( empty( $file_type['type'] ) || ! in_array( $file_type['type'], $allowed_mimes, true ) ) {
+			return new WP_Error( 'advit_message_attachment_type', __( 'Attach a JPG, PNG, GIF, or WebP image, or an MP4, WebM, MOV, or OGV video.', 'advit-ems' ) );
+		}
+		if ( ! function_exists( 'media_handle_upload' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+		}
+		$attachment_id = media_handle_upload(
+			'attachment',
+			0,
+			array(),
+			array( 'mimes' => $allowed_mimes, 'test_form' => false )
+		);
+		if ( is_wp_error( $attachment_id ) ) {
+			return $attachment_id;
+		}
+		if ( (int) $attachment_id < 1 ) {
+			return new WP_Error( 'advit_message_attachment_failed', __( 'The attachment could not be saved. Please try again.', 'advit-ems' ) );
+		}
+		return (int) $attachment_id;
+	}
+
+	private static function delete_orphaned_attachment( int $attachment_id, string $table ): void {
+		if ( $attachment_id < 1 ) {
+			return;
+		}
+		global $wpdb;
+		$in_use = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE attachment_id = %d", $attachment_id ) );
+		if ( 0 === $in_use ) {
+			wp_delete_attachment( $attachment_id, true );
+		}
 	}
 
 	private static function insert_notification( int $user_id, string $title, string $message, string $type ): bool {

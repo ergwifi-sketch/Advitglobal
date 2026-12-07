@@ -34,17 +34,37 @@ class Advit_Test_WPDB {
 	}
 
 	public function get_var( string $query ) {
+		if ( false !== strpos( $query, 'advit_reception_messages' ) ) {
+			return $GLOBALS['advit_test_unread_messages'];
+		}
+		if ( false !== strpos( $query, 'advit_notifications' ) ) {
+			return $GLOBALS['advit_test_unread_notifications'];
+		}
+		if (
+			false !== strpos( $query, 'advit_reception_inquiries' )
+			|| false !== strpos( $query, 'advit_frontdesk_visits' )
+			|| false !== strpos( $query, 'advit_event_bookings' )
+		) {
+			return 0;
+		}
 		return $GLOBALS['advit_test_has_teaching_batch'] ? 12 : null;
+	}
+
+	public function get_results( string $query ): array {
+		return array();
 	}
 }
 
 $GLOBALS['wpdb'] = new Advit_Test_WPDB();
 $GLOBALS['advit_test_has_teaching_batch'] = false;
+$GLOBALS['advit_test_unread_messages'] = 0;
+$GLOBALS['advit_test_unread_notifications'] = 0;
 
 $GLOBALS['advit_test_pages'] = array();
 $GLOBALS['advit_test_page_id'] = 1;
 $GLOBALS['advit_test_rewrite_flushed'] = false;
 $GLOBALS['advit_test_logged_in'] = true;
+$GLOBALS['advit_test_user_meta'] = array();
 
 function is_user_logged_in(): bool {
 	return $GLOBALS['advit_test_logged_in'];
@@ -54,12 +74,18 @@ function current_user_can( string $capability ): bool {
 	return false;
 }
 
+function advit_user_can( string $resource, string $action ): bool {
+	return false;
+}
+
+function wp_nonce_field( string $action ): void {}
+
 function wp_doing_ajax(): bool {
 	return false;
 }
 
 function sanitize_file_name( string $filename ): string {
-	return $filename;
+	return preg_replace( '/[^a-zA-Z0-9._-]/', '', $filename );
 }
 
 function wp_safe_redirect( string $url ): void {
@@ -107,7 +133,7 @@ function esc_attr_e( string $text, string $domain = 'default' ): void {
 }
 
 function get_user_meta( int $user_id, string $key, bool $single = false ) {
-	return 0;
+	return $GLOBALS['advit_test_user_meta'][ $user_id ][ $key ] ?? 0;
 }
 
 function wp_logout_url( string $redirect = '' ): string {
@@ -176,6 +202,76 @@ require_once __DIR__ . '/../includes/class-advit-portals.php';
 $GLOBALS['advit_test_user'] = new WP_User();
 $failures = array();
 
+$sidebar_renderer = new ReflectionMethod( Advit_Portals::class, 'render_dashboard_sidebar' );
+$sidebar_renderer->setAccessible( true );
+$GLOBALS['advit_test_user_meta'][ $GLOBALS['advit_test_user']->ID ]['advit_address'] = 'Chandragiri 15, Kathmandu';
+ob_start();
+$sidebar_renderer->invoke( null, 'teacher', $GLOBALS['advit_test_user'] );
+$staff_sidebar = (string) ob_get_clean();
+$staff_name_position = strpos( $staff_sidebar, '<strong>Test User</strong>' );
+$staff_address_position = strpos( $staff_sidebar, 'class="advit-dashboard-user-address" title="Chandragiri 15, Kathmandu">Chandragiri 15, Kathmandu</small>' );
+$staff_role_position = strpos( $staff_sidebar, 'class="advit-dashboard-user-role"' );
+if (
+	false === $staff_name_position
+	|| false === $staff_address_position
+	|| false === $staff_role_position
+	|| ! ( $staff_name_position < $staff_address_position && $staff_address_position < $staff_role_position )
+) {
+	$failures[] = 'staff dashboard sidebar should display the saved user address below the name and above the role';
+}
+
+$student = (object) array( 'address' => 'Pokhara, Nepal' );
+ob_start();
+$sidebar_renderer->invoke( null, 'student', $GLOBALS['advit_test_user'], $student );
+$student_sidebar = (string) ob_get_clean();
+$student_name_position = strpos( $student_sidebar, '<strong>Test User</strong>' );
+$student_address_position = strpos( $student_sidebar, 'class="advit-dashboard-user-address" title="Pokhara, Nepal">Pokhara, Nepal</small>' );
+if ( false === $student_name_position || false === $student_address_position || $student_name_position >= $student_address_position ) {
+	$failures[] = 'student dashboard sidebar should display the saved student-record address below the name';
+}
+
+$GLOBALS['advit_test_unread_messages'] = 3;
+foreach ( array( 'super_admin', 'reception' ) as $message_role ) {
+	ob_start();
+	$sidebar_renderer->invoke( null, $message_role, $GLOBALS['advit_test_user'] );
+	$message_sidebar = (string) ob_get_clean();
+	if (
+		false === strpos( $message_sidebar, 'data-advit-message-nav' )
+		|| false === strpos( $message_sidebar, 'data-advit-live-message-count' )
+		|| false === strpos( $message_sidebar, '>3</span>' )
+	) {
+		$failures[] = $message_role . ' dashboard sidebar should show the unread Reception message count';
+	}
+}
+
+$GLOBALS['advit_test_unread_messages'] = 0;
+ob_start();
+$sidebar_renderer->invoke( null, 'reception', $GLOBALS['advit_test_user'] );
+$empty_message_sidebar = (string) ob_get_clean();
+if (
+	false === strpos( $empty_message_sidebar, 'data-advit-live-message-count' )
+	|| false === strpos( $empty_message_sidebar, 'data-advit-live-message-count hidden' )
+) {
+	$failures[] = 'Reception sidebar should keep a hidden live message badge available when the unread count is zero';
+}
+
+$notification_renderer = new ReflectionMethod( Advit_Portals::class, 'render_notification_bell' );
+$notification_renderer->setAccessible( true );
+ob_start();
+$notification_renderer->invoke( null, $GLOBALS['advit_test_user'] );
+$empty_notification_bell = (string) ob_get_clean();
+if ( false === strpos( $empty_notification_bell, 'class="advit-dashboard-notification-count" hidden' ) ) {
+	$failures[] = 'notification bell should keep a hidden live unread-count badge available when the count is zero';
+}
+
+$GLOBALS['advit_test_unread_notifications'] = 4;
+ob_start();
+$notification_renderer->invoke( null, $GLOBALS['advit_test_user'] );
+$notification_bell = (string) ob_get_clean();
+if ( false === strpos( $notification_bell, '>4</span>' ) ) {
+	$failures[] = 'notification bell should render the unread notification count';
+}
+
 if ( ! Advit_Portals::hide_advit_admin_bar( true ) ) {
 	$failures[] = 'WordPress administrators should retain access to the admin bar';
 }
@@ -219,6 +315,12 @@ try {
 	Advit_Portals::block_custom_roles_from_wp_admin();
 } catch ( Advit_Test_Redirect $redirect ) {
 	$failures[] = 'staff form submissions should continue through admin-post without opening WordPress admin';
+}
+$_SERVER['PHP_SELF'] = '/wp-admin/admin-ajax.php';
+try {
+	Advit_Portals::block_custom_roles_from_wp_admin();
+} catch ( Advit_Test_Redirect $redirect ) {
+	$failures[] = 'custom-role AJAX requests should not be redirected away from WordPress';
 }
 $_SERVER['PHP_SELF'] = '/wp-admin/admin.php';
 $GLOBALS['advit_test_user']->roles = array( 'administrator' );

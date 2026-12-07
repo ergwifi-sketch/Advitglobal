@@ -617,6 +617,7 @@ class Advit_Website_Admin {
 		$disabled = $can_edit ? '' : 'disabled';
 		$labels   = array(
 			'statistics'       => __( 'Homepage Statistics', 'advit-ems' ),
+			'pte_packages'     => __( 'PTE Preparation Packages', 'advit-ems' ),
 			'band_estimator'   => __( 'IELTS Band Score Estimator', 'advit-ems' ),
 			'course_cards'     => __( 'Course Cards', 'advit-ems' ),
 			'pte_resources'   => __( 'PTE Practice Materials', 'advit-ems' ),
@@ -670,6 +671,9 @@ class Advit_Website_Admin {
 					</div>
 					<input type="hidden" class="advit-order-input" name="<?php echo esc_attr( $pfx ); ?>[order]" value="<?php echo esc_attr( (string) ( $sec['order'] ?? 1 ) ); ?>" />
 					<div id="<?php echo esc_attr( 'advit-home-section-content-' . $key ); ?>" class="advit-home-section-content">
+					<?php if ( 'pte_packages' === $key ) : ?>
+						<p class="description"><?php esc_html_e( 'This controls the visibility and position of the PTE packages area. Edit package cards and the promotion banner in the Course Packages settings.', 'advit-ems' ); ?></p>
+					<?php else : ?>
 					<div class="advit-grid-2">
 						<p>
 							<label><?php esc_html_e( 'Section Title', 'advit-ems' ); ?></label>
@@ -919,6 +923,7 @@ class Advit_Website_Admin {
 						<summary><?php esc_html_e( 'Section heading design', 'advit-ems' ); ?></summary>
 						<?php self::render_home_heading_design_fields( $pfx . '[heading_design]', (array) ( $sec['heading_design'] ?? array() ), $disabled ); ?>
 					</details>
+					<?php endif; ?>
 					<?php if ( 'advit_message' === $key ) : ?>
 						<details class="advit-home-heading-settings" open>
 							<summary><?php esc_html_e( 'MD message photo and section design', 'advit-ems' ); ?></summary>
@@ -2212,6 +2217,9 @@ class Advit_Website_Admin {
 			<p><label><?php esc_html_e( 'Video', 'advit-ems' ); ?></label><?php self::render_video_picker( $prefix . '[video_id]', (int) ( $slide['video_id'] ?? 0 ), $can_edit ); ?></p>
 			<p><label><?php esc_html_e( 'Image alt text', 'advit-ems' ); ?><input type="text" class="widefat" maxlength="180" name="<?php echo esc_attr( $prefix ); ?>[alt]" value="<?php echo esc_attr( (string) ( $slide['alt'] ?? '' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
 			<p><label><?php esc_html_e( 'Optional caption', 'advit-ems' ); ?><input type="text" class="widefat" maxlength="180" name="<?php echo esc_attr( $prefix ); ?>[caption]" value="<?php echo esc_attr( (string) ( $slide['caption'] ?? '' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
+			<p><label><?php esc_html_e( 'Poster/advert button label', 'advit-ems' ); ?><input type="text" class="widefat" maxlength="60" name="<?php echo esc_attr( $prefix ); ?>[cta_label]" value="<?php echo esc_attr( (string) ( $slide['cta_label'] ?? '' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
+			<p><label><?php esc_html_e( 'Button link (optional)', 'advit-ems' ); ?><input type="url" class="widefat" maxlength="500" name="<?php echo esc_attr( $prefix ); ?>[cta_url]" value="<?php echo esc_attr( (string) ( $slide['cta_url'] ?? '' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
+			<p><label><?php esc_html_e( 'WhatsApp number for this poster', 'advit-ems' ); ?><input type="tel" class="widefat" maxlength="40" name="<?php echo esc_attr( $prefix ); ?>[whatsapp_number]" value="<?php echo esc_attr( (string) ( $slide['whatsapp_number'] ?? '' ) ); ?>" placeholder="+977 98XXXXXXXX" <?php disabled( ! $can_edit ); ?> /></label></p>
 			<?php if ( $can_edit ) : ?><button type="button" class="button-link-delete advit-remove-row"><?php esc_html_e( 'Remove slide', 'advit-ems' ); ?></button><?php endif; ?>
 		</div>
 		<?php

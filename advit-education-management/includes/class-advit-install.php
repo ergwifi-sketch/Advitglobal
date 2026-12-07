@@ -224,6 +224,7 @@ class Advit_Install {
 			recipient_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			subject varchar(160) NOT NULL DEFAULT '',
 			message text NOT NULL,
+			attachment_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			is_read tinyint(1) NOT NULL DEFAULT 0,
 			created_at datetime NOT NULL,
 			PRIMARY KEY (id),

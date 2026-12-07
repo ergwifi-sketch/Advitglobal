@@ -1579,6 +1579,26 @@ button.advit-class-calendar-day.is-selected {
 	font-weight: 700;
 }
 
+.advit-pte-promo-cta {
+	position: absolute;
+	right: 18px;
+	bottom: 66px;
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 10px 16px;
+	border-radius: 999px;
+	background: #25d366;
+	color: #fff;
+	font-weight: 800;
+	text-decoration: none;
+	box-shadow: 0 10px 24px rgba(0, 0, 0, .22);
+}
+
+.advit-pte-promo-slide {
+	position: relative;
+}
+
 .advit-pte-promo-controls {
 	display: flex;
 	align-items: center;
