@@ -1921,12 +1921,35 @@ button.advit-class-calendar-day.is-selected {
 }
 
 .advit-statistics-strip {
-	width: 100%;
-	background: #e74a23;
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	width: 100vw;
+	max-width: none;
+	margin-inline: calc(50% - 50vw);
+	border-top: 3px solid #e7b943;
+	border-bottom: 3px solid #e7b943;
+	background: linear-gradient(115deg, #071a37 0%, #0a1f44 58%, #163c77 100%);
 	color: #ffffff;
 }
 
+.advit-statistics-strip::before {
+	position: absolute;
+	z-index: 0;
+	top: -150px;
+	right: 8%;
+	width: 380px;
+	height: 380px;
+	border: 1px solid rgba(231, 185, 67, .2);
+	border-radius: 50%;
+	box-shadow: 0 0 0 28px rgba(231, 185, 67, .035), 0 0 0 62px rgba(231, 185, 67, .025);
+	content: "";
+	pointer-events: none;
+}
+
 .advit-statistics-grid {
+	position: relative;
+	z-index: 1;
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	align-items: center;
@@ -1948,13 +1971,14 @@ button.advit-class-calendar-day.is-selected {
 	height: 82px;
 	place-items: center;
 	border-radius: 50%;
-	background: rgba(255, 255, 255, 0.12);
+	border: 1px solid rgba(231, 185, 67, .52);
+	background: linear-gradient(145deg, rgba(231, 185, 67, .24), rgba(255, 255, 255, .07));
 }
 
 .advit-statistic-icon svg {
 	width: 42px;
 	height: 42px;
-	fill: #ffffff;
+	fill: #f3cf70;
 }
 
 .advit-statistic div {

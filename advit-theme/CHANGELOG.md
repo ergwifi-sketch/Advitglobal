@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.45]
+### Changed
+- Made the homepage statistics strip full-bleed and matched it to the ADVIT navy-and-gold brand palette.
+
 ## [1.9.44]
 ### Added
 - Added homepage statistics, improved course/package price and duration presentation, and a distinct WhatsApp destination for package enquiries.

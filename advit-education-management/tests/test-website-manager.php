@@ -199,6 +199,16 @@ advit_assert( 2 === count( $contact_settings['whatsapp_numbers'] ), 'WhatsApp re
 advit_assert( '+977 9833333333' === $contact_settings['package_whatsapp'], 'Package WhatsApp contact is stored separately from floating-button numbers' );
 advit_assert( 'https://wa.me/9779811111111' === $contact_settings['whatsapp_url'], 'WhatsApp profile URL is editable and sanitized' );
 $home_defaults = Advit_Website_Schema::get_defaults()['home_sections'];
+advit_assert( ! empty( $home_defaults['statistics']['enabled'] ) && 1 === $home_defaults['statistics']['order'], 'Homepage statistics are enabled by default and included in section ordering' );
+$statistics_controls = Advit_Website_Schema::sanitize_home_sections(
+	array(
+		'statistics' => array(
+			'enabled' => '0',
+			'order' => '7',
+		),
+	)
+);
+advit_assert( false === $statistics_controls['statistics']['enabled'] && 7 === $statistics_controls['statistics']['order'], 'Homepage statistics visibility and position are editable like other sections' );
 advit_assert( ! empty( $home_defaults['faq']['enabled'] ) && count( $home_defaults['faq']['items'] ) >= 4, 'Homepage FAQ is enabled with demo answers by default' );
 advit_assert( true === $home_defaults['wall_of_fame']['autoplay_enabled'] && 5 === $home_defaults['wall_of_fame']['autoplay_seconds'], 'Wall of Fame auto-rotation defaults to enabled with a five-second interval' );
 advit_assert( 1 === $home_defaults['classroom_online']['order'] && 2 === $home_defaults['course_cards']['order'] && 3 === $home_defaults['pte_resources']['order'], 'Classroom flexibility, preparation cards, and PTE resources have the requested default order' );
