@@ -4206,6 +4206,7 @@ button.advit-class-calendar-day.is-selected {
 		box-shadow: none;
 	}
 
+	.advit-nav-list .menu-item-has-children:not(.is-open):hover > .sub-menu,
 	.advit-nav-list .menu-item-has-children:not(.is-open):focus-within > .sub-menu {
 		display: none;
 	}
