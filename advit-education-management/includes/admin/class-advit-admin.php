@@ -137,6 +137,11 @@ class Advit_Admin {
 				'unsavedPrompt' => __( 'You have unsaved changes. Are you sure you want to leave this page?', 'advit-ems' ),
 				'mediaTitle'    => __( 'Select Brand or Section Image', 'advit-ems' ),
 				'mediaButton'   => __( 'Use Image', 'advit-ems' ),
+				'mediaUploadUrl' => admin_url( 'admin-ajax.php' ),
+				'mediaUploadNonce' => wp_create_nonce( 'media-form' ),
+				'captureFrameSaving' => __( 'Saving thumbnail…', 'advit-ems' ),
+				'captureFrameSaved' => __( 'Thumbnail saved. Save website settings to apply it.', 'advit-ems' ),
+				'captureFrameError' => __( 'The thumbnail could not be created or uploaded. Try another frame or upload an image.', 'advit-ems' ),
 			)
 		);
 	}

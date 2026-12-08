@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 29;
+	public const SCHEMA_VERSION = 36;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -845,8 +845,22 @@ class Advit_Website_Schema {
 					'card_count'   => 6,
 					'columns'      => 3,
 					'card_style'   => 'standard',
+					'card_gap'     => 24,
+					'card_min_height' => 420,
+					'image_height' => 300,
+					'image_fit'    => 'full',
+					'show_section_title' => true,
+					'show_section_description' => true,
+					'show_image'   => true,
+					'show_tag'     => true,
+					'show_title'   => true,
+					'show_description' => true,
+					'show_button'  => true,
 					'items'        => array(),
 				),
+			),
+			'template_text'  => array(
+				'items' => array(),
 			),
 			'pages'          => $pages,
 			'study_tools'    => self::get_study_tools_defaults(),
@@ -865,11 +879,18 @@ class Advit_Website_Schema {
 				'youtube'       => '',
 				'tiktok'        => '',
 				'maps_url'      => '',
+				'location_map_title' => 'Find Us on the Map',
+				'location_video_title' => 'Watch How to Reach Us',
+				'location_cards_gap' => 24,
+				'location_card_padding' => 22,
+				'location_video_id' => 0,
+				'location_video_poster_id' => 0,
 				'opening_hours' => '',
 			),
 			'brand'          => array(
 				'logo_id'       => 0,
 				'favicon_id'    => 0,
+				'social_share_image_id' => 0,
 				'header_tagline'=> 'Learn with confidence. Go global.',
 				'google_client_id' => '',
 				'design_credit' => 'Website designed and developed by Ghanshyam Dhakal.',
@@ -1013,6 +1034,7 @@ class Advit_Website_Schema {
 			'border_radius'     => 18,
 		);
 		foreach ( array_keys( $defaults['home_sections'] ) as $section_key ) {
+			$defaults['home_sections'][ $section_key ]['admin_label'] = '';
 			$defaults['home_sections'][ $section_key ]['heading_design'] = $heading_design;
 		}
 		$defaults['home_sections']['course_cards']['pte_heading_design'] = $heading_design;
@@ -1424,6 +1446,7 @@ class Advit_Website_Schema {
 			$row = array(
 				'enabled'      => self::sanitize_field( $src['enabled'] ?? false, 'boolean' ),
 				'order'        => self::sanitize_field( $src['order'] ?? $def['order'], 'int_range', array( 'min' => 1, 'max' => 20 ) ),
+				'admin_label'  => self::sanitize_field( $src['admin_label'] ?? '', 'text', array( 'max_len' => 100 ) ),
 				'title'        => self::sanitize_field( $src['title'] ?? $def['title'], 'text', array( 'max_len' => 160 ) ),
 				'body'         => self::sanitize_field( $src['body'] ?? $def['body'], 'textarea', array( 'max_len' => 1000 ) ),
 				'button_label' => self::sanitize_field( $src['button_label'] ?? $def['button_label'], 'text', array( 'max_len' => 60 ) ),
@@ -1465,7 +1488,7 @@ class Advit_Website_Schema {
 								continue;
 							}
 							$media_type = self::sanitize_field( $slide['media_type'] ?? 'image', 'enum', array( 'choices' => array( 'image', 'video' ), 'default' => 'image' ) );
-							$image_id = 'image' === $media_type ? self::sanitize_image_attachment_id( (int) ( $slide['image_id'] ?? 0 ) ) : 0;
+							$image_id = self::sanitize_image_attachment_id( (int) ( $slide['image_id'] ?? 0 ) );
 							$video_id = 'video' === $media_type ? self::sanitize_video_attachment_id( (int) ( $slide['video_id'] ?? 0 ) ) : 0;
 							if ( ( 'image' === $media_type && $image_id < 1 ) || ( 'video' === $media_type && $video_id < 1 ) ) {
 								continue;
@@ -1487,14 +1510,27 @@ class Advit_Website_Schema {
 						$def['pte_heading_design']
 					);
 				}
+				$card_style_choices = array( 'standard', 'compact', 'featured', 'bordered', 'gradient' );
+				if ( 'custom_cards' === $key ) {
+					$card_style_choices[] = 'glass';
+				}
 				$row['card_style'] = self::sanitize_field(
 					$src['card_style'] ?? $def['card_style'],
 					'enum',
 					array(
-						'choices' => array( 'standard', 'compact', 'featured', 'bordered', 'gradient' ),
+						'choices' => $card_style_choices,
 						'default' => $def['card_style'],
 					)
 				);
+				if ( 'custom_cards' === $key ) {
+					$row['card_gap'] = self::sanitize_field( $src['card_gap'] ?? $def['card_gap'], 'int_range', array( 'min' => 8, 'max' => 48 ) );
+					$row['card_min_height'] = self::sanitize_field( $src['card_min_height'] ?? $def['card_min_height'], 'int_range', array( 'min' => 200, 'max' => 900 ) );
+					$row['image_height'] = self::sanitize_field( $src['image_height'] ?? $def['image_height'], 'int_range', array( 'min' => 120, 'max' => 520 ) );
+					$row['image_fit'] = self::sanitize_field( $src['image_fit'] ?? $def['image_fit'], 'enum', array( 'choices' => array( 'full', 'contain', 'cover' ), 'default' => $def['image_fit'] ) );
+					foreach ( array( 'show_section_title', 'show_section_description', 'show_image', 'show_tag', 'show_title', 'show_description', 'show_button' ) as $visibility_key ) {
+						$row[ $visibility_key ] = self::sanitize_field( $src[ $visibility_key ] ?? $def[ $visibility_key ], 'boolean' );
+					}
+				}
 				if ( 'pte_resources' === $key ) {
 					foreach ( array( 'image', 'category', 'title', 'description', 'button' ) as $resource_field ) {
 						$visibility_key = 'show_' . $resource_field;
@@ -1594,7 +1630,7 @@ class Advit_Website_Schema {
 				$row['button_text_size'] = self::sanitize_field( $src['button_text_size'] ?? $def['button_text_size'], 'int_range', array( 'min' => 12, 'max' => 24 ) );
 			}
 			if ( in_array( $key, array( 'classroom_online', 'custom_cards' ), true ) ) {
-				$row['items'] = self::sanitize_home_card_items( $src['items'] ?? array() );
+				$row['items'] = self::sanitize_home_card_items( $src['items'] ?? array(), 'custom_cards' === $key );
 			}
 			if ( 'faq' === $key ) {
 				$items = array();
@@ -1631,12 +1667,46 @@ class Advit_Website_Schema {
 	}
 
 	/**
+	 * Sanitize exact text overrides for translated theme/plugin strings.
+	 *
+	 * @param mixed $raw Raw repeater rows.
+	 * @return array<int, array<string, string>>
+	 */
+	public static function sanitize_template_text( mixed $raw ): array {
+		if ( ! is_array( $raw ) ) {
+			return array();
+		}
+
+		$items = array();
+		$sources = array();
+		foreach ( array_slice( $raw, 0, 200 ) as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+
+			$source = self::sanitize_field( $item['source'] ?? '', 'text', array( 'max_len' => 500 ) );
+			$replacement = self::sanitize_field( $item['replacement'] ?? '', 'text', array( 'max_len' => 500 ) );
+			if ( '' === $source || '' === $replacement || $source === $replacement || isset( $sources[ $source ] ) ) {
+				continue;
+			}
+
+			$sources[ $source ] = true;
+			$items[] = array(
+				'source'      => $source,
+				'replacement' => $replacement,
+			);
+		}
+
+		return $items;
+	}
+
+	/**
 	 * Sanitize editable homepage cards.
 	 *
 	 * @param mixed $raw Raw repeater rows.
 	 * @return array<int, array<string, mixed>>
 	 */
-	private static function sanitize_home_card_items( mixed $raw ): array {
+	private static function sanitize_home_card_items( mixed $raw, bool $allow_video = false ): array {
 		if ( ! is_array( $raw ) ) {
 			return array();
 		}
@@ -1652,12 +1722,23 @@ class Advit_Website_Schema {
 				continue;
 			}
 
+			$media_type = $allow_video
+				? self::sanitize_field( $item['media_type'] ?? 'image', 'enum', array( 'choices' => array( 'image', 'video' ), 'default' => 'image' ) )
+				: 'image';
+			$video_id = 'video' === $media_type ? self::sanitize_video_attachment_id( (int) ( $item['video_id'] ?? 0 ) ) : 0;
+			if ( 'video' === $media_type && $video_id < 1 ) {
+				$media_type = 'image';
+			}
+
 			$items[] = array(
 				'tag'          => self::sanitize_field( $item['tag'] ?? '', 'text', array( 'max_len' => 80 ) ),
 				'title'        => $title,
 				'body'         => self::sanitize_field( $item['body'] ?? '', 'textarea', array( 'max_len' => 500 ) ),
 				'image_id'     => self::sanitize_image_attachment_id( (int) ( $item['image_id'] ?? 0 ) ),
+				'media_type'   => $media_type,
+				'video_id'     => $video_id,
 				'button_label' => self::sanitize_field( $item['button_label'] ?? '', 'text', array( 'max_len' => 60 ) ),
+				'button_action' => self::sanitize_field( $item['button_action'] ?? 'link', 'enum', array( 'choices' => array( 'link', 'whatsapp' ), 'default' => 'link' ) ),
 				'button_url'   => self::sanitize_field( $item['button_url'] ?? '', 'url' ),
 			);
 		}
@@ -1901,6 +1982,12 @@ class Advit_Website_Schema {
 			'youtube'       => self::sanitize_field( $raw['youtube'] ?? '', 'url' ),
 			'tiktok'        => self::sanitize_field( $raw['tiktok'] ?? '', 'url' ),
 			'maps_url'      => self::sanitize_field( $raw['maps_url'] ?? '', 'url' ),
+			'location_map_title' => self::sanitize_field( $raw['location_map_title'] ?? $defaults['location_map_title'], 'text', array( 'max_len' => 80 ) ),
+			'location_video_title' => self::sanitize_field( $raw['location_video_title'] ?? $defaults['location_video_title'], 'text', array( 'max_len' => 80 ) ),
+			'location_cards_gap' => self::sanitize_field( $raw['location_cards_gap'] ?? $defaults['location_cards_gap'], 'int_range', array( 'min' => 8, 'max' => 64 ) ),
+			'location_card_padding' => self::sanitize_field( $raw['location_card_padding'] ?? $defaults['location_card_padding'], 'int_range', array( 'min' => 12, 'max' => 40 ) ),
+			'location_video_id' => self::sanitize_video_attachment_id( (int) ( $raw['location_video_id'] ?? 0 ) ),
+			'location_video_poster_id' => self::sanitize_image_attachment_id( (int) ( $raw['location_video_poster_id'] ?? 0 ) ),
 			'opening_hours' => self::sanitize_field( $raw['opening_hours'] ?? $defaults['opening_hours'], 'text', array( 'max_len' => 180 ) ),
 		);
 	}
@@ -1971,6 +2058,7 @@ class Advit_Website_Schema {
 		return array(
 			'logo_id'      => self::sanitize_field( $raw['logo_id'] ?? 0, 'attachment_id' ),
 			'favicon_id'   => self::sanitize_field( $raw['favicon_id'] ?? 0, 'attachment_id' ),
+			'social_share_image_id' => self::sanitize_field( $raw['social_share_image_id'] ?? 0, 'attachment_id' ),
 			'header_tagline' => self::sanitize_field( $raw['header_tagline'] ?? $defaults['header_tagline'], 'text', array( 'max_len' => 100 ) ),
 			'google_client_id' => self::sanitize_field( $raw['google_client_id'] ?? $defaults['google_client_id'], 'text', array( 'max_len' => 255 ) ),
 			'design_credit' => self::sanitize_field( $raw['design_credit'] ?? $defaults['design_credit'], 'text', array( 'max_len' => 160 ) ),
@@ -2116,6 +2204,11 @@ class Advit_Website_Schema {
 				}
 			}
 			$result['home_sections'] = self::sanitize_home_sections( $decoded['home_sections'] );
+		}
+		if ( isset( $decoded['template_text'] ) && is_array( $decoded['template_text'] ) ) {
+			$result['template_text'] = array(
+				'items' => self::sanitize_template_text( $decoded['template_text']['items'] ?? array() ),
+			);
 		}
 		if ( isset( $decoded['pages'] ) && is_array( $decoded['pages'] ) ) {
 			$allowed_pages = array_keys( $defaults['pages'] );

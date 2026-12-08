@@ -80,7 +80,12 @@
 			redirect: 'follow'
 		}).then(function (response) {
 			if (!response.ok || !response.redirected || !response.url) {
-				throw new Error('The request could not be confirmed. Please review the form and try again.');
+				return response.text().then(function (body) {
+					const errorDocument = new DOMParser().parseFromString(body, 'text/html');
+					const errorMessage = errorDocument.querySelector('#error-page p, .wp-die-message');
+					const detail = errorMessage ? errorMessage.textContent.trim().replace(/\s+/g, ' ').slice(0, 300) : '';
+					throw new Error(detail || 'The server could not confirm this request (HTTP ' + response.status + '). Please review the form and try again.');
+				});
 			}
 			const destination = new URL(response.url);
 			if (form.matches('.advit-message-compose-form, .advit-message-reply-form')) {
@@ -325,12 +330,12 @@
 
 	document.querySelectorAll('.advit-portal-dashboard .advit-dashboard-main').forEach(function (dashboard) {
 		if (dashboard.closest('.advit-dashboard-section-disclosures')) {
-			const cards = dashboard.querySelectorAll(':scope > .advit-portal-card, :scope > [id^="advit-dashboard-"] > .advit-portal-card');
+			const cards = dashboard.querySelectorAll('.advit-portal-card');
 			let disclosureIndex = 0;
 
 			cards.forEach(function (card) {
 				const header = Array.from(card.children).find(function (child) {
-					return child.matches('.advit-management-heading, h2');
+					return child.matches('.advit-management-heading, .advit-teacher-dashboard-panel-heading, h2');
 				});
 				if (
 					!header
@@ -349,6 +354,7 @@
 				toggle.setAttribute('aria-expanded', 'false');
 				toggle.setAttribute('aria-label', 'Expand ' + (header.textContent || '').trim());
 				toggle.innerHTML = '<span aria-hidden="true">+</span>';
+				header.classList.add('advit-dashboard-section-heading');
 				header.appendChild(toggle);
 
 				Array.from(card.childNodes).forEach(function (child) {
@@ -362,6 +368,7 @@
 					toggle.setAttribute('aria-label', (isOpen ? 'Collapse ' : 'Expand ') + (header.textContent || '').replace(/[+−-]\s*$/, '').trim());
 					toggle.firstElementChild.textContent = isOpen ? '−' : '+';
 				};
+				setOpen(false);
 				toggle.addEventListener('click', function () {
 					setOpen('true' !== toggle.getAttribute('aria-expanded'));
 				});
@@ -658,7 +665,37 @@
 		const fileInput = form.querySelector('[data-material-file]');
 		const resourceUrl = form.querySelector('[data-material-url]');
 		const preview = form.querySelector('[data-material-preview]');
+		const posterFields = form.querySelector('[data-material-poster-fields]');
+		const posterInput = form.querySelector('[data-material-poster]');
+		const capturePosterButton = form.querySelector('[data-material-capture-poster]');
+		const posterStatus = form.querySelector('[data-material-poster-status]');
+		const batchSelect = form.querySelector('[data-material-batch-select]');
+		const recipientScope = form.querySelector('[data-material-scope]');
+		const studentFields = form.querySelector('[data-material-student-fields]');
+		const studentSelect = form.querySelector('[data-material-student]');
+		const noStudentsMessage = form.querySelector('[data-material-no-students]');
 		let previewUrl = '';
+
+		const updateRecipient = function () {
+			const individual = recipientScope && recipientScope.value === 'student';
+			if (studentFields) studentFields.hidden = !individual;
+			if (studentSelect) {
+				studentSelect.disabled = !individual;
+				studentSelect.required = Boolean(individual);
+				let availableStudents = 0;
+				Array.from(studentSelect.options).forEach(function (option) {
+					if (!option.value) return;
+					const matchesBatch = option.dataset.batch === (batchSelect ? batchSelect.value : '');
+					option.hidden = !matchesBatch;
+					option.disabled = !matchesBatch;
+					if (matchesBatch) availableStudents += 1;
+				});
+				if (studentSelect.selectedOptions.length && studentSelect.selectedOptions[0].disabled) {
+					studentSelect.value = '';
+				}
+				if (noStudentsMessage) noStudentsMessage.hidden = availableStudents > 0;
+			}
+		};
 
 		const updateResourceType = function () {
 			const isLink = resourceType && resourceType.value === 'link';
@@ -667,6 +704,10 @@
 			if (fileInput) fileInput.required = !isLink;
 			if (resourceUrl) resourceUrl.required = Boolean(isLink);
 		};
+
+		if (recipientScope) recipientScope.addEventListener('change', updateRecipient);
+		if (batchSelect) batchSelect.addEventListener('change', updateRecipient);
+		updateRecipient();
 
 		if (resourceType) {
 			resourceType.addEventListener('change', updateResourceType);
@@ -677,6 +718,13 @@
 			fileInput.addEventListener('change', function () {
 				const file = fileInput.files && fileInput.files[0];
 				const maxBytes = Number(fileInput.dataset.maxBytes || 0);
+				if (posterInput) {
+					posterInput.value = '';
+					posterInput.disabled = !file || !file.type.startsWith('video/');
+				}
+				if (capturePosterButton) capturePosterButton.disabled = true;
+				if (posterFields) posterFields.hidden = !file || !file.type.startsWith('video/');
+				if (posterStatus) posterStatus.textContent = '';
 				if (previewUrl) {
 					URL.revokeObjectURL(previewUrl);
 					previewUrl = '';
@@ -710,6 +758,9 @@
 					video.controls = true;
 					video.preload = 'metadata';
 					video.src = previewUrl;
+					video.addEventListener('loadeddata', function () {
+						if (capturePosterButton) capturePosterButton.disabled = false;
+					}, { once: true });
 					preview.appendChild(video);
 				} else {
 					const note = document.createElement('p');
@@ -720,6 +771,57 @@
 			});
 			window.addEventListener('beforeunload', function () {
 				if (previewUrl) URL.revokeObjectURL(previewUrl);
+			});
+		}
+
+		if (posterInput && posterStatus) {
+			posterInput.addEventListener('change', function () {
+				const poster = posterInput.files && posterInput.files[0];
+				if (poster && poster.size > Number(fileInput.dataset.maxBytes || 0)) {
+					posterInput.value = '';
+					posterStatus.textContent = 'Thumbnail image is too large. Choose a smaller image.';
+					return;
+				}
+				posterStatus.textContent = poster ? 'Thumbnail image selected.' : '';
+			});
+		}
+
+		if (capturePosterButton && posterInput && posterStatus) {
+			capturePosterButton.addEventListener('click', function () {
+				const video = preview && preview.querySelector('video');
+				if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+					posterStatus.textContent = 'Wait for the video preview to load, then choose a frame.';
+					return;
+				}
+				try {
+					const canvas = document.createElement('canvas');
+					const scale = Math.min(1, 1600 / video.videoWidth);
+					canvas.width = Math.round(video.videoWidth * scale);
+					canvas.height = Math.round(video.videoHeight * scale);
+					const context = canvas.getContext('2d');
+					if (!context) throw new Error('Canvas is unavailable.');
+					context.drawImage(video, 0, 0, canvas.width, canvas.height);
+					canvas.toBlob(function (blob) {
+						if (!blob) {
+							posterStatus.textContent = 'The selected frame could not be captured.';
+							return;
+						}
+						if (!preview.contains(video)) {
+							posterStatus.textContent = 'The selected video changed. Capture a frame from the current preview.';
+							return;
+						}
+						try {
+							const transfer = new DataTransfer();
+							transfer.items.add(new File([blob], 'video-thumbnail.jpg', { type: 'image/jpeg' }));
+							posterInput.files = transfer.files;
+							posterStatus.textContent = 'Video frame selected as thumbnail.';
+						} catch (error) {
+							posterStatus.textContent = 'This browser could not attach the captured frame. Upload a thumbnail image instead.';
+						}
+					}, 'image/jpeg', 0.9);
+				} catch (error) {
+					posterStatus.textContent = 'The selected video frame could not be captured. Upload a thumbnail image instead.';
+				}
 			});
 		}
 	});

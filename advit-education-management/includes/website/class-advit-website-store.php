@@ -41,6 +41,85 @@ class Advit_Website_Store {
 	 */
 	public static function init(): void {
 		add_action( 'init', array( __CLASS__, 'maybe_migrate_legacy_customizer' ), 15 );
+		add_filter( 'gettext', array( __CLASS__, 'filter_template_text' ), 20, 3 );
+		add_filter( 'gettext_with_context', array( __CLASS__, 'filter_template_text_with_context' ), 20, 4 );
+		add_filter( 'ngettext', array( __CLASS__, 'filter_template_plural_text' ), 20, 5 );
+		add_filter( 'ngettext_with_context', array( __CLASS__, 'filter_template_plural_text_with_context' ), 20, 6 );
+	}
+
+	/**
+	 * Apply exact text overrides to translated frontend strings.
+	 *
+	 * @param string $translation Translated text.
+	 * @param string $text        Original source text.
+	 * @param string $domain      Text domain.
+	 * @return string
+	 */
+	public static function filter_template_text( string $translation, string $text, string $domain = '' ): string {
+		if (
+			( function_exists( 'is_admin' ) && is_admin() )
+			|| ! in_array( $domain, array( 'advit-ems', 'advit-theme' ), true )
+		) {
+			return $translation;
+		}
+
+		static $overrides = null;
+		if ( null === $overrides ) {
+			$overrides = array();
+			$settings  = self::get_all();
+			$items     = $settings['template_text']['items'] ?? array();
+			if ( is_array( $items ) ) {
+				foreach ( $items as $item ) {
+					if ( is_array( $item ) && isset( $item['source'], $item['replacement'] ) ) {
+						$overrides[ (string) $item['source'] ] = (string) $item['replacement'];
+					}
+				}
+			}
+		}
+
+		return $overrides[ $text ] ?? $overrides[ $translation ] ?? $translation;
+	}
+
+	/**
+	 * Apply exact text overrides to translated frontend strings with context.
+	 *
+	 * @param string $translation Translated text.
+	 * @param string $text        Original source text.
+	 * @param string $context     Translation context.
+	 * @param string $domain      Text domain.
+	 * @return string
+	 */
+	public static function filter_template_text_with_context( string $translation, string $text, string $context, string $domain = '' ): string {
+		return self::filter_template_text( $translation, $text, $domain );
+	}
+
+	/**
+	 * Apply exact text overrides to translated plural strings.
+	 *
+	 * @param string $translation Translated text.
+	 * @param string $single      Singular source text.
+	 * @param string $plural      Plural source text.
+	 * @param int    $number      Number used to choose the translated form.
+	 * @param string $domain      Text domain.
+	 * @return string
+	 */
+	public static function filter_template_plural_text( string $translation, string $single, string $plural, int $number, string $domain = '' ): string {
+		return self::filter_template_text( $translation, 1 === $number ? $single : $plural, $domain );
+	}
+
+	/**
+	 * Apply exact text overrides to translated plural strings with context.
+	 *
+	 * @param string $translation Translated text.
+	 * @param string $single      Singular source text.
+	 * @param string $plural      Plural source text.
+	 * @param int    $number      Number used to choose the translated form.
+	 * @param string $context     Translation context.
+	 * @param string $domain      Text domain.
+	 * @return string
+	 */
+	public static function filter_template_plural_text_with_context( string $translation, string $single, string $plural, int $number, string $context, string $domain = '' ): string {
+		return self::filter_template_plural_text( $translation, $single, $plural, $number, $domain );
 	}
 
 	/**
@@ -70,6 +149,14 @@ class Advit_Website_Store {
 			}
 
 			$stored['home_sections'] = isset( $stored['home_sections'] ) && is_array( $stored['home_sections'] ) ? $stored['home_sections'] : array();
+			if ( $stored_schema_version < 32 ) {
+				$stored['home_sections']['custom_cards'] = isset( $stored['home_sections']['custom_cards'] ) && is_array( $stored['home_sections']['custom_cards'] )
+					? $stored['home_sections']['custom_cards']
+					: array();
+				if ( ! isset( $stored['home_sections']['custom_cards']['image_fit'] ) || 'contain' === $stored['home_sections']['custom_cards']['image_fit'] ) {
+					$stored['home_sections']['custom_cards']['image_fit'] = 'full';
+				}
+			}
 			if ( $stored_schema_version < 25 ) {
 				$column_defaults = array(
 					'teachers' => array( 4, 3 ),

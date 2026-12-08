@@ -113,6 +113,7 @@ if ( ! function_exists( '__' ) ) {
 }
 
 require_once dirname( __DIR__ ) . '/includes/class-advit-audit.php';
+require_once dirname( __DIR__ ) . '/includes/class-advit-cpt.php';
 require_once dirname( __DIR__ ) . '/includes/website/class-advit-website-schema.php';
 require_once dirname( __DIR__ ) . '/includes/website/class-advit-website-store.php';
 
@@ -201,6 +202,7 @@ advit_assert( 'https://wa.me/9779811111111' === $contact_settings['whatsapp_url'
 $home_defaults = Advit_Website_Schema::get_defaults()['home_sections'];
 advit_assert( ! empty( $home_defaults['statistics']['enabled'] ) && 1 === $home_defaults['statistics']['order'], 'Homepage statistics are enabled by default and included in section ordering' );
 advit_assert( ! empty( $home_defaults['pte_packages']['enabled'] ) && 2 === $home_defaults['pte_packages']['order'], 'PTE packages are enabled and ordered immediately after homepage statistics' );
+advit_assert( '' === $home_defaults['custom_cards']['admin_label'], 'Homepage section admin labels have a safe empty default' );
 $pte_package_controls = Advit_Website_Schema::sanitize_home_sections(
 	array(
 		'pte_packages' => array(
@@ -252,6 +254,8 @@ $GLOBALS['advit_test_posts'][103] = new WP_Post();
 $GLOBALS['advit_test_mimes'][101] = 'image/jpeg';
 $GLOBALS['advit_test_mimes'][102] = 'video/mp4';
 $GLOBALS['advit_test_mimes'][103] = 'image/png';
+$share_brand_settings = Advit_Website_Schema::sanitize_brand( array( 'social_share_image_id' => 101 ) );
+advit_assert( 101 === $share_brand_settings['social_share_image_id'], 'Brand settings retain the configured social-share preview image attachment' );
 $custom_about_settings = Advit_Website_Schema::sanitize_pages(
 	array(
 		'about' => array(
@@ -338,15 +342,28 @@ $home_card_settings = Advit_Website_Schema::sanitize_home_sections(
 			'card_style' => 'bordered',
 		),
 		'custom_cards' => array(
-			'enabled'    => '1',
-			'card_count' => 14,
-			'columns'    => 4,
+			'enabled'                 => '1',
+			'card_count'              => 14,
+			'columns'                 => 4,
+			'card_style'              => 'glass',
+			'card_gap'                => 32,
+			'card_min_height'         => 540,
+			'image_height'            => 340,
+			'image_fit'               => 'cover',
+			'show_section_title'      => '0',
+			'show_section_description' => '0',
+			'show_image'              => '0',
+			'show_tag'                => '0',
+			'show_title'              => '0',
+			'show_description'        => '0',
+			'show_button'             => '0',
 			'items'      => array(
 				array(
 					'tag'          => 'Featured',
 					'title'        => 'Study in Australia',
 					'body'         => 'Guidance for your next study step.',
 					'button_label' => 'Learn more',
+					'button_action' => 'whatsapp',
 					'button_url'   => '/australia-pr-guidance/',
 				),
 				array( 'title' => '', 'body' => 'A card without a title is ignored.' ),
@@ -391,7 +408,119 @@ advit_assert( 'minimal' === $heading_settings['course_cards']['pte_heading_desig
 advit_assert( 7 === $home_card_settings['pte_resources']['card_count'] && 4 === $home_card_settings['pte_resources']['columns'], 'PTE resource card count and columns are editable' );
 advit_assert( 'gradient' === $home_card_settings['pte_resources']['card_style'] && 'bordered' === $home_card_settings['why_advit']['card_style'], 'Homepage card designs accept the gradient and bordered presets' );
 advit_assert( 12 === $home_card_settings['custom_cards']['card_count'] && 4 === $home_card_settings['custom_cards']['columns'], 'Custom card count is safely capped and columns are configurable' );
-advit_assert( 1 === count( $home_card_settings['custom_cards']['items'] ) && 'Study in Australia' === $home_card_settings['custom_cards']['items'][0]['title'], 'Custom homepage cards retain valid content and drop untitled cards' );
+advit_assert(
+	'glass' === $home_card_settings['custom_cards']['card_style']
+	&& 32 === $home_card_settings['custom_cards']['card_gap']
+	&& 540 === $home_card_settings['custom_cards']['card_min_height']
+	&& 340 === $home_card_settings['custom_cards']['image_height']
+	&& 'cover' === $home_card_settings['custom_cards']['image_fit'],
+	'Custom card design, spacing, height, image size, and fit are configurable'
+);
+advit_assert(
+	false === $home_card_settings['custom_cards']['show_section_title']
+	&& false === $home_card_settings['custom_cards']['show_section_description']
+	&& false === $home_card_settings['custom_cards']['show_image']
+	&& false === $home_card_settings['custom_cards']['show_tag']
+	&& false === $home_card_settings['custom_cards']['show_title']
+	&& false === $home_card_settings['custom_cards']['show_description']
+	&& false === $home_card_settings['custom_cards']['show_button'],
+	'Custom card section and card fields can each be hidden'
+);
+advit_assert(
+	24 === $home_defaults['custom_cards']['card_gap']
+	&& 420 === $home_defaults['custom_cards']['card_min_height']
+	&& 300 === $home_defaults['custom_cards']['image_height']
+	&& 'full' === $home_defaults['custom_cards']['image_fit'],
+	'Custom cards use consistent default spacing and image sizing'
+);
+advit_assert(
+	1 === count( $home_card_settings['custom_cards']['items'] )
+	&& 'Study in Australia' === $home_card_settings['custom_cards']['items'][0]['title']
+	&& 'whatsapp' === $home_card_settings['custom_cards']['items'][0]['button_action'],
+	'Custom homepage cards retain valid content, WhatsApp actions, and drop untitled cards'
+);
+$invalid_card_action = Advit_Website_Schema::sanitize_home_sections(
+	array(
+		'custom_cards' => array(
+			'card_style' => 'unsupported',
+			'card_gap' => 1,
+			'card_min_height' => 1200,
+			'image_height' => 50,
+			'image_fit' => 'stretch',
+			'items' => array(
+				array(
+					'title' => 'PTE booking',
+					'button_action' => 'unsupported-action',
+				),
+			),
+		),
+	)
+);
+advit_assert( 'link' === $invalid_card_action['custom_cards']['items'][0]['button_action'], 'Custom card destinations reject unsupported actions safely' );
+advit_assert(
+	'standard' === $invalid_card_action['custom_cards']['card_style']
+	&& 8 === $invalid_card_action['custom_cards']['card_gap']
+	&& 900 === $invalid_card_action['custom_cards']['card_min_height']
+	&& 120 === $invalid_card_action['custom_cards']['image_height']
+	&& 'full' === $invalid_card_action['custom_cards']['image_fit'],
+	'Invalid custom card styles and dimensions are safely bounded'
+);
+$wall_admin_filter = Advit_CPT::get_testimonial_admin_list_meta_query( true );
+$testimonial_admin_filter = Advit_CPT::get_testimonial_admin_list_meta_query( false );
+advit_assert(
+	'AND' === $wall_admin_filter['relation']
+	&& 'PTE' === $wall_admin_filter[0]['value']
+	&& '_advit_testimonial_wall_of_fame_demo' === $wall_admin_filter[1][1]['key'],
+	'PTE Wall of Fame admin list selects PTE results and its demo profiles'
+);
+advit_assert(
+	'OR' === $testimonial_admin_filter['relation']
+	&& 'NOT LIKE' === $testimonial_admin_filter[1]['compare']
+	&& '_advit_testimonial_score_verified' === $testimonial_admin_filter[2][1][0]['key'],
+	'Testimonials admin list keeps verified PTE score profiles in the separate Wall of Fame list'
+);
+$renamed_home_section = Advit_Website_Schema::sanitize_home_sections(
+	array(
+		'custom_cards' => array(
+			'admin_label' => 'PTE Practice Portal',
+			'title' => 'PTE Practice Portal',
+		),
+	)
+);
+advit_assert( 'PTE Practice Portal' === $renamed_home_section['custom_cards']['admin_label'] && 'PTE Practice Portal' === $renamed_home_section['custom_cards']['title'], 'Homepage section labels and public titles can be renamed independently' );
+$template_text = Advit_Website_Schema::sanitize_template_text(
+	array(
+		array( 'source' => 'Original heading', 'replacement' => 'Updated heading' ),
+		array( 'source' => 'Original heading', 'replacement' => 'Duplicate is ignored' ),
+		array( 'source' => 'Same text', 'replacement' => 'Same text' ),
+		array( 'source' => '', 'replacement' => 'Missing source' ),
+	)
+);
+advit_assert( 1 === count( $template_text ) && 'Updated heading' === $template_text[0]['replacement'], 'Template text overrides discard duplicates, empty rows, and unchanged text' );
+$GLOBALS['advit_test_options'][ Advit_Website_Store::CACHE_OPTION ] = array(
+	'schema_version' => Advit_Website_Schema::SCHEMA_VERSION,
+	'template_text' => array(
+		'items' => array(
+			array( 'source' => 'Original heading', 'replacement' => 'Updated heading' ),
+			array( 'source' => 'Current translation', 'replacement' => 'Updated translated heading' ),
+			array( 'source' => 'Many lessons', 'replacement' => 'Many editable lessons' ),
+		),
+	),
+);
+advit_assert( 'Updated heading' === Advit_Website_Store::filter_template_text( 'Translated heading', 'Original heading', 'advit-theme' ), 'Central overrides replace an exact translated template string' );
+advit_assert( 'Updated translated heading' === Advit_Website_Store::filter_template_text( 'Current translation', 'Another source', 'advit-theme' ), 'Central overrides also match the currently displayed translated wording' );
+advit_assert( 'Existing translation' === Advit_Website_Store::filter_template_text( 'Existing translation', 'Unmatched string', 'advit-theme' ), 'Central overrides leave unmatched strings unchanged' );
+advit_assert( 'Existing translation' === Advit_Website_Store::filter_template_text( 'Existing translation', 'Original heading', 'third-party-domain' ), 'Central overrides do not change unrelated plugin text domains' );
+advit_assert( 'Many editable lessons' === Advit_Website_Store::filter_template_plural_text( 'Many lessons', 'One lesson', 'Many lessons', 2, 'advit-theme' ), 'Central overrides also support plural template strings' );
+$GLOBALS['advit_test_options'][ Advit_Website_Store::CACHE_OPTION ] = array(
+	'schema_version' => Advit_Website_Schema::SCHEMA_VERSION,
+	'home_sections' => array(
+		'teachers' => array( 'order' => 3 ),
+		'course_cards' => array( 'order' => 6 ),
+		'pte_resources' => array( 'order' => 7 ),
+		'classroom_online' => array( 'order' => 8 ),
+	),
+);
 $many_phone_numbers = array_map(
 	static fn( int $number ): string => '+977 98' . str_pad( (string) $number, 8, '0', STR_PAD_LEFT ),
 	range( 1, 12 )
@@ -473,6 +602,30 @@ $GLOBALS['advit_test_posts'][101] = $video_post;
 $GLOBALS['advit_test_mimes'][101] = 'video/mp4';
 advit_assert( 101 === Advit_Website_Schema::sanitize_video_attachment_id( 101 ), 'Video attachment sanitiser accepts MP4 MIME type' );
 advit_assert( 0 === Advit_Website_Schema::sanitize_video_attachment_id( 100 ), 'Video attachment sanitiser rejects image attachments' );
+$contact_video_settings = Advit_Website_Schema::sanitize_contact(
+	array(
+		'location_video_id' => 101,
+		'location_video_poster_id' => 100,
+	)
+);
+advit_assert( 101 === $contact_video_settings['location_video_id'] && 100 === $contact_video_settings['location_video_poster_id'], 'Contact location accepts supported video and image thumbnail attachments' );
+$invalid_contact_video_settings = Advit_Website_Schema::sanitize_contact(
+	array(
+		'location_video_id' => 100,
+		'location_video_poster_id' => 101,
+	)
+);
+advit_assert( 0 === $invalid_contact_video_settings['location_video_id'] && 0 === $invalid_contact_video_settings['location_video_poster_id'], 'Contact location rejects image-as-video and video-as-thumbnail attachments' );
+$location_card_settings = Advit_Website_Schema::sanitize_contact(
+	array(
+		'location_map_title' => 'Find our classroom',
+		'location_video_title' => 'Watch the route',
+		'location_cards_gap' => 72,
+		'location_card_padding' => 8,
+	)
+);
+advit_assert( 'Find our classroom' === $location_card_settings['location_map_title'] && 'Watch the route' === $location_card_settings['location_video_title'], 'Contact map and video card titles are editable' );
+advit_assert( 64 === $location_card_settings['location_cards_gap'] && 12 === $location_card_settings['location_card_padding'], 'Contact location card spacing values are safely bounded' );
 $promo_settings = Advit_Website_Schema::sanitize_home_sections(
 	array(
 		'course_cards' => array(
@@ -484,7 +637,7 @@ $promo_settings = Advit_Website_Schema::sanitize_home_sections(
 			'pte_promo_show_mobile' => '1',
 			'pte_promo_slides' => array(
 				array( 'media_type' => 'image', 'image_id' => 100, 'alt' => 'New class banner', 'caption' => 'Join our class' ),
-				array( 'media_type' => 'video', 'video_id' => 101, 'caption' => 'Watch the class introduction' ),
+				array( 'media_type' => 'video', 'video_id' => 102, 'image_id' => 103, 'caption' => 'Watch the class introduction' ),
 				array( 'media_type' => 'image', 'image_id' => 99 ),
 			),
 		),
@@ -493,6 +646,7 @@ $promo_settings = Advit_Website_Schema::sanitize_home_sections(
 advit_assert( true === $promo_settings['course_cards']['pte_promo_enabled'] && 100 === $promo_settings['course_cards']['pte_promo_width'] && 720 === $promo_settings['course_cards']['pte_promo_height'], 'PTE promo banner settings are enabled and dimensions are capped safely' );
 advit_assert( false === $promo_settings['course_cards']['pte_promo_show_desktop'] && true === $promo_settings['course_cards']['pte_promo_show_tablet'] && 2 === count( $promo_settings['course_cards']['pte_promo_slides'] ), 'PTE promo visibility and valid image/video slides are sanitized' );
 advit_assert( 'New class banner' === $promo_settings['course_cards']['pte_promo_slides'][0]['alt'] && 'video' === $promo_settings['course_cards']['pte_promo_slides'][1]['media_type'], 'PTE promotion slides preserve accessible text and media type' );
+advit_assert( 103 === $promo_settings['course_cards']['pte_promo_slides'][1]['image_id'], 'PTE video slides retain the selected poster image' );
 $portal_banner_settings = Advit_Website_Schema::sanitize_pages(
 	array(
 		'portals' => array(
@@ -521,11 +675,13 @@ $card_image_settings = Advit_Website_Schema::sanitize_home_sections(
 			'items' => array(
 				array( 'title' => 'Valid image card', 'image_id' => 100 ),
 				array( 'title' => 'Rejected SVG card', 'image_id' => 99 ),
+				array( 'title' => 'Video card', 'media_type' => 'video', 'video_id' => 102, 'image_id' => 103 ),
 			),
 		),
 	)
 );
 advit_assert( 100 === $card_image_settings['custom_cards']['items'][0]['image_id'] && 0 === $card_image_settings['custom_cards']['items'][1]['image_id'], 'Custom card images accept raster attachments and reject SVGs' );
+advit_assert( 'video' === $card_image_settings['custom_cards']['items'][2]['media_type'] && 102 === $card_image_settings['custom_cards']['items'][2]['video_id'] && 103 === $card_image_settings['custom_cards']['items'][2]['image_id'], 'Custom cards retain valid videos and their poster-image attachments' );
 $message_settings = Advit_Website_Schema::sanitize_home_sections(
 	array(
 		'advit_message' => array(
@@ -634,8 +790,20 @@ advit_assert( is_wp_error( $bad_json ), 'Malformed JSON import is rejected' );
 $unknown_key_json = Advit_Website_Schema::validate_import_json( '{"unexpected_module":{"foo":"bar"}}' );
 advit_assert( is_wp_error( $unknown_key_json ) && 'advit_unknown_key' === $unknown_key_json->get_error_code(), 'JSON import rejects unknown top-level keys' );
 
-$valid_json = Advit_Website_Schema::validate_import_json( wp_json_encode( array( 'contact' => array( 'phone' => '+977-1-5555555' ) ) ) );
-advit_assert( ! is_wp_error( $valid_json ) && '+977-1-5555555' === $valid_json['contact']['phone'], 'Valid partial JSON import sanitizes and merges cleanly' );
+$valid_json = Advit_Website_Schema::validate_import_json(
+	wp_json_encode(
+		array(
+			'contact' => array( 'phone' => '+977-1-5555555' ),
+			'template_text' => array( 'items' => array( array( 'source' => 'Original', 'replacement' => 'Updated' ) ) ),
+		)
+	)
+);
+advit_assert(
+	! is_wp_error( $valid_json )
+	&& '+977-1-5555555' === $valid_json['contact']['phone']
+	&& 'Updated' === $valid_json['template_text']['items'][0]['replacement'],
+	'Valid partial JSON import sanitizes website content and template text overrides'
+);
 
 // 5. Legacy Customizer Migration.
 $GLOBALS['advit_test_options'] = array(
@@ -653,6 +821,30 @@ $refreshed = Advit_Website_Store::get_all();
 advit_assert( 'My saved headline' === $refreshed['hero']['headline'], 'Stale settings cache refresh preserves saved custom copy' );
 advit_assert( 'Duolingo English Test Preparation' === $refreshed['pages']['duolingo']['title'], 'Empty stored page settings refill from current defaults' );
 advit_assert( ! empty( $refreshed['home_sections']['pte_packages']['enabled'] ) && 2 === $refreshed['home_sections']['pte_packages']['order'], 'Existing site settings receive the new PTE package section default' );
+
+$GLOBALS['advit_test_options'] = array(
+	Advit_Website_Store::OPTION_KEY => array(
+		'schema_version' => 31,
+		'home_sections' => array(
+			'custom_cards' => array( 'image_fit' => 'contain' ),
+		),
+	),
+	Advit_Website_Store::CACHE_OPTION => array( 'schema_version' => 31 ),
+);
+$full_width_custom_cards = Advit_Website_Store::get_all();
+advit_assert( 'full' === $full_width_custom_cards['home_sections']['custom_cards']['image_fit'], 'Schema upgrade changes the old default custom-card image fit to full width' );
+
+$GLOBALS['advit_test_options'] = array(
+	Advit_Website_Store::OPTION_KEY => array(
+		'schema_version' => 31,
+		'home_sections' => array(
+			'custom_cards' => array( 'image_fit' => 'cover' ),
+		),
+	),
+	Advit_Website_Store::CACHE_OPTION => array( 'schema_version' => 31 ),
+);
+$preserved_custom_cards = Advit_Website_Store::get_all();
+advit_assert( 'cover' === $preserved_custom_cards['home_sections']['custom_cards']['image_fit'], 'Schema upgrade preserves a non-default custom-card image fit' );
 
 $GLOBALS['advit_test_options'] = array(
 	Advit_Website_Store::OPTION_KEY => array(

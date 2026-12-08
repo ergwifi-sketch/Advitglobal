@@ -176,6 +176,95 @@
 	}
 
 	// WordPress Media uploader restricted to raster images.
+	function updatePosterPicker(inputName, attachment) {
+		const imageIdInput = Array.from(document.querySelectorAll('.advit-media-picker .advit-media-id'))
+			.find(function (input) { return input.name === inputName; });
+		const picker = imageIdInput ? imageIdInput.closest('.advit-media-picker') : null;
+		if (!imageIdInput || !picker) {
+			return false;
+		}
+
+		imageIdInput.value = String(attachment.id || 0);
+		const preview = picker.querySelector('.advit-media-preview');
+		if (preview) {
+			preview.innerHTML = '';
+			const img = document.createElement('img');
+			img.src = (attachment.sizes && attachment.sizes.thumbnail && attachment.sizes.thumbnail.url) || attachment.url || '';
+			img.alt = '';
+			img.style.maxHeight = '60px';
+			img.style.borderRadius = '4px';
+			preview.appendChild(img);
+		}
+		return true;
+	}
+
+	async function captureVideoPoster(button) {
+		const picker = button.closest('.advit-video-picker');
+		const video = picker ? picker.querySelector('.advit-video-preview video') : null;
+		const status = picker ? picker.querySelector('.advit-video-capture-status') : null;
+		const config = window.advitEmsAdmin || {};
+		const errorMessage = config.captureFrameError || 'Could not create or upload the thumbnail.';
+		const setStatus = function (message) {
+			if (status) status.textContent = message;
+		};
+
+		if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+			setStatus(errorMessage);
+			return;
+		}
+
+		const canvas = document.createElement('canvas');
+		const scale = Math.min(1, 1600 / video.videoWidth);
+		canvas.width = Math.round(video.videoWidth * scale);
+		canvas.height = Math.round(video.videoHeight * scale);
+		const context = canvas.getContext('2d');
+		if (!context) {
+			setStatus(errorMessage);
+			return;
+		}
+
+		let blob;
+		try {
+			context.drawImage(video, 0, 0, canvas.width, canvas.height);
+			blob = await new Promise(function (resolve) {
+				canvas.toBlob(resolve, 'image/jpeg', 0.9);
+			});
+		} catch (error) {
+			setStatus(errorMessage);
+			return;
+		}
+		if (!blob) {
+			setStatus(errorMessage);
+			return;
+		}
+
+		const posterInputName = picker.getAttribute('data-poster-input-name') || '';
+		const formData = new FormData();
+		formData.append('action', 'upload-attachment');
+		formData.append('_wpnonce', config.mediaUploadNonce || '');
+		formData.append('async-upload', blob, 'video-thumbnail.jpg');
+		button.disabled = true;
+		setStatus(config.captureFrameSaving || 'Saving thumbnail…');
+
+		try {
+			const response = await fetch(config.mediaUploadUrl || '', {
+				method: 'POST',
+				body: formData,
+				credentials: 'same-origin'
+			});
+			const result = await response.json();
+			if (!response.ok || !result.success || !result.data || !result.data.id || !updatePosterPicker(posterInputName, result.data)) {
+				throw new Error(errorMessage);
+			}
+			setStatus(config.captureFrameSaved || 'Thumbnail saved. Save website settings to apply it.');
+			isDirty = true;
+		} catch (error) {
+			setStatus(errorMessage);
+		} finally {
+			button.disabled = false;
+		}
+	}
+
 	document.addEventListener('click', function (e) {
 		const videoSelectBtn = e.target.closest('.advit-video-select');
 		if (videoSelectBtn && window.wp && window.wp.media) {
@@ -202,9 +291,14 @@
 				video.controls = true;
 				video.muted = true;
 				video.preload = 'metadata';
-				video.style.maxWidth = '240px';
-				video.style.maxHeight = '100px';
+				video.style.display = 'block';
+				video.style.maxWidth = '420px';
+				video.style.maxHeight = '236px';
 				preview.appendChild(video);
+				const captureBtn = picker.querySelector('.advit-video-capture-poster');
+				if (captureBtn) captureBtn.disabled = false;
+				const status = picker.querySelector('.advit-video-capture-status');
+				if (status) status.textContent = '';
 				isDirty = true;
 			});
 
@@ -217,7 +311,15 @@
 			const picker = videoClearBtn.closest('.advit-video-picker');
 			picker.querySelector('.advit-video-id').value = '0';
 			picker.querySelector('.advit-video-preview').innerHTML = '<span class="advit-media-placeholder">No video selected</span>';
+			const captureBtn = picker.querySelector('.advit-video-capture-poster');
+			if (captureBtn) captureBtn.disabled = true;
 			isDirty = true;
+			return;
+		}
+
+		const capturePosterBtn = e.target.closest('.advit-video-capture-poster');
+		if (capturePosterBtn) {
+			captureVideoPoster(capturePosterBtn);
 			return;
 		}
 
@@ -278,6 +380,16 @@
 			}
 			isDirty = true;
 		}
+	});
+
+	document.addEventListener('change', function (e) {
+		const mediaType = e.target.closest('[data-custom-card-media-type]');
+		if (!mediaType) {
+			return;
+		}
+		const row = mediaType.closest('.advit-repeater-row');
+		const videoFields = row ? row.querySelector('[data-custom-card-video-fields]') : null;
+		if (videoFields) videoFields.hidden = mediaType.value !== 'video';
 	});
 
 	// EMS Overview Dark Mode toggle.

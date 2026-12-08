@@ -9,6 +9,184 @@
 		}, 6000);
 	});
 
+	document.querySelectorAll('[data-contact-video]').forEach(function (container) {
+		const playButton = container.querySelector('[data-contact-video-play]');
+		const shareButton = container.parentElement.querySelector('[data-contact-video-share]');
+		const shareStatus = container.parentElement.querySelector('[data-contact-video-share-status]');
+		const source = container.getAttribute('data-video-src') || '';
+		if (!source) return;
+
+		const setShareStatus = function (message, showUrl) {
+			if (!shareStatus) return;
+			shareStatus.textContent = message;
+			if (showUrl) {
+				shareStatus.appendChild(document.createTextNode(' '));
+				const link = document.createElement('a');
+				link.href = source;
+				link.textContent = source;
+				link.target = '_blank';
+				link.rel = 'noopener noreferrer';
+				shareStatus.appendChild(link);
+			}
+		};
+
+		const copyVideoLink = function () {
+			const showManualLink = function () {
+				setShareStatus('Could not copy automatically. Use this link:', true);
+			};
+
+			if (navigator.clipboard && window.isSecureContext) {
+				try {
+					navigator.clipboard.writeText(source).then(function () {
+						setShareStatus('Video link copied.', false);
+					}).catch(showManualLink);
+				} catch (error) {
+					showManualLink();
+				}
+				return;
+			}
+
+			if (typeof document.execCommand === 'function') {
+				const input = document.createElement('textarea');
+				input.value = source;
+				input.setAttribute('readonly', '');
+				input.style.position = 'fixed';
+				input.style.opacity = '0';
+				document.body.appendChild(input);
+				let copied = false;
+				try {
+					input.select();
+					copied = document.execCommand('copy');
+				} catch (error) {
+					copied = false;
+				} finally {
+					input.parentNode.removeChild(input);
+				}
+				if (copied) {
+					setShareStatus('Video link copied.', false);
+					return;
+				}
+			}
+
+			showManualLink();
+		};
+
+		if (shareButton) {
+			shareButton.addEventListener('click', function () {
+				if (typeof navigator.share === 'function') {
+					try {
+						const sharing = navigator.share({
+							title: shareButton.getAttribute('data-share-title') || 'Location video',
+							url: source
+						});
+						if (sharing && typeof sharing.then === 'function') {
+							sharing.then(function () {
+								setShareStatus('Video shared.', false);
+							}).catch(function (error) {
+								if (!error || error.name !== 'AbortError') copyVideoLink();
+							});
+						}
+					} catch (error) {
+						copyVideoLink();
+					}
+					return;
+				}
+
+				copyVideoLink();
+			});
+		}
+
+		if (!playButton) return;
+
+		playButton.addEventListener('click', function () {
+			const video = document.createElement('video');
+			video.controls = true;
+			video.preload = 'metadata';
+			video.playsInline = true;
+			video.muted = false;
+			const poster = container.getAttribute('data-poster-src') || '';
+			if (poster) video.poster = poster;
+
+			const addFallbackLink = function (messageText) {
+				if (container.parentElement.querySelector('.advit-contact-video-error')) return;
+				const message = document.createElement('p');
+				message.className = 'advit-contact-video-error';
+				message.setAttribute('role', 'alert');
+				message.appendChild(document.createTextNode(messageText + ' '));
+
+				const link = document.createElement('a');
+				link.href = source;
+				link.target = '_blank';
+				link.rel = 'noopener noreferrer';
+				link.textContent = container.getAttribute('data-open-video-label') || 'Open the video file';
+				message.appendChild(link);
+				container.insertAdjacentElement('afterend', message);
+			};
+
+			video.addEventListener('error', function () {
+				addFallbackLink('The video could not be played in this browser.');
+			});
+			container.replaceChildren(video);
+			video.src = source;
+			video.load();
+
+			const playback = video.play();
+			if (playback && typeof playback.catch === 'function') {
+				playback.catch(function () {
+					const notice = document.createElement('p');
+					notice.className = 'advit-contact-video-message';
+					notice.setAttribute('role', 'status');
+					notice.textContent = container.getAttribute('data-play-fallback-label') || 'Use the video controls to start playback.';
+					container.insertAdjacentElement('afterend', notice);
+				});
+			}
+		});
+	});
+
+	const scorecardLinks = document.querySelectorAll('[data-advit-image-lightbox]');
+	if (scorecardLinks.length) {
+		const lightbox = document.createElement('dialog');
+		if (typeof lightbox.showModal === 'function') {
+			lightbox.className = 'advit-wall-lightbox';
+			lightbox.setAttribute('aria-label', 'Full-size PTE score card');
+
+			const closeButton = document.createElement('button');
+			closeButton.type = 'button';
+			closeButton.className = 'advit-wall-lightbox-close';
+			closeButton.setAttribute('aria-label', 'Close score card image');
+			closeButton.textContent = '×';
+
+			const image = document.createElement('img');
+			image.alt = '';
+			lightbox.append(closeButton, image);
+			document.body.appendChild(lightbox);
+
+			scorecardLinks.forEach(function (link) {
+				link.addEventListener('click', function (event) {
+					event.preventDefault();
+					image.src = link.href;
+					const thumbnail = link.querySelector('img');
+					image.alt = thumbnail ? thumbnail.alt : link.getAttribute('aria-label') || '';
+					lightbox.showModal();
+					closeButton.focus();
+				});
+			});
+
+			closeButton.addEventListener('click', function () {
+				lightbox.close();
+			});
+			lightbox.addEventListener('click', function (event) {
+				if (event.target === lightbox) {
+					lightbox.close();
+				}
+			});
+			lightbox.addEventListener('close', function () {
+				image.removeAttribute('src');
+				image.alt = '';
+			});
+		}
+	}
+
 	// Campaign and upcoming-class countdowns use ISO timestamps with an explicit timezone.
 	document.querySelectorAll('[data-advit-countdown]').forEach(function (countdown) {
 		const targetTime = Date.parse(countdown.getAttribute('data-advit-countdown') || '');

@@ -30,6 +30,7 @@ class Advit_Website_Admin {
 			'brand'         => __( '7. Brand & Design', 'advit-ems' ),
 			'menus_footer'  => __( '8. Menus & Footer', 'advit-ems' ),
 			'cpts'          => __( '9. Testimonials, Teachers & Stories', 'advit-ems' ),
+			'template_text' => __( '10. Template Text', 'advit-ems' ),
 		);
 	}
 
@@ -131,6 +132,9 @@ class Advit_Website_Admin {
 								break;
 							case 'home_sections':
 								self::render_home_sections_tab( $settings['home_sections'] ?? array(), $can_edit );
+								break;
+							case 'template_text':
+								self::render_template_text_tab( (array) ( $settings['template_text']['items'] ?? array() ), $can_edit );
 								break;
 							case 'pages':
 								self::render_pages_tab( $settings['pages'] ?? array(), $page_defs, $active_pg, $can_edit );
@@ -648,7 +652,8 @@ class Advit_Website_Admin {
 				<?php $pfx = 'home_sections[' . $key . ']'; ?>
 				<div class="advit-repeater-row advit-sortable-card">
 					<div class="advit-repeater-head advit-home-section-head">
-						<strong><?php echo esc_html( $labels[ $key ] ?? $key ); ?></strong>
+						<?php $section_admin_label = trim( (string) ( $sec['admin_label'] ?? '' ) ); ?>
+						<strong><?php echo esc_html( '' !== $section_admin_label ? $section_admin_label : ( $labels[ $key ] ?? $key ) ); ?></strong>
 						<div class="advit-home-section-controls">
 							<button
 								type="button"
@@ -678,6 +683,10 @@ class Advit_Website_Admin {
 						<p>
 							<label><?php esc_html_e( 'Section Title', 'advit-ems' ); ?></label>
 							<input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[title]" value="<?php echo esc_attr( (string) ( $sec['title'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
+						</p>
+						<p>
+							<label><?php esc_html_e( 'Name shown in this settings list (optional)', 'advit-ems' ); ?></label>
+							<input type="text" class="widefat" name="<?php echo esc_attr( $pfx ); ?>[admin_label]" value="<?php echo esc_attr( $section_admin_label ); ?>" <?php echo esc_attr( $disabled ); ?> />
 						</p>
 						<?php if ( 'wall_of_fame' === $key ) : ?>
 							<p><label><?php esc_html_e( 'Homepage button', 'advit-ems' ); ?></label><span class="description"><?php esc_html_e( 'This always shows “Show all” and opens the full Wall of Fame page.', 'advit-ems' ); ?></span></p>
@@ -712,6 +721,7 @@ class Advit_Website_Admin {
 								</select>
 								<?php if ( 'wall_of_fame' === $key ) : ?><span class="description"><?php esc_html_e( 'Choose how many result cards appear in each desktop row.', 'advit-ems' ); ?></span><?php endif; ?>
 								<?php if ( 'blog_posts' === $key ) : ?><span class="description"><?php esc_html_e( 'Blog posts are shown in two columns by default; change the count for desktop layouts.', 'advit-ems' ); ?></span><?php endif; ?>
+								<?php if ( 'custom_cards' === $key ) : ?><span class="description"><?php esc_html_e( 'This setting applies on wide screens. Tablet layouts use two columns and mobile layouts use one column for readability.', 'advit-ems' ); ?></span><?php endif; ?>
 							</p>
 							<?php if ( 'wall_of_fame' === $key ) : ?>
 								<p>
@@ -739,9 +749,45 @@ class Advit_Website_Admin {
 									<option value="featured" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'featured' ); ?>><?php esc_html_e( 'Featured', 'advit-ems' ); ?></option>
 									<option value="bordered" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'bordered' ); ?>><?php esc_html_e( 'Bordered', 'advit-ems' ); ?></option>
 									<option value="gradient" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'gradient' ); ?>><?php esc_html_e( 'Gradient', 'advit-ems' ); ?></option>
+									<?php if ( 'custom_cards' === $key ) : ?><option value="glass" <?php selected( (string) ( $sec['card_style'] ?? 'standard' ), 'glass' ); ?>><?php esc_html_e( 'Glass', 'advit-ems' ); ?></option><?php endif; ?>
 								</select>
 								<?php if ( 'blog_posts' === $key ) : ?><span class="description"><?php esc_html_e( 'Choose one of five styles: standard, compact, featured, bordered, or gradient.', 'advit-ems' ); ?></span><?php endif; ?>
 							</p>
+							<?php if ( 'custom_cards' === $key ) : ?>
+								<details class="advit-home-heading-settings">
+									<summary><?php esc_html_e( 'Custom card spacing, size, and visibility', 'advit-ems' ); ?></summary>
+									<div class="advit-grid-2">
+										<p><label><?php esc_html_e( 'Gap between cards (px)', 'advit-ems' ); ?><input type="number" min="8" max="48" name="<?php echo esc_attr( $pfx ); ?>[card_gap]" value="<?php echo esc_attr( (string) ( $sec['card_gap'] ?? 24 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+										<p><label><?php esc_html_e( 'Minimum card height (px)', 'advit-ems' ); ?><input type="number" min="200" max="900" name="<?php echo esc_attr( $pfx ); ?>[card_min_height]" value="<?php echo esc_attr( (string) ( $sec['card_min_height'] ?? 420 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+										<p><label><?php esc_html_e( 'Card image height (px)', 'advit-ems' ); ?><input type="number" min="120" max="520" name="<?php echo esc_attr( $pfx ); ?>[image_height]" value="<?php echo esc_attr( (string) ( $sec['image_height'] ?? 300 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /></label></p>
+										<p><label><?php esc_html_e( 'Image fitting', 'advit-ems' ); ?>
+											<select name="<?php echo esc_attr( $pfx ); ?>[image_fit]" <?php echo esc_attr( $disabled ); ?>>
+												<option value="full" <?php selected( (string) ( $sec['image_fit'] ?? 'full' ), 'full' ); ?>><?php esc_html_e( 'Full card width (original proportions)', 'advit-ems' ); ?></option>
+												<option value="contain" <?php selected( (string) ( $sec['image_fit'] ?? 'contain' ), 'contain' ); ?>><?php esc_html_e( 'Show full image (no crop)', 'advit-ems' ); ?></option>
+												<option value="cover" <?php selected( (string) ( $sec['image_fit'] ?? 'contain' ), 'cover' ); ?>><?php esc_html_e( 'Fill image area (may crop)', 'advit-ems' ); ?></option>
+											</select>
+										</label></p>
+										<p class="description advit-col-span-2"><?php esc_html_e( 'Full card width preserves the image proportions and automatically uses its full height.', 'advit-ems' ); ?></p>
+										<?php
+										$custom_card_visibility = array(
+											'show_section_title' => __( 'Show section title', 'advit-ems' ),
+											'show_section_description' => __( 'Show section description', 'advit-ems' ),
+											'show_image' => __( 'Show card image', 'advit-ems' ),
+											'show_tag' => __( 'Show small label', 'advit-ems' ),
+											'show_title' => __( 'Show card title', 'advit-ems' ),
+											'show_description' => __( 'Show card description', 'advit-ems' ),
+											'show_button' => __( 'Show card button', 'advit-ems' ),
+										);
+										foreach ( $custom_card_visibility as $visibility_key => $visibility_label ) :
+											?>
+											<p>
+												<input type="hidden" name="<?php echo esc_attr( $pfx ); ?>[<?php echo esc_attr( $visibility_key ); ?>]" value="0" <?php echo esc_attr( $disabled ); ?> />
+												<label><input type="checkbox" name="<?php echo esc_attr( $pfx ); ?>[<?php echo esc_attr( $visibility_key ); ?>]" value="1" <?php checked( ! empty( $sec[ $visibility_key ] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php echo esc_html( $visibility_label ); ?></label>
+											</p>
+										<?php endforeach; ?>
+									</div>
+								</details>
+							<?php endif; ?>
 							<?php if ( 'blog_posts' === $key ) : ?>
 								<details class="advit-home-heading-settings">
 									<summary><?php esc_html_e( 'Blog thumbnail and description options', 'advit-ems' ); ?></summary>
@@ -1005,7 +1051,7 @@ class Advit_Website_Admin {
 						<?php if ( $can_edit ) : ?>
 							<p><button type="button" class="button advit-add-row" data-target="#<?php echo esc_attr( $repeater_id ); ?>" data-template="#<?php echo esc_attr( $template_id ); ?>"><?php esc_html_e( '+ Add Card', 'advit-ems' ); ?></button></p>
 							<script type="text/html" id="<?php echo esc_attr( $template_id ); ?>">
-								<?php self::render_home_card_row( $key, '__INDEX__', array( 'tag' => '', 'title' => '', 'body' => '', 'image_id' => 0, 'button_label' => '', 'button_url' => '' ), true ); ?>
+								<?php self::render_home_card_row( $key, '__INDEX__', array( 'tag' => '', 'title' => '', 'body' => '', 'image_id' => 0, 'button_label' => '', 'button_action' => 'link', 'button_url' => '' ), true ); ?>
 							</script>
 						<?php endif; ?>
 					<?php endif; ?>
@@ -1114,6 +1160,59 @@ class Advit_Website_Admin {
 					</div>
 				</div>
 			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render central exact-text overrides for translated theme/plugin strings.
+	 *
+	 * @param array<int, array<string, mixed>> $items    Existing overrides.
+	 * @param bool                             $can_edit Edit permission flag.
+	 * @return void
+	 */
+	private static function render_template_text_tab( array $items, bool $can_edit ): void {
+		?>
+		<div class="advit-section-intro">
+			<h2><?php esc_html_e( 'Template & Interface Text', 'advit-ems' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Override exact text strings used by translated theme and plugin templates. Enter the original wording exactly as it appears, then the replacement. For page/post titles and content, use the WordPress editor or the Pages tab. Text that is hard-coded without a translation function must first be added to the content/settings editor or updated in the theme.', 'advit-ems' ); ?></p>
+		</div>
+		<div id="advit-template-text-repeater" class="advit-repeater">
+			<?php foreach ( $items as $index => $item ) : ?>
+				<?php self::render_template_text_row( (int) $index, $item, $can_edit ); ?>
+			<?php endforeach; ?>
+			<?php if ( empty( $items ) ) : ?>
+				<p class="advit-empty-state"><?php esc_html_e( 'No template text overrides yet. Add the exact source text and your replacement below.', 'advit-ems' ); ?></p>
+			<?php endif; ?>
+		</div>
+		<?php if ( $can_edit ) : ?>
+			<p><button type="button" class="button advit-add-row" data-target="#advit-template-text-repeater" data-template="#advit-template-text-template"><?php esc_html_e( '+ Add Text Override', 'advit-ems' ); ?></button></p>
+			<script type="text/html" id="advit-template-text-template">
+				<?php self::render_template_text_row( '__INDEX__', array( 'source' => '', 'replacement' => '' ), true ); ?>
+			</script>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Render one central text override row.
+	 *
+	 * @param int|string               $index    Row index.
+	 * @param array<string, mixed>     $item     Override values.
+	 * @param bool                     $can_edit Edit permission flag.
+	 * @return void
+	 */
+	private static function render_template_text_row( int|string $index, array $item, bool $can_edit ): void {
+		$disabled = $can_edit ? '' : 'disabled';
+		?>
+		<div class="advit-repeater-row">
+			<div class="advit-grid-2">
+				<p><label><?php esc_html_e( 'Original text (exact match)', 'advit-ems' ); ?><input type="text" class="widefat" name="template_text[items][<?php echo esc_attr( (string) $index ); ?>][source]" value="<?php echo esc_attr( (string) ( $item['source'] ?? '' ) ); ?>" maxlength="500" <?php echo esc_attr( $disabled ); ?> /></label></p>
+				<p><label><?php esc_html_e( 'Replacement text', 'advit-ems' ); ?><input type="text" class="widefat" name="template_text[items][<?php echo esc_attr( (string) $index ); ?>][replacement]" value="<?php echo esc_attr( (string) ( $item['replacement'] ?? '' ) ); ?>" maxlength="500" <?php echo esc_attr( $disabled ); ?> /></label></p>
+			</div>
+			<?php if ( $can_edit ) : ?>
+				<button type="button" class="button-link advit-remove-row"><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -1271,10 +1370,26 @@ class Advit_Website_Admin {
 					<label><?php esc_html_e( 'Card description', 'advit-ems' ); ?></label>
 					<textarea rows="2" class="widefat" name="<?php echo esc_attr( $prefix ); ?>[body]" <?php echo esc_attr( $disabled ); ?>><?php echo esc_textarea( (string) ( $item['body'] ?? '' ) ); ?></textarea>
 				</p>
+				<?php if ( 'custom_cards' === $section_key ) : ?>
+					<p>
+						<label><?php esc_html_e( 'Card media type', 'advit-ems' ); ?>
+							<select name="<?php echo esc_attr( $prefix ); ?>[media_type]" data-custom-card-media-type <?php echo esc_attr( $disabled ); ?>>
+								<option value="image" <?php selected( (string) ( $item['media_type'] ?? 'image' ), 'image' ); ?>><?php esc_html_e( 'Image', 'advit-ems' ); ?></option>
+								<option value="video" <?php selected( (string) ( $item['media_type'] ?? 'image' ), 'video' ); ?>><?php esc_html_e( 'Video', 'advit-ems' ); ?></option>
+							</select>
+						</label>
+					</p>
+				<?php endif; ?>
 				<p>
-					<label><?php esc_html_e( 'Card image', 'advit-ems' ); ?></label>
+					<label><?php echo 'custom_cards' === $section_key ? esc_html__( 'Card image / video thumbnail', 'advit-ems' ) : esc_html__( 'Card image', 'advit-ems' ); ?></label>
 					<?php self::render_media_picker( $prefix . '[image_id]', (int) ( $item['image_id'] ?? 0 ), $can_edit ); ?>
 				</p>
+				<?php if ( 'custom_cards' === $section_key ) : ?>
+					<p class="advit-col-span-2" data-custom-card-video-fields<?php echo 'video' === ( $item['media_type'] ?? 'image' ) ? '' : ' hidden'; ?>>
+						<label><?php esc_html_e( 'Card video (MP4, WebM, or OGG)', 'advit-ems' ); ?></label>
+						<?php self::render_video_picker( $prefix . '[video_id]', (int) ( $item['video_id'] ?? 0 ), $can_edit, $prefix . '[image_id]' ); ?>
+					</p>
+				<?php endif; ?>
 				<p>
 					<label><?php esc_html_e( 'Button label (optional)', 'advit-ems' ); ?></label>
 					<input type="text" class="widefat" name="<?php echo esc_attr( $prefix ); ?>[button_label]" value="<?php echo esc_attr( (string) ( $item['button_label'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
@@ -1283,6 +1398,17 @@ class Advit_Website_Admin {
 					<label><?php esc_html_e( 'Button URL (optional)', 'advit-ems' ); ?></label>
 					<input type="text" class="widefat" name="<?php echo esc_attr( $prefix ); ?>[button_url]" value="<?php echo esc_attr( (string) ( $item['button_url'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
 				</p>
+				<?php if ( 'custom_cards' === $section_key ) : ?>
+					<p class="advit-col-span-2">
+						<label><?php esc_html_e( 'Button destination', 'advit-ems' ); ?>
+							<select name="<?php echo esc_attr( $prefix ); ?>[button_action]" <?php echo esc_attr( $disabled ); ?>>
+								<option value="link" <?php selected( (string) ( $item['button_action'] ?? 'link' ), 'link' ); ?>><?php esc_html_e( 'Open the URL above', 'advit-ems' ); ?></option>
+								<option value="whatsapp" <?php selected( (string) ( $item['button_action'] ?? 'link' ), 'whatsapp' ); ?>><?php esc_html_e( 'WhatsApp booking', 'advit-ems' ); ?></option>
+							</select>
+						</label>
+						<span class="description"><?php esc_html_e( 'WhatsApp booking uses the course/package WhatsApp number, falling back to the first number in Contact & Social. The button label above is used as-is.', 'advit-ems' ); ?></span>
+					</p>
+				<?php endif; ?>
 			</div>
 		</div>
 		<?php
@@ -1333,7 +1459,7 @@ class Advit_Website_Admin {
 			<tr>
 				<th><label><?php esc_html_e( 'Banner Background Video', 'advit-ems' ); ?></label></th>
 				<td>
-					<?php self::render_video_picker( $pfx . '[banner_video_id]', (int) ( $pg['banner_video_id'] ?? 0 ), $can_edit ); ?>
+					<?php self::render_video_picker( $pfx . '[banner_video_id]', (int) ( $pg['banner_video_id'] ?? 0 ), $can_edit, $pfx . '[banner_id]' ); ?>
 					<p class="description"><?php esc_html_e( 'Choose an MP4, WebM, or OGG video. The image above is used as the video poster/fallback.', 'advit-ems' ); ?></p>
 				</td>
 			</tr>
@@ -1662,7 +1788,7 @@ class Advit_Website_Admin {
 				</p>
 				<p>
 					<label><?php esc_html_e( 'Video attachment (MP4, WebM, or OGG)', 'advit-ems' ); ?></label>
-					<?php self::render_video_picker( $prefix . '[video_id]', (int) ( $item['video_id'] ?? 0 ), $can_edit ); ?>
+					<?php self::render_video_picker( $prefix . '[video_id]', (int) ( $item['video_id'] ?? 0 ), $can_edit, $prefix . '[image_id]' ); ?>
 				</p>
 				<div>
 					<input type="hidden" name="<?php echo esc_attr( $prefix ); ?>[is_demo]" value="0" />
@@ -1772,6 +1898,8 @@ class Advit_Website_Admin {
 			'youtube'       => array( __( 'YouTube URL', 'advit-ems' ), 'url' ),
 			'tiktok'        => array( __( 'TikTok URL', 'advit-ems' ), 'url' ),
 			'maps_url'      => array( __( 'Google Maps link or Embed URL', 'advit-ems' ), 'url' ),
+			'location_map_title' => array( __( 'Map card title', 'advit-ems' ), 'text' ),
+			'location_video_title' => array( __( 'Location video card title', 'advit-ems' ), 'text' ),
 		);
 		?>
 		<h2><?php esc_html_e( 'Contact, Social Media & Map Settings', 'advit-ems' ); ?></h2>
@@ -1824,10 +1952,39 @@ class Advit_Website_Admin {
 						<?php if ( 'maps_url' === $key ) : ?>
 							<p class="description"><?php esc_html_e( 'Paste a Google Maps location/share link or an Embed map URL. For short maps.app.goo.gl links, use Google Maps → Share → Embed a map and paste the map URL.', 'advit-ems' ); ?></p>
 						<?php endif; ?>
+						<?php if ( 'location_map_title' === $key || 'location_video_title' === $key ) : ?>
+							<p class="description"><?php esc_html_e( 'Shown in the heading of its own location card, beside its matching map or video icon.', 'advit-ems' ); ?></p>
+						<?php endif; ?>
 					</td>
 				</tr>
 			<?php endforeach; ?>
 		</table>
+		<h3><?php esc_html_e( 'Location cards spacing', 'advit-ems' ); ?></h3>
+		<table class="form-table">
+			<tr>
+				<th><label for="contact_location_cards_gap"><?php esc_html_e( 'Gap between the map and video cards', 'advit-ems' ); ?></label></th>
+				<td>
+					<input type="number" id="contact_location_cards_gap" name="contact[location_cards_gap]" min="8" max="64" step="1" value="<?php echo esc_attr( (string) ( $contact['location_cards_gap'] ?? 24 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /> px
+					<p class="description"><?php esc_html_e( 'Controls the space between the two cards on desktop. They stack with the same spacing on smaller screens.', 'advit-ems' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th><label for="contact_location_card_padding"><?php esc_html_e( 'Location card inner spacing', 'advit-ems' ); ?></label></th>
+				<td>
+					<input type="number" id="contact_location_card_padding" name="contact[location_card_padding]" min="12" max="40" step="1" value="<?php echo esc_attr( (string) ( $contact['location_card_padding'] ?? 22 ) ); ?>" <?php echo esc_attr( $disabled ); ?> /> px
+				</td>
+			</tr>
+		</table>
+		<h3><?php esc_html_e( 'Contact page location video', 'advit-ems' ); ?></h3>
+		<p class="description"><?php esc_html_e( 'Choose an MP4, WebM, or OGG video and an image thumbnail. The public page loads only the thumbnail; the video starts downloading after a visitor presses play and sound is enabled. Maximum upload size is set by your web host.', 'advit-ems' ); ?></p>
+		<p>
+			<strong><?php esc_html_e( 'Location video', 'advit-ems' ); ?></strong><br />
+			<?php self::render_video_picker( 'contact[location_video_id]', (int) ( $contact['location_video_id'] ?? 0 ), $can_edit, 'contact[location_video_poster_id]' ); ?>
+		</p>
+		<p>
+			<strong><?php esc_html_e( 'Video thumbnail image', 'advit-ems' ); ?></strong><br />
+			<?php self::render_media_picker( 'contact[location_video_poster_id]', (int) ( $contact['location_video_poster_id'] ?? 0 ), $can_edit ); ?>
+		</p>
 		<?php
 	}
 
@@ -1908,6 +2065,13 @@ class Advit_Website_Admin {
 			<tr>
 				<th><?php esc_html_e( 'Favicon', 'advit-ems' ); ?></th>
 				<td><?php self::render_media_picker( 'brand[favicon_id]', (int) ( $brand['favicon_id'] ?? 0 ), $can_edit ); ?></td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Social Share Preview Image', 'advit-ems' ); ?></th>
+				<td>
+					<?php self::render_media_picker( 'brand[social_share_image_id]', (int) ( $brand['social_share_image_id'] ?? 0 ), $can_edit ); ?>
+					<p class="description"><?php esc_html_e( 'Used as the default thumbnail when sharing the website on WhatsApp, Facebook, and other apps. Choose a public JPEG or PNG image, ideally 1200 × 630 pixels. A page banner or post featured image takes priority when available.', 'advit-ems' ); ?></p>
+				</td>
 			</tr>
 			<tr>
 				<th><label for="brand_header_tagline"><?php esc_html_e( 'Header Tagline', 'advit-ems' ); ?></label></th>
@@ -2213,8 +2377,8 @@ class Advit_Website_Admin {
 					</select>
 				</label>
 			</p>
-			<p><label><?php esc_html_e( 'Image', 'advit-ems' ); ?></label><?php self::render_media_picker( $prefix . '[image_id]', (int) ( $slide['image_id'] ?? 0 ), $can_edit ); ?></p>
-			<p><label><?php esc_html_e( 'Video', 'advit-ems' ); ?></label><?php self::render_video_picker( $prefix . '[video_id]', (int) ( $slide['video_id'] ?? 0 ), $can_edit ); ?></p>
+			<p><label><?php esc_html_e( 'Image / video thumbnail', 'advit-ems' ); ?></label><?php self::render_media_picker( $prefix . '[image_id]', (int) ( $slide['image_id'] ?? 0 ), $can_edit ); ?></p>
+			<p><label><?php esc_html_e( 'Video', 'advit-ems' ); ?></label><?php self::render_video_picker( $prefix . '[video_id]', (int) ( $slide['video_id'] ?? 0 ), $can_edit, $prefix . '[image_id]' ); ?></p>
 			<p><label><?php esc_html_e( 'Image alt text', 'advit-ems' ); ?><input type="text" class="widefat" maxlength="180" name="<?php echo esc_attr( $prefix ); ?>[alt]" value="<?php echo esc_attr( (string) ( $slide['alt'] ?? '' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
 			<p><label><?php esc_html_e( 'Optional caption', 'advit-ems' ); ?><input type="text" class="widefat" maxlength="180" name="<?php echo esc_attr( $prefix ); ?>[caption]" value="<?php echo esc_attr( (string) ( $slide['caption'] ?? '' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
 			<p><label><?php esc_html_e( 'Poster/advert button label', 'advit-ems' ); ?><input type="text" class="widefat" maxlength="60" name="<?php echo esc_attr( $prefix ); ?>[cta_label]" value="<?php echo esc_attr( (string) ( $slide['cta_label'] ?? '' ) ); ?>" <?php disabled( ! $can_edit ); ?> /></label></p>
@@ -2231,6 +2395,7 @@ class Advit_Website_Admin {
 	 * @param string $input_name    Field name.
 	 * @param int    $attachment_id Current attachment ID.
 	 * @param bool   $can_edit      Edit permission.
+	 * @param string $poster_input_name Paired image field for the video thumbnail.
 	 * @return void
 	 */
 	private static function render_media_picker( string $input_name, int $attachment_id, bool $can_edit ): void {
@@ -2261,20 +2426,24 @@ class Advit_Website_Admin {
 	 * @param bool   $can_edit      Edit permission.
 	 * @return void
 	 */
-	private static function render_video_picker( string $input_name, int $attachment_id, bool $can_edit ): void {
+	private static function render_video_picker( string $input_name, int $attachment_id, bool $can_edit, string $poster_input_name = '' ): void {
 		$video_url = $attachment_id > 0 ? wp_get_attachment_url( $attachment_id ) : '';
 		?>
-		<div class="advit-video-picker">
+		<div class="advit-video-picker" data-poster-input-name="<?php echo esc_attr( $poster_input_name ); ?>">
 			<input type="hidden" class="advit-video-id" name="<?php echo esc_attr( $input_name ); ?>" value="<?php echo esc_attr( (string) $attachment_id ); ?>" />
 			<div class="advit-video-preview">
 				<?php if ( $video_url ) : ?>
-					<video src="<?php echo esc_url( $video_url ); ?>" controls muted preload="metadata" style="max-width:240px;max-height:100px"></video>
+					<video src="<?php echo esc_url( $video_url ); ?>" controls muted preload="metadata" style="display:block;max-width:420px;max-height:236px"></video>
 				<?php else : ?>
 					<span class="advit-media-placeholder"><?php esc_html_e( 'No video selected', 'advit-ems' ); ?></span>
 				<?php endif; ?>
 			</div>
 			<?php if ( $can_edit ) : ?>
 				<button type="button" class="button advit-video-select"><?php esc_html_e( 'Select Video', 'advit-ems' ); ?></button>
+				<?php if ( '' !== $poster_input_name ) : ?>
+					<button type="button" class="button advit-video-capture-poster" <?php disabled( ! $video_url ); ?>><?php esc_html_e( 'Use current video frame as thumbnail', 'advit-ems' ); ?></button>
+					<p class="description advit-video-capture-status" aria-live="polite"></p>
+				<?php endif; ?>
 				<button type="button" class="button-link advit-video-clear"><?php esc_html_e( 'Clear Video', 'advit-ems' ); ?></button>
 			<?php endif; ?>
 		</div>
@@ -2343,6 +2512,12 @@ class Advit_Website_Admin {
 				$raw   = isset( $_POST['home_sections'] ) && is_array( $_POST['home_sections'] ) ? wp_unslash( $_POST['home_sections'] ) : array();
 				$clean = Advit_Website_Schema::sanitize_home_sections( $raw );
 				Advit_Website_Store::save_section( 'home_sections', $clean );
+				break;
+
+			case 'template_text':
+				$raw   = isset( $_POST['template_text']['items'] ) && is_array( $_POST['template_text']['items'] ) ? wp_unslash( $_POST['template_text']['items'] ) : array();
+				$clean = array( 'items' => Advit_Website_Schema::sanitize_template_text( $raw ) );
+				Advit_Website_Store::save_section( 'template_text', $clean );
 				break;
 
 			case 'study_tools':

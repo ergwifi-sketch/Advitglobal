@@ -27,7 +27,170 @@ class Advit_CPT {
 		add_action( 'add_meta_boxes', array( __CLASS__, 'register_meta_boxes' ) );
 		add_action( 'save_post', array( __CLASS__, 'save_meta_boxes' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_testimonial_media' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'register_pte_wall_of_fame_menu' ), 11 );
+		add_action( 'pre_get_posts', array( __CLASS__, 'filter_testimonial_admin_list' ) );
+		add_filter( 'views_edit-advit_testimonial', array( __CLASS__, 'add_pte_wall_of_fame_view_link' ) );
 		add_shortcode( 'advit_online_classes', array( __CLASS__, 'render_online_classes' ) );
+	}
+
+	/**
+	 * Add a distinct admin entry for PTE Wall of Fame records.
+	 *
+	 * @return void
+	 */
+	public static function register_pte_wall_of_fame_menu(): void {
+		add_submenu_page(
+			'advit-ems',
+			__( 'PTE Wall of Fame', 'advit-ems' ),
+			__( 'PTE Wall of Fame', 'advit-ems' ),
+			'edit_posts',
+			'advit-ems-pte-wall-of-fame',
+			array( __CLASS__, 'redirect_to_pte_wall_of_fame_list' )
+		);
+	}
+
+	/**
+	 * Redirect the Wall of Fame submenu to its filtered testimonial list.
+	 *
+	 * @return void
+	 */
+	public static function redirect_to_pte_wall_of_fame_list(): void {
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_die( esc_html__( 'You are not allowed to manage testimonials.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+
+		wp_safe_redirect( admin_url( 'edit.php?post_type=advit_testimonial&advit_content_view=pte_wall_of_fame' ) );
+		exit;
+	}
+
+	/**
+	 * Check whether the admin list is showing PTE Wall of Fame records.
+	 *
+	 * @return bool
+	 */
+	private static function is_pte_wall_of_fame_admin_view(): bool {
+		return isset( $_GET['advit_content_view'] )
+			&& is_string( $_GET['advit_content_view'] )
+			&& 'pte_wall_of_fame' === sanitize_key( wp_unslash( $_GET['advit_content_view'] ) );
+	}
+
+	/**
+	 * Keep verified PTE score profiles and Wall of Fame demos out of the testimonial list.
+	 *
+	 * @param WP_Query $query Current query.
+	 * @return void
+	 */
+	public static function filter_testimonial_admin_list( WP_Query $query ): void {
+		if (
+			! is_admin()
+			|| ! $query->is_main_query()
+			|| 'advit_testimonial' !== $query->get( 'post_type' )
+		) {
+			return;
+		}
+
+		$filters = self::get_testimonial_admin_list_meta_query( self::is_pte_wall_of_fame_admin_view() );
+		$current = $query->get( 'meta_query' );
+		if ( is_array( $current ) && ! empty( $current ) ) {
+			$filters = array(
+				'relation' => 'AND',
+				$current,
+				$filters,
+			);
+		}
+		$query->set( 'meta_query', $filters );
+	}
+
+	/**
+	 * Return the admin-list filter that separates PTE results from testimonials.
+	 *
+	 * @param bool $wall_of_fame Whether to return the PTE Wall of Fame filter.
+	 * @return array<string|int, mixed>
+	 */
+	public static function get_testimonial_admin_list_meta_query( bool $wall_of_fame ): array {
+		$course_key = '_advit_testimonial_course';
+		$verified_key = '_advit_testimonial_score_verified';
+		$wall_demo_key = '_advit_testimonial_wall_of_fame_demo';
+
+		if ( $wall_of_fame ) {
+			return array(
+				'relation' => 'AND',
+				array(
+					'key'     => $course_key,
+					'value'   => 'PTE',
+					'compare' => 'LIKE',
+				),
+				array(
+					'relation' => 'OR',
+					array(
+						'key'   => $verified_key,
+						'value' => '1',
+					),
+					array(
+						'key'   => $wall_demo_key,
+						'value' => '1',
+					),
+				),
+			);
+		}
+
+		return array(
+			'relation' => 'OR',
+			array(
+				'key'     => $course_key,
+				'compare' => 'NOT EXISTS',
+			),
+			array(
+				'key'     => $course_key,
+				'value'   => 'PTE',
+				'compare' => 'NOT LIKE',
+			),
+			array(
+				'relation' => 'AND',
+				array(
+					'key'     => $course_key,
+					'value'   => 'PTE',
+					'compare' => 'LIKE',
+				),
+				array(
+					'relation' => 'OR',
+					array(
+						'key'     => $verified_key,
+						'value'   => '1',
+						'compare' => '!=',
+					),
+					array(
+						'key'     => $verified_key,
+						'compare' => 'NOT EXISTS',
+					),
+				),
+				array(
+					'relation' => 'OR',
+					array(
+						'key'     => $wall_demo_key,
+						'value'   => '1',
+						'compare' => '!=',
+					),
+					array(
+						'key'     => $wall_demo_key,
+						'compare' => 'NOT EXISTS',
+					),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Add a quick link to the filtered PTE Wall of Fame list.
+	 *
+	 * @param array<string, string> $views Existing list views.
+	 * @return array<string, string>
+	 */
+	public static function add_pte_wall_of_fame_view_link( array $views ): array {
+		$url = admin_url( 'edit.php?post_type=advit_testimonial&advit_content_view=pte_wall_of_fame' );
+		$current = self::is_pte_wall_of_fame_admin_view() ? ' class="current" aria-current="page"' : '';
+		$views['pte_wall_of_fame'] = '<a href="' . esc_url( $url ) . '"' . $current . '>' . esc_html__( 'PTE Wall of Fame', 'advit-ems' ) . '</a>';
+		return $views;
 	}
 
 	/**

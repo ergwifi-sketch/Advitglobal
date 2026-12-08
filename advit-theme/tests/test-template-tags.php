@@ -45,6 +45,50 @@ function advit_get_page_content( string $page_key ): array {
 	return $GLOBALS['advit_test_pages'][ $page_key ] ?? array();
 }
 
+function advit_get_contact_settings(): array {
+	return $GLOBALS['advit_test_contact'] ?? array();
+}
+
+function advit_get_brand_settings(): array {
+	return $GLOBALS['advit_test_brand'] ?? array();
+}
+
+function is_home(): bool {
+	return false;
+}
+
+function is_front_page(): bool {
+	return false;
+}
+
+function is_page(): bool {
+	return false;
+}
+
+function is_singular( string $post_type = '' ): bool {
+	return (bool) ( $GLOBALS['advit_test_is_singular'] ?? false );
+}
+
+function get_queried_object_id(): int {
+	return 1;
+}
+
+function get_post_thumbnail_id( int $post_id = 0 ): int {
+	return (int) ( $GLOBALS['advit_test_thumbnail_id'] ?? 0 );
+}
+
+function get_post_mime_type( int $post_id ): string {
+	return (string) ( $GLOBALS['advit_test_attachment_mimes'][ $post_id ] ?? '' );
+}
+
+function wp_get_attachment_image_src( int $attachment_id, string $size ): array|false {
+	return $GLOBALS['advit_test_attachment_images'][ $attachment_id ] ?? false;
+}
+
+function get_option( string $option, mixed $default = false ): mixed {
+	return $GLOBALS['advit_test_options'][ $option ] ?? $default;
+}
+
 function add_query_arg( string $key, string $value, string $url ): string {
 	$separator = false === strpos( $url, '?' ) ? '?' : '&';
 	return $url . $separator . rawurlencode( $key ) . '=' . rawurlencode( $value );
@@ -99,12 +143,65 @@ if ( '' !== advit_theme_get_whatsapp_chat_url( 'not a phone number' ) ) {
 	$failures[] = 'WhatsApp chat links should not be generated for numbers without digits';
 }
 
+$GLOBALS['advit_test_brand'] = array(
+	'social_share_image_id' => 202,
+	'logo_id' => 203,
+);
+$GLOBALS['advit_test_attachment_mimes'] = array(
+	202 => 'image/png',
+	203 => 'image/jpeg',
+	301 => 'image/svg+xml',
+);
+$GLOBALS['advit_test_attachment_images'] = array(
+	202 => array( 'https://example.test/share.png', 1200, 630, false ),
+	203 => array( 'https://example.test/logo.jpg', 800, 400, false ),
+	301 => array( 'https://example.test/thumbnail.svg', 512, 512, false ),
+);
+$share_image = advit_theme_get_social_share_image();
+if ( 'https://example.test/share.png' !== ( $share_image['url'] ?? '' ) || 1200 !== ( $share_image['width'] ?? 0 ) ) {
+	$failures[] = 'social previews should use the configured share image and preserve its dimensions';
+}
+$GLOBALS['advit_test_is_singular'] = true;
+$GLOBALS['advit_test_thumbnail_id'] = 301;
+$share_image = advit_theme_get_social_share_image();
+if ( 'https://example.test/share.png' !== ( $share_image['url'] ?? '' ) ) {
+	$failures[] = 'social previews should skip unsupported image formats and use the configured fallback image';
+}
+$GLOBALS['advit_test_thumbnail_id'] = 203;
+$share_image = advit_theme_get_social_share_image();
+if ( 'https://example.test/logo.jpg' !== ( $share_image['url'] ?? '' ) ) {
+	$failures[] = 'a post featured image should take priority over the default social image';
+}
+
+$GLOBALS['advit_test_contact'] = array(
+	'package_whatsapp' => '+977 980-123-4567',
+	'whatsapp_numbers' => array( '+977 981-111-2233' ),
+);
+$custom_card_whatsapp = advit_theme_get_custom_card_whatsapp_url( 'PTE Complete Practice Portal' );
+if (
+	! str_starts_with( $custom_card_whatsapp, 'https://wa.me/9779801234567?text=' )
+	|| ! str_contains( $custom_card_whatsapp, 'PTE%20Complete%20Practice%20Portal' )
+) {
+	$failures[] = 'custom card booking should use the package WhatsApp number and include the card title';
+}
+$GLOBALS['advit_test_contact']['package_whatsapp'] = '';
+$custom_card_fallback_whatsapp = advit_theme_get_custom_card_whatsapp_url( 'PTE Complete Practice Portal' );
+if ( ! str_starts_with( $custom_card_fallback_whatsapp, 'https://wa.me/9779811112233?text=' ) ) {
+	$failures[] = 'custom card booking should fall back to the first configured WhatsApp number';
+}
+
 $default_heading = array();
 ob_start();
 advit_theme_render_home_section_heading( $default_heading, '<script>alert(1)</script>', 'Course details', 'Welcome' );
 $default_markup = (string) ob_get_clean();
 if ( ! str_contains( $default_markup, 'advit-home-heading--banner' ) || ! str_contains( $default_markup, '<svg' ) ) {
 	$failures[] = 'empty heading settings should render the default banner and cap icon';
+}
+ob_start();
+advit_theme_render_home_section_heading( array(), '', 'A visible section description' );
+$description_only_markup = (string) ob_get_clean();
+if ( str_contains( $description_only_markup, '<h2' ) || ! str_contains( $description_only_markup, 'A visible section description' ) ) {
+	$failures[] = 'hiding a section title should keep its description without an empty heading';
 }
 if ( str_contains( $default_markup, '<script>' ) || ! str_contains( $default_markup, '&lt;script&gt;' ) ) {
 	$failures[] = 'heading content should be escaped';
@@ -149,6 +246,9 @@ if ( ! str_contains( $custom_markup, '--advit-home-heading-font-size:28px' ) || 
 }
 if ( str_contains( $custom_markup, 'advit-home-heading-title--3d' ) ) {
 	$failures[] = 'flat title effect should disable the 3D text styling';
+}
+if ( ! str_contains( $custom_markup, '<span class="advit-home-heading-title">Study programs</span>' ) ) {
+	$failures[] = 'the public section heading should display its saved custom title';
 }
 
 $place_url = advit_theme_google_maps_embed_url( 'https://www.google.com/maps/place/Advit+Global/@27.7,85.3,15z', 'Sahkhamul, Kathmandu' );

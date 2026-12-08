@@ -72,7 +72,7 @@ $advit_testimonials = new WP_Query(
 								<small><?php echo $advit_is_demo ? esc_html__( 'Demo only · not a real score', 'advit-theme' ) : esc_html__( 'Shared with student permission', 'advit-theme' ); ?></small>
 							</div>
 							<?php if ( $advit_has_scorecard ) : ?>
-								<a class="advit-wall-scorecard-link" href="<?php echo esc_url( wp_get_attachment_url( $advit_scorecard_id ) ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'View the score card for %s', 'advit-theme' ), get_the_title() ) ); ?>">
+								<a class="advit-wall-scorecard-link" data-advit-image-lightbox href="<?php echo esc_url( wp_get_attachment_url( $advit_scorecard_id ) ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'View the score card for %s', 'advit-theme' ), get_the_title() ) ); ?>">
 									<?php echo wp_get_attachment_image( $advit_scorecard_id, 'medium', false, array( 'class' => 'advit-wall-scorecard-image', 'loading' => 'lazy', 'decoding' => 'async', 'alt' => sprintf( __( 'PTE score card for %s', 'advit-theme' ), get_the_title() ), 'sizes' => '(max-width: 700px) 100vw, 360px' ) ); ?>
 								</a>
 							<?php endif; ?>

@@ -67,6 +67,9 @@ $advit_card_width = 'calc((100% - ' . ( 20 * ( $advit_columns - 1 ) ) . 'px) / '
 				$advit_image_id = (int) ( $advit_item['image_id'] ?? 0 );
 				$advit_image_mime = $advit_image_id > 0 ? (string) get_post_mime_type( $advit_image_id ) : '';
 				$advit_image_url = in_array( $advit_image_mime, $advit_image_mimes, true ) ? wp_get_attachment_image_url( $advit_image_id, 'large' ) : '';
+				if ( ! $advit_image_url && in_array( $advit_image_mime, $advit_image_mimes, true ) ) {
+					$advit_image_url = wp_get_attachment_url( $advit_image_id );
+				}
 				$advit_demo_image = (string) ( $advit_item['demo_image'] ?? 'none' );
 				if ( empty( $advit_image_url ) && in_array( $advit_demo_image, $advit_demo_images, true ) ) {
 					$advit_image_url = plugins_url( 'advit-education-management/assets/demo/' . $advit_demo_image );

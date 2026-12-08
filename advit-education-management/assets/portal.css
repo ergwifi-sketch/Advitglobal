@@ -1876,6 +1876,7 @@
 }
 
 .advit-dashboard-section-disclosures .advit-dashboard-main .advit-dashboard-section-ready > .advit-management-heading,
+.advit-dashboard-section-disclosures .advit-dashboard-main .advit-dashboard-section-ready > .advit-dashboard-section-heading,
 .advit-dashboard-section-disclosures .advit-dashboard-main .advit-dashboard-section-ready > h2 {
 	position: relative;
 	padding-right: 52px;

@@ -653,7 +653,7 @@ class Advit_Portals {
 		)[ $role ];
 		ob_start();
 		?>
-		<section class="advit-portal advit-portal-dashboard <?php echo in_array( $role, array( 'super_admin', 'reception' ), true ) ? 'advit-dashboard-section-disclosures' : ''; ?>">
+		<section class="advit-portal advit-portal-dashboard <?php echo in_array( $role, array( 'super_admin', 'reception', 'staff', 'teacher' ), true ) ? 'advit-dashboard-section-disclosures' : ''; ?>">
 			<div class="advit-dashboard-shell">
 				<?php self::render_dashboard_sidebar( $role, $user ); ?>
 				<main class="advit-dashboard-main" id="advit-dashboard-overview">

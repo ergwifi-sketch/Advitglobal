@@ -15,6 +15,9 @@ $advit_title     = ! empty( $advit_pg['title'] ) ? (string) $advit_pg['title'] :
 $advit_intro     = (string) ( $advit_pg['intro'] ?? '' );
 $advit_banner_id = (int) ( $advit_pg['banner_id'] ?? 0 );
 $advit_banner    = $advit_banner_id > 0 ? wp_get_attachment_image_url( $advit_banner_id, 'large' ) : '';
+if ( ! $advit_banner && $advit_banner_id > 0 ) {
+	$advit_banner = wp_get_attachment_url( $advit_banner_id );
+}
 $advit_video_id  = class_exists( 'Advit_Website_Schema' ) ? Advit_Website_Schema::sanitize_video_attachment_id( (int) ( $advit_pg['banner_video_id'] ?? 0 ) ) : 0;
 $advit_video     = $advit_video_id > 0 ? wp_get_attachment_url( $advit_video_id ) : '';
 $advit_fonts     = array(

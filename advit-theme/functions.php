@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.9.48' );
+define( 'ADVIT_THEME_VERSION', '1.9.56' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 
@@ -712,7 +712,7 @@ function advit_theme_enqueue_assets(): void {
 add_action( 'wp_enqueue_scripts', 'advit_theme_enqueue_assets' );
 
 /**
- * Output dynamic brand CSS custom properties, favicon, and SEO metadata from Website Manager.
+ * Output dynamic brand CSS custom properties, favicon, SEO, and social-sharing metadata.
  *
  * @return void
  */
@@ -826,6 +826,44 @@ function advit_theme_head_meta(): void {
 	$seo_desc = advit_theme_get_current_seo_description();
 	if ( '' !== $seo_desc ) {
 		printf( "<meta name=\"description\" content=\"%s\" />\n", esc_attr( $seo_desc ) );
+	}
+
+	$share_title = wp_get_document_title();
+	if ( '' === trim( $share_title ) ) {
+		$share_title = get_bloginfo( 'name' );
+	}
+	$share_description = $seo_desc;
+	if ( '' === trim( $share_description ) && is_singular() ) {
+		$share_description = (string) get_the_excerpt();
+	}
+	if ( '' === trim( $share_description ) ) {
+		$share_description = (string) get_bloginfo( 'description' );
+	}
+	$share_description = trim( wp_strip_all_tags( $share_description ) );
+	$share_url = is_singular()
+		? get_permalink()
+		: ( is_front_page() ? home_url( '/' ) : get_pagenum_link() );
+
+	printf( "<meta property=\"og:type\" content=\"%s\" />\n", esc_attr( is_singular( 'post' ) ? 'article' : 'website' ) );
+	printf( "<meta property=\"og:site_name\" content=\"%s\" />\n", esc_attr( (string) get_bloginfo( 'name' ) ) );
+	printf( "<meta property=\"og:title\" content=\"%s\" />\n", esc_attr( $share_title ) );
+	printf( "<meta property=\"og:description\" content=\"%s\" />\n", esc_attr( $share_description ) );
+	printf( "<meta property=\"og:url\" content=\"%s\" />\n", esc_url( (string) $share_url ) );
+	$share_image = advit_theme_get_social_share_image();
+	if ( ! empty( $share_image['url'] ) ) {
+		printf( "<meta property=\"og:image\" content=\"%s\" />\n", esc_url( $share_image['url'] ) );
+		printf( "<meta property=\"og:image:secure_url\" content=\"%s\" />\n", esc_url( $share_image['url'] ) );
+		printf( "<meta property=\"og:image:type\" content=\"%s\" />\n", esc_attr( $share_image['mime'] ) );
+		if ( $share_image['width'] > 0 && $share_image['height'] > 0 ) {
+			printf( "<meta property=\"og:image:width\" content=\"%d\" />\n", $share_image['width'] );
+			printf( "<meta property=\"og:image:height\" content=\"%d\" />\n", $share_image['height'] );
+		}
+	}
+	printf( "<meta name=\"twitter:card\" content=\"%s\" />\n", esc_attr( empty( $share_image['url'] ) ? 'summary' : 'summary_large_image' ) );
+	printf( "<meta name=\"twitter:title\" content=\"%s\" />\n", esc_attr( $share_title ) );
+	printf( "<meta name=\"twitter:description\" content=\"%s\" />\n", esc_attr( $share_description ) );
+	if ( ! empty( $share_image['url'] ) ) {
+		printf( "<meta name=\"twitter:image\" content=\"%s\" />\n", esc_url( $share_image['url'] ) );
 	}
 }
 add_action( 'wp_head', 'advit_theme_head_meta', 5 );

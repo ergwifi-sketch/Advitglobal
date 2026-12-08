@@ -80,6 +80,12 @@ function advit_theme_get_contact_data(): array {
 			'youtube'       => (string) get_theme_mod( 'advit_youtube', '' ),
 			'tiktok'        => '',
 			'maps_url'      => (string) get_theme_mod( 'advit_maps_url', '' ),
+			'location_map_title' => 'Find Us on the Map',
+			'location_video_title' => 'Watch How to Reach Us',
+			'location_cards_gap' => 24,
+			'location_card_padding' => 22,
+			'location_video_id' => 0,
+			'location_video_poster_id' => 0,
 			'opening_hours' => 'Sunday – Friday: 6:30 AM – 6:30 PM (Asia/Kathmandu)',
 		);
 	}
@@ -193,6 +199,33 @@ function advit_theme_get_whatsapp_chat_url( string $number, string $message = ''
 	}
 
 	return add_query_arg( 'text', $message, 'https://wa.me/' . $digits );
+}
+
+/**
+ * Build a WhatsApp booking URL for a custom homepage card.
+ *
+ * @param string $card_title Custom card title.
+ * @return string
+ */
+function advit_theme_get_custom_card_whatsapp_url( string $card_title ): string {
+	$contact = advit_theme_get_contact_data();
+	$number  = trim( (string) ( $contact['package_whatsapp'] ?? '' ) );
+	if ( '' === $number ) {
+		$numbers = isset( $contact['whatsapp_numbers'] ) && is_array( $contact['whatsapp_numbers'] )
+			? $contact['whatsapp_numbers']
+			: array( (string) ( $contact['whatsapp'] ?? '' ) );
+		$number = (string) ( reset( $numbers ) ?: '' );
+	}
+
+	if ( '' === preg_replace( '/[^0-9]/', '', $number ) ) {
+		return home_url( '/contact-us/' );
+	}
+
+	$message = sprintf(
+		__( 'Hello ADVIT Global Education, I would like to book %s. Please share the current availability and details.', 'advit-theme' ),
+		$card_title
+	);
+	return advit_theme_get_whatsapp_chat_url( $number, $message );
 }
 
 /**
@@ -451,6 +484,57 @@ function advit_theme_get_current_seo_description(): string {
 }
 
 /**
+ * Get the best available raster image for social link previews.
+ *
+ * @return array{url:string,width:int,height:int,mime:string}
+ */
+function advit_theme_get_social_share_image(): array {
+	$image_ids = array();
+	$queried_id = (int) get_queried_object_id();
+
+	if ( is_singular() && $queried_id > 0 ) {
+		$image_ids[] = (int) get_post_thumbnail_id( $queried_id );
+	}
+
+	$page_key = advit_theme_detect_page_key();
+	if ( '' !== $page_key ) {
+		$page = advit_theme_get_page_data( $page_key );
+		$image_ids[] = (int) ( $page['banner_id'] ?? 0 );
+	}
+
+	$brand = advit_theme_get_brand_data();
+	foreach ( array( 'social_share_image_id', 'logo_id', 'favicon_id' ) as $field ) {
+		$image_ids[] = (int) ( $brand[ $field ] ?? 0 );
+	}
+	$image_ids[] = (int) get_option( 'site_icon', 0 );
+
+	foreach ( array_unique( $image_ids ) as $image_id ) {
+		if ( $image_id <= 0 ) {
+			continue;
+		}
+
+		$mime = (string) get_post_mime_type( $image_id );
+		if ( ! in_array( $mime, array( 'image/jpeg', 'image/png' ), true ) ) {
+			continue;
+		}
+
+		$image = wp_get_attachment_image_src( $image_id, 'full' );
+		if ( ! is_array( $image ) || empty( $image[0] ) ) {
+			continue;
+		}
+
+		return array(
+			'url' => (string) $image[0],
+			'width' => (int) ( $image[1] ?? 0 ),
+			'height' => (int) ( $image[2] ?? 0 ),
+			'mime' => $mime,
+		);
+	}
+
+	return array();
+}
+
+/**
  * Format safe internal or external URL.
  *
  * @param string $url Raw URL or relative path.
@@ -621,12 +705,14 @@ function advit_theme_render_home_section_heading( array $design, string $title, 
 		<?php if ( '' !== trim( $kicker ) ) : ?>
 			<span class="advit-package-kicker"><?php echo esc_html( $kicker ); ?></span>
 		<?php endif; ?>
-		<h2 style="<?php echo esc_attr( $heading_style ); ?>">
-			<?php if ( 'none' !== $icon ) : ?>
-				<span class="advit-home-heading-icon" data-icon="<?php echo esc_attr( $icon ); ?>"><?php echo advit_theme_icon_svg( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon name is allowlisted and returns static SVG. ?></span>
-			<?php endif; ?>
-			<span class="advit-home-heading-title<?php echo '3d' === $text_effect ? ' advit-home-heading-title--3d' : ''; ?>"><?php echo esc_html( $title ); ?></span>
-		</h2>
+		<?php if ( '' !== trim( $title ) ) : ?>
+			<h2 style="<?php echo esc_attr( $heading_style ); ?>">
+				<?php if ( 'none' !== $icon ) : ?>
+					<span class="advit-home-heading-icon" data-icon="<?php echo esc_attr( $icon ); ?>"><?php echo advit_theme_icon_svg( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon name is allowlisted and returns static SVG. ?></span>
+				<?php endif; ?>
+				<span class="advit-home-heading-title<?php echo '3d' === $text_effect ? ' advit-home-heading-title--3d' : ''; ?>"><?php echo esc_html( $title ); ?></span>
+			</h2>
+		<?php endif; ?>
 		<?php if ( '' !== trim( $body ) ) : ?>
 			<p><?php echo esc_html( $body ); ?></p>
 		<?php endif; ?>

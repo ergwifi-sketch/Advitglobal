@@ -1,5 +1,50 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.82]
+### Fixed
+- Show the specific attendance validation error in dashboards and explain the allowed batch dates and class days beside the attendance form.
+
+## [1.9.81]
+### Added
+- Add video thumbnail upload and current-frame capture across Website Manager videos and private teacher-assigned video materials.
+- Add video media and poster support to custom homepage cards; preserve poster images for PTE promotional videos.
+### Fixed
+- Render selected Contact Us video thumbnails reliably, including when a generated image size is unavailable.
+
+## [1.9.80]
+### Added
+- Add editable Contact Us location-card titles and configurable card spacing.
+
+## [1.9.79]
+### Added
+- Add a configurable default social-sharing preview image for website links.
+
+## [1.9.78]
+### Added
+- Add Contact Us location video and admin-selected thumbnail settings with lazy-on-play delivery.
+
+## [1.9.77]
+### Changed
+- Make custom homepage-card images fill the card width at their original proportions by default and migrate the previous contain default.
+
+## [1.9.76]
+### Added
+- Add custom homepage-card controls for spacing, minimum height, image sizing/fitting, field visibility, and a sixth glass design.
+
+## [1.9.75]
+### Added
+- Allow teachers to share files and resource links with a whole batch or one linked student; show targeted resources only to that student and keep file downloads protected.
+- Add plus/minus expand and collapse controls to staff and teacher dashboard sections.
+### Fixed
+- Match attendance weekdays using the batch date in the WordPress timezone, independent of the site's translated weekday names.
+- Show the server's validation message when a dashboard form submission is rejected instead of hiding it behind a generic error.
+
+## [1.9.74]
+### Added
+- Add central exact-text overrides for translated theme/plugin strings and optional custom names for homepage section controls.
+- Add a separate PTE Wall of Fame admin list, keeping verified PTE results and Wall of Fame demos apart from regular testimonials.
+- Add a WhatsApp booking destination for custom homepage card buttons.
+
 ## [1.9.73]
 ### Added
 - Add configurable dashboard notification sounds with four built-in tones, global on/off, and custom audio upload from the ADVIT EMS admin screen.

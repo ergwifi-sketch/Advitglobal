@@ -1,5 +1,39 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.56]
+### Added
+- Render video posters for PTE promotions and custom homepage cards, with upload/frame-captured thumbnails across Website Manager video areas.
+### Fixed
+- Fall back to the original selected image when a WordPress generated image size is unavailable.
+
+## [1.9.55]
+### Changed
+- Present the Contact Us map and location video as titled, icon-led cards with adjustable spacing.
+
+## [1.9.54]
+### Added
+- Add social-share preview metadata with page/post imagery and a configurable sitewide fallback image.
+
+## [1.9.53]
+### Added
+- Add a responsive Contact Us location video beside the map, with an admin-selected thumbnail, sound, and share/copy controls.
+
+## [1.9.52]
+### Changed
+- Let custom homepage-card images fill the available card width at their original aspect ratio.
+
+## [1.9.51]
+### Changed
+- Open Wall of Fame scorecard images in an accessible full-size dialog and give the proof image more space than the score panel.
+
+## [1.9.50]
+### Added
+- Standardize custom homepage-card image heights and spacing, with configurable card sizing and display controls.
+
+## [1.9.49]
+### Added
+- Add WhatsApp booking links to custom homepage cards and keep verified PTE Wall of Fame profiles separate from the testimonials carousel.
+
 ## [1.9.48]
 ### Fixed
 - Prevented homepage section-anchor links from incorrectly highlighting the Programs and Tools dropdowns.

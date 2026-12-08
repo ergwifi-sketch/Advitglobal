@@ -248,7 +248,16 @@ ob_start();
 								<?php if ( 'video' === $advit_promo_type ) : ?>
 									<?php $advit_promo_video_url = wp_get_attachment_url( $advit_promo_attachment_id ); ?>
 									<?php if ( is_string( $advit_promo_video_url ) && '' !== $advit_promo_video_url ) : ?>
-										<video src="<?php echo esc_url( $advit_promo_video_url ); ?>" controls muted playsinline preload="none" aria-label="<?php echo esc_attr( '' !== $advit_promo_alt ? $advit_promo_alt : $advit_promo_caption ); ?>"></video>
+										<?php
+										$advit_promo_poster_id = (int) ( $advit_promo_slide['image_id'] ?? 0 );
+										$advit_promo_poster_url = $advit_promo_poster_id > 0 && wp_attachment_is_image( $advit_promo_poster_id )
+											? (string) wp_get_attachment_image_url( $advit_promo_poster_id, 'large' )
+											: '';
+										if ( '' === $advit_promo_poster_url && $advit_promo_poster_id > 0 && wp_attachment_is_image( $advit_promo_poster_id ) ) {
+											$advit_promo_poster_url = (string) wp_get_attachment_url( $advit_promo_poster_id );
+										}
+										?>
+										<video src="<?php echo esc_url( $advit_promo_video_url ); ?>"<?php echo '' !== $advit_promo_poster_url ? ' poster="' . esc_url( $advit_promo_poster_url ) . '"' : ''; ?> controls muted playsinline preload="none" aria-label="<?php echo esc_attr( '' !== $advit_promo_alt ? $advit_promo_alt : $advit_promo_caption ); ?>"></video>
 									<?php endif; ?>
 								<?php else : ?>
 									<?php echo wp_get_attachment_image( $advit_promo_attachment_id, 'large', false, array( 'class' => 'advit-pte-promo-image', 'alt' => $advit_promo_alt, 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(max-width: 700px) 100vw, 1100px' ) ); ?>
@@ -717,6 +726,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 							'relation' => 'AND',
 							array( 'key' => '_advit_testimonial_demo', 'value' => '1' ),
 							array( 'key' => '_advit_testimonial_wall_of_fame_demo', 'value' => '1' ),
+							array( 'key' => '_advit_testimonial_course', 'value' => 'PTE', 'compare' => 'LIKE' ),
 						),
 					),
 					'orderby' => array( 'menu_order' => 'ASC', 'date' => 'DESC' ),
@@ -754,7 +764,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 											<small><?php echo $advit_wall_demo ? esc_html__( 'Demo only · not a real score', 'advit-theme' ) : esc_html__( 'Shared with student permission', 'advit-theme' ); ?></small>
 										</div>
 										<?php if ( $advit_wall_has_scorecard ) : ?>
-											<a class="advit-wall-scorecard-link" href="<?php echo esc_url( wp_get_attachment_url( $advit_wall_scorecard_id ) ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'View the score card for %s', 'advit-theme' ), get_the_title() ) ); ?>">
+											<a class="advit-wall-scorecard-link" data-advit-image-lightbox href="<?php echo esc_url( wp_get_attachment_url( $advit_wall_scorecard_id ) ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'View the score card for %s', 'advit-theme' ), get_the_title() ) ); ?>">
 												<?php echo wp_get_attachment_image( $advit_wall_scorecard_id, 'medium', false, array( 'class' => 'advit-wall-scorecard-image', 'loading' => 'lazy', 'decoding' => 'async', 'alt' => sprintf( __( 'PTE score card for %s', 'advit-theme' ), get_the_title() ), 'sizes' => '(max-width: 700px) 100vw, 360px' ) ); ?>
 											</a>
 										<?php endif; ?>
@@ -964,14 +974,36 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 					'posts_per_page' => $advit_testimonial_count,
 					'post_status'    => 'publish',
 					'meta_query'     => array(
-						'relation' => 'OR',
+						'relation' => 'AND',
 						array(
-							'key' => '_advit_testimonial_public_consent',
-							'value' => '1',
+							'relation' => 'OR',
+							array(
+								'key' => '_advit_testimonial_public_consent',
+								'value' => '1',
+							),
+							array(
+								'key' => '_advit_testimonial_demo',
+								'value' => '1',
+							),
 						),
 						array(
-							'key' => '_advit_testimonial_demo',
-							'value' => '1',
+							'relation' => 'OR',
+							array( 'key' => '_advit_testimonial_course', 'compare' => 'NOT EXISTS' ),
+							array( 'key' => '_advit_testimonial_course', 'value' => 'PTE', 'compare' => 'NOT LIKE' ),
+							array(
+								'relation' => 'AND',
+								array( 'key' => '_advit_testimonial_course', 'value' => 'PTE', 'compare' => 'LIKE' ),
+								array(
+									'relation' => 'OR',
+									array( 'key' => '_advit_testimonial_score_verified', 'value' => '1', 'compare' => '!=' ),
+									array( 'key' => '_advit_testimonial_score_verified', 'compare' => 'NOT EXISTS' ),
+								),
+								array(
+									'relation' => 'OR',
+									array( 'key' => '_advit_testimonial_wall_of_fame_demo', 'value' => '1', 'compare' => '!=' ),
+									array( 'key' => '_advit_testimonial_wall_of_fame_demo', 'compare' => 'NOT EXISTS' ),
+								),
+							),
 						),
 					),
 					'orderby'        => 'menu_order date',
@@ -1092,26 +1124,55 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 
 		case 'custom_cards':
 			$advit_custom_cards = isset( $advit_sec['items'] ) && is_array( $advit_sec['items'] ) ? array_slice( $advit_sec['items'], 0, max( 1, min( 12, (int) ( $advit_sec['card_count'] ?? 6 ) ) ) ) : array();
-			$advit_custom_columns = max( 1, min( 4, (int) ( $advit_sec['columns'] ?? 3 ) ) );
+			$advit_custom_columns = min( max( 1, min( 4, (int) ( $advit_sec['columns'] ?? 3 ) ) ), max( 1, count( $advit_custom_cards ) ) );
 			$advit_custom_style = sanitize_html_class( (string) ( $advit_sec['card_style'] ?? 'standard' ) );
+			$advit_custom_gap = max( 8, min( 48, (int) ( $advit_sec['card_gap'] ?? 24 ) ) );
+			$advit_custom_min_height = max( 200, min( 900, (int) ( $advit_sec['card_min_height'] ?? 420 ) ) );
+			$advit_custom_image_height = max( 120, min( 520, (int) ( $advit_sec['image_height'] ?? 300 ) ) );
+			$advit_custom_image_fit = in_array( (string) ( $advit_sec['image_fit'] ?? 'full' ), array( 'full', 'contain', 'cover' ), true ) ? (string) $advit_sec['image_fit'] : 'full';
+			$advit_custom_section_title = ! empty( $advit_sec['show_section_title'] ) ? (string) $advit_sec['title'] : '';
+			$advit_custom_section_description = ! empty( $advit_sec['show_section_description'] ) ? (string) ( $advit_sec['body'] ?? '' ) : '';
 			?>
 			<section class="advit-section">
 				<div class="advit-container">
-					<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), (string) $advit_sec['title'], (string) ( $advit_sec['body'] ?? '' ) ); ?>
+					<?php if ( '' !== trim( $advit_custom_section_title ) || '' !== trim( $advit_custom_section_description ) ) : ?>
+						<?php advit_theme_render_home_section_heading( (array) ( $advit_sec['heading_design'] ?? array() ), $advit_custom_section_title, $advit_custom_section_description ); ?>
+					<?php endif; ?>
 					<?php if ( $advit_custom_cards ) : ?>
-						<div class="advit-grid-configurable advit-card-layout--<?php echo esc_attr( $advit_custom_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_custom_columns ); ?>">
+						<div class="advit-grid-configurable advit-custom-card-grid advit-card-layout--<?php echo esc_attr( $advit_custom_style ); ?>" style="--advit-card-columns:<?php echo esc_attr( (string) $advit_custom_columns ); ?>;--advit-custom-card-gap:<?php echo esc_attr( (string) $advit_custom_gap ); ?>px;--advit-custom-card-min-height:<?php echo esc_attr( (string) $advit_custom_min_height ); ?>px;--advit-custom-card-image-height:<?php echo esc_attr( (string) $advit_custom_image_height ); ?>px;--advit-custom-card-image-fit:<?php echo esc_attr( 'full' === $advit_custom_image_fit ? 'contain' : $advit_custom_image_fit ); ?>">
 							<?php foreach ( $advit_custom_cards as $advit_custom_card ) : ?>
-								<article class="advit-card advit-card-layout__item">
-									<?php if ( ! empty( $advit_custom_card['image_id'] ) ) : ?>
-										<?php echo wp_get_attachment_image( (int) $advit_custom_card['image_id'], 'medium_large', false, array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?>
+								<?php
+								$advit_custom_button_action = (string) ( $advit_custom_card['button_action'] ?? 'link' );
+								$advit_custom_button_url = 'whatsapp' === $advit_custom_button_action
+									? advit_theme_get_custom_card_whatsapp_url( (string) $advit_custom_card['title'] )
+									: ( ! empty( $advit_custom_card['button_url'] ) ? advit_theme_resolve_url( (string) $advit_custom_card['button_url'] ) : '' );
+								$advit_custom_media_type = (string) ( $advit_custom_card['media_type'] ?? 'image' );
+								?>
+								<article class="advit-card advit-card-layout__item advit-custom-card">
+									<?php if ( ! empty( $advit_sec['show_image'] ) && 'video' === $advit_custom_media_type && ! empty( $advit_custom_card['video_id'] ) ) : ?>
+										<?php
+										$advit_custom_video_id = (int) $advit_custom_card['video_id'];
+										$advit_custom_video_mime = (string) get_post_mime_type( $advit_custom_video_id );
+										$advit_custom_video_url = in_array( $advit_custom_video_mime, array( 'video/mp4', 'video/webm', 'video/ogg' ), true ) ? wp_get_attachment_url( $advit_custom_video_id ) : false;
+										$advit_custom_poster_id = (int) ( $advit_custom_card['image_id'] ?? 0 );
+										$advit_custom_poster_url = $advit_custom_poster_id > 0 && wp_attachment_is_image( $advit_custom_poster_id ) ? wp_get_attachment_image_url( $advit_custom_poster_id, 'large' ) : false;
+										if ( ! $advit_custom_poster_url && $advit_custom_poster_id > 0 && wp_attachment_is_image( $advit_custom_poster_id ) ) {
+											$advit_custom_poster_url = wp_get_attachment_url( $advit_custom_poster_id );
+										}
+										?>
+										<?php if ( is_string( $advit_custom_video_url ) && '' !== $advit_custom_video_url ) : ?>
+											<video class="advit-custom-card-video advit-custom-card-image--<?php echo esc_attr( $advit_custom_image_fit ); ?>" src="<?php echo esc_url( $advit_custom_video_url ); ?>"<?php echo is_string( $advit_custom_poster_url ) && '' !== $advit_custom_poster_url ? ' poster="' . esc_url( $advit_custom_poster_url ) . '"' : ''; ?> controls playsinline preload="none" aria-label="<?php echo esc_attr( (string) $advit_custom_card['title'] ); ?>"></video>
+										<?php endif; ?>
+									<?php elseif ( ! empty( $advit_sec['show_image'] ) && ! empty( $advit_custom_card['image_id'] ) ) : ?>
+										<?php echo wp_get_attachment_image( (int) $advit_custom_card['image_id'], 'large', false, array( 'class' => 'advit-custom-card-image advit-custom-card-image--' . $advit_custom_image_fit, 'loading' => 'lazy', 'decoding' => 'async' ) ); ?>
 									<?php endif; ?>
 									<div>
-										<?php if ( ! empty( $advit_custom_card['tag'] ) ) : ?><span class="advit-card-tag"><?php echo esc_html( (string) $advit_custom_card['tag'] ); ?></span><?php endif; ?>
-										<h3><?php echo esc_html( (string) $advit_custom_card['title'] ); ?></h3>
-										<?php if ( ! empty( $advit_custom_card['body'] ) ) : ?><p><?php echo esc_html( (string) $advit_custom_card['body'] ); ?></p><?php endif; ?>
+										<?php if ( ! empty( $advit_sec['show_tag'] ) && ! empty( $advit_custom_card['tag'] ) ) : ?><span class="advit-card-tag"><?php echo esc_html( (string) $advit_custom_card['tag'] ); ?></span><?php endif; ?>
+										<?php if ( ! empty( $advit_sec['show_title'] ) ) : ?><h3><?php echo esc_html( (string) $advit_custom_card['title'] ); ?></h3><?php endif; ?>
+										<?php if ( ! empty( $advit_sec['show_description'] ) && ! empty( $advit_custom_card['body'] ) ) : ?><p><?php echo esc_html( (string) $advit_custom_card['body'] ); ?></p><?php endif; ?>
 									</div>
-									<?php if ( ! empty( $advit_custom_card['button_label'] ) && ! empty( $advit_custom_card['button_url'] ) ) : ?>
-										<a class="advit-btn advit-btn-outline advit-btn-sm" href="<?php echo esc_url( advit_theme_resolve_url( (string) $advit_custom_card['button_url'] ) ); ?>"><?php echo esc_html( (string) $advit_custom_card['button_label'] ); ?></a>
+									<?php if ( ! empty( $advit_sec['show_button'] ) && ! empty( $advit_custom_card['button_label'] ) && '' !== $advit_custom_button_url ) : ?>
+										<a class="advit-btn advit-btn-outline advit-btn-sm" href="<?php echo esc_url( $advit_custom_button_url ); ?>"<?php echo 'whatsapp' === $advit_custom_button_action ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>><?php echo esc_html( (string) $advit_custom_card['button_label'] ); ?></a>
 									<?php endif; ?>
 								</article>
 							<?php endforeach; ?>

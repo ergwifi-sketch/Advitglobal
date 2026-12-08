@@ -24,10 +24,29 @@ $advit_maps_embed_url = advit_theme_google_maps_embed_url(
 	(string) ( $advit_contact['maps_url'] ?? '' ),
 	(string) ( $advit_contact['address'] ?? '' )
 );
+$advit_location_video_id = (int) ( $advit_contact['location_video_id'] ?? 0 );
+$advit_location_video_mime = $advit_location_video_id > 0 ? (string) get_post_mime_type( $advit_location_video_id ) : '';
+$advit_location_video_url = in_array( $advit_location_video_mime, array( 'video/mp4', 'video/webm', 'video/ogg' ), true )
+	? (string) wp_get_attachment_url( $advit_location_video_id )
+	: '';
+$advit_location_poster_id = (int) ( $advit_contact['location_video_poster_id'] ?? 0 );
+$advit_location_poster_url = $advit_location_poster_id > 0 && wp_attachment_is_image( $advit_location_poster_id )
+	? (string) wp_get_attachment_image_url( $advit_location_poster_id, 'large' )
+	: '';
+if ( '' === $advit_location_poster_url && $advit_location_poster_id > 0 && wp_attachment_is_image( $advit_location_poster_id ) ) {
+	$advit_location_poster_url = (string) wp_get_attachment_url( $advit_location_poster_id );
+}
+$advit_has_location_map = '' !== $advit_maps_embed_url;
+$advit_has_location_video = '' !== $advit_location_video_url;
+$advit_location_map_title = trim( (string) ( $advit_contact['location_map_title'] ?? '' ) );
+$advit_location_video_title = trim( (string) ( $advit_contact['location_video_title'] ?? '' ) );
+$advit_location_cards_gap = max( 8, min( 64, (int) ( $advit_contact['location_cards_gap'] ?? 24 ) ) );
+$advit_location_card_padding = max( 12, min( 40, (int) ( $advit_contact['location_card_padding'] ?? 22 ) ) );
 ?>
 <section class="advit-section">
-	<div class="advit-container advit-grid-2">
-		<div>
+	<div class="advit-container">
+		<div class="advit-grid-2">
+			<div>
 			<h2><?php esc_html_e( 'Visit or Reach Us', 'advit-theme' ); ?></h2>
 			<div class="advit-contact-details">
 				<?php if ( ! empty( $advit_contact['address'] ) ) : ?>
@@ -72,24 +91,66 @@ $advit_maps_embed_url = advit_theme_google_maps_embed_url(
 					</article>
 				<?php endif; ?>
 			</div>
-
-			<?php if ( '' !== $advit_maps_embed_url ) : ?>
-				<div class="advit-card advit-contact-map">
-					<iframe
-						title="<?php esc_attr_e( 'ADVIT Global Education Location Map', 'advit-theme' ); ?>"
-						src="<?php echo esc_url( $advit_maps_embed_url ); ?>"
-						width="100%"
-						height="300"
-						style="border:0;"
-						loading="lazy"
-						referrerpolicy="no-referrer-when-downgrade"
-					></iframe>
-				</div>
-			<?php endif; ?>
+			</div>
+			<div>
+				<?php get_template_part( 'template-parts/form', null, array( 'type' => 'inquiry', 'title' => __( 'Send Us a Message', 'advit-theme' ), 'source' => 'contact-us' ) ); ?>
+			</div>
 		</div>
-		<div>
-			<?php get_template_part( 'template-parts/form', null, array( 'type' => 'inquiry', 'title' => __( 'Send Us a Message', 'advit-theme' ), 'source' => 'contact-us' ) ); ?>
-		</div>
+		<?php if ( $advit_has_location_map || $advit_has_location_video ) : ?>
+			<div
+				class="advit-contact-location-grid<?php echo $advit_has_location_map && $advit_has_location_video ? ' advit-contact-location-grid--two' : ' advit-contact-location-grid--single'; ?>"
+				style="--advit-contact-location-gap:<?php echo esc_attr( (string) $advit_location_cards_gap ); ?>px;--advit-contact-location-card-padding:<?php echo esc_attr( (string) $advit_location_card_padding ); ?>px"
+			>
+				<?php if ( $advit_has_location_map ) : ?>
+					<article class="advit-card advit-contact-location-card advit-contact-map">
+						<header class="advit-contact-location-card-heading">
+							<span class="advit-contact-location-card-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+							</span>
+							<h2><?php echo esc_html( '' !== $advit_location_map_title ? $advit_location_map_title : __( 'Find Us on the Map', 'advit-theme' ) ); ?></h2>
+						</header>
+						<div class="advit-contact-location-map-frame">
+							<iframe
+								title="<?php echo esc_attr( '' !== $advit_location_map_title ? $advit_location_map_title : __( 'ADVIT Global Education Location Map', 'advit-theme' ) ); ?>"
+								src="<?php echo esc_url( $advit_maps_embed_url ); ?>"
+								loading="lazy"
+								referrerpolicy="no-referrer-when-downgrade"
+							></iframe>
+						</div>
+					</article>
+				<?php endif; ?>
+				<?php if ( $advit_has_location_video ) : ?>
+					<article class="advit-card advit-contact-location-card advit-contact-video-card">
+						<header class="advit-contact-location-card-heading">
+							<span class="advit-contact-location-card-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 8v8l6-4z" fill="currentColor"/></svg>
+							</span>
+							<h2><?php echo esc_html( '' !== $advit_location_video_title ? $advit_location_video_title : __( 'Watch How to Reach Us', 'advit-theme' ) ); ?></h2>
+						</header>
+						<div
+							class="advit-contact-video"
+							data-contact-video
+							data-video-src="<?php echo esc_url( $advit_location_video_url ); ?>"
+							data-poster-src="<?php echo esc_url( $advit_location_poster_url ); ?>"
+							data-play-fallback-label="<?php esc_attr_e( 'If playback does not start, use the video controls.', 'advit-theme' ); ?>"
+							data-open-video-label="<?php esc_attr_e( 'Open the video file', 'advit-theme' ); ?>"
+						>
+							<?php if ( '' !== $advit_location_poster_url ) : ?>
+								<img class="advit-contact-video-poster" src="<?php echo esc_url( $advit_location_poster_url ); ?>" alt="<?php echo esc_attr( $advit_location_video_title ); ?>" loading="lazy" decoding="async" sizes="(max-width: 980px) 100vw, 50vw">
+							<?php else : ?>
+								<div class="advit-contact-video-placeholder" aria-hidden="true"><?php esc_html_e( 'Watch our location video', 'advit-theme' ); ?></div>
+							<?php endif; ?>
+							<button class="advit-contact-video-play" type="button" aria-label="<?php esc_attr_e( 'Play location video with sound', 'advit-theme' ); ?>" data-contact-video-play>
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+							</button>
+							<noscript><a class="advit-contact-video-noscript" href="<?php echo esc_url( $advit_location_video_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open the location video', 'advit-theme' ); ?></a></noscript>
+						</div>
+						<button class="advit-contact-video-share" type="button" data-contact-video-share data-share-title="<?php esc_attr_e( 'ADVIT Global Education Location Video', 'advit-theme' ); ?>"><?php esc_html_e( 'Share video', 'advit-theme' ); ?></button>
+						<p class="advit-contact-video-share-status" data-contact-video-share-status aria-live="polite"></p>
+					</article>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
 	</div>
 </section>
 <?php
