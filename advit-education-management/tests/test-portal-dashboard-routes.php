@@ -181,6 +181,14 @@ function get_permalink( ?object $page = null ): string {
 	return $page ? 'https://example.test/' . $page->post_name . '/' : 'https://example.test/role-dashboard/';
 }
 
+function add_query_arg( string $key, string $value, string $url ): string {
+	return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . rawurlencode( $key ) . '=' . rawurlencode( $value );
+}
+
+function remove_query_arg( string $key, string $url ): string {
+	return preg_replace( '/([?&])' . preg_quote( $key, '/' ) . '=[^&]*(&|$)/', '$1', $url ) ?? $url;
+}
+
 function wp_login_form( array $args = array() ): string {
 	return '<form id="loginform"></form>';
 }
@@ -348,19 +356,55 @@ $teacher_view->setAccessible( true );
 $GLOBALS['advit_test_user']->roles = array( 'advit_staff_admin' );
 $GLOBALS['advit_test_has_teaching_batch'] = true;
 $_GET['dashboard_view'] = 'teacher';
-if ( ! $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
-	$failures[] = 'staff accounts assigned to an active batch should be able to open the teacher workspace';
+if ( $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'a Staff-only account must not enter the Teacher workspace, even if assigned to a teaching batch';
 }
 $_GET['dashboard_view'] = 'staff';
 if ( $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
-	$failures[] = 'staff workspace must remain the default unless the teacher view is selected';
-}
-$_GET['dashboard_view'] = 'teacher';
-$GLOBALS['advit_test_has_teaching_batch'] = false;
-if ( $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
-	$failures[] = 'staff accounts without an assigned active batch must not enter the teacher workspace';
+	$failures[] = 'a Staff-only account must remain in the Staff workspace';
 }
 unset( $_GET['dashboard_view'] );
+$GLOBALS['advit_test_user']->roles = array( 'advit_teacher' );
+$_GET['dashboard_view'] = 'staff';
+if ( ! $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'a Teacher-only account must remain in the Teacher workspace when a Staff view is requested';
+}
+$GLOBALS['advit_test_user']->roles = array( 'advit_staff_admin', 'advit_teacher' );
+$_GET['dashboard_view'] = 'staff';
+if ( $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'a dual-role account should open the Staff workspace when selected';
+}
+$_GET['dashboard_view'] = 'teacher';
+if ( ! $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'a dual-role account should open the Teacher workspace when selected';
+}
+unset( $_GET['dashboard_view'] );
+if ( ! $teacher_view->invoke( null, $GLOBALS['advit_test_user'] ) ) {
+	$failures[] = 'a dual-role account should default to the Teacher workspace';
+}
+unset( $_GET['dashboard_view'] );
+$GLOBALS['advit_test_user']->roles = array( 'administrator' );
+
+$workspace_switch = new ReflectionMethod( Advit_Portals::class, 'render_workspace_switch' );
+$workspace_switch->setAccessible( true );
+$GLOBALS['advit_test_user']->roles = array( 'advit_staff_admin' );
+ob_start();
+$workspace_switch->invoke( null, 'staff', $GLOBALS['advit_test_user'] );
+$staff_only_switch = (string) ob_get_clean();
+if ( false !== strpos( $staff_only_switch, 'Switch workspace' ) ) {
+	$failures[] = 'Staff-only accounts must not see the workspace switch';
+}
+$GLOBALS['advit_test_user']->roles = array( 'advit_staff_admin', 'advit_teacher' );
+ob_start();
+$workspace_switch->invoke( null, 'staff', $GLOBALS['advit_test_user'] );
+$dual_role_switch = (string) ob_get_clean();
+if (
+	false === strpos( $dual_role_switch, 'Switch workspace' )
+	|| false === strpos( $dual_role_switch, 'dashboard_view=staff' )
+	|| false === strpos( $dual_role_switch, 'dashboard_view=teacher' )
+) {
+	$failures[] = 'Staff + Teacher accounts should see both workspace switch links';
+}
 $GLOBALS['advit_test_user']->roles = array( 'administrator' );
 
 $dashboard_sidebar = new ReflectionMethod( Advit_Portals::class, 'render_dashboard_sidebar' );

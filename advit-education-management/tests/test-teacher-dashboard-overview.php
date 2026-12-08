@@ -17,6 +17,14 @@ function wp_timezone(): DateTimeZone {
 	return new DateTimeZone( 'Asia/Kathmandu' );
 }
 
+function current_time( string $type ): string {
+	return 'Y-m-d' === $type ? '2026-12-08' : '2026-12-08 09:00:00';
+}
+
+function __( string $text, string $domain = 'default' ): string {
+	return $text;
+}
+
 require_once __DIR__ . '/../includes/class-advit-learning.php';
 
 $summarize = new ReflectionMethod( Advit_Learning::class, 'summarize_task_progress' );
@@ -52,6 +60,21 @@ $attendance_day_checks = array(
 foreach ( $attendance_day_checks as $description => $passed ) {
 	if ( ! $passed ) {
 		fwrite( STDERR, "Teacher attendance schedule check failed: {$description}.\n" );
+		exit( 1 );
+	}
+}
+
+$attendance_date_error = new ReflectionMethod( Advit_Learning::class, 'attendance_date_error' );
+$attendance_date_error->setAccessible( true );
+$attendance_date_checks = array(
+	'accepts current date for a daily batch with legacy zero dates' => '' === $attendance_date_error->invoke( null, '2026-12-08', (object) array( 'start_date' => '0000-00-00', 'end_date' => '0000-00-00', 'class_days' => 'Daily' ) ),
+	'reports a selected date after the batch end date' => 'This date is after the batch ended on 2026-12-07.' === $attendance_date_error->invoke( null, '2026-12-08', (object) array( 'start_date' => '2026-12-01', 'end_date' => '2026-12-07', 'class_days' => 'Daily' ) ),
+	'rejects a future attendance date with a specific message' => 'Attendance cannot be marked for a future date.' === $attendance_date_error->invoke( null, '2026-12-09', (object) array( 'start_date' => '2026-12-01', 'end_date' => '2026-12-31', 'class_days' => 'Daily' ) ),
+	'rejects a date that is not one of the selected weekdays' => 'This date is not a scheduled class day (Monday, Wednesday).' === $attendance_date_error->invoke( null, '2026-12-08', (object) array( 'start_date' => '2026-12-01', 'end_date' => '2026-12-31', 'class_days' => 'Monday, Wednesday' ) ),
+);
+foreach ( $attendance_date_checks as $description => $passed ) {
+	if ( ! $passed ) {
+		fwrite( STDERR, "Teacher attendance date validation failed: {$description}.\n" );
 		exit( 1 );
 	}
 }

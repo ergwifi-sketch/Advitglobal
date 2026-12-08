@@ -26,6 +26,8 @@ Demo testimonials, staff profiles, student records, test results, and class sche
 - The homepage also accepts IELTS and Duolingo official-date assistance requests. These are sent to staff for follow-up and are not confirmed exam reservations; official slots remain subject to provider availability and confirmation.
 - The demo-imported calendar entries remain non-bookable previews. Publish a real date and select its test category through **ADVIT EMS → Event Schedule** to accept requests.
 - Student portal views are limited to the signed-in student's own record and batch assignments. Teachers are limited to their assigned batches; staff/admin access is controlled by the permission matrix.
+- Reception and Super Admin can review student class attendance separately from staff clock-in records, filtering by batch, student name/code, date range, and status.
+- Account Management can assign a combined Staff + Teacher role. Only accounts with both roles can switch dashboards; single-role Staff and Teacher accounts stay in their corresponding workspace.
 - Staff, Teacher, Super Admin, and Reception dashboards provide plus/minus controls to expand and collapse section cards; the student-goals and Accounts overview panels start collapsed.
 - Role dashboards provide responsive section navigation, profile-photo upload beneath the sidebar avatar, persistent image display, and capability-appropriate links to relevant admin screens.
 - My Profile lets staff and students update their name, phone, and address; email is read-only. Staff can opt into device-specific browser alerts for calendar assignments and reminders from the Staff Calendar panel.
@@ -87,4 +89,7 @@ php advit-education-management/tests/test-reception-crm.php
 php advit-education-management/tests/test-reception-workspace.php
 php advit-education-management/tests/test-learning-material-access.php
 php advit-education-management/tests/test-teacher-dashboard-overview.php
+php advit-education-management/tests/test-attendance-report.php
+php advit-education-management/tests/test-account-management.php
+php advit-education-management/tests/test-portal-dashboard-routes.php
 ```

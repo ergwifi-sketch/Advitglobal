@@ -15,6 +15,7 @@ class Advit_Account_Management {
 	private const DEFAULT_NOTIFICATION_EMAIL = 'advitglobaleducation@gmail.com';
 	private const REMOVED_ACCOUNTS_OPTION = 'advit_removed_managed_account_ids';
 	private const ARCHIVED_STUDENT_EMAIL_META = 'advit_archived_student_email';
+	private const STAFF_TEACHER_ROLE_CHOICE = 'advit_staff_teacher';
 	private static bool $admin_notification_sent = false;
 	private static bool $account_follow_up_failed = false;
 
@@ -174,6 +175,8 @@ class Advit_Account_Management {
 						esc_html_e( 'The closed student email could not be safely released. No new account was created; please try again or contact the administrator.', 'advit-ems' );
 					} elseif ( 'password' === $error ) {
 						esc_html_e( 'Choose an initial password with at least 8 characters.', 'advit-ems' );
+					} elseif ( 'role_assignment' === $error ) {
+						esc_html_e( 'The account was created, but its full role assignment could not be verified. Review the account before sharing its login.', 'advit-ems' );
 					} else {
 						esc_html_e( 'The account could not be created. Check all required fields and try again.', 'advit-ems' );
 					}
@@ -236,8 +239,9 @@ class Advit_Account_Management {
 									<?php foreach ( self::MANAGED_ROLES as $role => $label ) : ?>
 										<option value="<?php echo esc_attr( $role ); ?>"><?php echo esc_html( $label ); ?></option>
 									<?php endforeach; ?>
+									<option value="<?php echo esc_attr( self::STAFF_TEACHER_ROLE_CHOICE ); ?>"><?php esc_html_e( 'Staff + Teacher', 'advit-ems' ); ?></option>
 								</select>
-								<p class="description"><?php esc_html_e( 'Student accounts are created by student registration. Assign a Teacher or Staff account to a class batch to enable its teaching workspace; a Staff account can switch between Staff and Teacher views. Super Admin uses WordPress login and is managed through WordPress Users.', 'advit-ems' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Only accounts with both Staff and Teacher roles can switch between those workspaces. Accounts with one role stay in that role’s dashboard. Super Admin uses WordPress login and is managed through WordPress Users.', 'advit-ems' ); ?></p>
 							</td>
 						</tr>
 					</table>
@@ -254,7 +258,7 @@ class Advit_Account_Management {
 							<tr><td colspan="7"><?php esc_html_e( 'No managed staff accounts found.', 'advit-ems' ); ?></td></tr>
 						<?php else : ?>
 							<?php foreach ( $users as $user ) : ?>
-								<?php $role = (string) reset( $user->roles ); ?>
+								<?php $role = self::account_role_choice( $user ); ?>
 								<?php $can_change_role = self::can_change_account_role( $user ); ?>
 								<tr>
 									<td><?php echo esc_html( $user->display_name ); ?></td>
@@ -271,13 +275,14 @@ class Advit_Account_Management {
 													<?php foreach ( self::MANAGED_ROLES as $available_role => $label ) : ?>
 														<option value="<?php echo esc_attr( $available_role ); ?>" <?php selected( $role, $available_role ); ?>><?php echo esc_html( $label ); ?></option>
 													<?php endforeach; ?>
+													<option value="<?php echo esc_attr( self::STAFF_TEACHER_ROLE_CHOICE ); ?>" <?php selected( $role, self::STAFF_TEACHER_ROLE_CHOICE ); ?>><?php esc_html_e( 'Staff + Teacher', 'advit-ems' ); ?></option>
 												</select>
 												<button type="submit" class="button"><?php esc_html_e( 'Update role', 'advit-ems' ); ?></button>
 											</form>
 											<?php if ( in_array( $role_status, array( 'updated', 'unchanged' ), true ) && $role_updated_user_id === (int) $user->ID ) : ?>
 												<div class="advit-account-role-confirmation" role="status">
 													<span class="advit-account-role-check" aria-hidden="true">✓</span>
-													<span><?php printf( esc_html__( 'Current role: %s', 'advit-ems' ), esc_html( self::MANAGED_ROLES[ $role ] ?? $role ) ); ?></span>
+													<span><?php printf( esc_html__( 'Current role: %s', 'advit-ems' ), esc_html( self::role_choice_label( $role ) ) ); ?></span>
 												</div>
 											<?php endif; ?>
 										<?php else : ?>
@@ -337,12 +342,12 @@ class Advit_Account_Management {
 			|| strlen( $phone ) > 40
 			|| strlen( $password ) > 4096
 			|| false === $password_length
-			|| ! isset( self::MANAGED_ROLES[ $role ] )
-			|| ! get_role( $role )
+			|| ! self::is_valid_role_choice( $role )
 		) {
 			advit_audit( 'staff_account_creation_rejected', 'accounts', 0, array( 'role' => $role ) );
 			self::redirect_account_creation( 'failed', 'invalid' );
 		}
+		$assigned_role = self::primary_role_for_choice( $role );
 		$existing_email_user_id = email_exists( $user_email );
 		$reusable_user_id = self::reusable_removed_account_id( $user_email, $existing_email_user_id );
 		$closed_student_user_id = self::closed_student_user_id( $user_email, $existing_email_user_id );
@@ -377,7 +382,7 @@ class Advit_Account_Management {
 			'display_name' => $display_name,
 			'first_name'   => $display_name,
 			'meta_input'   => array( 'advit_phone' => $phone ),
-			'role'         => $role,
+			'role'         => $assigned_role,
 		);
 		$archived_student_email = false;
 		if ( $closed_student_user_id ) {
@@ -394,18 +399,12 @@ class Advit_Account_Management {
 			$user_id = wp_update_user( $user_data );
 			if ( ! is_wp_error( $user_id ) ) {
 				if ( is_multisite() ) {
-					$added_to_site = add_user_to_blog( get_current_blog_id(), $reusable_user_id, $role );
+					$added_to_site = add_user_to_blog( get_current_blog_id(), $reusable_user_id, $assigned_role );
 					if ( is_wp_error( $added_to_site ) || ! $added_to_site ) {
 						error_log( 'ADVIT removed managed account could not be restored to the site for user ID ' . $reusable_user_id );
 						advit_audit( 'staff_account_reactivation_failed', 'accounts', $reusable_user_id, array( 'role' => $role ) );
 						self::redirect_account_creation( 'failed', 'invalid' );
 					}
-				} else {
-					$reused_user = get_user_by( 'id', $reusable_user_id );
-					if ( ! $reused_user instanceof WP_User ) {
-						self::redirect_account_creation( 'failed', 'invalid' );
-					}
-					$reused_user->set_role( $role );
 				}
 				update_user_meta( $reusable_user_id, 'advit_phone', $phone );
 				advit_audit( 'managed_account_reactivated', 'accounts', $reusable_user_id, array( 'role' => $role ) );
@@ -420,7 +419,7 @@ class Advit_Account_Management {
 				if (
 					! $recovered_user instanceof WP_User
 					|| strtolower( trim( $recovered_user->user_email ) ) !== strtolower( trim( $user_email ) )
-					|| ! in_array( $role, (array) $recovered_user->roles, true )
+					|| ! in_array( $assigned_role, (array) $recovered_user->roles, true )
 				) {
 					if ( $archived_student_email ) {
 						self::restore_closed_student_email( $closed_student_user_id, $user_email );
@@ -441,6 +440,12 @@ class Advit_Account_Management {
 			error_log( 'ADVIT account creation failed: ' . $error );
 			advit_audit( 'staff_account_creation_failed', 'accounts', 0, array( 'role' => $role ) );
 			self::redirect_account_creation( 'failed', 'invalid' );
+		}
+		$created_user = get_user_by( 'id', (int) $user_id );
+		if ( ! $created_user instanceof WP_User || ! self::assign_role_choice( $created_user, $role ) ) {
+			error_log( 'ADVIT account role assignment could not be verified for user ID ' . (int) $user_id );
+			advit_audit( 'staff_account_role_assignment_failed', 'accounts', (int) $user_id, array( 'role' => $role ) );
+			self::redirect_account_creation( 'failed', 'role_assignment' );
 		}
 		self::clear_removed_account_marker( $user_email );
 
@@ -469,7 +474,7 @@ class Advit_Account_Management {
 					sprintf(
 						__( "Hello %1\$s,\n\nAn ADVIT administrator created your %2\$s account.\nUsername: %3\$s\n\nSet your own password using this secure link:\n%4\$s\n\nIf you did not expect this account, contact ADVIT Global Education.\n", 'advit-ems' ),
 						$display_name,
-						self::MANAGED_ROLES[ $role ],
+						self::role_choice_label( $role ),
 						$user_login,
 						$reset_url
 					)
@@ -603,21 +608,19 @@ class Advit_Account_Management {
 		$managed_user = self::is_managed_account( $user );
 		$protected_user = ! self::can_change_account_role( $user );
 		$raw_role = isset( $_POST['role'] ) && is_string( $_POST['role'] ) ? sanitize_key( wp_unslash( $_POST['role'] ) ) : '';
-		if ( ! $managed_user || $protected_user || ! isset( self::MANAGED_ROLES[ $raw_role ] ) || ! get_role( $raw_role ) ) {
+		if ( ! $managed_user || $protected_user || ! self::is_valid_role_choice( $raw_role ) ) {
 			wp_die( esc_html__( 'This account role cannot be changed here.', 'advit-ems' ), '', array( 'response' => 403 ) );
 		}
 
 		$old_roles = (array) $user->roles;
-		if ( in_array( $raw_role, $old_roles, true ) && 1 === count( $old_roles ) ) {
+		if ( self::account_role_choice( $user ) === $raw_role ) {
 			$redirect_url = add_query_arg( 'account_role', 'unchanged', admin_url( 'admin.php?page=advit-staff-accounts' ) );
 			$redirect_url = add_query_arg( 'account_role_user_id', (string) $user_id, $redirect_url );
 			wp_safe_redirect( $redirect_url );
 			exit;
 		}
 
-		$user->set_role( $raw_role );
-		$updated_user = get_user_by( 'id', $user_id );
-		$updated = $updated_user instanceof WP_User && in_array( $raw_role, (array) $updated_user->roles, true );
+		$updated = self::assign_role_choice( $user, $raw_role );
 		advit_audit(
 			'managed_account_role_changed',
 			'accounts',
@@ -921,6 +924,67 @@ class Advit_Account_Management {
 		}
 		unset( $removed_accounts[ self::account_email_key( $email ) ] );
 		update_option( self::REMOVED_ACCOUNTS_OPTION, $removed_accounts, false );
+	}
+
+	private static function is_valid_role_choice( string $role ): bool {
+		if ( self::STAFF_TEACHER_ROLE_CHOICE === $role ) {
+			return (bool) get_role( 'advit_staff_admin' ) && (bool) get_role( 'advit_teacher' );
+		}
+
+		return isset( self::MANAGED_ROLES[ $role ] ) && (bool) get_role( $role );
+	}
+
+	private static function primary_role_for_choice( string $role ): string {
+		return self::STAFF_TEACHER_ROLE_CHOICE === $role ? 'advit_staff_admin' : $role;
+	}
+
+	private static function role_choice_label( string $role ): string {
+		if ( self::STAFF_TEACHER_ROLE_CHOICE === $role ) {
+			return __( 'Staff + Teacher', 'advit-ems' );
+		}
+
+		return self::MANAGED_ROLES[ $role ] ?? $role;
+	}
+
+	private static function account_role_choice( WP_User $user ): string {
+		$roles = (array) $user->roles;
+		if (
+			in_array( 'advit_staff_admin', $roles, true )
+			&& in_array( 'advit_teacher', $roles, true )
+		) {
+			return self::STAFF_TEACHER_ROLE_CHOICE;
+		}
+
+		foreach ( array_keys( self::MANAGED_ROLES ) as $managed_role ) {
+			if ( in_array( $managed_role, $roles, true ) ) {
+				return $managed_role;
+			}
+		}
+
+		return (string) reset( $roles );
+	}
+
+	private static function assign_role_choice( WP_User $user, string $role ): bool {
+		if ( ! self::is_valid_role_choice( $role ) ) {
+			return false;
+		}
+
+		$primary_role = self::primary_role_for_choice( $role );
+		$user->set_role( $primary_role );
+		if ( self::STAFF_TEACHER_ROLE_CHOICE === $role ) {
+			$user->add_role( 'advit_teacher' );
+		}
+
+		$updated_user = get_user_by( 'id', (int) $user->ID );
+		if ( ! $updated_user instanceof WP_User ) {
+			return false;
+		}
+		$expected_roles = self::STAFF_TEACHER_ROLE_CHOICE === $role
+			? array( 'advit_staff_admin', 'advit_teacher' )
+			: array( $primary_role );
+
+		return empty( array_diff( $expected_roles, (array) $updated_user->roles ) )
+			&& empty( array_diff( (array) $updated_user->roles, $expected_roles ) );
 	}
 
 	private static function is_managed_account( $user ): bool {

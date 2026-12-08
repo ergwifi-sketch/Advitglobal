@@ -31,6 +31,12 @@ class WP_User {
 	public function set_role( string $role ): void {
 		$this->roles = array( $role );
 	}
+
+	public function add_role( string $role ): void {
+		if ( ! in_array( $role, $this->roles, true ) ) {
+			$this->roles[] = $role;
+		}
+	}
 }
 
 $GLOBALS['advit_test_user'] = null;
@@ -387,6 +393,19 @@ if ( empty( $GLOBALS['advit_test_audit'] ) || 'managed_account_role_changed' !==
 	$failures[] = 'role changes should be written to the audit log';
 }
 
+$_POST['role'] = 'advit_staff_teacher';
+try {
+	Advit_Account_Management::handle_update_managed_account_role();
+	$failures[] = 'assigning Staff + Teacher should redirect after updating';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/wp-admin/admin.php?page=advit-staff-accounts&account_role=updated&account_role_user_id=103' !== $error->getMessage() ) {
+		$failures[] = 'dual-role updates should return to Accounts with confirmation';
+	}
+}
+if ( array( 'advit_staff_admin', 'advit_teacher' ) !== $GLOBALS['advit_test_user']->roles ) {
+	$failures[] = 'Staff + Teacher assignment should preserve both portal roles';
+}
+
 $_POST['role'] = 'administrator';
 try {
 	Advit_Account_Management::handle_update_managed_account_role();
@@ -396,7 +415,7 @@ try {
 		$failures[] = 'invalid role assignments should be explicitly rejected';
 	}
 }
-if ( array( 'advit_finance_admin' ) !== $GLOBALS['advit_test_user']->roles ) {
+if ( array( 'advit_staff_admin', 'advit_teacher' ) !== $GLOBALS['advit_test_user']->roles ) {
 	$failures[] = 'rejected role updates should leave the account role unchanged';
 }
 
@@ -459,6 +478,28 @@ if (
 	|| 'closedstudent@example.com' !== get_user_meta( $closed_student_user->ID, 'advit_archived_student_email', true )
 ) {
 	$failures[] = 'closed student history should remain separate while the new managed account owns the active email';
+}
+
+$_POST = array(
+	'display_name' => 'Dual Workspace Staff',
+	'user_login'   => 'dualworkspacestaff',
+	'user_email'   => 'dual-workspace@example.com',
+	'phone'        => '9800000003',
+	'user_pass'    => 'safe-password-dual',
+	'role'         => 'advit_staff_teacher',
+);
+try {
+	Advit_Account_Management::handle_create();
+	$failures[] = 'dual-role account creation should redirect after creating the account';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/wp-admin/admin.php?page=advit-staff-accounts&account_created=sent' !== $error->getMessage() ) {
+		$failures[] = 'dual-role account creation should complete successfully';
+	}
+}
+$dual_user_id = email_exists( 'dual-workspace@example.com' );
+$dual_user = $dual_user_id ? get_user_by( 'id', (int) $dual_user_id ) : null;
+if ( ! $dual_user instanceof WP_User || array( 'advit_staff_admin', 'advit_teacher' ) !== $dual_user->roles ) {
+	$failures[] = 'new Staff + Teacher accounts should receive both portal roles';
 }
 
 $GLOBALS['advit_test_throw_user_register'] = true;

@@ -1,5 +1,13 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.83]
+### Added
+- Add a Reception student class-attendance report with batch, student, date, and status filters plus pagination.
+- Allow managed accounts to receive both Staff and Teacher roles and switch workspaces from the dashboard.
+### Fixed
+- Restrict dashboard switching to dual-role accounts and keep single-role accounts in their assigned workspace.
+- Explain the exact reason a class date is rejected and treat legacy zero dates as unset batch boundaries.
+
 ## [1.9.82]
 ### Fixed
 - Show the specific attendance validation error in dashboards and explain the allowed batch dates and class days beside the attendance form.

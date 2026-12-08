@@ -434,6 +434,7 @@ class Advit_Learning {
 				$attendance_by_student[ (int) $attendance_record->student_id ] = (string) $attendance_record->status;
 			}
 		}
+		$attendance_date_error = $attendance_batch ? self::attendance_date_error( $attendance_date, $attendance_batch ) : '';
 		?>
 		<?php if ( $teacher_only ) : ?>
 			<?php
@@ -590,7 +591,16 @@ class Advit_Learning {
 						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Load class list', 'advit-ems' ); ?></button>
 					</form>
 					<?php if ( $attendance_batch ) : ?>
-						<p class="description"><?php printf( esc_html__( 'Attendance can only be saved for a past or current date within the batch dates and on these class days: %s.', 'advit-ems' ), esc_html( (string) $attendance_batch->class_days ) ); ?></p>
+						<?php
+						$batch_date_range = array_filter(
+							array(
+								self::usable_batch_date( (string) $attendance_batch->start_date ),
+								self::usable_batch_date( (string) $attendance_batch->end_date ),
+							)
+						);
+						?>
+						<p class="description"><?php printf( esc_html__( 'Attendance can only be saved for a past or current date within the batch dates and on these class days: %1$s. Batch dates: %2$s.', 'advit-ems' ), esc_html( (string) $attendance_batch->class_days ), esc_html( $batch_date_range ? implode( ' – ', $batch_date_range ) : __( 'not set', 'advit-ems' ) ) ); ?></p>
+						<?php if ( '' !== $attendance_date_error ) : ?><p class="advit-staff-calendar-notice is-warning" role="alert"><?php echo esc_html( $attendance_date_error ); ?></p><?php endif; ?>
 					<?php endif; ?>
 					<?php if ( empty( $attendance_students ) ) : ?>
 						<p><?php esc_html_e( 'No active students are assigned to this batch yet.', 'advit-ems' ); ?></p>
@@ -770,6 +780,37 @@ class Advit_Learning {
 			|| in_array( strtolower( $class_date->format( 'D' ) ), $scheduled_days, true );
 	}
 
+	private static function attendance_date_error( string $date, object $batch ): string {
+		if (
+			! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date )
+			|| ! checkdate( (int) substr( $date, 5, 2 ), (int) substr( $date, 8, 2 ), (int) substr( $date, 0, 4 ) )
+		) {
+			return __( 'Enter a valid class date.', 'advit-ems' );
+		}
+		if ( $date > current_time( 'Y-m-d' ) ) {
+			return __( 'Attendance cannot be marked for a future date.', 'advit-ems' );
+		}
+
+		$start_date = self::usable_batch_date( (string) ( $batch->start_date ?? '' ) );
+		$end_date   = self::usable_batch_date( (string) ( $batch->end_date ?? '' ) );
+		if ( '' !== $start_date && $date < $start_date ) {
+			return sprintf( __( 'This date is before the batch starts on %s.', 'advit-ems' ), $start_date );
+		}
+		if ( '' !== $end_date && $date > $end_date ) {
+			return sprintf( __( 'This date is after the batch ended on %s.', 'advit-ems' ), $end_date );
+		}
+		if ( ! self::is_scheduled_class_day( $date, (string) ( $batch->class_days ?? '' ) ) ) {
+			return sprintf( __( 'This date is not a scheduled class day (%s).', 'advit-ems' ), (string) ( $batch->class_days ?? '' ) );
+		}
+
+		return '';
+	}
+
+	private static function usable_batch_date( string $date ): string {
+		$date = trim( $date );
+		return in_array( $date, array( '', '0000-00-00' ), true ) ? '' : $date;
+	}
+
 	private static function can_manage_staff_calendar(): bool {
 		$roles = (array) wp_get_current_user()->roles;
 		return (bool) array_intersect( array( 'advit_super_admin', 'administrator' ), $roles );
@@ -919,14 +960,9 @@ class Advit_Learning {
 			wp_die( esc_html__( 'You can only record attendance for an active batch assigned to your teacher account.', 'advit-ems' ), '', array( 'response' => 403 ) );
 		}
 		$date = sanitize_text_field( self::post_string( 'attendance_date' ) );
-		$valid_date = (bool) preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date )
-			&& checkdate( (int) substr( $date, 5, 2 ), (int) substr( $date, 8, 2 ), (int) substr( $date, 0, 4 ) )
-			&& $date <= current_time( 'Y-m-d' )
-			&& ( '' === (string) $batch->start_date || $date >= (string) $batch->start_date )
-			&& ( '' === (string) $batch->end_date || $date <= (string) $batch->end_date );
-		$valid_date = $valid_date && self::is_scheduled_class_day( $date, (string) $batch->class_days );
-		if ( ! $valid_date ) {
-			wp_die( esc_html__( 'Choose a past or current date within this batch schedule and on one of its class days.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		$date_error = self::attendance_date_error( $date, $batch );
+		if ( '' !== $date_error ) {
+			wp_die( esc_html( $date_error ), '', array( 'response' => 400 ) );
 		}
 		$students = $wpdb->get_results(
 			$wpdb->prepare(

@@ -393,6 +393,9 @@ class Advit_Portals {
 		if ( in_array( 'advit_receptionist', $roles, true ) ) {
 			return self::admin_dashboard( 'reception' );
 		}
+		if ( self::has_staff_teacher_roles( $user ) ) {
+			return self::admin_dashboard( self::is_teacher_view( $user ) ? 'teacher' : 'staff' );
+		}
 		if ( in_array( 'advit_teacher', $roles, true ) ) {
 			return self::admin_dashboard( 'teacher' );
 		}
@@ -707,6 +710,7 @@ class Advit_Portals {
 				<?php Advit_Event_Bookings::render_reception_panel(); ?>
 				<?php Advit_Reception_Workspace::render_messages_panel(); ?>
 				<?php Advit_Staff_Attendance::render_panel(); ?>
+				<?php Advit_Attendance::render_reception_report(); ?>
 			<?php endif; ?>
 			<?php if ( 'super_admin' === $role ) : ?>
 				<?php Advit_Staff_Payroll::render_panel(); ?>
@@ -724,36 +728,20 @@ class Advit_Portals {
 
 	private static function is_teacher_view( WP_User $user ): bool {
 		$roles = (array) $user->roles;
+		if ( self::has_staff_teacher_roles( $user ) ) {
+			$requested_view = isset( $_GET['dashboard_view'] ) && is_string( $_GET['dashboard_view'] )
+				? sanitize_key( wp_unslash( $_GET['dashboard_view'] ) )
+				: '';
+			return 'staff' !== $requested_view;
+		}
 		if ( in_array( 'advit_teacher', $roles, true ) && ! current_user_can( 'manage_options' ) && ! in_array( 'advit_super_admin', $roles, true ) ) {
 			return true;
 		}
-		if ( in_array( 'administrator', $roles, true ) || in_array( 'advit_super_admin', $roles, true ) || current_user_can( 'manage_options' ) ) {
-			return false;
-		}
-		if ( ! in_array( 'advit_staff_admin', $roles, true ) || 'teacher' !== ( isset( $_GET['dashboard_view'] ) && is_string( $_GET['dashboard_view'] ) ? sanitize_key( wp_unslash( $_GET['dashboard_view'] ) ) : '' ) ) {
-			return false;
-		}
-		global $wpdb;
-		return (bool) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT id FROM {$wpdb->prefix}advit_batches WHERE teacher_id = %d AND status = 'active' AND is_demo = 0 LIMIT 1",
-				(int) $user->ID
-			)
-		);
+		return false;
 	}
 
 	private static function render_workspace_switch( string $role, WP_User $user ): void {
-		if ( ! in_array( 'advit_staff_admin', (array) $user->roles, true ) ) {
-			return;
-		}
-		global $wpdb;
-		$has_teaching_batch = (bool) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT id FROM {$wpdb->prefix}advit_batches WHERE teacher_id = %d AND status = 'active' AND is_demo = 0 LIMIT 1",
-				(int) $user->ID
-			)
-		);
-		if ( ! $has_teaching_batch ) {
+		if ( ! self::has_staff_teacher_roles( $user ) ) {
 			return;
 		}
 		$base_url = remove_query_arg( 'dashboard_view', get_permalink() ?: home_url( '/' ) );
@@ -766,6 +754,12 @@ class Advit_Portals {
 			<a class="advit-portal-button" href="<?php echo esc_url( $teacher_url ); ?>" <?php echo 'teacher' === $role ? 'aria-current="page"' : ''; ?>><?php esc_html_e( 'Teacher workspace', 'advit-ems' ); ?></a>
 		</nav>
 		<?php
+	}
+
+	private static function has_staff_teacher_roles( WP_User $user ): bool {
+		$roles = (array) $user->roles;
+		return in_array( 'advit_staff_admin', $roles, true )
+			&& in_array( 'advit_teacher', $roles, true );
 	}
 
 	private static function render_dashboard_sidebar( string $role, WP_User $user, ?object $student = null ): void {
