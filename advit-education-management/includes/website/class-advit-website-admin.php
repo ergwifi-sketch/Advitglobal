@@ -1580,7 +1580,17 @@ class Advit_Website_Admin {
 					<th scope="row"><label for="advit-class-start-at"><?php esc_html_e( 'Class start date and time', 'advit-ems' ); ?></label></th>
 					<td>
 						<input id="advit-class-start-at" type="datetime-local" name="<?php echo esc_attr( $pfx ); ?>[class_start_at]" value="<?php echo esc_attr( (string) ( $pg['class_start_at'] ?? '' ) ); ?>" <?php echo esc_attr( $disabled ); ?> />
-						<p class="description"><?php esc_html_e( 'Enter the confirmed start time in Nepal time (Asia/Kathmandu). The nearest enabled PTE or IELTS schedule also drives the homepage Time Remaining countdown, which disappears after the class starts.', 'advit-ems' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Enter the confirmed start time in Nepal time (Asia/Kathmandu).', 'advit-ems' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="advit-class-start-repeat"><?php esc_html_e( 'Repeat schedule', 'advit-ems' ); ?></label></th>
+					<td>
+						<select id="advit-class-start-repeat" name="<?php echo esc_attr( $pfx ); ?>[class_start_repeat]" <?php echo esc_attr( $disabled ); ?>>
+							<option value="none" <?php selected( (string) ( $pg['class_start_repeat'] ?? 'none' ), 'none' ); ?>><?php esc_html_e( 'One time only', 'advit-ems' ); ?></option>
+							<option value="weekly" <?php selected( (string) ( $pg['class_start_repeat'] ?? 'none' ), 'weekly' ); ?>><?php esc_html_e( 'Repeat every week at the same weekday and time', 'advit-ems' ); ?></option>
+						</select>
+						<p class="description"><?php esc_html_e( 'For a weekly recurring batch, choose Repeat every week. After the current start time passes, the countdown automatically advances to the next week.', 'advit-ems' ); ?></p>
 					</td>
 				</tr>
 				<tr>

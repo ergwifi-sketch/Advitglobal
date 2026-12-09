@@ -559,6 +559,7 @@ $course_pages  = Advit_Website_Schema::sanitize_pages(
 				'class_start_title'   => '<b>New PTE batch</b>',
 				'class_start_mode'    => 'physical',
 				'class_start_at'      => '2027-01-15T10:30',
+				'class_start_repeat'  => 'weekly',
 				'class_start_background_color' => 'not-a-color',
 				'class_start_tile_background_color' => '#123456',
 				'class_start_card_radius' => 40,
@@ -576,6 +577,7 @@ $course_pages  = Advit_Website_Schema::sanitize_pages(
 advit_assert( true === $course_pages['pte']['class_start_enabled'] && 'New PTE batch' === $course_pages['pte']['class_start_title'], 'Upcoming PTE class settings are sanitized and retain the visibility toggle' );
 advit_assert( 'physical' === $course_pages['pte']['class_start_mode'] && 'demo' === $course_pages['ielts']['class_start_mode'], 'Upcoming class mode is customizable and defaults safely when missing' );
 advit_assert( '2027-01-15T10:30' === $course_pages['pte']['class_start_at'] && '' === $course_pages['ielts']['class_start_at'], 'Course countdown dates accept valid Nepal-local times and reject invalid values' );
+advit_assert( 'weekly' === $course_pages['pte']['class_start_repeat'] && 'none' === $course_pages['ielts']['class_start_repeat'], 'Course countdown supports an optional weekly recurring schedule' );
 advit_assert( false === $course_pages['ielts']['class_start_enabled'], 'IELTS class countdown can be hidden independently' );
 advit_assert( '#fff4bd' === $course_pages['pte']['class_start_background_color'] && '#123456' === $course_pages['pte']['class_start_tile_background_color'] && 32 === $course_pages['pte']['class_start_card_radius'], 'Countdown design colors are sanitized and card radius is capped' );
 $invalid_class_mode = Advit_Website_Schema::sanitize_pages( array( 'pte' => array( 'class_start_mode' => 'invalid' ) ) );

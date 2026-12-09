@@ -189,7 +189,9 @@
 
 	// Campaign and upcoming-class countdowns use ISO timestamps with an explicit timezone.
 	document.querySelectorAll('[data-advit-countdown]').forEach(function (countdown) {
-		const targetTime = Date.parse(countdown.getAttribute('data-advit-countdown') || '');
+		let targetTime = Date.parse(countdown.getAttribute('data-advit-countdown') || '');
+		const repeatSeconds = Number.parseInt(countdown.getAttribute('data-advit-countdown-repeat') || '0', 10);
+		const repeatMilliseconds = Number.isFinite(repeatSeconds) && repeatSeconds > 0 ? repeatSeconds * 1000 : 0;
 		const units = countdown.querySelector('.advit-campaign-countdown-units');
 		const expired = countdown.querySelector('[data-countdown-expired]');
 		const fields = {
@@ -204,7 +206,14 @@
 		}
 
 		const updateCountdown = function () {
-			const remaining = targetTime - Date.now();
+			let remaining = targetTime - Date.now();
+			if (remaining <= 0 && repeatMilliseconds > 0) {
+				while (targetTime <= Date.now()) {
+					targetTime += repeatMilliseconds;
+				}
+				remaining = targetTime - Date.now();
+				countdown.setAttribute('data-advit-countdown', new Date(targetTime).toISOString());
+			}
 			if (remaining <= 0) {
 				units.hidden = true;
 				if (expired) expired.hidden = false;

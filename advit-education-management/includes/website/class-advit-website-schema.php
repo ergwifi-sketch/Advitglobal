@@ -380,6 +380,7 @@ class Advit_Website_Schema {
 				$pages[ $key ]['class_start_title']   = sprintf( 'New %s class starts', $course_label );
 				$pages[ $key ]['class_start_mode']    = 'demo';
 				$pages[ $key ]['class_start_at']      = '';
+				$pages[ $key ]['class_start_repeat'] = 'none';
 				$pages[ $key ]['class_start_background_color'] = '#fff4bd';
 				$pages[ $key ]['class_start_background_end_color'] = '#f6c64e';
 				$pages[ $key ]['class_start_accent_color'] = '#68460a';
@@ -1836,6 +1837,7 @@ class Advit_Website_Schema {
 				$clean_page['class_start_title']   = self::sanitize_field( $src['class_start_title'] ?? sprintf( 'New %s class starts', $course_label ), 'text', array( 'max_len' => 160 ) );
 				$clean_page['class_start_mode']    = self::sanitize_field( $src['class_start_mode'] ?? 'demo', 'enum', array( 'choices' => array( 'demo', 'online', 'physical', 'hybrid', 'other' ), 'default' => 'demo' ) );
 				$clean_page['class_start_at']      = self::sanitize_field( $src['class_start_at'] ?? '', 'datetime' );
+				$clean_page['class_start_repeat']  = self::sanitize_field( $src['class_start_repeat'] ?? 'none', 'enum', array( 'choices' => array( 'none', 'weekly' ), 'default' => 'none' ) );
 				foreach ( array(
 					'class_start_background_color' => '#fff4bd',
 					'class_start_background_end_color' => '#f6c64e',

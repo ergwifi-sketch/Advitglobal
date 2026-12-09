@@ -1053,12 +1053,12 @@ button.advit-class-calendar-day.is-selected {
 
 .advit-pte-page-hero {
 	min-height: 0;
-	padding: 42px 0;
+	padding: 24px 0;
 }
 
 .advit-pte-page-hero__grid {
 	display: grid;
-	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
 	align-items: center;
 	gap: 30px;
 }
@@ -1073,7 +1073,7 @@ button.advit-class-calendar-day.is-selected {
 	max-width: none;
 	margin: 0 0 16px;
 	color: #ffffff;
-	font-size: clamp(2rem, 4vw, 3.35rem);
+	font-size: clamp(2rem, 3.2vw, 2.75rem);
 	line-height: 1.12;
 	white-space: nowrap;
 }
@@ -1089,11 +1089,21 @@ button.advit-class-calendar-day.is-selected {
 }
 
 .advit-pte-page-hero__visual {
-	height: clamp(330px, 38vw, 480px);
+	height: clamp(240px, 21vw, 300px);
+	max-width: 430px;
+	justify-self: end;
+	width: 100%;
 	min-width: 0;
 	border: 1px solid rgba(163, 211, 255, 0.28);
 	border-radius: 22px;
 	box-shadow: 0 26px 56px rgba(0, 0, 0, 0.28);
+}
+
+.advit-pte-page-hero__visual .advit-realistic-earth {
+	top: -4%;
+	left: 50%;
+	width: clamp(210px, 21vw, 300px);
+	transform: translate(-50%, var(--advit-pointer-y, 0px));
 }
 
 .advit-realistic-earth svg {
@@ -4388,7 +4398,7 @@ button.advit-class-calendar-day.is-selected {
 	}
 
 	.advit-pte-page-hero {
-		padding: 30px 0 22px;
+		padding: 22px 0;
 	}
 
 	.advit-pte-page-hero__grid {
@@ -4401,8 +4411,14 @@ button.advit-class-calendar-day.is-selected {
 	}
 
 	.advit-pte-page-hero__visual {
-		height: min(78vw, 360px);
-		min-height: 280px;
+		justify-self: stretch;
+		max-width: none;
+		height: min(58vw, 280px);
+		min-height: 220px;
+	}
+
+	.advit-pte-page-hero__visual .advit-realistic-earth {
+		width: min(58vw, 230px);
 	}
 
 	.advit-hero--realistic .advit-hero-stage {

@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.85]
+### Added
+- Add a weekly repeat option for PTE and IELTS course-page start countdowns.
+
 ## [1.9.84]
 ### Fixed
 - Purge website, WordPress object, and supported page/CDN caches whenever Website Manager settings or public posts are saved.

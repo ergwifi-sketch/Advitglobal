@@ -1,5 +1,13 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.62]
+### Added
+- Add weekly recurring PTE and IELTS class countdowns that advance to the next same-weekday session after the current start time passes.
+
+## [1.9.61]
+### Changed
+- Reduce the PTE course-page hero height and globe frame so they match the compact size of the other course pages without wasting vertical space.
+
 ## [1.9.60]
 ### Changed
 - Remove redundant PTE page hero buttons and keep the PTE title on one line with a full-width description on desktop.

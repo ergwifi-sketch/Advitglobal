@@ -402,9 +402,17 @@ function advit_theme_get_next_class_schedule( ?DateTimeImmutable $now = null ): 
 			! $start instanceof DateTimeImmutable
 			|| ( false !== $errors && ( 0 < $errors['warning_count'] || 0 < $errors['error_count'] ) )
 			|| $start->format( 'Y-m-d\TH:i' ) !== $start_at
-			|| $start <= $now
 		) {
 			continue;
+		}
+
+		if ( $start <= $now ) {
+			if ( 'weekly' !== sanitize_key( (string) ( $page['class_start_repeat'] ?? 'none' ) ) ) {
+				continue;
+			}
+			while ( $start <= $now ) {
+				$start = $start->modify( '+7 days' );
+			}
 		}
 
 		if ( null === $upcoming || $start < $upcoming['start'] ) {

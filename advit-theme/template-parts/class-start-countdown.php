@@ -32,7 +32,13 @@ if ( false !== $date_errors && ( 0 < $date_errors['warning_count'] || 0 < $date_
 }
 
 if ( $start <= new DateTimeImmutable( 'now', $timezone ) ) {
-	return;
+	if ( 'weekly' === sanitize_key( (string) ( $page_data['class_start_repeat'] ?? 'none' ) ) ) {
+		while ( $start <= new DateTimeImmutable( 'now', $timezone ) ) {
+			$start = $start->modify( '+7 days' );
+		}
+	} else {
+		return;
+	}
 }
 
 $course_label = 'pte' === $page_key ? 'PTE' : 'IELTS';
@@ -71,6 +77,7 @@ $countdown_style  = sprintf(
 <aside
 	class="advit-class-start-countdown<?php echo 'ielts' === $page_key ? ' advit-class-start-countdown--banner' : ''; ?>"
 	data-advit-countdown="<?php echo esc_attr( $start->format( DATE_ATOM ) ); ?>"
+	data-advit-countdown-repeat="<?php echo esc_attr( 'weekly' === sanitize_key( (string) ( $page_data['class_start_repeat'] ?? 'none' ) ) ? '604800' : '0' ); ?>"
 	aria-label="<?php echo esc_attr( sprintf( __( '%s class start countdown', 'advit-theme' ), $course_label ) ); ?>"
 	style="<?php echo esc_attr( $countdown_style ); ?>"
 >

@@ -129,6 +129,27 @@ if ( null !== advit_theme_get_next_class_schedule( new DateTimeImmutable( '2026-
 	$failures[] = 'homepage countdown should ignore past and invalid class schedules';
 }
 
+$GLOBALS['advit_test_pages'] = array(
+	'pte' => array(
+		'class_start_enabled' => true,
+		'class_start_at' => '2026-01-05T10:00',
+		'class_start_repeat' => 'weekly',
+		'class_start_title' => 'Weekly PTE Batch',
+		'class_start_mode' => 'physical',
+	),
+	'ielts' => array(
+		'class_start_enabled' => false,
+		'class_start_at' => '',
+	),
+);
+$weekly_class = advit_theme_get_next_class_schedule( new DateTimeImmutable( '2026-01-06T12:00:00', $timezone ) );
+if (
+	null === $weekly_class
+	|| '2026-01-12T10:00' !== $weekly_class['start']->format( 'Y-m-d\TH:i' )
+) {
+	$failures[] = 'homepage countdown should advance a past weekly schedule to the next Monday';
+}
+
 $numbers = advit_theme_normalize_whatsapp_numbers( array( '+977 980-123-4567', '9779801234567', '', '  ' ) );
 if ( array( '9779801234567' ) !== $numbers ) {
 	$failures[] = 'WhatsApp numbers should normalize and deduplicate by international digits';
