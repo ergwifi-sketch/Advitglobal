@@ -486,7 +486,7 @@ class Advit_Roles {
 			$matrix = self::get_matrix();
 		}
 
-		$editable_roles = array( 'advit_finance_admin', 'advit_staff_admin', 'advit_teacher', 'advit_student' );
+		$editable_roles = array( 'advit_admin', 'advit_finance_admin', 'advit_staff_admin', 'advit_receptionist', 'advit_teacher', 'advit_student' );
 		foreach ( $editable_roles as $role_slug ) {
 			$role = get_role( $role_slug );
 			if ( ! ( $role instanceof WP_Role ) ) {

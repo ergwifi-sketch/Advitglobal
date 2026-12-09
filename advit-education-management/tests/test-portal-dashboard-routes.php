@@ -28,6 +28,7 @@ class Advit_Test_Redirect extends RuntimeException {}
 
 class Advit_Test_WPDB {
 	public string $prefix = 'wp_';
+	public string $last_error = '';
 
 	public function prepare( string $query, ...$arguments ): string {
 		return $query;
@@ -51,6 +52,19 @@ class Advit_Test_WPDB {
 	}
 
 	public function get_results( string $query ): array {
+		if ( false !== strpos( $query, 'advit_notifications' ) ) {
+			return array(
+				(object) array(
+					'id' => 1,
+					'title' => 'Test notification',
+					'message' => 'Test message',
+					'link' => '',
+					'type' => 'test',
+					'is_read' => 0,
+					'created_at' => '2026-12-09 12:00:00',
+				),
+			);
+		}
 		return array();
 	}
 }
@@ -124,6 +138,10 @@ function esc_attr( string $text ): string {
 	return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' );
 }
 
+function esc_js( string $text ): string {
+	return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' );
+}
+
 function esc_html_e( string $text, string $domain = 'default' ): void {
 	echo esc_html( $text );
 }
@@ -193,6 +211,18 @@ function wp_login_form( array $args = array() ): string {
 	return '<form id="loginform"></form>';
 }
 
+function get_option( string $option, $default = false ) {
+	return 'date_format' === $option ? 'F j, Y' : ( 'time_format' === $option ? 'g:i a' : $default );
+}
+
+function wp_timezone(): DateTimeZone {
+	return new DateTimeZone( 'UTC' );
+}
+
+function wp_date( string $format, int $timestamp, ?DateTimeZone $timezone = null ): string {
+	return date( $format, $timestamp );
+}
+
 function home_url( string $path = '/' ): string {
 	return 'https://example.test' . $path;
 }
@@ -209,6 +239,27 @@ require_once __DIR__ . '/../includes/class-advit-portals.php';
 
 $GLOBALS['advit_test_user'] = new WP_User();
 $failures = array();
+
+$_SERVER['PHP_SELF'] = '/wp-login.php';
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_POST = array( 'log' => 'reception-user', 'pwd' => 'secret' );
+$GLOBALS['advit_test_user']->roles = array( 'advit_receptionist' );
+try {
+	Advit_Portals::restrict_standard_login_to_role_portal( $GLOBALS['advit_test_user'], 'reception-user', 'secret' );
+	$failures[] = 'standard WordPress login should redirect Reception accounts to the portal directory';
+} catch ( Advit_Test_Redirect $redirect ) {
+	if ( 'https://example.test/portals/?advit_portal_notice=wrong_portal' !== $redirect->getMessage() ) {
+		$failures[] = 'standard WordPress login should redirect to the portal directory with the wrong-portal notice';
+	}
+}
+
+$GLOBALS['advit_test_user']->roles = array( 'advit_super_admin' );
+$super_admin_login_result = Advit_Portals::restrict_standard_login_to_role_portal( $GLOBALS['advit_test_user'], 'super-admin', 'secret' );
+if ( $super_admin_login_result !== $GLOBALS['advit_test_user'] ) {
+	$failures[] = 'Super Admin should retain standard WordPress login access';
+}
+unset( $_SERVER['PHP_SELF'], $_SERVER['REQUEST_METHOD'], $_POST );
+$GLOBALS['advit_test_user']->roles = array( 'administrator' );
 
 $sidebar_renderer = new ReflectionMethod( Advit_Portals::class, 'render_dashboard_sidebar' );
 $sidebar_renderer->setAccessible( true );
@@ -278,6 +329,13 @@ $notification_renderer->invoke( null, $GLOBALS['advit_test_user'] );
 $notification_bell = (string) ob_get_clean();
 if ( false === strpos( $notification_bell, '>4</span>' ) ) {
 	$failures[] = 'notification bell should render the unread notification count';
+}
+if (
+	false === strpos( $notification_bell, 'advit_portal_mark_notifications_read' )
+	|| false === strpos( $notification_bell, 'advit_portal_clear_notifications' )
+	|| false === strpos( $notification_bell, 'Clear all' )
+) {
+	$failures[] = 'notification bell should provide mark-read and clear-all actions';
 }
 
 if ( ! Advit_Portals::hide_advit_admin_bar( true ) ) {

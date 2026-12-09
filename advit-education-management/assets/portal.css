@@ -1754,6 +1754,12 @@
 	margin: 0;
 }
 
+.advit-dashboard-notification-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
 .advit-dashboard-notification-head button {
 	border: 0;
 	background: transparent;
@@ -1761,6 +1767,10 @@
 	font-size: 12px;
 	font-weight: 800;
 	cursor: pointer;
+}
+
+.advit-dashboard-notification-head button.is-danger {
+	color: #a33a31;
 }
 
 .advit-dashboard-notification-panel ul {

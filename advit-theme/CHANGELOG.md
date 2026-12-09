@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.70]
+### Added
+- Show a portal sign-in notice on the portal selection page after a user is redirected from the standard WordPress login.
+
 ## [1.9.69]
 ### Changed
 - Rebuild the theme package with the revised ADVIT website and plugin integration.

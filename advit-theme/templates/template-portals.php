@@ -12,6 +12,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 get_header();
 get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'portals' ) );
 
+$advit_portal_notice = isset( $_GET['advit_portal_notice'] ) && is_string( $_GET['advit_portal_notice'] )
+	? sanitize_key( wp_unslash( $_GET['advit_portal_notice'] ) )
+	: '';
+
 $advit_portals = array(
 	array(
 		'id'          => 'student',
@@ -47,6 +51,12 @@ $advit_portals = array(
 ?>
 <section class="advit-section advit-portal-choice-section">
 	<div class="advit-container">
+		<?php if ( 'wrong_portal' === $advit_portal_notice ) : ?>
+			<div class="advit-portal-login-notice" role="status">
+				<strong><?php esc_html_e( 'Choose your ADVIT portal to sign in', 'advit-theme' ); ?></strong>
+				<span><?php esc_html_e( 'This account can only sign in through its assigned portal. Select the matching portal below.', 'advit-theme' ); ?></span>
+			</div>
+		<?php endif; ?>
 		<div class="advit-portal-choice-grid advit-portal-directory">
 			<?php foreach ( $advit_portals as $advit_portal ) : ?>
 				<?php

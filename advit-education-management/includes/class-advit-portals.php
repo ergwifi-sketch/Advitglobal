@@ -25,6 +25,7 @@ class Advit_Portals {
 		add_shortcode( 'advit_portal_dashboard', array( __CLASS__, 'render_dashboard' ) );
 		add_shortcode( 'advit_portal_login', array( __CLASS__, 'render_login' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
+		add_filter( 'authenticate', array( __CLASS__, 'restrict_standard_login_to_role_portal' ), 30, 3 );
 		add_filter( 'show_admin_bar', array( __CLASS__, 'hide_advit_admin_bar' ) );
 		add_action( 'admin_init', array( __CLASS__, 'block_custom_roles_from_wp_admin' ), 1 );
 		add_filter( 'login_redirect', array( __CLASS__, 'login_redirect' ), 10, 3 );
@@ -41,6 +42,7 @@ class Advit_Portals {
 		add_action( 'admin_post_advit_portal_save_profile', array( __CLASS__, 'handle_save_profile' ) );
 		add_action( 'admin_post_advit_portal_change_password', array( __CLASS__, 'handle_change_password' ) );
 		add_action( 'admin_post_advit_portal_mark_notifications_read', array( __CLASS__, 'handle_mark_notifications_read' ) );
+		add_action( 'admin_post_advit_portal_clear_notifications', array( __CLASS__, 'handle_clear_notifications' ) );
 	}
 
 	public static function render_login( array $attributes ): string {
@@ -82,7 +84,7 @@ class Advit_Portals {
 					<p class="advit-login-access-help"><?php esc_html_e( 'Need an admin or staff account? These accounts are created by an authorized ADVIT administrator.', 'advit-ems' ); ?> <a href="mailto:<?php echo esc_attr( class_exists( 'Advit_Account_Management' ) ? Advit_Account_Management::admin_notification_email() : 'advitglobaleducation@gmail.com' ); ?>"><?php esc_html_e( 'Request access', 'advit-ems' ); ?></a></p>
 				<?php endif; ?>
 			<?php elseif ( 'role' === $error ) : ?>
-				<div class="advit-role-login-error" role="alert"><?php esc_html_e( 'This account does not have access to this portal. Choose the correct sign-in option.', 'advit-ems' ); ?></div>
+				<div class="advit-role-login-error" role="alert"><?php esc_html_e( 'This account is registered for this portal. Sign in using the form below.', 'advit-ems' ); ?></div>
 			<?php endif; ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-portal-form">
 				<?php wp_nonce_field( 'advit_portal_login', 'advit_portal_login_nonce' ); ?>
@@ -128,8 +130,9 @@ class Advit_Portals {
 		}
 		if ( ! self::user_can_access_portal( $user, $portal ) ) {
 			advit_audit( 'portal_access_denied', 'accounts', (int) $user->ID, array( 'portal' => $portal ) );
+			$expected_portal = self::portal_for_user( $user );
 			wp_logout();
-			self::redirect_login_error( $portal, 'role' );
+			self::redirect_login_error( $expected_portal ?: $portal, 'role' );
 		}
 
 		$dashboard_url = self::dashboard_page_url( $user );
@@ -141,6 +144,44 @@ class Advit_Portals {
 			wp_safe_redirect( $login_page ? get_permalink( $login_page ) : home_url( '/' ) );
 		}
 		exit;
+	}
+
+	/**
+	 * Prevent managed portal users from signing in through the generic WordPress login form.
+	 *
+	 * @param mixed  $user Authenticated user or an earlier authentication result.
+	 * @param string $username Submitted username.
+	 * @param string $password Submitted password.
+	 * @return mixed
+	 */
+	public static function restrict_standard_login_to_role_portal( $user, string $username, string $password ) {
+		$script_path = isset( $_SERVER['PHP_SELF'] ) && is_string( $_SERVER['PHP_SELF'] )
+			? wp_unslash( $_SERVER['PHP_SELF'] )
+			: '';
+		$is_standard_login = 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' )
+			&& 'wp-login.php' === basename( $script_path )
+			&& isset( $_POST['log'], $_POST['pwd'] );
+		if ( ! $is_standard_login || ! ( $user instanceof WP_User ) || self::can_access_wordpress_admin( $user ) ) {
+			return $user;
+		}
+
+		$portal = self::portal_for_user( $user );
+		if ( ! $portal ) {
+			return $user;
+		}
+		$portal_directory = get_page_by_path( 'portals' );
+		$portal_url = $portal_directory ? get_permalink( $portal_directory ) : home_url( '/portals/' );
+		wp_safe_redirect( add_query_arg( 'advit_portal_notice', 'wrong_portal', $portal_url ) );
+		exit;
+	}
+
+	private static function portal_for_user( WP_User $user ): ?string {
+		foreach ( array( 'admin', 'account', 'staff', 'reception', 'student' ) as $portal ) {
+			if ( self::user_can_access_portal( $user, $portal ) ) {
+				return $portal;
+			}
+		}
+		return null;
 	}
 
 	private static function dashboard_page_url( WP_User $user ): ?string {
@@ -950,12 +991,21 @@ class Advit_Portals {
 			<div class="advit-dashboard-notification-panel">
 				<div class="advit-dashboard-notification-head">
 					<strong><?php esc_html_e( 'Notifications', 'advit-ems' ); ?></strong>
-					<?php if ( $unread > 0 ) : ?>
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-							<?php wp_nonce_field( 'advit_portal_mark_notifications_read' ); ?>
-							<input type="hidden" name="action" value="advit_portal_mark_notifications_read">
-							<button type="submit"><?php esc_html_e( 'Mark all read', 'advit-ems' ); ?></button>
-						</form>
+					<?php if ( ! empty( $notifications ) ) : ?>
+						<div class="advit-dashboard-notification-actions">
+							<?php if ( $unread > 0 ) : ?>
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+									<?php wp_nonce_field( 'advit_portal_mark_notifications_read' ); ?>
+									<input type="hidden" name="action" value="advit_portal_mark_notifications_read">
+									<button type="submit"><?php esc_html_e( 'Mark all read', 'advit-ems' ); ?></button>
+								</form>
+							<?php endif; ?>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return window.confirm('<?php echo esc_js( __( 'Clear all notifications?', 'advit-ems' ) ); ?>');">
+								<?php wp_nonce_field( 'advit_portal_clear_notifications' ); ?>
+								<input type="hidden" name="action" value="advit_portal_clear_notifications">
+								<button type="submit" class="is-danger"><?php esc_html_e( 'Clear all', 'advit-ems' ); ?></button>
+							</form>
+						</div>
 					<?php endif; ?>
 				</div>
 				<?php if ( empty( $notifications ) ) : ?>
@@ -994,6 +1044,28 @@ class Advit_Portals {
 		if ( false === $updated ) {
 			error_log( 'ADVIT dashboard notification read-state update failed: ' . $wpdb->last_error );
 			wp_die( esc_html__( 'Notifications could not be marked as read. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		$is_student = in_array( 'advit_student', (array) wp_get_current_user()->roles, true );
+		$dashboard = get_page_by_path( $is_student ? 'student-dashboard' : 'role-dashboard' );
+		$fallback = home_url( $is_student ? '/student-dashboard/' : '/role-dashboard/' );
+		wp_safe_redirect( $dashboard ? get_permalink( $dashboard ) : $fallback );
+		exit;
+	}
+
+	public static function handle_clear_notifications(): void {
+		if ( ! is_user_logged_in() ) {
+			wp_die( esc_html__( 'Sign in to manage notifications.', 'advit-ems' ), '', array( 'response' => 401 ) );
+		}
+		check_admin_referer( 'advit_portal_clear_notifications' );
+		global $wpdb;
+		$deleted = $wpdb->delete(
+			$wpdb->prefix . 'advit_notifications',
+			array( 'user_id' => get_current_user_id() ),
+			array( '%d' )
+		);
+		if ( false === $deleted ) {
+			error_log( 'ADVIT dashboard notification clear failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'Notifications could not be cleared. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		$is_student = in_array( 'advit_student', (array) wp_get_current_user()->roles, true );
 		$dashboard = get_page_by_path( $is_student ? 'student-dashboard' : 'role-dashboard' );

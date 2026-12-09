@@ -6179,6 +6179,27 @@ body {
 	gap: clamp(14px, 2vw, 22px);
 }
 
+.advit-portal-login-notice {
+	display: grid;
+	gap: 5px;
+	margin: 0 0 22px;
+	padding: 16px 20px;
+	border: 1px solid rgba(103, 232, 249, .35);
+	border-left: 4px solid #67e8f9;
+	border-radius: 14px;
+	background: rgba(17, 36, 64, .9);
+	color: #e7eefb;
+	box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+}
+
+.advit-portal-login-notice strong {
+	color: #fff;
+}
+
+.advit-portal-login-notice span {
+	color: #b8c5d8;
+}
+
 .advit-portal-choice {
 	position: relative;
 	isolation: isolate;

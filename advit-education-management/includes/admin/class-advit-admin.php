@@ -350,8 +350,11 @@ class Advit_Admin {
 		$actions = Advit_Roles::get_actions();
 		$matrix  = Advit_Roles::get_matrix();
 		$roles   = array(
+			'advit_super_admin'   => __( 'Super Admin', 'advit-ems' ),
+			'advit_admin'         => __( 'ADVIT Admin', 'advit-ems' ),
 			'advit_finance_admin' => __( 'Finance Admin', 'advit-ems' ),
 			'advit_staff_admin'   => __( 'Staff Admin', 'advit-ems' ),
+			'advit_receptionist'  => __( 'Reception', 'advit-ems' ),
 			'advit_teacher'       => __( 'Teacher', 'advit-ems' ),
 			'advit_student'       => __( 'Student', 'advit-ems' ),
 		);
@@ -393,7 +396,7 @@ class Advit_Admin {
 													name="matrix[<?php echo esc_attr( $role_slug ); ?>][<?php echo esc_attr( $mod_slug ); ?>][<?php echo esc_attr( $act_slug ); ?>]"
 													value="1"
 													<?php checked( ! empty( $matrix[ $role_slug ][ $mod_slug ][ $act_slug ] ) ); ?>
-													<?php echo $can_edit ? '' : 'disabled'; ?>
+													<?php echo $can_edit && 'advit_super_admin' !== $role_slug ? '' : 'disabled'; ?>
 												/>
 											</td>
 										<?php endforeach; ?>

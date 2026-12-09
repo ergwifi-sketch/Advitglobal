@@ -1,5 +1,10 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.90]
+### Added
+- Add clear-all notifications and include Super Admin, ADVIT Admin, and Reception in the role permission matrix.
+- Restrict standard WordPress login for portal accounts and route wrong-portal attempts to the portal selection page.
+
 ## [1.9.89]
 ### Added
 - Add shared/unassigned Reception inquiries with claim and reassignment workflows for Reception and Super Admin accounts.
