@@ -3,6 +3,7 @@
 ## [1.9.66]
 ### Fixed
 - Include each shared course package's featured image in its social preview metadata.
+- Use the selected course package's title and excerpt in its social preview.
 
 ## [1.9.65]
 ### Added

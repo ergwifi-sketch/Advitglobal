@@ -105,6 +105,10 @@ function get_the_title( int $post_id = 0 ): string {
 	return 73 === $post_id ? 'PTE Package & Coaching' : '';
 }
 
+function get_the_excerpt( int $post_id = 0 ): string {
+	return 73 === $post_id ? (string) ( $GLOBALS['advit_test_package_excerpt'] ?? '' ) : '';
+}
+
 function get_post_thumbnail_id( int $post_id = 0 ): int {
 	if ( isset( $GLOBALS['advit_test_package_thumbnail_ids'][ $post_id ] ) ) {
 		return (int) $GLOBALS['advit_test_package_thumbnail_ids'][ $post_id ];
@@ -155,9 +159,20 @@ $GLOBALS['advit_test_post_meta'][73]['_advit_package_share_enabled'] = '1';
 if ( 73 !== advit_theme_get_shared_package_id() ) {
 	$failures[] = 'social metadata should resolve only a published, sharing-enabled course package';
 }
+$GLOBALS['advit_test_package_excerpt'] = 'Package-specific coaching details.';
+$shared_package_metadata = advit_theme_get_shared_package_metadata();
+if (
+	'PTE Package & Coaching' !== $shared_package_metadata['title']
+	|| 'Package-specific coaching details.' !== $shared_package_metadata['description']
+) {
+	$failures[] = 'share metadata should use the selected package title and excerpt';
+}
 $GLOBALS['advit_test_post_meta'][73]['_advit_package_share_enabled'] = '0';
 if ( 0 !== advit_theme_get_shared_package_id() ) {
 	$failures[] = 'social metadata should ignore packages whose sharing has been disabled';
+}
+if ( '' !== advit_theme_get_shared_package_metadata()['title'] ) {
+	$failures[] = 'share metadata should not resolve a package whose sharing has been disabled';
 }
 $GLOBALS['advit_test_post_meta'][73]['_advit_package_share_enabled'] = '1';
 $GLOBALS['advit_test_package_status'] = 'draft';

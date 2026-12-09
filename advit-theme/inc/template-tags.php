@@ -120,6 +120,26 @@ function advit_theme_get_shared_package_id(): int {
 }
 
 /**
+ * Return the title and excerpt for the package requested by a share link.
+ *
+ * @return array{title:string,description:string}
+ */
+function advit_theme_get_shared_package_metadata(): array {
+	$post_id = advit_theme_get_shared_package_id();
+	if ( $post_id <= 0 ) {
+		return array(
+			'title' => '',
+			'description' => '',
+		);
+	}
+
+	return array(
+		'title' => trim( wp_strip_all_tags( get_the_title( $post_id ) ) ),
+		'description' => trim( wp_strip_all_tags( get_the_excerpt( $post_id ) ) ),
+	);
+}
+
+/**
  * Return Contact & Social settings with legacy Customizer fallback.
  *
  * @return array<string, mixed>

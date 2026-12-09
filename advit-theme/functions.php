@@ -853,11 +853,15 @@ function advit_theme_head_meta(): void {
 	}
 
 	$seo_desc = advit_theme_get_current_seo_description();
+	$shared_package = advit_theme_get_shared_package_metadata();
+	if ( '' !== $shared_package['description'] ) {
+		$seo_desc = $shared_package['description'];
+	}
 	if ( '' !== $seo_desc ) {
 		printf( "<meta name=\"description\" content=\"%s\" />\n", esc_attr( $seo_desc ) );
 	}
 
-	$share_title = wp_get_document_title();
+	$share_title = '' !== $shared_package['title'] ? $shared_package['title'] : wp_get_document_title();
 	if ( '' === trim( $share_title ) ) {
 		$share_title = get_bloginfo( 'name' );
 	}
