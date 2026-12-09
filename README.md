@@ -2,8 +2,8 @@
 
 Independent WordPress theme and education-management plugin for ADVIT Global Education.
 
-- Theme: **Advit Theme** (`advit-theme`, v1.9.43)
-- Plugin: **Advit Core** (`advit-education-management`, v1.9.61)
+- Theme: **Advit Theme** (`advit-theme`, v1.9.60)
+- Plugin: **Advit Core** (`advit-education-management`, v1.9.84)
 - Requirements: WordPress 6.4+, PHP 8.2+, and MySQL 5.7+ or MariaDB 10.4+
 
 ## Install

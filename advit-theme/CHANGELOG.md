@@ -1,5 +1,21 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.60]
+### Changed
+- Remove redundant PTE page hero buttons and keep the PTE title on one line with a full-width description on desktop.
+
+## [1.9.59]
+### Changed
+- Keep course package cards equal-height and move feature lists behind a View more details control across PTE and course catalog pages.
+
+## [1.9.58]
+### Added
+- Show configured Facebook, Instagram, YouTube, and TikTok profiles as labeled social links on the Contact Us page.
+
+## [1.9.57]
+### Fixed
+- Send revalidation headers for public pages and version theme CSS, JavaScript, and globe assets using file modification times so saved updates appear immediately.
+
 ## [1.9.56]
 ### Added
 - Render video posters for PTE promotions and custom homepage cards, with upload/frame-captured thumbnails across Website Manager video areas.

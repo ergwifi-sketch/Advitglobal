@@ -21,10 +21,6 @@ $advit_globe_mobile_position = in_array( (string) ( $advit_hero['globe_mobile_po
 			<span class="advit-badge"><?php esc_html_e( 'PTE ACADEMIC & PTE CORE', 'advit-theme' ); ?></span>
 			<h1><?php echo esc_html( (string) ( $advit_pte_page['title'] ?? get_the_title() ) ); ?></h1>
 			<p class="advit-hero-lead"><?php echo esc_html( (string) ( $advit_pte_page['intro'] ?? '' ) ); ?></p>
-			<div class="advit-hero-actions">
-				<a class="advit-btn advit-btn-primary" href="#pte-packages"><?php esc_html_e( 'Explore PTE Packages', 'advit-theme' ); ?></a>
-				<a class="advit-btn advit-btn-secondary" href="<?php echo esc_url( advit_theme_resolve_url( '/ielts-preparation/' ) ); ?>"><?php esc_html_e( 'Explore IELTS Program', 'advit-theme' ); ?></a>
-			</div>
 		</div>
 		<div class="advit-hero-stage advit-pte-page-hero__visual" data-advit-motion-scene>
 			<?php get_template_part( 'template-parts/hero-realistic-world', null, array( 'hero_image_id' => $advit_hero_image_id, 'globe_mobile_position' => $advit_globe_mobile_position ) ); ?>
@@ -59,6 +55,10 @@ $advit_globe_mobile_position = in_array( (string) ( $advit_hero['globe_mobile_po
 					$advit_pte_mode = (string) get_post_meta( get_the_ID(), '_advit_package_mode', true );
 					$advit_pte_fee = trim( (string) get_post_meta( get_the_ID(), '_advit_package_fee', true ) );
 					$advit_pte_features = preg_split( '/\r\n|\r|\n/', (string) get_post_meta( get_the_ID(), '_advit_package_features', true ), -1, PREG_SPLIT_NO_EMPTY );
+					$advit_pte_focus = trim( (string) get_post_meta( get_the_ID(), '_advit_package_focus', true ) );
+					$advit_pte_ideal_for = trim( (string) get_post_meta( get_the_ID(), '_advit_package_ideal_for', true ) );
+					$advit_pte_sessions = preg_split( '/\r\n|\r|\n/', (string) get_post_meta( get_the_ID(), '_advit_package_sessions', true ), -1, PREG_SPLIT_NO_EMPTY );
+					$advit_pte_content = trim( (string) get_the_content() );
 					$advit_pte_badge = (string) get_post_meta( get_the_ID(), '_advit_package_badge', true );
 					$advit_pte_cta_label = (string) get_post_meta( get_the_ID(), '_advit_package_cta_label', true );
 					$advit_pte_cta_url = advit_theme_get_package_cta_url( get_the_ID() );
@@ -76,7 +76,18 @@ $advit_globe_mobile_position = in_array( (string) ( $advit_hero['globe_mobile_po
 							</div>
 						<?php endif; ?>
 						<div class="advit-package-description"><?php the_excerpt(); ?></div>
-						<?php if ( ! empty( $advit_pte_features ) ) : ?><ul><?php foreach ( $advit_pte_features as $advit_pte_feature ) : ?><li><?php echo esc_html( $advit_pte_feature ); ?></li><?php endforeach; ?></ul><?php endif; ?>
+						<?php if ( '' !== $advit_pte_content || '' !== $advit_pte_focus || '' !== $advit_pte_ideal_for || ! empty( $advit_pte_sessions ) || ! empty( $advit_pte_features ) ) : ?>
+							<details class="advit-package-details">
+								<summary><?php esc_html_e( 'View more details', 'advit-theme' ); ?></summary>
+								<div class="advit-package-details-content">
+									<?php if ( '' !== $advit_pte_content ) : ?><div class="advit-package-long-description"><?php the_content(); ?></div><?php endif; ?>
+									<?php if ( '' !== $advit_pte_focus ) : ?><p><strong><?php esc_html_e( 'Focus:', 'advit-theme' ); ?></strong> <?php echo esc_html( $advit_pte_focus ); ?></p><?php endif; ?>
+									<?php if ( '' !== $advit_pte_ideal_for ) : ?><p><strong><?php esc_html_e( 'Ideal for:', 'advit-theme' ); ?></strong> <?php echo esc_html( $advit_pte_ideal_for ); ?></p><?php endif; ?>
+									<?php if ( ! empty( $advit_pte_sessions ) ) : ?><h4><?php esc_html_e( 'Upcoming sessions', 'advit-theme' ); ?></h4><ul class="advit-package-feature-list"><?php foreach ( $advit_pte_sessions as $advit_pte_session ) : ?><li><?php echo esc_html( $advit_pte_session ); ?></li><?php endforeach; ?></ul><?php endif; ?>
+									<?php if ( ! empty( $advit_pte_features ) ) : ?><h4><?php esc_html_e( 'What is included', 'advit-theme' ); ?></h4><ul class="advit-package-feature-list"><?php foreach ( $advit_pte_features as $advit_pte_feature ) : ?><li><?php echo esc_html( $advit_pte_feature ); ?></li><?php endforeach; ?></ul><?php endif; ?>
+								</div>
+							</details>
+						<?php endif; ?>
 						<a class="advit-btn advit-btn-primary" style="--advit-package-cta-color:<?php echo esc_attr( $advit_pte_cta_color ); ?>" href="<?php echo esc_url( $advit_pte_cta_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $advit_pte_cta_label ? $advit_pte_cta_label : __( 'Ask about this package', 'advit-theme' ) ); ?></a>
 					</article>
 				<?php endwhile; ?>

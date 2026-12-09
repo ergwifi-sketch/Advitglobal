@@ -1058,7 +1058,7 @@ button.advit-class-calendar-day.is-selected {
 
 .advit-pte-page-hero__grid {
 	display: grid;
-	grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
 	align-items: center;
 	gap: 30px;
 }
@@ -1070,14 +1070,17 @@ button.advit-class-calendar-day.is-selected {
 }
 
 .advit-pte-page-hero__copy h1 {
-	max-width: 18ch;
+	max-width: none;
 	margin: 0 0 16px;
 	color: #ffffff;
 	font-size: clamp(2rem, 4vw, 3.35rem);
 	line-height: 1.12;
+	white-space: nowrap;
 }
 
 .advit-pte-page-hero__copy .advit-hero-lead {
+	width: 100%;
+	max-width: none;
 	margin-bottom: 20px;
 }
 
@@ -2057,8 +2060,18 @@ button.advit-class-calendar-day.is-selected {
 
 .advit-course-catalog-card {
 	position: relative;
+	height: 100%;
 	overflow: hidden;
 	transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.advit-course-catalog-card .advit-package-details {
+	margin-top: 0;
+}
+
+.advit-course-catalog-card > .advit-btn,
+.advit-course-catalog-card > .advit-package-details + .advit-btn {
+	margin-top: auto;
 }
 
 .advit-course-catalog-card:hover {
@@ -4383,6 +4396,10 @@ button.advit-class-calendar-day.is-selected {
 		gap: 16px;
 	}
 
+	.advit-pte-page-hero__copy h1 {
+		white-space: normal;
+	}
+
 	.advit-pte-page-hero__visual {
 		height: min(78vw, 360px);
 		min-height: 280px;
@@ -6559,6 +6576,47 @@ body {
 	border-color: #b7e5cd;
 	background: #eaf8f0;
 	color: #16a34a;
+}
+
+.advit-contact-card--social {
+	align-items: start;
+}
+
+.advit-contact-social-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.advit-contact-social-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 38px;
+	padding: 8px 11px;
+	border: 1px solid #dce4ef;
+	border-radius: 999px;
+	background: #ffffff;
+	color: #17304f;
+	font-size: .86rem;
+	font-weight: 700;
+	text-decoration: none;
+	transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
+}
+
+.advit-contact-social-link svg {
+	width: 18px;
+	height: 18px;
+	flex: 0 0 18px;
+}
+
+.advit-contact-social-link:hover,
+.advit-contact-social-link:focus-visible {
+	border-color: var(--advit-accent);
+	background: var(--advit-accent);
+	color: #ffffff;
+	transform: translateY(-2px);
 }
 
 .advit-contact-card-icon svg {

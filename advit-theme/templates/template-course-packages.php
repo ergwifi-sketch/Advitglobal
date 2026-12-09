@@ -87,14 +87,14 @@ $packages = new WP_Query(
 
 							<div class="advit-package-description"><?php the_excerpt(); ?></div>
 							<?php if ( ! empty( $features ) || ! empty( $sessions ) ) : ?>
-								<ul>
-									<?php foreach ( $features as $feature ) : ?>
-										<li><?php echo esc_html( $feature ); ?></li>
-									<?php endforeach; ?>
-									<?php foreach ( $sessions as $session ) : ?>
-										<li><?php printf( esc_html__( 'Next session: %s', 'advit-theme' ), esc_html( $session ) ); ?></li>
-									<?php endforeach; ?>
-								</ul>
+								<details class="advit-package-details">
+									<summary><?php esc_html_e( 'View more details', 'advit-theme' ); ?></summary>
+									<div class="advit-package-details-content">
+										<?php if ( $focus ) : ?><p><strong><?php esc_html_e( 'Focus:', 'advit-theme' ); ?></strong> <?php echo esc_html( $focus ); ?></p><?php endif; ?>
+										<?php if ( ! empty( $features ) ) : ?><h4><?php esc_html_e( 'What is included', 'advit-theme' ); ?></h4><ul class="advit-package-feature-list"><?php foreach ( $features as $feature ) : ?><li><?php echo esc_html( $feature ); ?></li><?php endforeach; ?></ul><?php endif; ?>
+										<?php if ( ! empty( $sessions ) ) : ?><h4><?php esc_html_e( 'Upcoming sessions', 'advit-theme' ); ?></h4><ul class="advit-package-feature-list"><?php foreach ( $sessions as $session ) : ?><li><?php echo esc_html( $session ); ?></li><?php endforeach; ?></ul><?php endif; ?>
+									</div>
+								</details>
 								<?php endif; ?>
 
 

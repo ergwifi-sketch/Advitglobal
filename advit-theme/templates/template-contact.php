@@ -42,6 +42,15 @@ $advit_location_map_title = trim( (string) ( $advit_contact['location_map_title'
 $advit_location_video_title = trim( (string) ( $advit_contact['location_video_title'] ?? '' ) );
 $advit_location_cards_gap = max( 8, min( 64, (int) ( $advit_contact['location_cards_gap'] ?? 24 ) ) );
 $advit_location_card_padding = max( 12, min( 40, (int) ( $advit_contact['location_card_padding'] ?? 22 ) ) );
+$advit_social_links = array();
+foreach ( array( 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'youtube' => 'YouTube', 'tiktok' => 'TikTok' ) as $advit_social_key => $advit_social_label ) {
+	if ( ! empty( $advit_contact[ $advit_social_key ] ) ) {
+		$advit_social_links[ $advit_social_key ] = array(
+			'label' => $advit_social_label,
+			'url'   => (string) $advit_contact[ $advit_social_key ],
+		);
+	}
+}
 ?>
 <section class="advit-section">
 	<div class="advit-container">
@@ -88,6 +97,32 @@ $advit_location_card_padding = max( 12, min( 40, (int) ( $advit_contact['locatio
 					<article class="advit-contact-card">
 						<span class="advit-contact-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 						<div><h3><?php esc_html_e( 'Opening Hours', 'advit-theme' ); ?></h3><p><?php echo esc_html( $advit_contact['opening_hours'] ); ?></p></div>
+					</article>
+				<?php endif; ?>
+				<?php if ( $advit_social_links ) : ?>
+					<article class="advit-contact-card advit-contact-card--social">
+						<span class="advit-contact-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+						<div>
+							<h3><?php esc_html_e( 'Follow Us on Social Media', 'advit-theme' ); ?></h3>
+							<nav class="advit-contact-social-row" aria-label="<?php esc_attr_e( 'ADVIT social profiles', 'advit-theme' ); ?>">
+								<?php foreach ( $advit_social_links as $advit_social_key => $advit_social ) : ?>
+									<a class="advit-contact-social-link advit-contact-social-link--<?php echo esc_attr( $advit_social_key ); ?>" href="<?php echo esc_url( $advit_social['url'] ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( $advit_social['label'] ); ?>" title="<?php echo esc_attr( $advit_social['label'] ); ?>">
+										<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+											<?php if ( 'facebook' === $advit_social_key ) : ?>
+												<path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7.3v3h2.8v8h3.4Z" fill="currentColor"/>
+											<?php elseif ( 'instagram' === $advit_social_key ) : ?>
+												<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.8" r="1.2" fill="currentColor"/>
+											<?php elseif ( 'youtube' === $advit_social_key ) : ?>
+												<path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.9 4.7 12 4.7 12 4.7s-5.9 0-7.6.5a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.7.5 7.6.5 7.6.5s5.9 0 7.6-.5a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8ZM10 15.3V8.7l5.7 3.3-5.7 3.3Z" fill="currentColor"/>
+											<?php else : ?>
+												<path d="M15.5 3h3c.2 1.8 1.3 3.3 3.5 3.8v3.1a9 9 0 0 1-3.5-1.1v6.8a5.8 5.8 0 1 1-5.8-5.8c.5 0 1 .1 1.5.2v3.3a2.6 2.6 0 1 0 1.3 2.3V3Z" fill="currentColor"/>
+											<?php endif; ?>
+										</svg>
+										<span><?php echo esc_html( $advit_social['label'] ); ?></span>
+									</a>
+								<?php endforeach; ?>
+							</nav>
+						</div>
 					</article>
 				<?php endif; ?>
 			</div>

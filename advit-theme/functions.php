@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.9.56' );
+define( 'ADVIT_THEME_VERSION', '1.9.60' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 
@@ -49,6 +49,21 @@ function advit_theme_remove_php_version_header(): void {
 	}
 }
 add_action( 'send_headers', 'advit_theme_remove_php_version_header', 0 );
+
+function advit_theme_asset_version( string $relative_path ): string {
+	$file = ADVIT_THEME_DIR . '/' . ltrim( $relative_path, '/' );
+	$mtime = is_readable( $file ) ? (string) filemtime( $file ) : '';
+	return ADVIT_THEME_VERSION . ( '' !== $mtime ? '-' . $mtime : '' );
+}
+
+function advit_theme_send_public_cache_headers(): void {
+	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || is_user_logged_in() ) {
+		return;
+	}
+
+	nocache_headers();
+}
+add_action( 'send_headers', 'advit_theme_send_public_cache_headers', 1 );
 
 require_once ADVIT_THEME_DIR . '/inc/template-tags.php';
 require_once ADVIT_THEME_DIR . '/inc/customizer.php';
@@ -664,14 +679,14 @@ function advit_theme_enqueue_assets(): void {
 		'advit-theme-main',
 		ADVIT_THEME_URI . '/assets/css/main.css',
 		array(),
-		ADVIT_THEME_VERSION
+		advit_theme_asset_version( 'assets/css/main.css' )
 	);
 
 	wp_enqueue_script(
 		'advit-theme-main',
 		ADVIT_THEME_URI . '/assets/js/main.js',
 		array(),
-		ADVIT_THEME_VERSION,
+		advit_theme_asset_version( 'assets/js/main.js' ),
 		true
 	);
 
@@ -698,7 +713,7 @@ function advit_theme_enqueue_assets(): void {
 				'enable3d'     => ! empty( $hero['enable_3d'] ),
 				'speed'        => (string) ( $hero['animation_speed'] ?? 'normal' ),
 				'showTrail'    => ! empty( $hero['show_trail'] ),
-				'moduleUrl'    => ADVIT_THEME_URI . '/assets/js/hero-globe.js?ver=' . ADVIT_THEME_VERSION,
+				'moduleUrl'    => ADVIT_THEME_URI . '/assets/js/hero-globe.js?ver=' . advit_theme_asset_version( 'assets/js/hero-globe.js' ),
 				'origin'       => array(
 					'name' => (string) ( $hero['origin_city'] ?? 'Kathmandu' ),
 					'lat'  => (float) ( $hero['origin_lat'] ?? 27.7172 ),

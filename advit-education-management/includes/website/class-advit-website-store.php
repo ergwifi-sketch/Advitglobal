@@ -41,10 +41,30 @@ class Advit_Website_Store {
 	 */
 	public static function init(): void {
 		add_action( 'init', array( __CLASS__, 'maybe_migrate_legacy_customizer' ), 15 );
+		add_action( 'save_post', array( __CLASS__, 'handle_public_post_save' ), 20, 3 );
 		add_filter( 'gettext', array( __CLASS__, 'filter_template_text' ), 20, 3 );
 		add_filter( 'gettext_with_context', array( __CLASS__, 'filter_template_text_with_context' ), 20, 4 );
 		add_filter( 'ngettext', array( __CLASS__, 'filter_template_plural_text' ), 20, 5 );
 		add_filter( 'ngettext_with_context', array( __CLASS__, 'filter_template_plural_text_with_context' ), 20, 6 );
+	}
+
+	/**
+	 * Purge public caches when published website content changes.
+	 *
+	 * @param int      $post_id Post ID.
+	 * @param WP_Post  $post    Post object.
+	 * @param bool     $update  Whether this is an existing post update.
+	 * @return void
+	 */
+	public static function handle_public_post_save( int $post_id, $post, bool $update ): void {
+		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) || 'publish' !== ( $post->post_status ?? '' ) ) {
+			return;
+		}
+
+		$public_post_types = get_post_types( array( 'public' => true ), 'names' );
+		if ( in_array( (string) ( $post->post_type ?? '' ), $public_post_types, true ) ) {
+			self::purge_public_caches();
+		}
 	}
 
 	/**
@@ -263,6 +283,46 @@ class Advit_Website_Store {
 	public static function clear_cache(): void {
 		delete_option( self::CACHE_OPTION );
 		delete_transient( self::CACHE_OPTION );
+		self::purge_public_caches();
+	}
+
+	/**
+	 * Clear WordPress object/page caches and known CDN/page-cache integrations.
+	 *
+	 * @return void
+	 */
+	public static function purge_public_caches(): void {
+		if ( function_exists( 'clean_post_cache' ) ) {
+			clean_post_cache( (int) get_option( 'page_on_front', 0 ) );
+		}
+
+		if ( function_exists( 'wp_cache_flush' ) ) {
+			wp_cache_flush();
+		}
+
+		if ( function_exists( 'wp_cache_clear_cache' ) ) {
+			wp_cache_clear_cache();
+		}
+
+		if ( class_exists( 'LiteSpeed_Cache_API' ) && method_exists( 'LiteSpeed_Cache_API', 'purge_all' ) ) {
+			LiteSpeed_Cache_API::purge_all();
+		}
+
+		if ( function_exists( 'rocket_clean_domain' ) ) {
+			rocket_clean_domain();
+		}
+
+		if ( function_exists( 'wp_cache_clean_cache' ) && isset( $GLOBALS['file_prefix'] ) ) {
+			wp_cache_clean_cache( $GLOBALS['file_prefix'], true );
+		}
+
+		if ( function_exists( 'w3tc_flush_all' ) ) {
+			w3tc_flush_all();
+		}
+
+		if ( function_exists( 'do_action' ) ) {
+			do_action( 'advit_purge_public_caches' );
+		}
 	}
 
 	/**

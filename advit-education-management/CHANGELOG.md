@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.84]
+### Fixed
+- Purge website, WordPress object, and supported page/CDN caches whenever Website Manager settings or public posts are saved.
+
 ## [1.9.83]
 ### Added
 - Add a Reception student class-attendance report with batch, student, date, and status filters plus pagination.
