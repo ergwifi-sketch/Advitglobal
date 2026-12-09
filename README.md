@@ -2,8 +2,8 @@
 
 Independent WordPress theme and education-management plugin for ADVIT Global Education.
 
-- Theme: **Advit Theme** (`advit-theme`, v1.9.68)
-- Plugin: **Advit Core** (`advit-education-management`, v1.9.88)
+- Theme: **Advit Theme** (`advit-theme`, v1.9.71)
+- Plugin: **Advit Core** (`advit-education-management`, v1.9.91)
 - Requirements: WordPress 6.4+, PHP 8.2+, and MySQL 5.7+ or MariaDB 10.4+
 
 ## Install
@@ -40,6 +40,7 @@ On the next admin page load after Advit Core is installed or updated, older inac
 - One floating WhatsApp selector, icon-led contact cards, consistent 3D-style headings, and higher-contrast responsive login forms that keep focused fields visible when the mobile keyboard opens.
 - Editable PTE course packages, teacher profiles, booking requests, campaign ticker, and a Wall of Fame that labels demo material and only shows real PTE results after verification and student consent.
 - Admin-managed non-student accounts with restricted portal roles, password setup links, admin email notifications, and account activity in Audit Logs.
+- Role-aware wrong-portal login guidance that names the account role, links to the correct portal, and highlights that portal in the directory.
 - Admin-managed classroom and online batch calendars with date ranges, class days/times, capacity and location/meeting details; approved students request highlighted dates, while reception/admin review requests and private online links appear only after approval.
 - Two explicitly fictional PTE score cards and non-bookable class calendars are imported as clearly labeled design previews.
 

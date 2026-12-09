@@ -131,8 +131,14 @@ class Advit_Portals {
 		if ( ! self::user_can_access_portal( $user, $portal ) ) {
 			advit_audit( 'portal_access_denied', 'accounts', (int) $user->ID, array( 'portal' => $portal ) );
 			$expected_portal = self::portal_for_user( $user );
+			if ( $expected_portal ) {
+				$notice_url = self::portal_directory_notice_url( $user, $expected_portal );
+				wp_logout();
+				wp_safe_redirect( $notice_url );
+				exit;
+			}
 			wp_logout();
-			self::redirect_login_error( $expected_portal ?: $portal, 'role' );
+			self::redirect_login_error( $portal, 'role' );
 		}
 
 		$dashboard_url = self::dashboard_page_url( $user );
@@ -169,10 +175,121 @@ class Advit_Portals {
 		if ( ! $portal ) {
 			return $user;
 		}
+		wp_safe_redirect( self::portal_directory_notice_url( $user, $portal ) );
+		exit;
+	}
+
+	/**
+	 * Return short-lived role and destination details for a verified wrong-portal login.
+	 *
+	 * @param string $token Random notice token from the portal-directory URL.
+	 * @return array{role_label: string, portal_label: string, portal_url: string, card_id: string}|null
+	 */
+	public static function get_wrong_portal_notice( string $token ): ?array {
+		if ( ! preg_match( '/^[a-f0-9-]{36}$/i', $token ) ) {
+			return null;
+		}
+
+		$notice = get_transient( 'advit_wrong_portal_' . $token );
+		if ( ! is_array( $notice ) ) {
+			return null;
+		}
+
+		$card_id = isset( $notice['card_id'] ) && is_string( $notice['card_id'] ) ? sanitize_key( $notice['card_id'] ) : '';
+		$role_label = isset( $notice['role_label'] ) && is_string( $notice['role_label'] ) ? sanitize_text_field( $notice['role_label'] ) : '';
+		$portal_label = isset( $notice['portal_label'] ) && is_string( $notice['portal_label'] ) ? sanitize_text_field( $notice['portal_label'] ) : '';
+		$portal_url = isset( $notice['portal_url'] ) && is_string( $notice['portal_url'] ) ? wp_validate_redirect( $notice['portal_url'], '' ) : '';
+		if (
+			! in_array( $card_id, array( 'student', 'staff', 'reception', 'accounts', 'admin' ), true )
+			|| '' === $role_label
+			|| '' === $portal_label
+			|| '' === $portal_url
+		) {
+			return null;
+		}
+
+		return array(
+			'role_label'   => $role_label,
+			'portal_label' => $portal_label,
+			'portal_url'   => $portal_url,
+			'card_id'      => $card_id,
+		);
+	}
+
+	private static function portal_directory_notice_url( WP_User $user, string $portal ): string {
 		$portal_directory = get_page_by_path( 'portals' );
 		$portal_url = $portal_directory ? get_permalink( $portal_directory ) : home_url( '/portals/' );
-		wp_safe_redirect( add_query_arg( 'advit_portal_notice', 'wrong_portal', $portal_url ) );
-		exit;
+		$notice_url = add_query_arg( 'advit_portal_notice', 'wrong_portal', $portal_url );
+		$token = self::create_wrong_portal_notice_token( $user, $portal );
+		return $token ? add_query_arg( 'advit_portal_token', $token, $notice_url ) : $notice_url;
+	}
+
+	private static function create_wrong_portal_notice_token( WP_User $user, string $portal ): ?string {
+		$config = self::login_portal_config( $portal );
+		$portal_labels = array(
+			'admin'     => __( 'Admin Portal', 'advit-ems' ),
+			'account'   => __( 'Accounts Portal', 'advit-ems' ),
+			'staff'     => __( 'Teacher & Staff Portal', 'advit-ems' ),
+			'reception' => __( 'Reception Portal', 'advit-ems' ),
+			'student'   => __( 'Student Portal', 'advit-ems' ),
+		);
+		if ( ! $config || ! isset( $portal_labels[ $portal ] ) ) {
+			return null;
+		}
+
+		$login_page = get_page_by_path( $config['page'] );
+		$login_url = $login_page ? get_permalink( $login_page ) : home_url( '/' . $config['page'] . '/' );
+		$card_id = 'account' === $portal ? 'accounts' : $portal;
+		$token = wp_generate_uuid4();
+		$saved = set_transient(
+			'advit_wrong_portal_' . $token,
+			array(
+				'role_label'   => self::account_role_label( $user ),
+				'portal_label' => $portal_labels[ $portal ],
+				'portal_url'   => $login_url,
+				'card_id'      => $card_id,
+			),
+			10 * MINUTE_IN_SECONDS
+		);
+		if ( ! $saved ) {
+			error_log( 'ADVIT could not save the short-lived wrong-portal notice.' );
+			return null;
+		}
+
+		return $token;
+	}
+
+	private static function account_role_label( WP_User $user ): string {
+		$roles = (array) $user->roles;
+		if ( in_array( 'administrator', $roles, true ) ) {
+			return __( 'WordPress Administrator', 'advit-ems' );
+		}
+		if ( in_array( 'advit_super_admin', $roles, true ) ) {
+			return __( 'Super Admin', 'advit-ems' );
+		}
+		if ( in_array( 'advit_admin', $roles, true ) ) {
+			return __( 'ADVIT Admin', 'advit-ems' );
+		}
+		if ( in_array( 'advit_finance_admin', $roles, true ) ) {
+			return __( 'Accounts', 'advit-ems' );
+		}
+		if ( self::has_staff_teacher_roles( $user ) ) {
+			return __( 'Staff and Teacher', 'advit-ems' );
+		}
+		if ( in_array( 'advit_staff_admin', $roles, true ) ) {
+			return __( 'Staff', 'advit-ems' );
+		}
+		if ( in_array( 'advit_teacher', $roles, true ) ) {
+			return __( 'Teacher', 'advit-ems' );
+		}
+		if ( in_array( 'advit_receptionist', $roles, true ) ) {
+			return __( 'Reception', 'advit-ems' );
+		}
+		if ( in_array( 'advit_student', $roles, true ) ) {
+			return __( 'Student', 'advit-ems' );
+		}
+
+		return __( 'ADVIT user', 'advit-ems' );
 	}
 
 	private static function portal_for_user( WP_User $user ): ?string {

@@ -15,6 +15,15 @@ get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'por
 $advit_portal_notice = isset( $_GET['advit_portal_notice'] ) && is_string( $_GET['advit_portal_notice'] )
 	? sanitize_key( wp_unslash( $_GET['advit_portal_notice'] ) )
 	: '';
+$advit_portal_notice_data = null;
+if (
+	'wrong_portal' === $advit_portal_notice
+	&& isset( $_GET['advit_portal_token'] )
+	&& is_string( $_GET['advit_portal_token'] )
+	&& class_exists( 'Advit_Portals' )
+) {
+	$advit_portal_notice_data = Advit_Portals::get_wrong_portal_notice( sanitize_text_field( wp_unslash( $_GET['advit_portal_token'] ) ) );
+}
 
 $advit_portals = array(
 	array(
@@ -53,8 +62,14 @@ $advit_portals = array(
 	<div class="advit-container">
 		<?php if ( 'wrong_portal' === $advit_portal_notice ) : ?>
 			<div class="advit-portal-login-notice" role="status">
-				<strong><?php esc_html_e( 'Choose your ADVIT portal to sign in', 'advit-theme' ); ?></strong>
-				<span><?php esc_html_e( 'This account can only sign in through its assigned portal. Select the matching portal below.', 'advit-theme' ); ?></span>
+				<?php if ( $advit_portal_notice_data ) : ?>
+					<strong><?php esc_html_e( 'Your account role and sign-in portal', 'advit-theme' ); ?></strong>
+					<span><?php printf( esc_html__( 'The email you entered is registered under the %1$s role. Sign in through the %2$s using the same email and password.', 'advit-theme' ), esc_html( $advit_portal_notice_data['role_label'] ), esc_html( $advit_portal_notice_data['portal_label'] ) ); ?></span>
+					<a class="advit-portal-login-notice-link" href="<?php echo esc_url( $advit_portal_notice_data['portal_url'] ); ?>"><?php printf( esc_html__( 'Open %s', 'advit-theme' ), esc_html( $advit_portal_notice_data['portal_label'] ) ); ?></a>
+				<?php else : ?>
+					<strong><?php esc_html_e( 'Choose your ADVIT portal to sign in', 'advit-theme' ); ?></strong>
+					<span><?php esc_html_e( 'This account can only sign in through its assigned portal. Select the matching portal below.', 'advit-theme' ); ?></span>
+				<?php endif; ?>
 			</div>
 		<?php endif; ?>
 		<div class="advit-portal-choice-grid advit-portal-directory">
@@ -62,8 +77,13 @@ $advit_portals = array(
 				<?php
 				$advit_portal_page = get_page_by_path( $advit_portal['page'] );
 				$advit_portal_url  = $advit_portal_page ? get_permalink( $advit_portal_page ) : home_url( '/' . $advit_portal['page'] . '/' );
+				$advit_portal_class = 'advit-portal-choice advit-portal-choice--' . $advit_portal['id'];
+				$advit_portal_recommended = $advit_portal_notice_data && $advit_portal['id'] === $advit_portal_notice_data['card_id'];
+				if ( $advit_portal_recommended ) {
+					$advit_portal_class .= ' is-recommended';
+				}
 				?>
-				<a class="advit-portal-choice advit-portal-choice--<?php echo esc_attr( $advit_portal['id'] ); ?>" href="<?php echo esc_url( $advit_portal_url ); ?>">
+				<a class="<?php echo esc_attr( $advit_portal_class ); ?>" href="<?php echo esc_url( $advit_portal_url ); ?>">
 					<span class="advit-portal-choice-icon" aria-hidden="true">
 						<?php if ( 'student' === $advit_portal['id'] ) : ?>
 							<svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><path d="m4 18 20-10 20 10-20 10L4 18Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M12 22v10c7 6 17 6 24 0V22M44 19v13" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44" cy="35" r="2.5" fill="currentColor"/></svg>
@@ -78,7 +98,10 @@ $advit_portals = array(
 						<?php endif; ?>
 					</span>
 					<strong><?php echo esc_html( $advit_portal['title'] ); ?></strong>
-					<span><?php echo esc_html( $advit_portal['description'] ); ?></span>
+					<span class="advit-portal-choice-description"><?php echo esc_html( $advit_portal['description'] ); ?></span>
+					<?php if ( $advit_portal_recommended ) : ?>
+						<span class="advit-portal-choice-recommended"><?php esc_html_e( 'Correct portal for your account', 'advit-theme' ); ?></span>
+					<?php endif; ?>
 				</a>
 			<?php endforeach; ?>
 		</div>

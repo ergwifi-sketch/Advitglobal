@@ -1,5 +1,10 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.91]
+### Added
+- Show the account's role and assigned portal after a successful login attempt through the wrong portal, with a direct sign-in link.
+- Route Staff-only, Teacher-only, and Staff + Teacher accounts to the Teacher & Staff Portal.
+
 ## [1.9.90]
 ### Added
 - Add clear-all notifications and include Super Admin, ADVIT Admin, and Reception in the role permission matrix.

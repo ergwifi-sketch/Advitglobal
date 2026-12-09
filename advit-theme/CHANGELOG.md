@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.71]
+### Added
+- Identify the account role and correct portal on the portal directory, link directly to sign-in, and highlight the matching portal card.
+
 ## [1.9.70]
 ### Added
 - Show a portal sign-in notice on the portal selection page after a user is redirected from the standard WordPress login.

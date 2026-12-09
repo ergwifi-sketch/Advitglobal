@@ -12,6 +12,9 @@ declare(strict_types=1);
 if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', __DIR__ . '/../../' );
 }
+if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+	define( 'MINUTE_IN_SECONDS', 60 );
+}
 
 class WP_User {
 	public int $ID = 33;
@@ -79,6 +82,8 @@ $GLOBALS['advit_test_page_id'] = 1;
 $GLOBALS['advit_test_rewrite_flushed'] = false;
 $GLOBALS['advit_test_logged_in'] = true;
 $GLOBALS['advit_test_user_meta'] = array();
+$GLOBALS['advit_test_transients'] = array();
+$GLOBALS['advit_test_uuid_counter'] = 0;
 
 function is_user_logged_in(): bool {
 	return $GLOBALS['advit_test_logged_in'];
@@ -120,6 +125,10 @@ function sanitize_key( string $value ): string {
 
 function __( string $text, string $domain = 'default' ): string {
 	return $text;
+}
+
+function sanitize_text_field( string $text ): string {
+	return trim( strip_tags( $text ) );
 }
 
 function esc_html__( string $text, string $domain = 'default' ): string {
@@ -199,6 +208,20 @@ function get_permalink( ?object $page = null ): string {
 	return $page ? 'https://example.test/' . $page->post_name . '/' : 'https://example.test/role-dashboard/';
 }
 
+function wp_generate_uuid4(): string {
+	++$GLOBALS['advit_test_uuid_counter'];
+	return sprintf( '00000000-0000-4000-8000-%012x', $GLOBALS['advit_test_uuid_counter'] );
+}
+
+function set_transient( string $transient, $value, int $expiration = 0 ): bool {
+	$GLOBALS['advit_test_transients'][ $transient ] = $value;
+	return true;
+}
+
+function get_transient( string $transient ) {
+	return $GLOBALS['advit_test_transients'][ $transient ] ?? false;
+}
+
 function add_query_arg( string $key, string $value, string $url ): string {
 	return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . rawurlencode( $key ) . '=' . rawurlencode( $value );
 }
@@ -248,9 +271,54 @@ try {
 	Advit_Portals::restrict_standard_login_to_role_portal( $GLOBALS['advit_test_user'], 'reception-user', 'secret' );
 	$failures[] = 'standard WordPress login should redirect Reception accounts to the portal directory';
 } catch ( Advit_Test_Redirect $redirect ) {
-	if ( 'https://example.test/portals/?advit_portal_notice=wrong_portal' !== $redirect->getMessage() ) {
+	$redirect_url = $redirect->getMessage();
+	if (
+		0 !== strpos( $redirect_url, 'https://example.test/portals/?advit_portal_notice=wrong_portal&advit_portal_token=' )
+		|| ! Advit_Portals::get_wrong_portal_notice( substr( $redirect_url, strpos( $redirect_url, 'advit_portal_token=' ) + strlen( 'advit_portal_token=' ) ) )
+	) {
 		$failures[] = 'standard WordPress login should redirect to the portal directory with the wrong-portal notice';
 	}
+}
+
+$portal_for_user = new ReflectionMethod( Advit_Portals::class, 'portal_for_user' );
+$portal_for_user->setAccessible( true );
+$role_label_for_user = new ReflectionMethod( Advit_Portals::class, 'account_role_label' );
+$role_label_for_user->setAccessible( true );
+$notice_token_creator = new ReflectionMethod( Advit_Portals::class, 'create_wrong_portal_notice_token' );
+$notice_token_creator->setAccessible( true );
+$portal_role_cases = array(
+	array( array( 'administrator' ), 'admin', 'WordPress Administrator', 'Admin Portal', 'admin' ),
+	array( array( 'advit_admin' ), 'admin', 'ADVIT Admin', 'Admin Portal', 'admin' ),
+	array( array( 'advit_finance_admin' ), 'account', 'Accounts', 'Accounts Portal', 'accounts' ),
+	array( array( 'advit_staff_admin' ), 'staff', 'Staff', 'Teacher & Staff Portal', 'staff' ),
+	array( array( 'advit_teacher' ), 'staff', 'Teacher', 'Teacher & Staff Portal', 'staff' ),
+	array( array( 'advit_staff_admin', 'advit_teacher' ), 'staff', 'Staff and Teacher', 'Teacher & Staff Portal', 'staff' ),
+	array( array( 'advit_receptionist' ), 'reception', 'Reception', 'Reception Portal', 'reception' ),
+	array( array( 'advit_student' ), 'student', 'Student', 'Student Portal', 'student' ),
+);
+foreach ( $portal_role_cases as $portal_role_case ) {
+	list( $roles, $expected_portal, $expected_role_label, $expected_portal_label, $expected_card_id ) = $portal_role_case;
+	$GLOBALS['advit_test_user']->roles = $roles;
+	if ( $expected_portal !== $portal_for_user->invoke( null, $GLOBALS['advit_test_user'] ) ) {
+		$failures[] = implode( ', ', $roles ) . ' should resolve to the expected portal';
+	}
+	if ( $expected_role_label !== $role_label_for_user->invoke( null, $GLOBALS['advit_test_user'] ) ) {
+		$failures[] = implode( ', ', $roles ) . ' should display its specific role label';
+	}
+	$notice_token = $notice_token_creator->invoke( null, $GLOBALS['advit_test_user'], $expected_portal );
+	$notice = Advit_Portals::get_wrong_portal_notice( $notice_token );
+	if (
+		! $notice
+		|| $expected_role_label !== $notice['role_label']
+		|| $expected_portal_label !== $notice['portal_label']
+		|| $expected_card_id !== $notice['card_id']
+		|| 'https://example.test/' . ( 'account' === $expected_portal ? 'account' : $expected_portal ) . '-login/' !== $notice['portal_url']
+	) {
+		$failures[] = implode( ', ', $roles ) . ' should receive the correct role-specific portal notice';
+	}
+}
+if ( null !== Advit_Portals::get_wrong_portal_notice( 'not-a-valid-token' ) ) {
+	$failures[] = 'invalid portal notice tokens should not return notice data';
 }
 
 $GLOBALS['advit_test_user']->roles = array( 'advit_super_admin' );

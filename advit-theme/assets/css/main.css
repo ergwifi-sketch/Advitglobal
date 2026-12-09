@@ -1399,7 +1399,7 @@ button.advit-class-calendar-day.is-selected {
 	color: var(--advit-navy);
 }
 
-.advit-portal-choice > span:last-child {
+.advit-portal-choice-description {
 	align-self: start;
 	color: var(--advit-muted);
 	font-size: 0.87rem;
@@ -6200,6 +6200,25 @@ body {
 	color: #b8c5d8;
 }
 
+.advit-portal-login-notice-link {
+	justify-self: start;
+	margin-top: 6px;
+	padding: 8px 13px;
+	border: 1px solid rgba(103, 232, 249, .55);
+	border-radius: 999px;
+	background: rgba(103, 232, 249, .12);
+	color: #a5f3fc;
+	font-size: .9rem;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.advit-portal-login-notice-link:hover,
+.advit-portal-login-notice-link:focus-visible {
+	background: #67e8f9;
+	color: #071423;
+}
+
 .advit-portal-choice {
 	position: relative;
 	isolation: isolate;
@@ -6273,11 +6292,30 @@ body {
 	font-size: clamp(1.02rem, 1.4vw, 1.2rem);
 }
 
-.advit-portal-choice > span:last-child {
+.advit-portal-choice-description {
 	align-self: start;
 	color: #b8c5d8;
 	font-size: .9rem;
 	line-height: 1.6;
+}
+
+.advit-portal-choice.is-recommended {
+	border-color: var(--advit-portal-accent, #67e8f9);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 0 0 2px rgba(103, 232, 249, .42), 0 20px 46px rgba(0, 0, 0, .3);
+}
+
+.advit-portal-choice-recommended {
+	grid-column: 2;
+	justify-self: start;
+	margin-top: 7px;
+	padding: 5px 10px;
+	border: 1px solid var(--advit-portal-accent, #67e8f9);
+	border-radius: 999px;
+	background: rgba(103, 232, 249, .12);
+	color: var(--advit-portal-accent, #a5f3fc) !important;
+	font-size: .74rem !important;
+	font-weight: 700;
+	line-height: 1.3;
 }
 
 .advit-portal-choice:focus-visible {
