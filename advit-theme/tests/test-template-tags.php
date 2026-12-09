@@ -1,6 +1,6 @@
 <?php
 /**
- * Focused tests for safe homepage headings and Google Maps URL normalization.
+ * Focused tests for package sharing, safe homepage headings and Google Maps URL normalization.
  *
  * Run standalone: php advit-theme/tests/test-template-tags.php
  *
@@ -31,6 +31,10 @@ function esc_attr__( string $text, string $domain = '' ): string {
 
 function esc_attr_e( string $text, string $domain = '' ): void {
 	echo esc_attr( $text );
+}
+
+function esc_html_e( string $text, string $domain = '' ): void {
+	echo esc_html( $text );
 }
 
 function wp_strip_all_tags( string $text ): string {
@@ -152,9 +156,14 @@ advit_theme_render_package_share_button( 73 );
 $package_share_markup = (string) ob_get_clean();
 if (
 	! str_contains( $package_share_markup, 'data-share-url="https://example.test/pte-preparation/?advit_package_share=73#advit-package-73"' )
-	|| ! str_contains( $package_share_markup, 'aria-label="Copy a link to this course package"' )
+	|| ! str_contains( $package_share_markup, 'aria-label="Share this course package"' )
+	|| ! str_contains( $package_share_markup, 'data-advit-package-share-dialog' )
+	|| ! str_contains( $package_share_markup, 'data-package-share-copy' )
+	|| ! str_contains( $package_share_markup, 'WhatsApp' )
+	|| ! str_contains( $package_share_markup, 'Facebook' )
+	|| ! str_contains( $package_share_markup, 'data-package-share-link' )
 ) {
-	$failures[] = 'PTE package sharing should link to its course page and anchor to that package card';
+	$failures[] = 'PTE package sharing should open copy and social-share options for the matching package card';
 }
 $GLOBALS['advit_test_post_meta'][73]['_advit_package_share_enabled'] = '0';
 ob_start();

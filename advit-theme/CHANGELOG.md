@@ -1,8 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
-## [1.9.67]
+## [1.9.68]
 ### Fixed
-- Copy course-package links directly, dismiss the confirmation automatically, and route PTE shares to the matching package card.
+- Route PTE shares to the matching package card and dismiss copy/share confirmations automatically.
+- Open package share options for copying or sharing through social platforms, and close the options after an action.
 
 ## [1.9.66]
 ### Fixed

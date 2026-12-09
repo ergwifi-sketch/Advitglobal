@@ -4849,6 +4849,111 @@ button.advit-class-calendar-day.is-selected {
 	overflow-wrap: anywhere;
 }
 
+.advit-package-share-dialog {
+	width: min(440px, calc(100vw - 32px));
+	max-width: none;
+	max-height: min(80vh, 560px);
+	margin: auto;
+	padding: 22px;
+	border: 1px solid var(--advit-border);
+	border-radius: 16px;
+	background: #ffffff;
+	color: var(--advit-navy);
+	box-shadow: 0 24px 70px rgba(4, 17, 40, 0.3);
+}
+
+.advit-package-share-dialog::backdrop {
+	background: rgba(4, 17, 40, 0.62);
+	backdrop-filter: blur(2px);
+}
+
+.advit-package-share-dialog-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 16px;
+}
+
+.advit-package-share-dialog-heading h2 {
+	margin: 0;
+	font-size: 1.15rem;
+}
+
+.advit-package-share-close {
+	display: grid;
+	width: 36px;
+	height: 36px;
+	flex: 0 0 36px;
+	place-items: center;
+	border: 1px solid var(--advit-border);
+	border-radius: 50%;
+	background: #ffffff;
+	color: var(--advit-navy);
+	font-size: 1.4rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.advit-package-share-copy {
+	display: flex;
+	gap: 8px;
+}
+
+.advit-package-share-copy input {
+	width: 100%;
+	min-width: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--advit-border);
+	border-radius: 8px;
+	color: var(--advit-navy);
+	font: inherit;
+}
+
+.advit-package-share-action {
+	display: inline-flex;
+	min-height: 42px;
+	align-items: center;
+	justify-content: center;
+	padding: 9px 14px;
+	border: 1px solid var(--advit-border);
+	border-radius: 9px;
+	background: #ffffff;
+	color: var(--advit-navy);
+	font: inherit;
+	font-weight: 700;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.advit-package-share-action:hover,
+.advit-package-share-action:focus-visible {
+	border-color: var(--advit-navy);
+	background: var(--advit-navy);
+	color: #ffffff;
+}
+
+.advit-package-share-action.is-copy {
+	flex: 0 0 auto;
+	border-color: var(--advit-gold, #c98516);
+	background: var(--advit-gold, #c98516);
+	color: #ffffff;
+}
+
+.advit-package-share-options {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 9px;
+}
+
+.advit-package-share-feedback {
+	min-height: 1.2em;
+	margin: 9px 0;
+	color: var(--advit-muted);
+	font-size: 0.85rem;
+}
+
 .advit-package-card .advit-card-tag {
 	align-self: flex-start;
 }

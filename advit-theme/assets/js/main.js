@@ -13,20 +13,16 @@
 		const url = button.getAttribute('data-share-url') || window.location.href;
 		const actions = button.closest('.advit-package-card-actions');
 		const status = actions ? actions.querySelector('[data-advit-package-share-status]') : null;
+		const dialog = actions ? actions.querySelector('[data-advit-package-share-dialog]') : null;
+		const copyButton = dialog ? dialog.querySelector('[data-package-share-copy]') : null;
+		const copyInput = dialog ? dialog.querySelector('[data-package-share-url]') : null;
+		const feedback = dialog ? dialog.querySelector('[data-package-share-feedback]') : null;
 		let statusTimeout;
 
-		const setStatus = function (message, showUrl, dismissAfterCopy) {
+		const setStatus = function (message, dismissAfterCopy) {
 			if (!status) return;
 			window.clearTimeout(statusTimeout);
 			status.textContent = message;
-			if (showUrl) {
-				status.appendChild(document.createTextNode(' '));
-				const link = document.createElement('a');
-				link.href = url;
-				link.textContent = url;
-				link.rel = 'noopener noreferrer';
-				status.appendChild(link);
-			}
 			if (dismissAfterCopy) {
 				statusTimeout = window.setTimeout(function () {
 					status.textContent = '';
@@ -34,49 +30,94 @@
 			}
 		};
 
+		const closeDialog = function () {
+			if (!dialog) return;
+			if (typeof dialog.close === 'function' && dialog.open) {
+				dialog.close();
+			} else {
+				dialog.removeAttribute('open');
+			}
+			button.setAttribute('aria-expanded', 'false');
+		};
+
+		const openDialog = function () {
+			if (!dialog) return;
+			if (feedback) feedback.textContent = '';
+			if (typeof dialog.showModal === 'function') {
+				dialog.showModal();
+			} else {
+				dialog.setAttribute('open', '');
+			}
+			button.setAttribute('aria-expanded', 'true');
+		};
+
 		const copyUrl = function () {
-			const showManualLink = function () {
-				setStatus(button.getAttribute('data-copy-failure') || 'Could not copy automatically. Use this link:', true);
+			const copySucceeded = function () {
+				if (feedback) feedback.textContent = '';
+				setStatus(button.getAttribute('data-copy-success') || 'Package link copied.', true);
+				closeDialog();
+			};
+			const copyFailed = function () {
+				if (feedback) feedback.textContent = button.getAttribute('data-copy-failure') || 'Could not copy automatically. Select and copy the link.';
+				if (copyInput) {
+					copyInput.focus();
+					copyInput.select();
+				}
+			};
+			const fallbackCopy = function () {
+				let copied = false;
+				try {
+					if (copyInput && typeof document.execCommand === 'function') {
+						copyInput.focus();
+						copyInput.select();
+						copied = document.execCommand('copy');
+					}
+				} catch (error) {
+					copied = false;
+				}
+				if (copied) {
+					copySucceeded();
+				} else {
+					copyFailed();
+				}
 			};
 
 			if (navigator.clipboard && window.isSecureContext) {
 				try {
-					navigator.clipboard.writeText(url).then(function () {
-						setStatus(button.getAttribute('data-copy-success') || 'Package link copied.', false, true);
-					}).catch(showManualLink);
+					navigator.clipboard.writeText(url).then(copySucceeded).catch(fallbackCopy);
+					return;
 				} catch (error) {
-					showManualLink();
-				}
-				return;
-			}
-
-			if (typeof document.execCommand === 'function') {
-				const input = document.createElement('textarea');
-				input.value = url;
-				input.setAttribute('readonly', '');
-				input.style.position = 'fixed';
-				input.style.opacity = '0';
-				document.body.appendChild(input);
-				let copied = false;
-				try {
-					input.select();
-					copied = document.execCommand('copy');
-				} catch (error) {
-					copied = false;
-				} finally {
-					input.parentNode.removeChild(input);
-				}
-				if (copied) {
-					setStatus(button.getAttribute('data-copy-success') || 'Package link copied.', false, true);
+					fallbackCopy();
 					return;
 				}
 			}
 
-			showManualLink();
+			fallbackCopy();
 		};
 
 		button.addEventListener('click', function () {
-			copyUrl();
+			openDialog();
+		});
+
+		if (!dialog) return;
+		const closeButton = dialog.querySelector('[data-package-share-close]');
+		if (copyButton) {
+			copyButton.addEventListener('click', copyUrl);
+		}
+		if (closeButton) {
+			closeButton.addEventListener('click', closeDialog);
+		}
+		dialog.addEventListener('close', function () {
+			button.setAttribute('aria-expanded', 'false');
+		});
+		dialog.addEventListener('click', function (event) {
+			if (event.target === dialog) closeDialog();
+		});
+		dialog.querySelectorAll('[data-package-share-link]').forEach(function (link) {
+			link.addEventListener('click', function () {
+				setStatus(button.getAttribute('data-share-success') || 'Share option opened.', true);
+				closeDialog();
+			});
 		});
 	});
 

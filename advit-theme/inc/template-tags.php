@@ -85,6 +85,12 @@ function advit_theme_render_package_share_button( int $post_id ): void {
 	}
 	$url = add_query_arg( 'advit_package_share', (string) $post_id, $url );
 	$url .= '#advit-package-' . $post_id;
+	$title = get_the_title( $post_id );
+	$facebook_share_url = add_query_arg( 'u', $url, 'https://www.facebook.com/sharer/sharer.php' );
+	$whatsapp_share_url = add_query_arg( 'text', $title . ' ' . $url, 'https://api.whatsapp.com/send' );
+	$x_share_url = add_query_arg( 'url', $url, 'https://twitter.com/intent/tweet' );
+	$x_share_url = add_query_arg( 'text', $title, $x_share_url );
+	$email_share_url = 'mailto:?subject=' . rawurlencode( $title ) . '&body=' . rawurlencode( $url );
 	?>
 	<button
 		class="advit-package-share-button"
@@ -92,9 +98,12 @@ function advit_theme_render_package_share_button( int $post_id ): void {
 		data-advit-package-share
 		data-share-url="<?php echo esc_url( $url ); ?>"
 		data-copy-success="<?php echo esc_attr__( 'Package link copied.', 'advit-theme' ); ?>"
-		data-copy-failure="<?php echo esc_attr__( 'Could not copy automatically. Use this link:', 'advit-theme' ); ?>"
-		aria-label="<?php esc_attr_e( 'Copy a link to this course package', 'advit-theme' ); ?>"
-		title="<?php esc_attr_e( 'Copy a link to this course package', 'advit-theme' ); ?>"
+		data-copy-failure="<?php echo esc_attr__( 'Could not copy automatically. Select and copy the link.', 'advit-theme' ); ?>"
+		data-share-success="<?php echo esc_attr__( 'Share option opened.', 'advit-theme' ); ?>"
+		aria-label="<?php esc_attr_e( 'Share this course package', 'advit-theme' ); ?>"
+		aria-haspopup="dialog"
+		aria-expanded="false"
+		title="<?php esc_attr_e( 'Share this course package', 'advit-theme' ); ?>"
 	>
 		<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
 			<circle cx="18" cy="5" r="3" />
@@ -103,6 +112,23 @@ function advit_theme_render_package_share_button( int $post_id ): void {
 			<path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2" />
 		</svg>
 	</button>
+	<dialog class="advit-package-share-dialog" data-advit-package-share-dialog aria-label="<?php esc_attr_e( 'Share this package', 'advit-theme' ); ?>">
+		<div class="advit-package-share-dialog-heading">
+			<h2><?php esc_html_e( 'Share this package', 'advit-theme' ); ?></h2>
+			<button class="advit-package-share-close" type="button" data-package-share-close aria-label="<?php esc_attr_e( 'Close share options', 'advit-theme' ); ?>">&times;</button>
+		</div>
+		<div class="advit-package-share-copy">
+			<input type="url" value="<?php echo esc_attr( $url ); ?>" readonly data-package-share-url aria-label="<?php esc_attr_e( 'Package link', 'advit-theme' ); ?>">
+			<button class="advit-package-share-action is-copy" type="button" data-package-share-copy><?php esc_html_e( 'Copy link', 'advit-theme' ); ?></button>
+		</div>
+		<p class="advit-package-share-feedback" data-package-share-feedback aria-live="polite"></p>
+		<div class="advit-package-share-options">
+			<a class="advit-package-share-action" href="<?php echo esc_url( $whatsapp_share_url ); ?>" target="_blank" rel="noopener noreferrer" data-package-share-link><?php esc_html_e( 'WhatsApp', 'advit-theme' ); ?></a>
+			<a class="advit-package-share-action" href="<?php echo esc_url( $facebook_share_url ); ?>" target="_blank" rel="noopener noreferrer" data-package-share-link><?php esc_html_e( 'Facebook', 'advit-theme' ); ?></a>
+			<a class="advit-package-share-action" href="<?php echo esc_url( $x_share_url ); ?>" target="_blank" rel="noopener noreferrer" data-package-share-link><?php esc_html_e( 'X', 'advit-theme' ); ?></a>
+			<a class="advit-package-share-action" href="<?php echo esc_url( $email_share_url ); ?>" data-package-share-link><?php esc_html_e( 'Email', 'advit-theme' ); ?></a>
+		</div>
+	</dialog>
 	<?php
 }
 
