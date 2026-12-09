@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.63]
+### Fixed
+- Remove the inherited 580px minimum height from the PTE hero visual stage so it stays compact on desktop and mobile.
+
 ## [1.9.62]
 ### Added
 - Add weekly recurring PTE and IELTS class countdowns that advance to the next same-weekday session after the current start time passes.

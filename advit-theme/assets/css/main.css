@@ -1090,6 +1090,7 @@ button.advit-class-calendar-day.is-selected {
 
 .advit-pte-page-hero__visual {
 	height: clamp(240px, 21vw, 300px);
+	min-height: 0;
 	max-width: 430px;
 	justify-self: end;
 	width: 100%;
@@ -4414,7 +4415,7 @@ button.advit-class-calendar-day.is-selected {
 		justify-self: stretch;
 		max-width: none;
 		height: min(58vw, 280px);
-		min-height: 220px;
+		min-height: 0;
 	}
 
 	.advit-pte-page-hero__visual .advit-realistic-earth {
@@ -4424,6 +4425,11 @@ button.advit-class-calendar-day.is-selected {
 	.advit-hero--realistic .advit-hero-stage {
 		height: min(78vw, 360px);
 		min-height: 280px;
+	}
+
+	.advit-hero--realistic .advit-pte-page-hero__visual {
+		height: min(58vw, 280px);
+		min-height: 0;
 	}
 
 	.advit-hero--realistic .advit-realistic-student-photo {
