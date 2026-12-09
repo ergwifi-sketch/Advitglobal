@@ -39,7 +39,7 @@ Demo testimonials, staff profiles, student records, test results, and class sche
 - Each portal dashboard includes a role-specific quick-start guide to help new staff learn the available sections and workflows.
 - Set a default social-share preview image under **ADVIT EMS → Website → Brand & Design**; page banners and post featured images take priority for link previews.
 - Customize the Contact Us map/video card titles and desktop/mobile spacing under **ADVIT EMS → Website → Contact & Social**.
-- Reception records staff attendance by date and status, with optional check-in/out; Super Admin can review the attendance records.
+- Reception records staff attendance by date and status, with optional check-in/out; the dashboard shows all recorded statuses and can download a full-month CSV report. Reception and Super Admin can filter the follow-up schedule by date range and export it to Excel-compatible CSV or print/save it as PDF.
 - Staff salary and payroll details are available only to Super Admin/WordPress administrators. Recurring monthly salary schedules, month-specific salary records, due dates, allowances, employee expenses, deductions, payments, balances, and monthly totals are kept separate from general finance views.
 - WordPress Administrators and ADVIT Super Admin can enter **wp-admin**. The separate ADVIT Admin role uses its frontend role dashboard and does not receive WordPress admin access.
 - The Accounts dashboard summarizes verified student payments and approved office expenses for the current year, outstanding paid-course balances, pending QR payment reviews, and finance reports. Charts use saved records; the dashboard does not invent cash/bank balances, vendor payables, or general-ledger data that ADVIT does not track.
@@ -63,7 +63,7 @@ Demo testimonials, staff profiles, student records, test results, and class sche
 - **Tab 6 — Brand & Design:** Logo, favicon, navy/accent colours, font stack, button style, header style, footer text, and bottom bar links.
 - **Tab 7 — Menus & Footer:** Direct link to `Appearance > Menus` plus 3 editable footer columns.
 - **Tab 9 — Testimonials, Teachers & Stories:** Direct management of `advit_teacher`, `advit_testimonial`, and `advit_story` custom post types. PTE Wall of Fame records have a separate admin list and public section; verified PTE score-card uploads are displayed only when the record is published, verified, and has public consent.
-- **PTE Course Packages:** Edit package title, description, image, fees, schedule, features, and button at **ADVIT EMS → Course Packages**.
+- **Course Packages:** Edit package title, description, image, fees, schedule, features, button, and per-card share visibility at **ADVIT EMS → Course Packages**. Share icons are enabled by default.
 
 ## How to Add a Destination
 1. Open **ADVIT EMS → Website → 2. Hero & Destinations**.

@@ -25,6 +25,14 @@ function esc_url( string $url ): string {
 	return filter_var( $url, FILTER_SANITIZE_URL ) ?: '';
 }
 
+function esc_attr__( string $text, string $domain = '' ): string {
+	return esc_attr( $text );
+}
+
+function esc_attr_e( string $text, string $domain = '' ): void {
+	echo esc_attr( $text );
+}
+
 function wp_strip_all_tags( string $text ): string {
 	return strip_tags( $text );
 }
@@ -73,6 +81,18 @@ function get_queried_object_id(): int {
 	return 1;
 }
 
+function get_permalink( int $post_id = 0 ): string|false {
+	return 1 === $post_id ? 'https://example.test/pte-preparation/' : 'https://example.test/private-package/';
+}
+
+function get_post_meta( int $post_id, string $key, bool $single = false ): mixed {
+	return $GLOBALS['advit_test_post_meta'][ $post_id ][ $key ] ?? '';
+}
+
+function get_the_title( int $post_id = 0 ): string {
+	return 73 === $post_id ? 'PTE Package & Coaching' : '';
+}
+
 function get_post_thumbnail_id( int $post_id = 0 ): int {
 	return (int) ( $GLOBALS['advit_test_thumbnail_id'] ?? 0 );
 }
@@ -98,6 +118,23 @@ require_once __DIR__ . '/../inc/template-tags.php';
 
 $failures = array();
 $timezone = new DateTimeZone( 'Asia/Kathmandu' );
+$GLOBALS['advit_test_post_meta'] = array();
+ob_start();
+advit_theme_render_package_share_button( 73 );
+$package_share_markup = (string) ob_get_clean();
+if (
+	! str_contains( $package_share_markup, 'data-share-url="https://example.test/pte-preparation/#advit-package-73"' )
+	|| ! str_contains( $package_share_markup, 'data-share-title="PTE Package &amp; Coaching"' )
+) {
+	$failures[] = 'package sharing should link to the public page and anchor to that package card';
+}
+$GLOBALS['advit_test_post_meta'][73]['_advit_package_share_enabled'] = '0';
+ob_start();
+advit_theme_render_package_share_button( 73 );
+$hidden_package_share_markup = (string) ob_get_clean();
+if ( '' !== $hidden_package_share_markup ) {
+	$failures[] = 'package sharing should be omitted when its visibility setting is disabled';
+}
 $GLOBALS['advit_test_pages'] = array(
 	'pte' => array(
 		'class_start_enabled' => true,
@@ -292,4 +329,4 @@ if ( $failures ) {
 	exit( 1 );
 }
 
-echo "[PASS] Homepage headings, class schedule countdown, and map URLs render safely.\n";
+echo "[PASS] Package-share links, homepage headings, class countdowns, and map URLs render safely.\n";

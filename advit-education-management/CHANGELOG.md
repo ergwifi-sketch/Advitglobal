@@ -1,5 +1,15 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.87]
+### Added
+- Add per-package controls for showing or hiding the public share button; sharing is enabled by default for existing packages.
+- Support document attachments in Super Admin messages and replies.
+
+## [1.9.86]
+### Added
+- Add date-filtered Reception follow-up reports with Excel-compatible CSV export and browser print/PDF support.
+- Show all recorded staff-attendance statuses and allow full-month CSV reports.
+
 ## [1.9.85]
 ### Added
 - Add a weekly repeat option for PTE and IELTS course-page start countdowns.

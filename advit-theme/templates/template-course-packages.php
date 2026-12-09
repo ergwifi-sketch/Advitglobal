@@ -54,7 +54,7 @@ $packages = new WP_Query(
 						$cta_url   = advit_theme_get_package_cta_url( get_the_ID() );
 						$cta_color = sanitize_hex_color( (string) get_post_meta( get_the_ID(), '_advit_package_cta_color', true ) ) ?: '#c62828';
 						?>
-						<article <?php post_class( 'advit-package-card advit-course-catalog-card' ); ?>>
+						<article id="advit-package-<?php echo esc_attr( (string) get_the_ID() ); ?>" <?php post_class( 'advit-package-card advit-course-catalog-card' ); ?>>
 							<?php if ( has_post_thumbnail() ) : ?>
 								<div class="advit-package-image"><?php the_post_thumbnail( 'large' ); ?></div>
 							<?php else : ?>
@@ -98,9 +98,13 @@ $packages = new WP_Query(
 								<?php endif; ?>
 
 
-							<a class="advit-btn advit-btn-primary" style="--advit-package-cta-color: <?php echo esc_attr( $cta_color ); ?>" href="<?php echo esc_url( $cta_url ); ?>" target="_blank" rel="noopener noreferrer">
-								<?php echo esc_html( $cta_label ? $cta_label : __( 'Ask about this course', 'advit-theme' ) ); ?>
-							</a>
+							<div class="advit-package-card-actions">
+								<a class="advit-btn advit-btn-primary" style="--advit-package-cta-color: <?php echo esc_attr( $cta_color ); ?>" href="<?php echo esc_url( $cta_url ); ?>" target="_blank" rel="noopener noreferrer">
+									<?php echo esc_html( $cta_label ? $cta_label : __( 'Ask about this course', 'advit-theme' ) ); ?>
+								</a>
+								<?php advit_theme_render_package_share_button( get_the_ID() ); ?>
+								<span class="advit-package-share-status" data-advit-package-share-status aria-live="polite"></span>
+							</div>
 						</article>
 					<?php endwhile; ?>
 				</div>

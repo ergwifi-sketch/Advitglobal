@@ -60,6 +60,46 @@ function advit_theme_get_home_sections_data(): array {
 }
 
 /**
+ * Render the share control for a course package card when enabled for that package.
+ *
+ * @param int $post_id Package post ID.
+ * @return void
+ */
+function advit_theme_render_package_share_button( int $post_id ): void {
+	if ( '0' === (string) get_post_meta( $post_id, '_advit_package_share_enabled', true ) ) {
+		return;
+	}
+
+	$page_id = get_queried_object_id();
+	$url = $page_id > 0 ? get_permalink( $page_id ) : false;
+	if ( ! is_string( $url ) || '' === $url ) {
+		return;
+	}
+	$url .= '#advit-package-' . $post_id;
+	?>
+	<button
+		class="advit-package-share-button"
+		type="button"
+		data-advit-package-share
+		data-share-title="<?php echo esc_attr( wp_strip_all_tags( get_the_title( $post_id ) ) ); ?>"
+		data-share-url="<?php echo esc_url( $url ); ?>"
+		data-share-success="<?php echo esc_attr__( 'Sharing options opened.', 'advit-theme' ); ?>"
+		data-copy-success="<?php echo esc_attr__( 'Package link copied.', 'advit-theme' ); ?>"
+		data-copy-failure="<?php echo esc_attr__( 'Could not copy automatically. Use this link:', 'advit-theme' ); ?>"
+		aria-label="<?php esc_attr_e( 'Share this course package', 'advit-theme' ); ?>"
+		title="<?php esc_attr_e( 'Share this course package', 'advit-theme' ); ?>"
+	>
+		<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+			<circle cx="18" cy="5" r="3" />
+			<circle cx="6" cy="12" r="3" />
+			<circle cx="18" cy="19" r="3" />
+			<path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2" />
+		</svg>
+	</button>
+	<?php
+}
+
+/**
  * Return Contact & Social settings with legacy Customizer fallback.
  *
  * @return array<string, mixed>

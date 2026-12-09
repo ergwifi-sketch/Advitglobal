@@ -140,6 +140,23 @@ function wp_safe_redirect( string $url ): void {
 require_once __DIR__ . '/../includes/class-advit-staff-attendance.php';
 
 $failures = array();
+$month_range = new ReflectionMethod( 'Advit_Staff_Attendance', 'get_month_range' );
+$month_range->setAccessible( true );
+if ( array( '2024-02-01', '2024-02-29' ) !== $month_range->invoke( null, '2024-02' ) ) {
+	$failures[] = 'Monthly report date range should include every day of leap February';
+}
+if ( array( '2026-04-01', '2026-04-30' ) !== $month_range->invoke( null, '2026-04' ) ) {
+	$failures[] = "Monthly report date range should end on the selected month's final day";
+}
+if ( null !== $month_range->invoke( null, '2026-13' ) || null !== $month_range->invoke( null, '2026-2' ) ) {
+	$failures[] = 'Monthly report should reject malformed month values';
+}
+$csv_safe_value = new ReflectionMethod( 'Advit_Staff_Attendance', 'csv_safe_value' );
+$csv_safe_value->setAccessible( true );
+if ( "'=SUM(A1:A2)" !== $csv_safe_value->invoke( null, '=SUM(A1:A2)' ) || 'Present' !== $csv_safe_value->invoke( null, 'Present' ) ) {
+	$failures[] = 'Monthly CSV should neutralize spreadsheet formulas without changing ordinary values';
+}
+
 $_POST = array(
 	'staff_user_id' => '101',
 	'attendance_date' => '2026-12-06',

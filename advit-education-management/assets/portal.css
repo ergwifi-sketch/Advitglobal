@@ -4652,6 +4652,18 @@
 	border-radius: 10px;
 }
 
+.advit-message-attachment-link {
+	display: inline-flex;
+	margin-top: 10px;
+	padding: 8px 12px;
+	border: 1px solid #e8dfd1;
+	border-radius: 8px;
+	background: #fff8e9;
+	color: #5b4423;
+	font-weight: 700;
+	text-decoration: none;
+}
+
 .advit-message-receipt {
 	float: right;
 	color: #8a6728;
@@ -4783,6 +4795,52 @@
 	#advit-dashboard-daily-register a {
 		color: #000 !important;
 		text-decoration: none !important;
+	}
+
+	body.advit-print-followup-report #advit-dashboard-daily-register,
+	body.advit-print-followup-report #advit-dashboard-daily-register * {
+		visibility: hidden !important;
+	}
+
+	body.advit-print-followup-report #advit-crm-followup-report,
+	body.advit-print-followup-report #advit-crm-followup-report * {
+		visibility: visible !important;
+	}
+
+	body.advit-print-followup-report #advit-crm-followup-report {
+		position: absolute !important;
+		top: 0;
+		left: 0;
+		width: 100% !important;
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		border: 0 !important;
+		box-shadow: none !important;
+		background: #fff !important;
+		color: #000 !important;
+	}
+
+	#advit-crm-followup-report .no-print {
+		display: none !important;
+	}
+
+	#advit-crm-followup-report .advit-management-table-wrap {
+		max-height: none !important;
+		overflow: visible !important;
+	}
+
+	#advit-crm-followup-report table {
+		width: 100% !important;
+		border-collapse: collapse !important;
+	}
+
+	#advit-crm-followup-report th,
+	#advit-crm-followup-report td {
+		padding: 6px !important;
+		border: 1px solid #777 !important;
+		color: #000 !important;
+		background: #fff !important;
 	}
 }
 

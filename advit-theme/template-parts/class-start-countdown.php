@@ -62,6 +62,7 @@ $countdown_color = static function ( string $key, string $default ) use ( $page_
 	return sanitize_hex_color( (string) ( $page_data[ $key ] ?? $default ) ) ?: $default;
 };
 $countdown_radius = max( 10, min( 32, (int) ( $page_data['class_start_card_radius'] ?? 18 ) ) );
+$is_compact = ! empty( $args['compact'] );
 $countdown_style  = sprintf(
 	'--advit-countdown-bg:%1$s;--advit-countdown-bg-end:%2$s;--advit-countdown-accent:%3$s;--advit-countdown-text:%4$s;--advit-countdown-tile-bg:%5$s;--advit-countdown-tile-text:%6$s;--advit-countdown-tile-label:%7$s;--advit-countdown-radius:%8$dpx',
 	$countdown_color( 'class_start_background_color', '#fff4bd' ),
@@ -75,7 +76,7 @@ $countdown_style  = sprintf(
 );
 ?>
 <aside
-	class="advit-class-start-countdown<?php echo 'ielts' === $page_key ? ' advit-class-start-countdown--banner' : ''; ?>"
+	class="advit-class-start-countdown<?php echo 'ielts' === $page_key ? ' advit-class-start-countdown--banner' : ''; ?><?php echo $is_compact ? ' advit-class-start-countdown--compact' : ''; ?>"
 	data-advit-countdown="<?php echo esc_attr( $start->format( DATE_ATOM ) ); ?>"
 	data-advit-countdown-repeat="<?php echo esc_attr( 'weekly' === sanitize_key( (string) ( $page_data['class_start_repeat'] ?? 'none' ) ) ? '604800' : '0' ); ?>"
 	aria-label="<?php echo esc_attr( sprintf( __( '%s class start countdown', 'advit-theme' ), $course_label ) ); ?>"

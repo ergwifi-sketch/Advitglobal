@@ -9,6 +9,87 @@
 		}, 6000);
 	});
 
+	document.querySelectorAll('[data-advit-package-share]').forEach(function (button) {
+		const url = button.getAttribute('data-share-url') || window.location.href;
+		const title = button.getAttribute('data-share-title') || document.title;
+		const actions = button.closest('.advit-package-card-actions');
+		const status = actions ? actions.querySelector('[data-advit-package-share-status]') : null;
+
+		const setStatus = function (message, showUrl) {
+			if (!status) return;
+			status.textContent = message;
+			if (showUrl) {
+				status.appendChild(document.createTextNode(' '));
+				const link = document.createElement('a');
+				link.href = url;
+				link.textContent = url;
+				link.rel = 'noopener noreferrer';
+				status.appendChild(link);
+			}
+		};
+
+		const copyUrl = function () {
+			const showManualLink = function () {
+				setStatus(button.getAttribute('data-copy-failure') || 'Could not copy automatically. Use this link:', true);
+			};
+
+			if (navigator.clipboard && window.isSecureContext) {
+				try {
+					navigator.clipboard.writeText(url).then(function () {
+						setStatus(button.getAttribute('data-copy-success') || 'Package link copied.', false);
+					}).catch(showManualLink);
+				} catch (error) {
+					showManualLink();
+				}
+				return;
+			}
+
+			if (typeof document.execCommand === 'function') {
+				const input = document.createElement('textarea');
+				input.value = url;
+				input.setAttribute('readonly', '');
+				input.style.position = 'fixed';
+				input.style.opacity = '0';
+				document.body.appendChild(input);
+				let copied = false;
+				try {
+					input.select();
+					copied = document.execCommand('copy');
+				} catch (error) {
+					copied = false;
+				} finally {
+					input.parentNode.removeChild(input);
+				}
+				if (copied) {
+					setStatus(button.getAttribute('data-copy-success') || 'Package link copied.', false);
+					return;
+				}
+			}
+
+			showManualLink();
+		};
+
+		button.addEventListener('click', function () {
+			if (typeof navigator.share === 'function') {
+				try {
+					const sharing = navigator.share({ title: title, url: url });
+					if (sharing && typeof sharing.then === 'function') {
+						sharing.then(function () {
+							setStatus(button.getAttribute('data-share-success') || 'Sharing options opened.', false);
+						}).catch(function (error) {
+							if (!error || error.name !== 'AbortError') copyUrl();
+						});
+					}
+				} catch (error) {
+					copyUrl();
+				}
+				return;
+			}
+
+			copyUrl();
+		});
+	});
+
 	document.querySelectorAll('[data-contact-video]').forEach(function (container) {
 		const playButton = container.querySelector('[data-contact-video-play]');
 		const shareButton = container.parentElement.querySelector('[data-contact-video-share]');

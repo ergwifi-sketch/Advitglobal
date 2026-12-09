@@ -96,6 +96,29 @@ try {
 	}
 }
 
+foreach ( array( 'advit_receptionist', 'advit_super_admin', 'administrator' ) as $role ) {
+	$GLOBALS['advit_test_dashboard_user']->roles = array( $role );
+	try {
+		Advit_Reception_Inquiries::handle_export_followups();
+		$failures[] = $role . ' did not reach follow-up export nonce validation';
+	} catch ( Advit_Test_Dashboard_Nonce $expected ) {
+	} catch ( Throwable $error ) {
+		$failures[] = $role . ' was unexpectedly rejected from follow-up export';
+	}
+}
+
+foreach ( array( 'advit_admin', 'advit_teacher' ) as $role ) {
+	$GLOBALS['advit_test_dashboard_user']->roles = array( $role );
+	try {
+		Advit_Reception_Inquiries::handle_export_followups();
+		$failures[] = $role . ' unexpectedly received follow-up export access';
+	} catch ( Advit_Test_Dashboard_Die $error ) {
+		if ( 403 !== $error->response ) {
+			$failures[] = $role . ' follow-up export was not rejected with HTTP 403';
+		}
+	}
+}
+
 $GLOBALS['advit_test_dashboard_user']->roles = array( 'advit_receptionist' );
 try {
 	Advit_Staff_Attendance::handle_save();
@@ -103,6 +126,29 @@ try {
 } catch ( Advit_Test_Dashboard_Nonce $expected ) {
 } catch ( Throwable $error ) {
 	$failures[] = 'Reception was unexpectedly rejected from attendance entry';
+}
+
+foreach ( array( 'advit_receptionist', 'advit_super_admin', 'administrator' ) as $role ) {
+	$GLOBALS['advit_test_dashboard_user']->roles = array( $role );
+	try {
+		Advit_Staff_Attendance::handle_export_month();
+		$failures[] = $role . ' did not reach monthly attendance export nonce validation';
+	} catch ( Advit_Test_Dashboard_Nonce $expected ) {
+	} catch ( Throwable $error ) {
+		$failures[] = $role . ' was unexpectedly rejected from monthly attendance export';
+	}
+}
+
+foreach ( array( 'advit_admin', 'advit_teacher' ) as $role ) {
+	$GLOBALS['advit_test_dashboard_user']->roles = array( $role );
+	try {
+		Advit_Staff_Attendance::handle_export_month();
+		$failures[] = $role . ' unexpectedly received monthly attendance export access';
+	} catch ( Advit_Test_Dashboard_Die $error ) {
+		if ( 403 !== $error->response ) {
+			$failures[] = $role . ' monthly attendance export was not rejected with HTTP 403';
+		}
+	}
 }
 
 foreach ( array( 'advit_admin', 'advit_staff_admin', 'advit_teacher' ) as $role ) {

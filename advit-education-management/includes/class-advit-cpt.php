@@ -548,6 +548,7 @@ class Advit_CPT {
 		$cta_label = (string) get_post_meta( $post->ID, '_advit_package_cta_label', true );
 		$cta_url = (string) get_post_meta( $post->ID, '_advit_package_cta_url', true );
 		$cta_color = sanitize_hex_color( (string) get_post_meta( $post->ID, '_advit_package_cta_color', true ) ) ?: '#c62828';
+		$share_enabled = '0' !== (string) get_post_meta( $post->ID, '_advit_package_share_enabled', true );
 		?>
 		<table class="form-table">
 			<tr><th><label for="advit_package_course"><?php esc_html_e( 'Course category', 'advit-ems' ); ?></label></th><td><select id="advit_package_course" name="advit_package_course"><?php foreach ( array( 'pte' => 'PTE', 'ielts' => 'IELTS', 'toefl' => 'TOEFL iBT', 'duolingo' => 'Duolingo English Test', 'english_foundation' => 'English Foundation', 'other' => 'Other / online coaching' ) as $value => $label ) : ?><option value="<?php echo esc_attr( $value ); ?>" <?php selected( $course, $value ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select><p class="description"><?php esc_html_e( 'Choose Other / online coaching for Loksewa or any custom program. Set its exact name as the post title, then edit its description, image, mode, schedule, fee and button below. No code change is needed.', 'advit-ems' ); ?></p></td></tr>
@@ -562,6 +563,7 @@ class Advit_CPT {
 			<tr><th><label for="advit_package_cta_label"><?php esc_html_e( 'Button label', 'advit-ems' ); ?></label></th><td><input id="advit_package_cta_label" name="advit_package_cta_label" value="<?php echo esc_attr( $cta_label ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Ask about this package', 'advit-ems' ); ?>"></td></tr>
 			<tr><th><label for="advit_package_cta_url"><?php esc_html_e( 'Button URL', 'advit-ems' ); ?></label></th><td><input id="advit_package_cta_url" name="advit_package_cta_url" value="<?php echo esc_attr( $cta_url ); ?>" class="large-text" placeholder="https://wa.me/977... or /online-admission/"></td></tr>
 			<tr><th><label for="advit_package_cta_color"><?php esc_html_e( 'Button color', 'advit-ems' ); ?></label></th><td><input type="color" id="advit_package_cta_color" name="advit_package_cta_color" value="<?php echo esc_attr( $cta_color ); ?>"></td></tr>
+			<tr><th><?php esc_html_e( 'Share option', 'advit-ems' ); ?></th><td><label><input type="checkbox" name="advit_package_share_enabled" value="1" <?php checked( $share_enabled ); ?>> <?php esc_html_e( 'Show a share icon on this package card', 'advit-ems' ); ?></label><p class="description"><?php esc_html_e( 'Enabled by default. Visitors can share this package link from the website.', 'advit-ems' ); ?></p></td></tr>
 		</table>
 		<?php
 	}
@@ -819,6 +821,7 @@ class Advit_CPT {
 					update_post_meta( $post_id, '_advit_package_cta_color', $cta_color );
 				}
 			}
+			update_post_meta( $post_id, '_advit_package_share_enabled', isset( $_POST['advit_package_share_enabled'] ) ? '1' : '0' );
 		} elseif ( 'advit_lesson_tpl' === $post_type ) {
 			$course = isset( $_POST['advit_template_course'] ) ? sanitize_key( wp_unslash( $_POST['advit_template_course'] ) ) : '';
 			$valid_courses = array( 'all', 'pte', 'ielts', 'toefl', 'duolingo', 'english_foundation', 'other' );

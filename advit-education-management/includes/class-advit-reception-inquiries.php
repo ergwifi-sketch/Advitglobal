@@ -17,6 +17,7 @@ class Advit_Reception_Inquiries {
 		add_action( 'admin_post_advit_reception_inquiry_save', array( __CLASS__, 'handle_save' ) );
 		add_action( 'admin_post_advit_reception_inquiry_followup', array( __CLASS__, 'handle_followup' ) );
 		add_action( 'admin_post_advit_reception_followup_schedule', array( __CLASS__, 'handle_schedule_followup' ) );
+		add_action( 'admin_post_advit_reception_followup_export', array( __CLASS__, 'handle_export_followups' ) );
 		add_action( 'admin_post_advit_reception_followup_complete', array( __CLASS__, 'handle_complete_followup' ) );
 		add_action( 'admin_post_advit_reception_inquiry_archive', array( __CLASS__, 'handle_archive' ) );
 		add_action( 'admin_post_advit_reception_inquiry_restore', array( __CLASS__, 'handle_restore' ) );
@@ -175,8 +176,15 @@ class Advit_Reception_Inquiries {
 			'meeting' => __( 'Schedule a meeting', 'advit-ems' ),
 			'other' => __( 'Other', 'advit-ems' ),
 		);
+		$followup_from = isset( $_GET['advit_followup_from'] ) && is_string( $_GET['advit_followup_from'] ) ? sanitize_text_field( wp_unslash( $_GET['advit_followup_from'] ) ) : '';
+		$followup_to = isset( $_GET['advit_followup_to'] ) && is_string( $_GET['advit_followup_to'] ) ? sanitize_text_field( wp_unslash( $_GET['advit_followup_to'] ) ) : '';
+		$followup_range = self::normalize_followup_report_range( $followup_from, $followup_to );
+		if ( ! $followup_range ) {
+			wp_die( esc_html__( 'Choose valid follow-up report dates with the start date on or before the end date.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
 		$crm = $view_archived ? null : self::get_crm_summary();
 		$scheduled_tasks = $view_archived ? array() : self::get_scheduled_tasks();
+		$followup_report_tasks = $view_archived ? array() : self::get_followup_report_tasks( $followup_range[0], $followup_range[1] );
 		?>
 		<section class="advit-portal-card advit-management-panel" id="advit-dashboard-inquiries">
 			<div class="advit-management-heading">
@@ -208,7 +216,10 @@ class Advit_Reception_Inquiries {
 						<div class="advit-management-actions advit-management-wide"><button class="advit-portal-button" type="submit"><?php echo $editing ? esc_html__( 'Save inquiry changes', 'advit-ems' ) : esc_html__( 'Add inquiry', 'advit-ems' ); ?></button><?php if ( $editing ) : ?><a class="advit-management-link" href="<?php echo esc_url( remove_query_arg( array( 'advit_inquiry_edit', 'advit_inquiry_notice' ) ) ); ?>#advit-dashboard-inquiries"><?php esc_html_e( 'Cancel edit', 'advit-ems' ); ?></a><?php endif; ?></div>
 					</form>
 				</details>
-				<?php self::render_crm_overview( $crm, $scheduled_tasks, $statuses, $task_types ); ?>
+				<?php
+				self::render_crm_overview( $crm, $scheduled_tasks, $statuses, $task_types );
+				self::render_followup_report( $followup_report_tasks, $followup_range[0], $followup_range[1], $task_types );
+				?>
 			<?php endif; ?>
 
 			<form class="advit-portal-form advit-management-filter" method="get">
@@ -314,6 +325,196 @@ class Advit_Reception_Inquiries {
 			wp_die( esc_html__( 'Scheduled follow-ups could not be loaded. Please refresh or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
 		return $tasks;
+	}
+
+	/**
+	 * Load every active-lead follow-up task in the selected date range.
+	 *
+	 * @param string $date_from Inclusive start date.
+	 * @param string $date_to   Inclusive end date.
+	 * @return array
+	 */
+	private static function get_followup_report_tasks( string $date_from, string $date_to ): array {
+		global $wpdb;
+		$tasks = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT t.id, t.inquiry_id, t.due_date, t.due_time, t.task_type, t.note, t.status, t.completed_at,
+					i.full_name, i.phone, i.course_interest
+				FROM {$wpdb->prefix}advit_reception_followup_tasks t
+				INNER JOIN {$wpdb->prefix}advit_reception_inquiries i ON i.id = t.inquiry_id
+				WHERE i.archived = 0 AND t.status IN ('pending','completed') AND t.due_date BETWEEN %s AND %s
+				ORDER BY t.due_date ASC, t.due_time ASC, i.full_name ASC, t.id ASC",
+				$date_from,
+				$date_to
+			)
+		);
+		if ( ! is_array( $tasks ) ) {
+			error_log( 'ADVIT follow-up report query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'The follow-up report could not be loaded. Please refresh or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+
+		return $tasks;
+	}
+
+	/**
+	 * Render date-filtered follow-up records with spreadsheet and print options.
+	 *
+	 * @param array  $tasks     Follow-up tasks.
+	 * @param string $date_from Inclusive start date.
+	 * @param string $date_to   Inclusive end date.
+	 * @param array  $task_types Follow-up type labels.
+	 * @return void
+	 */
+	private static function render_followup_report( array $tasks, string $date_from, string $date_to, array $task_types ): void {
+		?>
+		<section class="advit-crm-card advit-crm-followup-report" id="advit-crm-followup-report" aria-labelledby="advit-crm-followup-report-title">
+			<div class="advit-crm-card-heading">
+				<div><span class="advit-crm-kicker"><?php esc_html_e( 'FOLLOW-UP RECORDS', 'advit-ems' ); ?></span><h3 id="advit-crm-followup-report-title"><?php esc_html_e( 'Follow-up schedule report', 'advit-ems' ); ?></h3></div>
+				<span><?php echo esc_html( sprintf( _n( '%d record', '%d records', count( $tasks ), 'advit-ems' ), count( $tasks ) ) ); ?></span>
+			</div>
+			<p><?php esc_html_e( 'Choose any date range for a daily, weekly, monthly or custom report. Download CSV to open in Excel, or print and choose Save as PDF.', 'advit-ems' ); ?></p>
+			<form class="advit-portal-form advit-management-filter no-print" method="get" action="<?php echo esc_url( remove_query_arg( array( 'advit_followup_from', 'advit_followup_to' ) ) ); ?>">
+				<label><?php esc_html_e( 'From date', 'advit-ems' ); ?><input type="date" name="advit_followup_from" value="<?php echo esc_attr( $date_from ); ?>" required></label>
+				<label><?php esc_html_e( 'To date', 'advit-ems' ); ?><input type="date" name="advit_followup_to" value="<?php echo esc_attr( $date_to ); ?>" required></label>
+				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Filter follow-ups', 'advit-ems' ); ?></button>
+			</form>
+			<div class="advit-management-actions no-print">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php wp_nonce_field( 'advit_reception_followup_export' ); ?>
+					<input type="hidden" name="action" value="advit_reception_followup_export">
+					<input type="hidden" name="followup_from" value="<?php echo esc_attr( $date_from ); ?>">
+					<input type="hidden" name="followup_to" value="<?php echo esc_attr( $date_to ); ?>">
+					<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Download Excel CSV', 'advit-ems' ); ?></button>
+				</form>
+				<button class="advit-portal-button" type="button" data-advit-print="followups"><?php esc_html_e( 'Print / Save PDF', 'advit-ems' ); ?></button>
+			</div>
+			<p class="advit-crm-report-range"><?php echo esc_html( sprintf( __( 'Report dates: %1$s to %2$s', 'advit-ems' ), $date_from, $date_to ) ); ?></p>
+			<div class="advit-portal-table-wrap advit-management-table-wrap">
+				<table class="advit-portal-table advit-management-table">
+					<thead><tr><th><?php esc_html_e( 'Due date', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Time', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Phone', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Course', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Follow-up type', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Task note', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th></tr></thead>
+					<tbody>
+						<?php if ( empty( $tasks ) ) : ?>
+							<tr><td colspan="8"><?php esc_html_e( 'No follow-ups are scheduled in this date range.', 'advit-ems' ); ?></td></tr>
+						<?php else : ?>
+							<?php foreach ( $tasks as $task ) : ?>
+								<?php $task_status = 'completed' === $task->status ? __( 'Completed', 'advit-ems' ) : __( 'Pending', 'advit-ems' ); ?>
+								<tr>
+									<td><?php echo esc_html( $task->due_date ); ?></td>
+									<td><?php echo esc_html( ! empty( $task->due_time ) && '00:00:00' !== $task->due_time ? wp_date( get_option( 'time_format' ), strtotime( $task->due_time ) ) : __( 'Any time', 'advit-ems' ) ); ?></td>
+									<td><strong><?php echo esc_html( $task->full_name ); ?></strong></td>
+									<td><?php echo esc_html( $task->phone ); ?></td>
+									<td><?php echo esc_html( $task->course_interest ?: '—' ); ?></td>
+									<td><?php echo esc_html( $task_types[ $task->task_type ] ?? $task_types['other'] ); ?></td>
+									<td><?php echo esc_html( $task->note ?: '—' ); ?></td>
+									<td><?php echo esc_html( $task_status ); ?></td>
+								</tr>
+							<?php endforeach; ?>
+						<?php endif; ?>
+					</tbody>
+				</table>
+			</div>
+		</section>
+		<?php
+	}
+
+	/**
+	 * Download the filtered follow-up report as an Excel-compatible CSV.
+	 *
+	 * @return void
+	 */
+	public static function handle_export_followups(): void {
+		self::require_editor();
+		check_admin_referer( 'advit_reception_followup_export' );
+
+		$date_from = self::post_date( 'followup_from' );
+		$date_to = self::post_date( 'followup_to' );
+		$date_range = self::normalize_followup_report_range( $date_from, $date_to );
+		if ( ! $date_range ) {
+			wp_die( esc_html__( 'Choose valid follow-up report dates with the start date on or before the end date.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		$tasks = self::get_followup_report_tasks( $date_range[0], $date_range[1] );
+		$output = fopen( 'php://output', 'w' );
+		if ( false === $output ) {
+			error_log( 'ADVIT follow-up CSV export could not open the output stream.' );
+			wp_die( esc_html__( 'The follow-up CSV could not be downloaded. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="advit-follow-ups-' . $date_range[0] . '-to-' . $date_range[1] . '.csv"' );
+		header( 'X-Content-Type-Options: nosniff' );
+		echo "\xEF\xBB\xBF";
+		self::write_followup_csv( $output, $tasks );
+		fclose( $output );
+		exit;
+	}
+
+	/**
+	 * Write report rows in an Excel-compatible CSV format.
+	 *
+	 * @param resource $output Open output stream.
+	 * @param array    $tasks  Follow-up tasks.
+	 * @return void
+	 */
+	private static function write_followup_csv( $output, array $tasks ): void {
+		fputcsv( $output, array( 'Due date', 'Time', 'Student', 'Phone', 'Course', 'Follow-up type', 'Task note', 'Status' ) );
+		$task_types = array(
+			'call' => __( 'Follow-up call', 'advit-ems' ),
+			'message' => __( 'Send a message', 'advit-ems' ),
+			'documents' => __( 'Collect documents', 'advit-ems' ),
+			'meeting' => __( 'Schedule a meeting', 'advit-ems' ),
+			'other' => __( 'Other', 'advit-ems' ),
+		);
+		foreach ( $tasks as $task ) {
+			$task_status = 'completed' === $task->status ? __( 'Completed', 'advit-ems' ) : __( 'Pending', 'advit-ems' );
+			fputcsv(
+				$output,
+				array(
+					self::csv_safe_value( (string) $task->due_date ),
+					self::csv_safe_value( ! empty( $task->due_time ) && '00:00:00' !== $task->due_time ? substr( (string) $task->due_time, 0, 5 ) : __( 'Any time', 'advit-ems' ) ),
+					self::csv_safe_value( (string) $task->full_name ),
+					self::csv_safe_value( (string) $task->phone ),
+					self::csv_safe_value( (string) $task->course_interest ),
+					self::csv_safe_value( (string) ( $task_types[ $task->task_type ] ?? $task_types['other'] ) ),
+					self::csv_safe_value( (string) $task->note ),
+					self::csv_safe_value( $task_status ),
+				)
+			);
+		}
+	}
+
+	/**
+	 * Normalize an optional report date range, defaulting to today.
+	 *
+	 * @param string $date_from Requested start date.
+	 * @param string $date_to   Requested end date.
+	 * @return array{0:string,1:string}|null
+	 */
+	private static function normalize_followup_report_range( string $date_from, string $date_to ): ?array {
+		if ( '' === $date_from && '' === $date_to ) {
+			$date_from = current_time( 'Y-m-d' );
+			$date_to = $date_from;
+		} elseif ( '' === $date_from ) {
+			$date_from = $date_to;
+		} elseif ( '' === $date_to ) {
+			$date_to = $date_from;
+		}
+
+		if ( ! self::valid_date( $date_from ) || ! self::valid_date( $date_to ) || $date_from > $date_to ) {
+			return null;
+		}
+
+		return array( $date_from, $date_to );
+	}
+
+	/**
+	 * Neutralize spreadsheet formulas in exported values.
+	 *
+	 * @param string $value Cell value.
+	 * @return string
+	 */
+	private static function csv_safe_value( string $value ): string {
+		return preg_match( '/^[\s\x00-\x1F]*[=+\-@]/', $value ) ? "'" . $value : $value;
 	}
 
 	private static function render_crm_overview( array $crm, array $tasks, array $statuses, array $task_types ): void {
@@ -596,6 +797,10 @@ class Advit_Reception_Inquiries {
 	private static function post_text( string $key, int $max_length ): string {
 		$value = isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
 		return mb_substr( $value, 0, $max_length );
+	}
+
+	private static function post_date( string $key ): string {
+		return isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
 	}
 
 	private static function valid_date( string $date ): bool {

@@ -27,6 +27,7 @@ if ( ! function_exists( '__' ) ) {
 	$GLOBALS['advit_test_theme_mods'] = array();
 	$GLOBALS['advit_test_posts']      = array();
 	$GLOBALS['advit_test_mimes']      = array();
+	$GLOBALS['advit_test_post_meta']  = array();
 
 	class WP_Error {
 		private string $code;
@@ -108,8 +109,29 @@ if ( ! function_exists( '__' ) ) {
 	function add_action( string $hook, callable|array $cb, int $p = 10 ): void {}
 	function get_theme_mod( string $name, mixed $default = false ): mixed { return $GLOBALS['advit_test_theme_mods'][ $name ] ?? $default; }
 	function get_post( int $id ): ?WP_Post { return $GLOBALS['advit_test_posts'][ $id ] ?? null; }
+	function get_post_meta( int $post_id, string $key, bool $single = false ): mixed { return $GLOBALS['advit_test_post_meta'][ $post_id ][ $key ] ?? ''; }
+	function update_post_meta( int $post_id, string $key, mixed $value ): bool { $GLOBALS['advit_test_post_meta'][ $post_id ][ $key ] = $value; return true; }
 	function get_post_mime_type( int $id ): string|false { return $GLOBALS['advit_test_mimes'][ $id ] ?? false; }
 	function get_current_user_id(): int { return 1; }
+	function current_user_can( string $capability, int $post_id = 0 ): bool { return 'edit_post' === $capability; }
+	function wp_verify_nonce( string $nonce, string $action ): bool { return 'test-nonce' === $nonce && 'advit_cpt_meta_save' === $action; }
+	function wp_unslash( string $value ): string { return $value; }
+	function wp_nonce_field( string $action, string $name ): void {}
+	function esc_attr( string $text ): string { return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' ); }
+	function esc_attr_e( string $text, string $domain = 'default' ): void { echo esc_attr( $text ); }
+	function esc_html( string $text ): string { return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' ); }
+	function esc_html_e( string $text, string $domain = 'default' ): void { echo htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' ); }
+	function esc_textarea( string $text ): string { return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' ); }
+	function checked( mixed $checked, mixed $current = true, bool $display = true ): string {
+		$result = ( (string) $checked === (string) $current ) ? 'checked="checked"' : '';
+		if ( $display ) echo $result;
+		return $result;
+	}
+	function selected( mixed $selected, mixed $current = true, bool $display = true ): string {
+		$result = ( (string) $selected === (string) $current ) ? 'selected="selected"' : '';
+		if ( $display ) echo $result;
+		return $result;
+	}
 }
 
 require_once dirname( __DIR__ ) . '/includes/class-advit-audit.php';
@@ -134,6 +156,29 @@ function advit_assert( bool $cond, string $label ): void {
 $destination_presets = Advit_Website_Schema::get_destination_presets();
 advit_assert( count( $destination_presets ) >= 200, 'Destination presets include all available World Bank country and territory locations' );
 advit_assert( isset( $destination_presets['npl'] ) && 'Nepal' === $destination_presets['npl']['country'] && 27.7172 === $destination_presets['npl']['lat'] && 85.324 === $destination_presets['npl']['lng'], 'Nepal preset points to Kathmandu' );
+
+$package_post = new WP_Post();
+$package_post->ID = 987;
+$package_post->post_type = 'advit_course_package';
+ob_start();
+Advit_CPT::render_course_package_meta_box( $package_post );
+$package_meta_box = (string) ob_get_clean();
+advit_assert( str_contains( $package_meta_box, 'name="advit_package_share_enabled" value="1" checked="checked"' ), 'Course package sharing is enabled by default in the editor' );
+$GLOBALS['advit_test_post_meta'][987]['_advit_package_share_enabled'] = '0';
+ob_start();
+Advit_CPT::render_course_package_meta_box( $package_post );
+$package_meta_box = (string) ob_get_clean();
+advit_assert( str_contains( $package_meta_box, 'name="advit_package_share_enabled" value="1"' ) && ! str_contains( $package_meta_box, 'name="advit_package_share_enabled" value="1" checked="checked"' ), 'Course package sharing can be hidden from the editor' );
+$_POST = array(
+	'advit_cpt_meta_nonce' => 'test-nonce',
+	'advit_package_share_enabled' => '1',
+);
+Advit_CPT::save_meta_boxes( 987, $package_post );
+advit_assert( '1' === $GLOBALS['advit_test_post_meta'][987]['_advit_package_share_enabled'], 'Course package share visibility is saved when enabled' );
+$_POST = array( 'advit_cpt_meta_nonce' => 'test-nonce' );
+Advit_CPT::save_meta_boxes( 987, $package_post );
+advit_assert( '0' === $GLOBALS['advit_test_post_meta'][987]['_advit_package_share_enabled'], 'Course package share visibility is saved when disabled' );
+$_POST = array();
 
 // 1. Sanitiser Tests (XSS, Long Strings, Hex, URL, SVG rejection).
 $xss_text = Advit_Website_Schema::sanitize_field( '<script>alert(1)</script>Hello " onmouseover=alert(1)', 'text' );

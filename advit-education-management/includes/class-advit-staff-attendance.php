@@ -16,6 +16,7 @@ class Advit_Staff_Attendance {
 
 	public static function init(): void {
 		add_action( 'admin_post_advit_staff_attendance_save', array( __CLASS__, 'handle_save' ) );
+		add_action( 'admin_post_advit_staff_attendance_export_month', array( __CLASS__, 'handle_export_month' ) );
 	}
 
 	/**
@@ -45,21 +46,26 @@ class Advit_Staff_Attendance {
 		}
 		$notice = isset( $_GET['advit_attendance_notice'] ) && is_string( $_GET['advit_attendance_notice'] ) ? sanitize_key( wp_unslash( $_GET['advit_attendance_notice'] ) ) : '';
 		$form_date = 'saved' === $notice ? $date_from : $today;
-		$attendance_by_date = array();
-		foreach ( $records as $record ) {
-			if ( in_array( (string) $record->status, array( 'present', 'late' ), true ) ) {
-				$attendance_by_date[ (string) $record->attendance_date ][] = array(
-					'name' => (string) $record->display_name,
-					'status' => (string) $record->status,
-				);
-			}
-		}
 		$status_labels = array(
 			'present' => __( 'Present', 'advit-ems' ),
 			'absent' => __( 'Absent', 'advit-ems' ),
 			'late' => __( 'Late', 'advit-ems' ),
 			'leave' => __( 'Leave', 'advit-ems' ),
 		);
+		$attendance_by_date = array();
+		foreach ( $records as $record ) {
+			$status = (string) $record->status;
+			$attendance_by_date[ (string) $record->attendance_date ][] = array(
+				'name' => (string) $record->display_name,
+				'status' => $status,
+			);
+		}
+		$report_month = isset( $_GET['advit_attendance_month'] ) && is_string( $_GET['advit_attendance_month'] )
+			? sanitize_text_field( wp_unslash( $_GET['advit_attendance_month'] ) )
+			: substr( $today, 0, 7 );
+		if ( ! self::get_month_range( $report_month ) ) {
+			$report_month = substr( $today, 0, 7 );
+		}
 		?>
 		<section class="advit-portal-card advit-management-panel" id="advit-dashboard-attendance">
 			<div class="advit-management-heading"><div><span class="advit-management-eyebrow"><?php esc_html_e( 'STAFF OPERATIONS', 'advit-ems' ); ?></span><h2><?php esc_html_e( 'Staff attendance', 'advit-ems' ); ?></h2></div><span class="advit-management-pill"><?php echo esc_html( sprintf( _n( '%d record', '%d records', count( $records ), 'advit-ems' ), count( $records ) ) ); ?></span></div>
@@ -87,17 +93,23 @@ class Advit_Staff_Attendance {
 				<label><?php esc_html_e( 'To', 'advit-ems' ); ?><input type="date" name="advit_attendance_to" value="<?php echo esc_attr( $date_to ); ?>"></label>
 				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Filter dates', 'advit-ems' ); ?></button>
 			</form>
+			<form class="advit-portal-form advit-management-filter" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'advit_staff_attendance_export_month' ); ?>
+				<input type="hidden" name="action" value="advit_staff_attendance_export_month">
+				<label><?php esc_html_e( 'Monthly staff attendance report', 'advit-ems' ); ?><input type="month" name="attendance_month" value="<?php echo esc_attr( $report_month ); ?>" required></label>
+				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Download monthly CSV', 'advit-ems' ); ?></button>
+			</form>
 			<div class="advit-attendance-summary" aria-live="polite">
-				<h3><?php esc_html_e( 'Staff present or late in the selected dates', 'advit-ems' ); ?></h3>
+				<h3><?php esc_html_e( 'All staff attendance by date', 'advit-ems' ); ?></h3>
 				<?php if ( empty( $attendance_by_date ) ) : ?>
-					<p><?php esc_html_e( 'No staff are marked present or late in this date range yet.', 'advit-ems' ); ?></p>
+					<p><?php esc_html_e( 'No staff attendance has been recorded in this date range yet.', 'advit-ems' ); ?></p>
 				<?php else : ?>
 					<?php foreach ( $attendance_by_date as $attendance_date => $attendees ) : ?>
 						<div class="advit-attendance-summary-day">
 							<strong><?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $attendance_date ), wp_timezone() ) ); ?></strong>
 							<ul>
 								<?php foreach ( $attendees as $attendee ) : ?>
-									<li><span><?php echo esc_html( $attendee['name'] ); ?></span><span class="advit-management-badge is-<?php echo esc_attr( $attendee['status'] ); ?>"><?php echo esc_html( $status_labels[ $attendee['status'] ] ); ?></span></li>
+									<li><span><?php echo esc_html( $attendee['name'] ); ?></span><span class="advit-management-badge is-<?php echo esc_attr( $attendee['status'] ); ?>"><?php echo esc_html( $status_labels[ $attendee['status'] ] ?? $status_labels['absent'] ); ?></span></li>
 								<?php endforeach; ?>
 							</ul>
 						</div>
@@ -118,6 +130,102 @@ class Advit_Staff_Attendance {
 			</div>
 		</section>
 		<?php
+	}
+
+	/**
+	 * Download every staff attendance record for a selected calendar month.
+	 *
+	 * @return void
+	 */
+	public static function handle_export_month(): void {
+		if ( ! self::can_view() ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'advit_staff_attendance_export_month' );
+
+		$month = isset( $_POST['attendance_month'] ) && is_string( $_POST['attendance_month'] )
+			? sanitize_text_field( wp_unslash( $_POST['attendance_month'] ) )
+			: '';
+		$date_range = self::get_month_range( $month );
+		if ( ! $date_range ) {
+			wp_die( esc_html__( 'Select a valid month for the attendance report.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+
+		global $wpdb;
+		$wpdb->last_error = '';
+		$records = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT a.attendance_date, u.display_name, a.status, a.check_in, a.check_out, a.note
+				FROM {$wpdb->prefix}advit_staff_attendance a
+				INNER JOIN {$wpdb->users} u ON u.ID = a.staff_user_id
+				WHERE a.attendance_date BETWEEN %s AND %s
+				ORDER BY a.attendance_date ASC, u.display_name ASC",
+				$date_range[0],
+				$date_range[1]
+			)
+		);
+		if ( ! is_array( $records ) || '' !== (string) $wpdb->last_error ) {
+			error_log( 'ADVIT monthly staff attendance export query failed: ' . $wpdb->last_error );
+			wp_die( esc_html__( 'The monthly attendance report could not be generated. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+
+		$output = fopen( 'php://output', 'w' );
+		if ( false === $output ) {
+			error_log( 'ADVIT monthly staff attendance export could not open the output stream.' );
+			wp_die( esc_html__( 'The monthly attendance report could not be downloaded. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="advit-staff-attendance-' . $month . '.csv"' );
+		header( 'X-Content-Type-Options: nosniff' );
+		echo "\xEF\xBB\xBF";
+		fputcsv( $output, array( 'Date', 'Staff member', 'Status', 'Check-in', 'Check-out', 'Note' ) );
+		foreach ( $records as $record ) {
+			fputcsv(
+				$output,
+				array(
+					self::csv_safe_value( (string) $record->attendance_date ),
+					self::csv_safe_value( (string) $record->display_name ),
+					self::csv_safe_value( (string) $record->status ),
+					self::csv_safe_value( (string) ( $record->check_in ?? '' ) ),
+					self::csv_safe_value( (string) ( $record->check_out ?? '' ) ),
+					self::csv_safe_value( (string) ( $record->note ?? '' ) ),
+				)
+			);
+		}
+
+		fclose( $output );
+		exit;
+	}
+
+	/**
+	 * Return the inclusive date range for a valid month.
+	 *
+	 * @param string $month Month in YYYY-MM format.
+	 * @return array{0:string,1:string}|null
+	 */
+	private static function get_month_range( string $month ): ?array {
+		if ( ! preg_match( '/^\d{4}-(0[1-9]|1[0-2])$/', $month ) ) {
+			return null;
+		}
+
+		$first_day = DateTimeImmutable::createFromFormat( '!Y-m-d', $month . '-01', wp_timezone() );
+		if ( ! $first_day instanceof DateTimeImmutable || $first_day->format( 'Y-m' ) !== $month ) {
+			return null;
+		}
+
+		return array( $first_day->format( 'Y-m-d' ), $first_day->modify( 'last day of this month' )->format( 'Y-m-d' ) );
+	}
+
+	/**
+	 * Neutralize spreadsheet formulas in text fields exported to CSV.
+	 *
+	 * @param string $value Cell value.
+	 * @return string
+	 */
+	private static function csv_safe_value( string $value ): string {
+		return preg_match( '/^[\s\x00-\x1F]*[=+\-@]/', $value ) ? "'" . $value : $value;
 	}
 
 	public static function handle_save(): void {

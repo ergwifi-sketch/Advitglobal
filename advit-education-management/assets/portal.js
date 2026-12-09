@@ -3,6 +3,12 @@
 
 	document.querySelectorAll('[data-advit-print]').forEach(function (button) {
 		button.addEventListener('click', function () {
+			if (button.dataset.advitPrint === 'followups') {
+				document.body.classList.add('advit-print-followup-report');
+				window.addEventListener('afterprint', function () {
+					document.body.classList.remove('advit-print-followup-report');
+				}, { once: true });
+			}
 			window.print();
 		});
 	});

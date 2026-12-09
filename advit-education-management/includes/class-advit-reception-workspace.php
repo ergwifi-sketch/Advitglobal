@@ -268,7 +268,7 @@ class Advit_Reception_Workspace {
 										<?php elseif ( str_starts_with( $attachment_type, 'video/' ) ) : ?>
 											<video controls preload="metadata" src="<?php echo esc_url( $attachment_url ); ?>"></video>
 										<?php else : ?>
-											<a href="<?php echo esc_url( $attachment_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open attachment', 'advit-ems' ); ?></a>
+											<a class="advit-message-attachment-link" href="<?php echo esc_url( $attachment_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open / download attachment', 'advit-ems' ); ?></a>
 										<?php endif; ?>
 									</div>
 								<?php endif; ?>
@@ -281,7 +281,7 @@ class Advit_Reception_Workspace {
 						<form class="advit-portal-form advit-message-reply-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 							<?php wp_nonce_field( 'advit_reception_message_reply_' . (int) $thread->id ); ?><input type="hidden" name="action" value="advit_reception_message_reply"><input type="hidden" name="thread_id" value="<?php echo esc_attr( (string) $thread->id ); ?>">
 							<label><?php esc_html_e( 'Reply', 'advit-ems' ); ?><textarea name="message" rows="3" maxlength="4000"></textarea></label>
-							<label><?php esc_html_e( 'Image or video (optional)', 'advit-ems' ); ?><input type="file" name="attachment" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,video/ogg"></label>
+							<label><?php esc_html_e( 'Attachment (optional: images, video, PDF, Word, Excel, PowerPoint or text)', 'advit-ems' ); ?><input type="file" name="attachment" accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.m4v,.webm,.mov,.ogv,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt, image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,video/ogg,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain"></label>
 							<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Send reply', 'advit-ems' ); ?></button>
 						</form>
 					<?php else : ?>
@@ -296,7 +296,7 @@ class Advit_Reception_Workspace {
 						<?php wp_nonce_field( 'advit_reception_message_send' ); ?><input type="hidden" name="action" value="advit_reception_message_send">
 						<label><?php esc_html_e( 'Subject', 'advit-ems' ); ?><input name="subject" maxlength="160" required></label>
 						<label><?php esc_html_e( 'Message', 'advit-ems' ); ?><textarea name="message" rows="6" maxlength="4000" required></textarea></label>
-						<label><?php esc_html_e( 'Image or video (optional)', 'advit-ems' ); ?><input type="file" name="attachment" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,video/ogg"></label>
+						<label><?php esc_html_e( 'Attachment (optional: images, video, PDF, Word, Excel, PowerPoint or text)', 'advit-ems' ); ?><input type="file" name="attachment" accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.m4v,.webm,.mov,.ogv,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt, image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,video/ogg,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain"></label>
 						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Send message', 'advit-ems' ); ?></button>
 					</form>
 				</details>
@@ -661,7 +661,7 @@ class Advit_Reception_Workspace {
 			return 0;
 		}
 		if ( UPLOAD_ERR_OK !== $file_error ) {
-			return new WP_Error( 'advit_message_attachment_upload', __( 'The attachment upload did not complete. Please try again with a smaller file.', 'advit-ems' ) );
+			return new WP_Error( 'advit_message_attachment_upload', __( 'The attachment upload did not complete. Please try again or choose a smaller file.', 'advit-ems' ) );
 		}
 		$allowed_mimes = array(
 			'jpg|jpeg|jpe' => 'image/jpeg',
@@ -672,10 +672,19 @@ class Advit_Reception_Workspace {
 			'webm' => 'video/webm',
 			'mov|qt' => 'video/quicktime',
 			'ogv' => 'video/ogg',
+			'pdf' => 'application/pdf',
+			'doc' => 'application/msword',
+			'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+			'xls' => 'application/vnd.ms-excel',
+			'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			'csv' => 'text/csv',
+			'ppt' => 'application/vnd.ms-powerpoint',
+			'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+			'txt' => 'text/plain',
 		);
 		$max_size = (int) wp_max_upload_size();
 		if ( $max_size > 0 && (int) ( $file['size'] ?? 0 ) > $max_size ) {
-			return new WP_Error( 'advit_message_attachment_size', __( 'The attachment is larger than this site allows. Choose a smaller image or video.', 'advit-ems' ) );
+			return new WP_Error( 'advit_message_attachment_size', __( 'The attachment is larger than this site allows. Choose a smaller file.', 'advit-ems' ) );
 		}
 		$file_type = wp_check_filetype_and_ext(
 			(string) ( $file['tmp_name'] ?? '' ),
@@ -683,7 +692,7 @@ class Advit_Reception_Workspace {
 			$allowed_mimes
 		);
 		if ( empty( $file_type['type'] ) || ! in_array( $file_type['type'], $allowed_mimes, true ) ) {
-			return new WP_Error( 'advit_message_attachment_type', __( 'Attach a JPG, PNG, GIF, or WebP image, or an MP4, WebM, MOV, or OGV video.', 'advit-ems' ) );
+			return new WP_Error( 'advit_message_attachment_type', __( 'Attach an image, video, PDF, Word, Excel, PowerPoint, CSV, or text file.', 'advit-ems' ) );
 		}
 		if ( ! function_exists( 'media_handle_upload' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/image.php';

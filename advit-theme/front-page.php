@@ -297,7 +297,7 @@ ob_start();
 					$advit_package_url = advit_theme_get_package_cta_url( get_the_ID() );
 					$advit_package_cta_color = sanitize_hex_color( (string) get_post_meta( get_the_ID(), '_advit_package_cta_color', true ) ) ?: '#956b00';
 					?>
-					<article class="advit-package-card">
+					<article id="advit-package-<?php echo esc_attr( (string) get_the_ID() ); ?>" class="advit-package-card">
 						<?php if ( $advit_package_show_image && has_post_thumbnail() ) : ?>
 							<div class="advit-package-image"><?php the_post_thumbnail( 'large', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></div>
 						<?php endif; ?>
@@ -321,7 +321,11 @@ ob_start();
 							</details>
 						<?php endif; ?>
 						<?php if ( $advit_package_show_price && '' !== $advit_fee ) : ?><strong class="advit-package-fee advit-package-price-badge"><?php echo esc_html( $advit_fee ); ?></strong><?php endif; ?>
-						<?php if ( $advit_package_show_button ) : ?><a class="advit-btn advit-btn-primary" style="--advit-package-cta-color: <?php echo esc_attr( $advit_package_cta_color ); ?>" href="<?php echo esc_url( $advit_package_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( (string) get_post_meta( get_the_ID(), '_advit_package_cta_label', true ) ?: __( 'Ask about this package', 'advit-theme' ) ); ?></a><?php endif; ?>
+						<div class="advit-package-card-actions">
+							<?php if ( $advit_package_show_button ) : ?><a class="advit-btn advit-btn-primary" style="--advit-package-cta-color: <?php echo esc_attr( $advit_package_cta_color ); ?>" href="<?php echo esc_url( $advit_package_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( (string) get_post_meta( get_the_ID(), '_advit_package_cta_label', true ) ?: __( 'Ask about this package', 'advit-theme' ) ); ?></a><?php endif; ?>
+							<?php advit_theme_render_package_share_button( get_the_ID() ); ?>
+							<span class="advit-package-share-status" data-advit-package-share-status aria-live="polite"></span>
+						</div>
 					</article>
 				<?php endwhile; ?>
 				</div>

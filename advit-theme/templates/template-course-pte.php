@@ -11,9 +11,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 $advit_pte_page = advit_theme_get_page_data( 'pte' );
-$advit_hero = advit_theme_get_hero_data();
-$advit_hero_image_id = (int) ( $advit_hero['hero_image_id'] ?? 0 );
-$advit_globe_mobile_position = in_array( (string) ( $advit_hero['globe_mobile_position'] ?? '' ), array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), true ) ? (string) $advit_hero['globe_mobile_position'] : 'top-right';
 ?>
 <section class="advit-hero advit-hero--realistic advit-pte-page-hero">
 	<div class="advit-container advit-pte-page-hero__grid">
@@ -21,10 +18,7 @@ $advit_globe_mobile_position = in_array( (string) ( $advit_hero['globe_mobile_po
 			<span class="advit-badge"><?php esc_html_e( 'PTE ACADEMIC & PTE CORE', 'advit-theme' ); ?></span>
 			<h1><?php echo esc_html( (string) ( $advit_pte_page['title'] ?? get_the_title() ) ); ?></h1>
 			<p class="advit-hero-lead"><?php echo esc_html( (string) ( $advit_pte_page['intro'] ?? '' ) ); ?></p>
-		</div>
-		<div class="advit-hero-stage advit-pte-page-hero__visual" data-advit-motion-scene>
-			<?php get_template_part( 'template-parts/hero-realistic-world', null, array( 'hero_image_id' => $advit_hero_image_id, 'globe_mobile_position' => $advit_globe_mobile_position ) ); ?>
-			<?php get_template_part( 'template-parts/class-start-countdown', null, array( 'page_key' => 'pte' ) ); ?>
+			<?php get_template_part( 'template-parts/class-start-countdown', null, array( 'page_key' => 'pte', 'compact' => true ) ); ?>
 		</div>
 	</div>
 </section>
@@ -64,7 +58,7 @@ $advit_globe_mobile_position = in_array( (string) ( $advit_hero['globe_mobile_po
 					$advit_pte_cta_url = advit_theme_get_package_cta_url( get_the_ID() );
 					$advit_pte_cta_color = sanitize_hex_color( (string) get_post_meta( get_the_ID(), '_advit_package_cta_color', true ) ) ?: '#c62828';
 					?>
-					<article <?php post_class( 'advit-package-card advit-course-catalog-card' ); ?>>
+					<article id="advit-package-<?php echo esc_attr( (string) get_the_ID() ); ?>" <?php post_class( 'advit-package-card advit-course-catalog-card' ); ?>>
 						<?php if ( has_post_thumbnail() ) : ?><div class="advit-package-image"><?php the_post_thumbnail( 'large', array( 'loading' => 'lazy' ) ); ?></div><?php endif; ?>
 						<?php if ( $advit_pte_badge ) : ?><span class="advit-package-kicker"><?php echo esc_html( $advit_pte_badge ); ?></span><?php endif; ?>
 						<h3><?php the_title(); ?></h3>
@@ -88,7 +82,11 @@ $advit_globe_mobile_position = in_array( (string) ( $advit_hero['globe_mobile_po
 								</div>
 							</details>
 						<?php endif; ?>
-						<a class="advit-btn advit-btn-primary" style="--advit-package-cta-color:<?php echo esc_attr( $advit_pte_cta_color ); ?>" href="<?php echo esc_url( $advit_pte_cta_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $advit_pte_cta_label ? $advit_pte_cta_label : __( 'Ask about this package', 'advit-theme' ) ); ?></a>
+						<div class="advit-package-card-actions">
+							<a class="advit-btn advit-btn-primary" style="--advit-package-cta-color:<?php echo esc_attr( $advit_pte_cta_color ); ?>" href="<?php echo esc_url( $advit_pte_cta_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $advit_pte_cta_label ? $advit_pte_cta_label : __( 'Ask about this package', 'advit-theme' ) ); ?></a>
+							<?php advit_theme_render_package_share_button( get_the_ID() ); ?>
+							<span class="advit-package-share-status" data-advit-package-share-status aria-live="polite"></span>
+						</div>
 					</article>
 				<?php endwhile; ?>
 			</div>

@@ -853,7 +853,7 @@ class Advit_Portals {
 			if ( in_array( $role, array( 'super_admin', 'reception' ), true ) ) {
 				$items[] = array( 'url' => '#advit-dashboard-inquiries', 'label' => 'reception' === $role ? __( 'Admission CRM', 'advit-ems' ) : __( 'Student inquiries', 'advit-ems' ), 'count_group' => 'inquiries' );
 				$items[] = array( 'url' => '#advit-crm-pipeline-title', 'label' => __( 'Application tracking', 'advit-ems' ) );
-				$items[] = array( 'url' => '#advit-crm-followups-title', 'label' => __( 'Follow-up schedule', 'advit-ems' ) );
+				$items[] = array( 'url' => '#advit-crm-followup-report', 'label' => __( 'Follow-up schedule', 'advit-ems' ) );
 				$items[] = array( 'url' => '#advit-dashboard-daily-register', 'label' => __( 'Daily register', 'advit-ems' ) );
 				$items[] = array( 'url' => '#advit-dashboard-public-bookings', 'label' => __( 'Visitor bookings', 'advit-ems' ), 'count_group' => 'public_bookings' );
 				$items[] = array( 'url' => '#advit-dashboard-event-bookings', 'label' => __( 'Event date requests', 'advit-ems' ), 'count_group' => 'event_bookings' );

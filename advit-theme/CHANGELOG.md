@@ -1,5 +1,14 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.65]
+### Added
+- Add a share icon to course-package cards with a native share dialog and copy-link fallback.
+- Let admins show or hide sharing per package; existing packages show sharing by default.
+
+## [1.9.64]
+### Changed
+- Remove the empty PTE hero globe frame and its border, size the hero to its text content, and keep an enabled class countdown in a compact inline card.
+
 ## [1.9.63]
 ### Fixed
 - Remove the inherited 580px minimum height from the PTE hero visual stage so it stays compact on desktop and mobile.

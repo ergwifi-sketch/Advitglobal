@@ -40,6 +40,9 @@ class Advit_Test_Reception_Workspace_WPDB {
 	}
 
 	public function get_row( string $query ) {
+		if ( false !== strpos( $query, 'sender_id, subject FROM wp_advit_reception_messages' ) ) {
+			return (object) array( 'id' => 501, 'sender_id' => 99, 'subject' => 'Schedule update' );
+		}
 		return (object) array( 'total' => 0, 'new_this_month' => 0 );
 	}
 
@@ -146,6 +149,13 @@ function wp_check_filetype_and_ext( string $file, string $filename, array $mimes
 		'png' => 'image/png',
 		'mp4' => 'video/mp4',
 		'txt' => 'text/plain',
+		'pdf' => 'application/pdf',
+		'doc' => 'application/msword',
+		'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+		'xls' => 'application/vnd.ms-excel',
+		'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+		'ppt' => 'application/vnd.ms-powerpoint',
+		'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 	);
 	return array( 'type' => $types[ $extension ] ?? '', 'ext' => $extension );
 }
@@ -303,6 +313,58 @@ if (
 ) {
 	$failures[] = 'Reception messages and approved video attachments should be saved to a conversation without requiring upload_files';
 }
+
+$GLOBALS['advit_test_user']->roles = array( 'advit_super_admin' );
+$_POST = array( 'thread_id' => '501', 'message' => '' );
+$_FILES = array(
+	'attachment' => array(
+		'name' => 'admission-details.pdf',
+		'type' => 'application/pdf',
+		'tmp_name' => 'admission-details.pdf',
+		'error' => UPLOAD_ERR_OK,
+		'size' => 2048,
+	),
+);
+try {
+	Advit_Reception_Workspace::handle_message_reply();
+	$failures[] = 'Super Admin document reply should redirect after sending';
+} catch ( RuntimeException $error ) {
+	if ( 'redirect:https://example.test/role-dashboard/?advit_message_notice=sent&advit_message_thread=501#advit-dashboard-messages' !== $error->getMessage() ) {
+		$failures[] = 'Super Admin document reply should return to its saved conversation';
+	}
+}
+$document_reply = $GLOBALS['wpdb']->messages[502] ?? array();
+if (
+	99 !== (int) ( $document_reply['sender_id'] ?? 0 )
+	|| 700 !== (int) ( $document_reply['attachment_id'] ?? 0 )
+	|| ! isset( $GLOBALS['advit_test_media_upload_options']['mimes']['pdf'] )
+) {
+	$failures[] = 'Super Admin should be able to send a PDF attachment without a message body';
+}
+
+$attachment_method = new ReflectionMethod( Advit_Reception_Workspace::class, 'handle_message_attachment' );
+$attachment_method->setAccessible( true );
+foreach (
+	array(
+		'doc' => 'application/msword',
+		'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+		'xls' => 'application/vnd.ms-excel',
+		'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+		'ppt' => 'application/vnd.ms-powerpoint',
+		'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+	) as $extension => $mime
+) {
+	$_FILES['attachment']['name'] = 'document.' . $extension;
+	$_FILES['attachment']['type'] = $mime;
+	if ( 700 !== $attachment_method->invoke( null ) || ! isset( $GLOBALS['advit_test_media_upload_options']['mimes'][ $extension ] ) ) {
+		$failures[] = 'Message uploads should allow Office file type .' . $extension;
+	}
+}
+$_FILES['attachment']['name'] = 'program.exe';
+if ( ! is_wp_error( $attachment_method->invoke( null ) ) ) {
+	$failures[] = 'Message uploads should reject executable attachments';
+}
+
 $GLOBALS['wpdb']->latest_unread_thread = 501;
 try {
 	Advit_Reception_Workspace::handle_live_status();
