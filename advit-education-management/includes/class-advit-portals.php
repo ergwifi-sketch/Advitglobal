@@ -663,9 +663,11 @@ class Advit_Portals {
 			<header class="advit-portal-head"><div><span class="advit-portal-eyebrow"><?php echo esc_html( strtoupper( str_replace( '_', ' ', $role ) ) ); ?></span><h1><?php echo esc_html( $title ); ?></h1><p><?php echo esc_html( wp_date( 'l, F j, Y', current_time( 'timestamp' ) ) ); ?> · <?php esc_html_e( 'Live ADVIT records · Nepal time', 'advit-ems' ); ?></p></div><div class="advit-dashboard-head-actions"><?php self::render_notification_bell( $user, 'role-dashboard' ); ?></div></header>
 			<?php self::render_workspace_switch( $role, $user ); ?>
 			<?php if ( 'teacher' === $role ) : ?>
+				<?php self::render_profile_panel( $user ); ?>
 				<div id="advit-dashboard-learning"><?php Advit_Learning::render_staff_panel( true ); ?></div>
+			<?php else : ?>
+				<?php self::render_profile_panel( $user ); ?>
 			<?php endif; ?>
-			<?php self::render_profile_panel( $user ); ?>
 			<?php self::render_password_change_panel(); ?>
 			<?php self::render_dashboard_guide( $role ); ?>
 			<?php if ( 'teacher' === $role ) : ?>

@@ -1,5 +1,13 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.88]
+### Added
+- Allow Super Admins to permanently delete archived Reception inquiries together with their dated notes and scheduled follow-up tasks.
+- Sync dashboard sidebar selection with the matching section and highlight it across staff, teacher, account, student, reception, and admin dashboards.
+- Highlight the daily-entry disclosure and add an expandable, highlighted title for daily-register filters.
+### Changed
+- Clarify daily contact-note fields and move My Profile above Teacher workspace actions.
+
 ## [1.9.87]
 ### Added
 - Add per-package controls for showing or hiding the public share button; sharing is enabled by default for existing packages.

@@ -1945,6 +1945,13 @@
 	line-height: 1;
 }
 
+.advit-dashboard-nav-target {
+	border-color: #b98c46 !important;
+	outline: 2px solid rgba(185, 140, 70, .4);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 4px rgba(185, 140, 70, .12), 0 12px 26px rgba(74, 52, 33, .1);
+}
+
 .advit-dashboard-nav-count[hidden],
 .advit-dashboard-notification-count[hidden] {
 	display: none !important;
@@ -2278,6 +2285,17 @@
 	cursor: pointer;
 }
 
+.advit-daily-register .advit-management-form > summary {
+	border-radius: 13px;
+	background: linear-gradient(110deg, #f3cf7a, #e7b54e);
+	color: #3e2e16;
+}
+
+.advit-daily-register .advit-management-form[open] > summary {
+	border-bottom: 1px solid rgba(126, 87, 30, .28);
+	border-radius: 13px 13px 0 0;
+}
+
 .advit-management-form > summary:focus-visible,
 .advit-followup-details > summary:focus-visible,
 .advit-payroll-manage > summary:focus-visible,
@@ -2308,6 +2326,37 @@
 	border-radius: 14px;
 	background: rgba(255, 255, 255, .66);
 	grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+
+.advit-daily-filter-disclosure {
+	border: 1px solid #e7dcc9;
+	border-radius: 14px;
+	background: rgba(255, 255, 255, .72);
+}
+
+.advit-daily-filter-disclosure > summary {
+	padding: 13px 15px;
+	border-radius: 13px;
+	background: linear-gradient(110deg, #f3cf7a, #e7b54e);
+	color: #3e2e16;
+	font-weight: 750;
+	cursor: pointer;
+}
+
+.advit-daily-filter-disclosure[open] > summary {
+	border-bottom: 1px solid rgba(126, 87, 30, .28);
+	border-radius: 13px 13px 0 0;
+}
+
+.advit-daily-filter-disclosure > summary:focus-visible {
+	outline: 3px solid rgba(185, 140, 70, .38);
+	outline-offset: 2px;
+}
+
+.advit-daily-filter-disclosure .advit-management-filter {
+	border: 0;
+	border-radius: 0 0 13px 13px;
+	background: transparent;
 }
 
 .advit-management-filter .advit-portal-button {

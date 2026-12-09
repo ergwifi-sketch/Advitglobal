@@ -81,8 +81,16 @@ function get_queried_object_id(): int {
 	return 1;
 }
 
+function get_page_by_path( string $page_path ): object|null {
+	return 'pte-preparation' === $page_path ? (object) array( 'ID' => 2 ) : null;
+}
+
 function get_permalink( int $post_id = 0 ): string|false {
-	return 1 === $post_id ? 'https://example.test/pte-preparation/' : 'https://example.test/private-package/';
+	return match ( $post_id ) {
+		1 => 'https://example.test/blog/post/',
+		2 => 'https://example.test/pte-preparation/',
+		default => 'https://example.test/private-package/',
+	};
 }
 
 function get_post_meta( int $post_id, string $key, bool $single = false ): mixed {
@@ -138,14 +146,15 @@ require_once __DIR__ . '/../inc/template-tags.php';
 $failures = array();
 $timezone = new DateTimeZone( 'Asia/Kathmandu' );
 $GLOBALS['advit_test_post_meta'] = array();
+$GLOBALS['advit_test_post_meta'][73]['_advit_package_course'] = 'pte';
 ob_start();
 advit_theme_render_package_share_button( 73 );
 $package_share_markup = (string) ob_get_clean();
 if (
 	! str_contains( $package_share_markup, 'data-share-url="https://example.test/pte-preparation/?advit_package_share=73#advit-package-73"' )
-	|| ! str_contains( $package_share_markup, 'data-share-title="PTE Package &amp; Coaching"' )
+	|| ! str_contains( $package_share_markup, 'aria-label="Copy a link to this course package"' )
 ) {
-	$failures[] = 'package sharing should link to the public page and anchor to that package card';
+	$failures[] = 'PTE package sharing should link to its course page and anchor to that package card';
 }
 $GLOBALS['advit_test_post_meta'][73]['_advit_package_share_enabled'] = '0';
 ob_start();

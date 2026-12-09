@@ -21,6 +21,7 @@ class Advit_Reception_Inquiries {
 		add_action( 'admin_post_advit_reception_followup_complete', array( __CLASS__, 'handle_complete_followup' ) );
 		add_action( 'admin_post_advit_reception_inquiry_archive', array( __CLASS__, 'handle_archive' ) );
 		add_action( 'admin_post_advit_reception_inquiry_restore', array( __CLASS__, 'handle_restore' ) );
+		add_action( 'admin_post_advit_reception_inquiry_delete', array( __CLASS__, 'handle_delete' ) );
 	}
 
 	/**
@@ -194,7 +195,7 @@ class Advit_Reception_Inquiries {
 				<?php endif; ?>
 			</div>
 			<p><?php esc_html_e( 'Website requests are added automatically. Track student contact details, course interest and date-wise follow-up notes here.', 'advit-ems' ); ?></p>
-			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Inquiry updated successfully.', 'advit-ems' ); ?></div><?php elseif ( 'created' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'New student inquiry added successfully.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $notice ) : ?><div class="advit-management-notice is-warning" role="alert"><?php esc_html_e( 'The inquiry was saved, but Super Admin could not be notified. Check that a Super Admin account is active and try again.', 'advit-ems' ); ?></div><?php elseif ( 'followup' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up note added.', 'advit-ems' ); ?></div><?php elseif ( 'scheduled' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up added to the schedule.', 'advit-ems' ); ?></div><?php elseif ( 'completed' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up marked complete.', 'advit-ems' ); ?></div><?php elseif ( 'archived' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry archived. Super Admin can restore it later.', 'advit-ems' ); ?></div><?php elseif ( 'restored' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry restored to the active list.', 'advit-ems' ); ?></div><?php endif; ?>
+			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Inquiry updated successfully.', 'advit-ems' ); ?></div><?php elseif ( 'created' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'New student inquiry added successfully.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $notice ) : ?><div class="advit-management-notice is-warning" role="alert"><?php esc_html_e( 'The inquiry was saved, but Super Admin could not be notified. Check that a Super Admin account is active and try again.', 'advit-ems' ); ?></div><?php elseif ( 'followup' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Daily follow-up note added.', 'advit-ems' ); ?></div><?php elseif ( 'scheduled' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up added to the schedule.', 'advit-ems' ); ?></div><?php elseif ( 'completed' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up marked complete.', 'advit-ems' ); ?></div><?php elseif ( 'archived' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry archived. Super Admin can restore it later.', 'advit-ems' ); ?></div><?php elseif ( 'restored' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry restored to the active list.', 'advit-ems' ); ?></div><?php elseif ( 'deleted' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry and its follow-up notes and scheduled tasks were permanently deleted.', 'advit-ems' ); ?></div><?php endif; ?>
 
 			<?php if ( ! $view_archived ) : ?>
 				<details class="advit-management-form advit-inquiry-quick-add" <?php echo $editing ? 'open' : ''; ?>>
@@ -232,7 +233,7 @@ class Advit_Reception_Inquiries {
 
 			<div class="advit-portal-table-wrap advit-management-table-wrap" id="advit-reception-lead-list">
 				<table class="advit-portal-table advit-management-table">
-					<thead><tr><th><?php esc_html_e( 'Date / student / source', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Contact', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Course / mode', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Pipeline stage / remarks', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Follow-ups', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Actions', 'advit-ems' ); ?></th></tr></thead>
+					<thead><tr><th><?php esc_html_e( 'Date / student / source', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Contact', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Course / mode', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Pipeline stage / remarks', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Daily follow-up notes', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Actions', 'advit-ems' ); ?></th></tr></thead>
 					<tbody>
 						<?php if ( empty( $rows ) ) : ?><tr><td colspan="6"><?php esc_html_e( 'No inquiries match this date range.', 'advit-ems' ); ?></td></tr><?php else : ?>
 							<?php foreach ( $rows as $row ) : ?>
@@ -243,9 +244,9 @@ class Advit_Reception_Inquiries {
 									<td><?php echo esc_html( $row->course_interest ?: '—' ); ?><br><small><?php echo esc_html( self::mode_label( $row->class_mode ) ); ?></small></td>
 									<td><span class="advit-management-badge is-<?php echo esc_attr( sanitize_html_class( $row->status ) ); ?>"><?php echo esc_html( $statuses[ $row->status ] ?? $statuses['new'] ); ?></span><?php if ( '' !== trim( (string) $row->remarks ) ) : ?><p><?php echo esc_html( $row->remarks ); ?></p><?php endif; ?></td>
 									<td>
-										<details class="advit-followup-details"><summary><?php echo esc_html( sprintf( _n( '%d follow-up', '%d follow-ups', count( $followups ), 'advit-ems' ), count( $followups ) ) ); ?></summary>
+										<details class="advit-followup-details"><summary><?php echo esc_html( sprintf( _n( '%d daily note', '%d daily notes', count( $followups ), 'advit-ems' ), count( $followups ) ) ); ?></summary>
 											<?php if ( $followups ) : ?><ul><?php foreach ( $followups as $followup ) : ?><li><strong><?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $followup->followup_date ) ) ); ?></strong><br><?php echo nl2br( esc_html( $followup->note ) ); ?></li><?php endforeach; ?></ul><?php else : ?><p><?php esc_html_e( 'No follow-up notes yet.', 'advit-ems' ); ?></p><?php endif; ?>
-											<?php if ( ! $view_archived ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-followup-form"><?php wp_nonce_field( 'advit_reception_inquiry_followup' ); ?><input type="hidden" name="action" value="advit_reception_inquiry_followup"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><label><?php esc_html_e( 'Follow-up date', 'advit-ems' ); ?><input type="date" name="followup_date" value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" required></label><label><?php esc_html_e( 'Note', 'advit-ems' ); ?><textarea name="note" rows="2" maxlength="2000" required></textarea></label><button class="advit-portal-button" type="submit"><?php esc_html_e( 'Add follow-up', 'advit-ems' ); ?></button></form><?php endif; ?>
+											<?php if ( ! $view_archived ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-followup-form"><?php wp_nonce_field( 'advit_reception_inquiry_followup' ); ?><input type="hidden" name="action" value="advit_reception_inquiry_followup"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><label><?php esc_html_e( 'Contact date', 'advit-ems' ); ?><input type="date" name="followup_date" value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" required></label><label><?php esc_html_e( 'What did the student say?', 'advit-ems' ); ?><textarea name="note" rows="2" maxlength="2000" placeholder="<?php esc_attr_e( 'Record the conversation and next step', 'advit-ems' ); ?>" required></textarea></label><button class="advit-portal-button" type="submit"><?php esc_html_e( 'Add daily note', 'advit-ems' ); ?></button></form><?php endif; ?>
 										</details>
 										<?php if ( ! $view_archived ) : ?>
 											<details class="advit-schedule-followup"><summary><?php esc_html_e( 'Schedule next follow-up', 'advit-ems' ); ?></summary><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-followup-form"><?php wp_nonce_field( 'advit_reception_followup_schedule' ); ?><input type="hidden" name="action" value="advit_reception_followup_schedule"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><label><?php esc_html_e( 'Date', 'advit-ems' ); ?><input type="date" name="due_date" min="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" required></label><label><?php esc_html_e( 'Time (optional)', 'advit-ems' ); ?><input type="time" name="due_time"></label><label><?php esc_html_e( 'Follow-up type', 'advit-ems' ); ?><select name="task_type"><?php foreach ( $task_types as $type => $label ) : ?><option value="<?php echo esc_attr( $type ); ?>"><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label><label><?php esc_html_e( 'Reminder / task note', 'advit-ems' ); ?><textarea name="task_note" rows="2" maxlength="500"></textarea></label><button class="advit-portal-button" type="submit"><?php esc_html_e( 'Add to follow-up schedule', 'advit-ems' ); ?></button></form></details>
@@ -253,7 +254,7 @@ class Advit_Reception_Inquiries {
 									</td>
 									<td class="advit-management-row-actions">
 										<?php if ( $view_archived ) : ?>
-											<?php if ( $super_admin ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'advit_reception_inquiry_restore_' . (int) $row->id ); ?><input type="hidden" name="action" value="advit_reception_inquiry_restore"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><button class="advit-management-link" type="submit"><?php esc_html_e( 'Restore', 'advit-ems' ); ?></button></form><?php endif; ?>
+											<?php if ( $super_admin ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'advit_reception_inquiry_restore_' . (int) $row->id ); ?><input type="hidden" name="action" value="advit_reception_inquiry_restore"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><button class="advit-management-link" type="submit"><?php esc_html_e( 'Restore', 'advit-ems' ); ?></button></form><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Permanently delete this inquiry and all of its daily notes and scheduled follow-ups? This cannot be undone.', 'advit-ems' ) ); ?>');"><?php wp_nonce_field( 'advit_reception_inquiry_delete_' . (int) $row->id ); ?><input type="hidden" name="action" value="advit_reception_inquiry_delete"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><button class="advit-management-link is-danger" type="submit"><?php esc_html_e( 'Delete permanently', 'advit-ems' ); ?></button></form><?php endif; ?>
 										<?php else : ?>
 											<a class="advit-management-link" href="<?php echo esc_url( add_query_arg( 'advit_inquiry_edit', (int) $row->id ) ); ?>#advit-dashboard-inquiries"><?php esc_html_e( 'Edit', 'advit-ems' ); ?></a>
 											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Archive this inquiry? It can be restored by Super Admin.', 'advit-ems' ) ); ?>');"><?php wp_nonce_field( 'advit_reception_inquiry_archive_' . (int) $row->id ); ?><input type="hidden" name="action" value="advit_reception_inquiry_archive"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><button class="advit-management-link is-danger" type="submit"><?php esc_html_e( 'Archive', 'advit-ems' ); ?></button></form>
@@ -764,6 +765,38 @@ class Advit_Reception_Inquiries {
 		}
 		advit_audit( 'reception_inquiry_restored', 'inquiries', $id );
 		self::redirect( 'restored', true );
+	}
+
+	public static function handle_delete(): void {
+		self::require_super_admin();
+		$id = isset( $_POST['inquiry_id'] ) ? absint( $_POST['inquiry_id'] ) : 0;
+		check_admin_referer( 'advit_reception_inquiry_delete_' . $id );
+		global $wpdb;
+		$exists = $id > 0 ? $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}advit_reception_inquiries WHERE id = %d AND archived = 1", $id ) ) : false;
+		if ( ! $exists ) {
+			wp_die( esc_html__( 'Only an archived inquiry can be permanently deleted.', 'advit-ems' ), '', array( 'response' => 404 ) );
+		}
+
+		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+			error_log( 'ADVIT could not start a transaction to permanently delete Reception inquiry ' . $id . ': ' . $wpdb->last_error );
+			wp_die( esc_html__( 'The inquiry could not be deleted. Please try again or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+
+		$followups_deleted = $wpdb->delete( $wpdb->prefix . 'advit_reception_followups', array( 'inquiry_id' => $id ), array( '%d' ) );
+		$tasks_deleted = $wpdb->delete( $wpdb->prefix . 'advit_reception_followup_tasks', array( 'inquiry_id' => $id ), array( '%d' ) );
+		$inquiry_deleted = false === $followups_deleted || false === $tasks_deleted
+			? false
+			: $wpdb->delete( $wpdb->prefix . 'advit_reception_inquiries', array( 'id' => $id, 'archived' => 1 ), array( '%d', '%d' ) );
+		if ( false === $inquiry_deleted || 0 === $inquiry_deleted || false === $wpdb->query( 'COMMIT' ) ) {
+			if ( false === $wpdb->query( 'ROLLBACK' ) ) {
+				error_log( 'ADVIT rollback failed while deleting Reception inquiry ' . $id . ': ' . $wpdb->last_error );
+			}
+			error_log( 'ADVIT could not permanently delete Reception inquiry ' . $id . ': ' . $wpdb->last_error );
+			wp_die( esc_html__( 'The inquiry could not be deleted. Please try again or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+
+		advit_audit( 'reception_inquiry_permanently_deleted', 'inquiries', $id );
+		self::redirect( 'deleted', true );
 	}
 
 	private static function get_followups( array $rows ): array {

@@ -11,12 +11,13 @@
 
 	document.querySelectorAll('[data-advit-package-share]').forEach(function (button) {
 		const url = button.getAttribute('data-share-url') || window.location.href;
-		const title = button.getAttribute('data-share-title') || document.title;
 		const actions = button.closest('.advit-package-card-actions');
 		const status = actions ? actions.querySelector('[data-advit-package-share-status]') : null;
+		let statusTimeout;
 
-		const setStatus = function (message, showUrl) {
+		const setStatus = function (message, showUrl, dismissAfterCopy) {
 			if (!status) return;
+			window.clearTimeout(statusTimeout);
 			status.textContent = message;
 			if (showUrl) {
 				status.appendChild(document.createTextNode(' '));
@@ -25,6 +26,11 @@
 				link.textContent = url;
 				link.rel = 'noopener noreferrer';
 				status.appendChild(link);
+			}
+			if (dismissAfterCopy) {
+				statusTimeout = window.setTimeout(function () {
+					status.textContent = '';
+				}, 3000);
 			}
 		};
 
@@ -36,7 +42,7 @@
 			if (navigator.clipboard && window.isSecureContext) {
 				try {
 					navigator.clipboard.writeText(url).then(function () {
-						setStatus(button.getAttribute('data-copy-success') || 'Package link copied.', false);
+						setStatus(button.getAttribute('data-copy-success') || 'Package link copied.', false, true);
 					}).catch(showManualLink);
 				} catch (error) {
 					showManualLink();
@@ -61,7 +67,7 @@
 					input.parentNode.removeChild(input);
 				}
 				if (copied) {
-					setStatus(button.getAttribute('data-copy-success') || 'Package link copied.', false);
+					setStatus(button.getAttribute('data-copy-success') || 'Package link copied.', false, true);
 					return;
 				}
 			}
@@ -70,22 +76,6 @@
 		};
 
 		button.addEventListener('click', function () {
-			if (typeof navigator.share === 'function') {
-				try {
-					const sharing = navigator.share({ title: title, url: url });
-					if (sharing && typeof sharing.then === 'function') {
-						sharing.then(function () {
-							setStatus(button.getAttribute('data-share-success') || 'Sharing options opened.', false);
-						}).catch(function (error) {
-							if (!error || error.name !== 'AbortError') copyUrl();
-						});
-					}
-				} catch (error) {
-					copyUrl();
-				}
-				return;
-			}
-
 			copyUrl();
 		});
 	});

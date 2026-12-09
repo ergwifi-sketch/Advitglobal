@@ -135,17 +135,20 @@ class Advit_Reception_Workspace {
 					<div class="advit-management-actions advit-management-wide"><button class="advit-portal-button" type="submit"><?php echo $editing ? esc_html__( 'Save changes', 'advit-ems' ) : esc_html__( 'Save daily entry', 'advit-ems' ); ?></button><?php if ( $editing ) : ?><a class="advit-management-link" href="<?php echo esc_url( remove_query_arg( array( 'advit_daily_edit', 'advit_daily_notice' ) ) . '#advit-dashboard-daily-register' ); ?>"><?php esc_html_e( 'Cancel edit', 'advit-ems' ); ?></a><?php endif; ?></div>
 				</form>
 			</details>
-			<form class="advit-portal-form advit-management-filter no-print" method="get">
-				<label><?php esc_html_e( 'From date', 'advit-ems' ); ?><input type="date" name="advit_daily_from" value="<?php echo esc_attr( $date_from ); ?>"></label>
-				<label><?php esc_html_e( 'To date', 'advit-ems' ); ?><input type="date" name="advit_daily_to" value="<?php echo esc_attr( $date_to ); ?>"></label>
-				<label><?php esc_html_e( 'Visit type', 'advit-ems' ); ?><select name="advit_daily_type"><option value=""><?php esc_html_e( 'All types', 'advit-ems' ); ?></option><?php foreach ( $entry_types as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>" <?php selected( $type, $key ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
-				<label><?php esc_html_e( 'Outcome', 'advit-ems' ); ?><select name="advit_daily_outcome"><option value=""><?php esc_html_e( 'All outcomes', 'advit-ems' ); ?></option><?php foreach ( $outcomes as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>" <?php selected( $outcome, $key ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
-				<label><?php esc_html_e( 'Search name, phone or course', 'advit-ems' ); ?><input name="advit_daily_search" maxlength="100" value="<?php echo esc_attr( $search ); ?>"></label>
-				<?php if ( $all_dates ) : ?><input type="hidden" name="advit_daily_all" value="1"><?php endif; ?>
-				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Filter register', 'advit-ems' ); ?></button>
-				<?php if ( ! $all_dates ) : ?><a class="advit-management-link" href="<?php echo esc_url( remove_query_arg( array( 'advit_daily_from', 'advit_daily_to', 'advit_daily_all' ) ) . '#advit-dashboard-daily-register' ); ?>"><?php esc_html_e( 'Today', 'advit-ems' ); ?></a><?php endif; ?>
-				<?php if ( $date_from || $date_to ) : ?><a class="advit-management-link" href="<?php echo esc_url( add_query_arg( 'advit_daily_all', '1', remove_query_arg( array( 'advit_daily_from', 'advit_daily_to' ) ) ) . '#advit-dashboard-daily-register' ); ?>"><?php esc_html_e( 'All dates', 'advit-ems' ); ?></a><?php endif; ?>
-			</form>
+			<details class="advit-daily-filter-disclosure no-print" open>
+				<summary><?php esc_html_e( 'Filter daily register', 'advit-ems' ); ?></summary>
+				<form class="advit-portal-form advit-management-filter no-print" method="get">
+					<label><?php esc_html_e( 'From date', 'advit-ems' ); ?><input type="date" name="advit_daily_from" value="<?php echo esc_attr( $date_from ); ?>"></label>
+					<label><?php esc_html_e( 'To date', 'advit-ems' ); ?><input type="date" name="advit_daily_to" value="<?php echo esc_attr( $date_to ); ?>"></label>
+					<label><?php esc_html_e( 'Visit type', 'advit-ems' ); ?><select name="advit_daily_type"><option value=""><?php esc_html_e( 'All types', 'advit-ems' ); ?></option><?php foreach ( $entry_types as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>" <?php selected( $type, $key ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+					<label><?php esc_html_e( 'Outcome', 'advit-ems' ); ?><select name="advit_daily_outcome"><option value=""><?php esc_html_e( 'All outcomes', 'advit-ems' ); ?></option><?php foreach ( $outcomes as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>" <?php selected( $outcome, $key ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+					<label><?php esc_html_e( 'Search name, phone or course', 'advit-ems' ); ?><input name="advit_daily_search" maxlength="100" value="<?php echo esc_attr( $search ); ?>"></label>
+					<?php if ( $all_dates ) : ?><input type="hidden" name="advit_daily_all" value="1"><?php endif; ?>
+					<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Filter register', 'advit-ems' ); ?></button>
+					<?php if ( ! $all_dates ) : ?><a class="advit-management-link" href="<?php echo esc_url( remove_query_arg( array( 'advit_daily_from', 'advit_daily_to', 'advit_daily_all' ) ) . '#advit-dashboard-daily-register' ); ?>"><?php esc_html_e( 'Today', 'advit-ems' ); ?></a><?php endif; ?>
+					<?php if ( $date_from || $date_to ) : ?><a class="advit-management-link" href="<?php echo esc_url( add_query_arg( 'advit_daily_all', '1', remove_query_arg( array( 'advit_daily_from', 'advit_daily_to' ) ) ) . '#advit-dashboard-daily-register' ); ?>"><?php esc_html_e( 'All dates', 'advit-ems' ); ?></a><?php endif; ?>
+				</form>
+			</details>
 			<div class="advit-portal-table-wrap advit-management-table-wrap">
 				<table class="advit-portal-table advit-management-table">
 					<thead><tr><th><?php esc_html_e( 'Date / person', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Type / contact', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Course / purpose', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Outcome / remarks', 'advit-ems' ); ?></th><th class="no-print"><?php esc_html_e( 'Action', 'advit-ems' ); ?></th></tr></thead>

@@ -171,8 +171,36 @@
 			}
 		}
 	};
+	const setDashboardNavigationActive = function (navigation, hash) {
+		if (!navigation) return;
+		const items = Array.from(navigation.querySelectorAll('a, button'));
+		let activeItem = null;
+		if ('#advit-dashboard-password' === hash) {
+			activeItem = navigation.querySelector('[data-advit-dashboard-password-toggle]');
+		} else if (hash) {
+			activeItem = items.find(function (item) {
+				if (!(item instanceof HTMLAnchorElement)) return false;
+				try {
+					return new URL(item.href, window.location.href).hash === hash;
+				} catch (error) {
+					return false;
+				}
+			}) || null;
+		}
+		if (!activeItem) activeItem = items.find(function (item) { return item instanceof HTMLAnchorElement; }) || null;
+		items.forEach(function (item) {
+			item.classList.remove('is-active');
+			item.removeAttribute('aria-current');
+		});
+		if (activeItem) {
+			activeItem.classList.add('is-active');
+			activeItem.setAttribute('aria-current', 'location');
+		}
+	};
 
 	document.querySelectorAll('.advit-portal-dashboard .advit-dashboard-main').forEach(function (dashboard) {
+		const dashboardShell = dashboard.closest('.advit-dashboard-shell');
+		const dashboardNavigation = dashboardShell && dashboardShell.querySelector('.advit-dashboard-nav');
 		const savedState = readDashboardScrollState();
 		if (savedState) {
 			clearDashboardScrollState();
@@ -384,6 +412,14 @@
 		const openHashTarget = function (target, shouldScroll) {
 			if (!target) return;
 			expandDashboardTarget(target, dashboard);
+			dashboard.querySelectorAll('.advit-dashboard-nav-target').forEach(function (item) {
+				item.classList.remove('advit-dashboard-nav-target');
+			});
+			const selectedSection = target === dashboard
+				? dashboard.querySelector('.advit-portal-head')
+				: target.closest('.advit-portal-card, .advit-management-panel, .advit-crm-card, .advit-dashboard-guide, .advit-teacher-dashboard') || target;
+			if (selectedSection && dashboard.contains(selectedSection)) selectedSection.classList.add('advit-dashboard-nav-target');
+			setDashboardNavigationActive(dashboardNavigation, window.location.hash);
 
 			if (shouldScroll) {
 				window.requestAnimationFrame(function () {
@@ -396,6 +432,10 @@
 		};
 
 		const revealCurrentHash = function (shouldScroll) {
+			setDashboardNavigationActive(dashboardNavigation, window.location.hash);
+			dashboard.querySelectorAll('.advit-dashboard-nav-target').forEach(function (item) {
+				item.classList.remove('advit-dashboard-nav-target');
+			});
 			if (!window.location.hash) return;
 			let target;
 			try {
@@ -406,7 +446,7 @@
 			if (target && dashboard.contains(target)) openHashTarget(target, shouldScroll);
 		};
 
-		dashboard.addEventListener('click', function (event) {
+		if (dashboardShell) dashboardShell.addEventListener('click', function (event) {
 			const link = event.target instanceof Element ? event.target.closest('a[href*="#"]') : null;
 			if (
 				!link
@@ -444,6 +484,16 @@
 			event.preventDefault();
 			if (window.location.hash !== destination.hash) {
 				window.history.pushState(null, '', destination.hash);
+			}
+			const passwordPanel = dashboard.querySelector('[data-advit-password-panel]');
+			const passwordToggle = dashboardShell.querySelector('[data-advit-dashboard-password-toggle]');
+			if (passwordPanel && !passwordPanel.hidden) {
+				passwordPanel.hidden = true;
+				if (passwordToggle) {
+					passwordToggle.setAttribute('aria-expanded', 'false');
+					const icon = passwordToggle.querySelector('[data-advit-toggle-icon]');
+					if (icon) icon.textContent = '+';
+				}
 			}
 			openHashTarget(target, true);
 		});
@@ -492,30 +542,25 @@
 			passwordPanel.hidden = !isOpen;
 			passwordToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
 			if (toggleIcon) toggleIcon.textContent = isOpen ? '-' : '+';
-			document.querySelectorAll('.advit-dashboard-nav .is-active').forEach(function (item) {
-				item.classList.remove('is-active');
-			});
 			if (isOpen) {
-				passwordToggle.classList.add('is-active');
+				setDashboardNavigationActive(passwordToggle.closest('.advit-dashboard-nav'), '#advit-dashboard-password');
+				passwordPanel.classList.add('advit-dashboard-nav-target');
+				window.requestAnimationFrame(function () {
+					passwordPanel.scrollIntoView({
+						block: 'start',
+						behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+					});
+				});
 			} else {
-				const overviewLink = document.querySelector('.advit-dashboard-nav a[href="#advit-dashboard-overview"]');
-				if (overviewLink) overviewLink.classList.add('is-active');
+				passwordPanel.classList.remove('advit-dashboard-nav-target');
+				setDashboardNavigationActive(passwordToggle.closest('.advit-dashboard-nav'), '');
 			}
 		};
 
 		setPasswordPanelOpen(!passwordPanel.hidden);
+		setDashboardNavigationActive(passwordToggle.closest('.advit-dashboard-nav'), window.location.hash);
 		passwordToggle.addEventListener('click', function () {
 			setPasswordPanelOpen(passwordPanel.hidden);
-		});
-
-		document.querySelectorAll('.advit-dashboard-nav a').forEach(function (link) {
-			link.addEventListener('click', function () {
-				setPasswordPanelOpen(false);
-				document.querySelectorAll('.advit-dashboard-nav .is-active').forEach(function (item) {
-					item.classList.remove('is-active');
-				});
-				link.classList.add('is-active');
-			});
 		});
 	}
 

@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.67]
+### Fixed
+- Copy course-package links directly, dismiss the confirmation automatically, and route PTE shares to the matching package card.
+
 ## [1.9.66]
 ### Fixed
 - Include each shared course package's featured image in its social preview metadata.
