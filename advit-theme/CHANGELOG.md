@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.69]
+### Changed
+- Rebuild the theme package with the revised ADVIT website and plugin integration.
+
 ## [1.9.68]
 ### Fixed
 - Route PTE shares to the matching package card and dismiss copy/share confirmations automatically.

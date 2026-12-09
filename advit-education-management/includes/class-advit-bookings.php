@@ -24,6 +24,7 @@ class Advit_Bookings {
 		add_action( 'admin_post_advit_submit_booking_request', array( __CLASS__, 'handle_submission' ) );
 		add_action( 'admin_post_advit_save_booking_settings', array( __CLASS__, 'handle_save_settings' ) );
 		add_action( 'admin_post_advit_review_booking_request', array( __CLASS__, 'handle_review' ) );
+		add_action( 'admin_post_advit_export_frontdesk_bookings', array( __CLASS__, 'handle_export_frontdesk_bookings' ) );
 	}
 
 	public static function render_form( array $atts = array() ): string {
@@ -177,6 +178,13 @@ class Advit_Bookings {
 		<section class="advit-portal-card" id="advit-dashboard-public-bookings">
 			<h2><?php esc_html_e( 'Public appointment & exam-date requests', 'advit-ems' ); ?></h2>
 			<p><?php echo esc_html( sprintf( __( '%d requests awaiting staff review', 'advit-ems' ), (int) $pending_count ) ); ?></p>
+			<form class="advit-portal-form advit-management-filter no-print" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'advit_export_frontdesk_bookings' ); ?>
+				<input type="hidden" name="action" value="advit_export_frontdesk_bookings">
+				<label><?php esc_html_e( 'From date', 'advit-ems' ); ?><input type="date" name="export_from"></label>
+				<label><?php esc_html_e( 'To date', 'advit-ems' ); ?><input type="date" name="export_to"></label>
+				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Export bookings CSV', 'advit-ems' ); ?></button>
+			</form>
 			<?php if ( empty( $requests ) ) : ?>
 				<p><?php esc_html_e( 'No public appointment or exam-date requests have been received yet.', 'advit-ems' ); ?></p>
 			<?php else : ?>
@@ -542,6 +550,67 @@ class Advit_Bookings {
 		$source['services'] = $services;
 		update_option( self::SETTINGS_OPTION, $source, false );
 		wp_safe_redirect( add_query_arg( 'booking_reviewed', 'saved', admin_url( 'admin.php?page=advit-booking-requests' ) ) );
+		exit;
+	}
+
+	public static function handle_export_frontdesk_bookings(): void {
+		if ( ! self::can_manage() ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'advit_export_frontdesk_bookings' );
+		global $wpdb;
+		$from = isset( $_POST['export_from'] ) && is_string( $_POST['export_from'] ) ? sanitize_text_field( wp_unslash( $_POST['export_from'] ) ) : '';
+		$to = isset( $_POST['export_to'] ) && is_string( $_POST['export_to'] ) ? sanitize_text_field( $_POST['export_to'] ) : '';
+		$valid_from = self::valid_date( $from );
+		$valid_to = self::valid_date( $to );
+		$where = '1 = 1';
+		$params = array();
+		if ( $valid_from ) {
+			$where .= ' AND visit_date >= %s';
+			$params[] = $from;
+		}
+		if ( $valid_to ) {
+			$where .= ' AND visit_date <= %s';
+			$params[] = $to;
+		}
+		$sql = "SELECT v.*, s.full_name AS student_name, s.student_code
+			FROM {$wpdb->prefix}advit_frontdesk_visits v
+			LEFT JOIN {$wpdb->prefix}advit_students s ON s.id = v.student_id
+			WHERE {$where}
+			ORDER BY v.visit_date DESC, v.visit_time DESC";
+		$rows = $params ? $wpdb->get_results( $wpdb->prepare( $sql, $params ) ) : $wpdb->get_results( $sql );
+		if ( ! is_array( $rows ) ) {
+			wp_die( esc_html__( 'The booking export could not be prepared.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="advit-bookings-' . current_time( 'Y-m-d' ) . '.csv"' );
+		header( 'X-Content-Type-Options: nosniff' );
+		$output = fopen( 'php://output', 'w' );
+		if ( false === $output ) {
+			wp_die( esc_html__( 'The booking CSV could not be downloaded.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		echo "\xEF\xBB\xBF";
+		fputcsv( $output, array( 'Date', 'Time', 'Source', 'Visitor', 'Phone', 'Email', 'Purpose', 'Status', 'Fee NPR', 'Payment status', 'Payment method', 'Payment reference', 'Linked student', 'Student code' ) );
+		foreach ( $rows as $row ) {
+			fputcsv( $output, array(
+				$row->visit_date,
+				substr( (string) $row->visit_time, 0, 5 ),
+				$row->booking_source,
+				$row->full_name,
+				$row->phone,
+				$row->email,
+				$row->purpose,
+				$row->status,
+				$row->amount_due,
+				$row->payment_status,
+				$row->payment_method,
+				$row->payment_reference,
+				$row->student_name ?: '',
+				$row->student_code ?: '',
+			) );
+		}
+		fclose( $output );
 		exit;
 	}
 
@@ -919,6 +988,14 @@ class Advit_Bookings {
 	private static function post_string( string $key ): string {
 		$value = $_POST[ $key ] ?? '';
 		return is_string( $value ) ? sanitize_text_field( wp_unslash( $value ) ) : '';
+	}
+
+	private static function valid_date( string $date ): bool {
+		if ( '' === $date ) {
+			return false;
+		}
+		$parsed = DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
+		return $parsed instanceof DateTimeImmutable && $parsed->format( 'Y-m-d' ) === $date;
 	}
 
 	private static function can_manage(): bool {

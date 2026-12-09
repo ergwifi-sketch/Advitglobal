@@ -1529,16 +1529,17 @@ class Advit_Portals {
 	private static function frontdesk_visits( bool $can_add ): void {
 		global $wpdb;
 		$today = current_time( 'Y-m-d' );
-		$visits = $wpdb->get_results( $wpdb->prepare( "SELECT visit_time, full_name, phone, purpose, status FROM {$wpdb->prefix}advit_frontdesk_visits WHERE visit_date = %s ORDER BY visit_time ASC LIMIT 40", $today ) );
+		$visits = $wpdb->get_results( $wpdb->prepare( "SELECT visit_time, full_name, phone, purpose, status, booking_source, amount_due, payment_status, payment_method, payment_reference FROM {$wpdb->prefix}advit_frontdesk_visits WHERE visit_date = %s ORDER BY visit_time ASC LIMIT 40", $today ) );
+		$students = $can_add ? $wpdb->get_results( "SELECT id, student_code, full_name FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND status = 'active' ORDER BY full_name ASC LIMIT 300" ) : array();
 		?>
 		<div class="advit-portal-card">
 			<h2><?php esc_html_e( 'Front desk — today’s expected visits', 'advit-ems' ); ?></h2>
 			<?php if ( empty( $visits ) ) : ?>
 				<p><?php esc_html_e( 'No visits are scheduled for today.', 'advit-ems' ); ?></p>
 			<?php else : ?>
-				<div class="advit-portal-table-wrap"><table class="advit-portal-table"><thead><tr><th><?php esc_html_e( 'Time', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Visitor', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Phone', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Purpose', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th></tr></thead><tbody>
+				<div class="advit-portal-table-wrap"><table class="advit-portal-table"><thead><tr><th><?php esc_html_e( 'Time', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Visitor', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Phone', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Purpose', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Fee / payment', 'advit-ems' ); ?></th></tr></thead><tbody>
 				<?php foreach ( $visits as $visit ) : ?>
-					<tr><td><?php echo esc_html( self::format_time( (string) $visit->visit_time ) ); ?></td><td><?php echo esc_html( (string) $visit->full_name ); ?></td><td><?php echo esc_html( (string) $visit->phone ); ?></td><td><?php echo esc_html( (string) $visit->purpose ); ?></td><td><?php echo esc_html( ucfirst( (string) $visit->status ) ); ?></td></tr>
+					<tr><td><?php echo esc_html( self::format_time( (string) $visit->visit_time ) ); ?></td><td><?php echo esc_html( (string) $visit->full_name ); ?></td><td><?php echo esc_html( (string) $visit->phone ); ?></td><td><?php echo esc_html( (string) $visit->purpose ); ?></td><td><?php echo esc_html( ucfirst( (string) $visit->status ) ); ?></td><td><?php echo esc_html( 'NPR ' . number_format_i18n( (float) $visit->amount_due, 2 ) ); ?><br><?php echo esc_html( ucfirst( str_replace( '_', ' ', (string) $visit->payment_status ) ) ); ?><?php if ( '' !== (string) $visit->payment_method ) : ?><br><small><?php echo esc_html( Advit_Payments::METHODS[ $visit->payment_method ] ?? ucfirst( str_replace( '_', ' ', (string) $visit->payment_method ) ) ); ?></small><?php endif; ?><?php if ( '' !== (string) $visit->payment_reference ) : ?><br><small><?php echo esc_html( (string) $visit->payment_reference ); ?></small><?php endif; ?></td></tr>
 				<?php endforeach; ?>
 				</tbody></table></div>
 			<?php endif; ?>
@@ -1549,9 +1550,15 @@ class Advit_Portals {
 					<?php wp_nonce_field( 'advit_portal_add_visit' ); ?><input type="hidden" name="action" value="advit_portal_add_visit">
 					<label><?php esc_html_e( 'Visitor name', 'advit-ems' ); ?><input name="full_name" maxlength="160" required></label>
 					<label><?php esc_html_e( 'Phone', 'advit-ems' ); ?><input name="phone" maxlength="40"></label>
+					<label><?php esc_html_e( 'Email (optional)', 'advit-ems' ); ?><input type="email" name="email" maxlength="160"></label>
 					<label><?php esc_html_e( 'Visit date', 'advit-ems' ); ?><input type="date" name="visit_date" value="<?php echo esc_attr( $today ); ?>" required></label>
 					<label><?php esc_html_e( 'Visit time', 'advit-ems' ); ?><input type="time" name="visit_time" required></label>
 					<label><?php esc_html_e( 'Purpose', 'advit-ems' ); ?><input name="purpose" maxlength="160" placeholder="<?php esc_attr_e( 'Admission, consultation, fee enquiry…', 'advit-ems' ); ?>"></label>
+					<label><?php esc_html_e( 'Linked student (optional)', 'advit-ems' ); ?><select name="student_id"><option value="0"><?php esc_html_e( 'No student linked', 'advit-ems' ); ?></option><?php foreach ( $students as $student ) : ?><option value="<?php echo esc_attr( (string) $student->id ); ?>"><?php echo esc_html( $student->student_code . ' — ' . $student->full_name ); ?></option><?php endforeach; ?></select></label>
+					<label><?php esc_html_e( 'Fee received (NPR)', 'advit-ems' ); ?><input type="number" name="amount_due" min="0" step="0.01" value="0"></label>
+					<label><?php esc_html_e( 'Payment status', 'advit-ems' ); ?><select name="payment_status"><option value="pending"><?php esc_html_e( 'Not paid / pending', 'advit-ems' ); ?></option><option value="paid"><?php esc_html_e( 'Paid and verified', 'advit-ems' ); ?></option></select></label>
+					<label><?php esc_html_e( 'Payment method', 'advit-ems' ); ?><select name="payment_method"><option value=""><?php esc_html_e( 'Not specified', 'advit-ems' ); ?></option><?php foreach ( Advit_Payments::METHODS as $method => $label ) : ?><option value="<?php echo esc_attr( $method ); ?>"><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+					<label><?php esc_html_e( 'Transaction / receipt reference', 'advit-ems' ); ?><input name="payment_reference" maxlength="120"></label>
 					<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Save visit', 'advit-ems' ); ?></button>
 				</form>
 			</div>
@@ -2296,16 +2303,39 @@ class Advit_Portals {
 		Advit_Roles::require_capability( 'inquiries', 'add' );
 		check_admin_referer( 'advit_portal_add_visit' );
 		global $wpdb;
-
 		$name = sanitize_text_field( wp_unslash( $_POST['full_name'] ?? '' ) );
 		$phone = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+		$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
 		$date = sanitize_text_field( wp_unslash( $_POST['visit_date'] ?? '' ) );
 		$time = sanitize_text_field( wp_unslash( $_POST['visit_time'] ?? '' ) );
 		$purpose = sanitize_text_field( wp_unslash( $_POST['purpose'] ?? '' ) );
+		$student_id = absint( $_POST['student_id'] ?? 0 );
+		$amount_due = round( (float) ( $_POST['amount_due'] ?? 0 ), 2 );
+		$payment_status = sanitize_key( wp_unslash( $_POST['payment_status'] ?? 'pending' ) );
+		$payment_method = sanitize_key( wp_unslash( $_POST['payment_method'] ?? '' ) );
+		$payment_reference = mb_substr( sanitize_text_field( wp_unslash( $_POST['payment_reference'] ?? '' ) ), 0, 120 );
 		$parsed_date = DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
 		$parsed_time = DateTimeImmutable::createFromFormat( '!H:i', $time );
 		if ( '' === $name || ! $parsed_date || $parsed_date->format( 'Y-m-d' ) !== $date || ! $parsed_time || $parsed_time->format( 'H:i' ) !== $time ) {
 			wp_die( esc_html__( 'Enter a visitor name and a valid visit date and time.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( '' !== $email && ! is_email( $email ) ) {
+			wp_die( esc_html__( 'Enter a valid visitor email address.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( $amount_due < 0 || ! in_array( $payment_status, array( 'pending', 'paid' ), true ) ) {
+			wp_die( esc_html__( 'Enter a valid payment amount and status.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( 'paid' === $payment_status && $amount_due <= 0 ) {
+			wp_die( esc_html__( 'A paid visit must have an amount greater than zero.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( 'paid' === $payment_status && '' !== $payment_method && ! array_key_exists( $payment_method, Advit_Payments::METHODS ) ) {
+			wp_die( esc_html__( 'Choose a valid payment method.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( $student_id > 0 ) {
+			$student_exists = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}advit_students WHERE id = %d AND archived = 0", $student_id ) );
+			if ( 1 !== $student_exists ) {
+				wp_die( esc_html__( 'The selected student is no longer available.', 'advit-ems' ), '', array( 'response' => 400 ) );
+			}
 		}
 
 		$inserted = $wpdb->insert(
@@ -2315,8 +2345,17 @@ class Advit_Portals {
 				'visit_time' => $time . ':00',
 				'full_name' => $name,
 				'phone' => $phone,
+				'email' => $email,
 				'purpose' => $purpose,
 				'status' => 'scheduled',
+				'booking_source' => 'staff',
+				'amount_due' => number_format( $amount_due, 2, '.', '' ),
+				'payment_status' => $payment_status,
+				'payment_reference' => $payment_reference,
+				'payment_method' => $payment_method,
+				'student_id' => $student_id,
+				'payment_verified_at' => 'paid' === $payment_status ? current_time( 'mysql' ) : null,
+				'payment_verified_by' => 'paid' === $payment_status ? get_current_user_id() : 0,
 				'created_by' => get_current_user_id(),
 				'created_at' => current_time( 'mysql' ),
 			)
@@ -2324,7 +2363,22 @@ class Advit_Portals {
 		if ( false === $inserted ) {
 			wp_die( esc_html__( 'Unable to save the visit. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
-		advit_audit( 'frontdesk_visit_scheduled', 'inquiries', (int) $wpdb->insert_id, array( 'visit_date' => $date, 'visit_time' => $time ) );
+		$visit_id = (int) $wpdb->insert_id;
+		$ledger_error = '';
+		if ( 'paid' === $payment_status && $student_id > 0 ) {
+			$method = '' !== $payment_method ? $payment_method : 'cash';
+			$ledger_note = '' !== $payment_reference
+				? sprintf( 'Front-desk booking #%d — %s', $visit_id, $payment_reference )
+				: sprintf( 'Front-desk booking #%d', $visit_id );
+			$ledger_result = Advit_Payments::add_payment( $student_id, $amount_due, $method, $ledger_note, $date );
+			if ( is_wp_error( $ledger_result ) ) {
+				$ledger_error = $ledger_result->get_error_message();
+				error_log( 'ADVIT manual booking payment could not be linked to the student ledger: ' . $ledger_error );
+			} else {
+				advit_audit( 'frontdesk_booking_payment_ledger_linked', 'payments', (int) $ledger_result, array( 'visit_id' => $visit_id, 'student_id' => $student_id, 'amount' => $amount_due ) );
+			}
+		}
+		advit_audit( 'frontdesk_visit_scheduled', 'inquiries', $visit_id, array( 'visit_date' => $date, 'visit_time' => $time, 'payment_status' => $payment_status, 'amount_due' => $amount_due, 'student_id' => $student_id, 'ledger_linked' => '' === $ledger_error ) );
 		wp_safe_redirect( wp_get_referer() ?: home_url( '/' ) );
 		exit;
 	}

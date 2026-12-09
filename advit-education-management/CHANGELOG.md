@@ -1,5 +1,14 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.89]
+### Added
+- Add shared/unassigned Reception inquiries with claim and reassignment workflows for Reception and Super Admin accounts.
+- Add Reception inquiry CSV export and receptionist-wise ownership visibility.
+- Add manual front-desk payment fields, student ledger linking, and CSV booking export.
+- Link verified website booking payments to matching active student ledgers automatically.
+### Changed
+- Separate inquiry creation ownership from current assignment ownership.
+
 ## [1.9.88]
 ### Added
 - Allow Super Admins to permanently delete archived Reception inquiries together with their dated notes and scheduled follow-up tasks.

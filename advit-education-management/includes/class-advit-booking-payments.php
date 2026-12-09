@@ -312,6 +312,32 @@ class Advit_Booking_Payments {
 		}
 		advit_audit( 'booking_payment_' . $decision, 'bookings', $booking_id, array( 'type' => $type ) );
 		if ( 'verify' === $decision ) {
+			global $wpdb;
+			$student = null;
+			if ( is_email( (string) ( $booking->email ?? '' ) ) ) {
+				$student = $wpdb->get_row(
+					$wpdb->prepare(
+						"SELECT id, full_name FROM {$wpdb->prefix}advit_students WHERE email = %s AND archived = 0 AND status = 'active' ORDER BY id ASC LIMIT 1",
+						strtolower( sanitize_email( (string) $booking->email ) )
+					)
+				);
+			}
+			if ( $student ) {
+				$ledger_note = sprintf( 'Booking payment #%d — %s', $booking_id, (string) ( $booking->payment_reference ?? '' ) );
+				$ledger_result = Advit_Payments::add_payment(
+					(int) $student->id,
+					(float) $booking->amount_due,
+					'qr_payment',
+					$ledger_note,
+					current_time( 'Y-m-d' )
+				);
+				if ( is_wp_error( $ledger_result ) ) {
+					error_log( 'ADVIT booking payment could not be linked to student ledger #' . (int) $student->id . ': ' . $ledger_result->get_error_message() );
+					advit_audit( 'booking_payment_ledger_failed', 'payments', $booking_id, array( 'type' => $type, 'student_id' => (int) $student->id, 'error' => $ledger_result->get_error_message() ) );
+				} else {
+					advit_audit( 'booking_payment_ledger_linked', 'payments', (int) $ledger_result, array( 'type' => $type, 'booking_id' => $booking_id, 'student_id' => (int) $student->id ) );
+				}
+			}
 			self::send_confirmation_email( $type, $booking_id );
 			self::notify_linked_student( $booking );
 		} elseif ( '' !== (string) $booking->payment_token_hash ) {

@@ -158,6 +158,7 @@ class Advit_Install {
 			inquiry_date date NOT NULL,
 			status varchar(32) NOT NULL DEFAULT 'new',
 			archived tinyint(1) NOT NULL DEFAULT 0,
+			assigned_to bigint(20) unsigned NOT NULL DEFAULT 0,
 			created_by bigint(20) unsigned NOT NULL,
 			updated_by bigint(20) unsigned NOT NULL,
 			created_at datetime NOT NULL,
@@ -165,6 +166,7 @@ class Advit_Install {
 			PRIMARY KEY (id),
 			KEY inquiry_date (inquiry_date),
 			KEY archived_status (archived,status),
+			KEY assigned_status (assigned_to,archived,status),
 			KEY phone (phone)
 		) {$charset_collate};";
 
@@ -602,6 +604,8 @@ class Advit_Install {
 			amount_due decimal(12,2) NOT NULL DEFAULT 0.00,
 			payment_status varchar(20) NOT NULL DEFAULT 'pending',
 			payment_reference varchar(120) NOT NULL DEFAULT '',
+			payment_method varchar(32) NOT NULL DEFAULT '',
+			student_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			payment_token_hash char(64) NOT NULL DEFAULT '',
 			payment_token_expires_at datetime DEFAULT NULL,
 			payment_submitted_at datetime DEFAULT NULL,

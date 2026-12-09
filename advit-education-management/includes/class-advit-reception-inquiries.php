@@ -15,6 +15,9 @@ class Advit_Reception_Inquiries {
 
 	public static function init(): void {
 		add_action( 'admin_post_advit_reception_inquiry_save', array( __CLASS__, 'handle_save' ) );
+		add_action( 'admin_post_advit_reception_inquiry_claim', array( __CLASS__, 'handle_claim' ) );
+		add_action( 'admin_post_advit_reception_inquiry_assign', array( __CLASS__, 'handle_assign' ) );
+		add_action( 'admin_post_advit_reception_inquiry_export', array( __CLASS__, 'handle_export_inquiries' ) );
 		add_action( 'admin_post_advit_reception_inquiry_followup', array( __CLASS__, 'handle_followup' ) );
 		add_action( 'admin_post_advit_reception_followup_schedule', array( __CLASS__, 'handle_schedule_followup' ) );
 		add_action( 'admin_post_advit_reception_followup_export', array( __CLASS__, 'handle_export_followups' ) );
@@ -118,6 +121,14 @@ class Advit_Reception_Inquiries {
 		global $wpdb;
 		$super_admin = self::is_super_admin();
 		$view_archived = $super_admin && isset( $_GET['advit_inquiry_view'] ) && is_string( $_GET['advit_inquiry_view'] ) && 'archived' === sanitize_key( wp_unslash( $_GET['advit_inquiry_view'] ) );
+		$inquiry_scope = isset( $_GET['advit_inquiry_scope'] ) && is_string( $_GET['advit_inquiry_scope'] ) ? sanitize_key( wp_unslash( $_GET['advit_inquiry_scope'] ) ) : ( $super_admin ? 'all' : 'shared' );
+		if ( ! in_array( $inquiry_scope, array( 'shared', 'mine', 'all' ), true ) ) {
+			$inquiry_scope = $super_admin ? 'all' : 'shared';
+		}
+		if ( ! $super_admin && 'all' === $inquiry_scope ) {
+			$inquiry_scope = 'mine';
+		}
+		$reception_users = get_users( array( 'role' => 'advit_receptionist', 'orderby' => 'display_name', 'order' => 'ASC' ) );
 		$date_from = self::query_date( 'advit_inquiry_from' );
 		$date_to = self::query_date( 'advit_inquiry_to' );
 		$search = isset( $_GET['advit_inquiry_search'] ) && is_string( $_GET['advit_inquiry_search'] ) ? sanitize_text_field( wp_unslash( $_GET['advit_inquiry_search'] ) ) : '';
@@ -125,10 +136,20 @@ class Advit_Reception_Inquiries {
 		$editing = null;
 		if ( $edit_id > 0 && ! $view_archived ) {
 			$editing = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}advit_reception_inquiries WHERE id = %d AND archived = 0", $edit_id ) );
+			if ( $editing && ! $super_admin && 0 !== (int) $editing->assigned_to && (int) $editing->assigned_to !== get_current_user_id() ) {
+				$editing = null;
+			}
 		}
 
 		$where = array( 'archived = %d' );
 		$params = array( $view_archived ? 1 : 0 );
+		if ( 'shared' === $inquiry_scope ) {
+			$where[] = 'assigned_to = %d';
+			$params[] = 0;
+		} elseif ( 'mine' === $inquiry_scope ) {
+			$where[] = 'assigned_to = %d';
+			$params[] = get_current_user_id();
+		}
 		if ( '' !== $date_from ) {
 			$where[] = 'inquiry_date >= %s';
 			$params[] = $date_from;
@@ -195,7 +216,7 @@ class Advit_Reception_Inquiries {
 				<?php endif; ?>
 			</div>
 			<p><?php esc_html_e( 'Website requests are added automatically. Track student contact details, course interest and date-wise follow-up notes here.', 'advit-ems' ); ?></p>
-			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Inquiry updated successfully.', 'advit-ems' ); ?></div><?php elseif ( 'created' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'New student inquiry added successfully.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $notice ) : ?><div class="advit-management-notice is-warning" role="alert"><?php esc_html_e( 'The inquiry was saved, but Super Admin could not be notified. Check that a Super Admin account is active and try again.', 'advit-ems' ); ?></div><?php elseif ( 'followup' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Daily follow-up note added.', 'advit-ems' ); ?></div><?php elseif ( 'scheduled' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up added to the schedule.', 'advit-ems' ); ?></div><?php elseif ( 'completed' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up marked complete.', 'advit-ems' ); ?></div><?php elseif ( 'archived' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry archived. Super Admin can restore it later.', 'advit-ems' ); ?></div><?php elseif ( 'restored' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry restored to the active list.', 'advit-ems' ); ?></div><?php elseif ( 'deleted' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry and its follow-up notes and scheduled tasks were permanently deleted.', 'advit-ems' ); ?></div><?php endif; ?>
+			<?php if ( 'saved' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Inquiry updated successfully.', 'advit-ems' ); ?></div><?php elseif ( 'created' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'New student inquiry added successfully.', 'advit-ems' ); ?></div><?php elseif ( 'claimed' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Inquiry assigned to you successfully.', 'advit-ems' ); ?></div><?php elseif ( 'assigned' === $notice ) : ?><div class="advit-management-notice is-success" role="status"><?php esc_html_e( 'Inquiry reassigned successfully.', 'advit-ems' ); ?></div><?php elseif ( 'notification_failed' === $notice ) : ?><div class="advit-management-notice is-warning" role="alert"><?php esc_html_e( 'The inquiry was saved, but Super Admin could not be notified. Check that a Super Admin account is active and try again.', 'advit-ems' ); ?></div><?php elseif ( 'followup' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Daily follow-up note added.', 'advit-ems' ); ?></div><?php elseif ( 'scheduled' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up added to the schedule.', 'advit-ems' ); ?></div><?php elseif ( 'completed' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Follow-up marked complete.', 'advit-ems' ); ?></div><?php elseif ( 'archived' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry archived. Super Admin can restore it later.', 'advit-ems' ); ?></div><?php elseif ( 'restored' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry restored to the active list.', 'advit-ems' ); ?></div><?php elseif ( 'deleted' === $notice ) : ?><div class="advit-management-notice is-success"><?php esc_html_e( 'Inquiry and its follow-up notes and scheduled tasks were permanently deleted.', 'advit-ems' ); ?></div><?php endif; ?>
 
 			<?php if ( ! $view_archived ) : ?>
 				<details class="advit-management-form advit-inquiry-quick-add" <?php echo $editing ? 'open' : ''; ?>>
@@ -223,12 +244,30 @@ class Advit_Reception_Inquiries {
 				?>
 			<?php endif; ?>
 
+			<nav class="advit-management-actions no-print" aria-label="<?php esc_attr_e( 'Inquiry ownership views', 'advit-ems' ); ?>">
+				<a class="advit-management-link" href="<?php echo esc_url( add_query_arg( 'advit_inquiry_scope', 'shared', remove_query_arg( 'advit_inquiry_edit' ) ) ); ?>#advit-dashboard-inquiries"><?php esc_html_e( 'Shared / unassigned', 'advit-ems' ); ?></a>
+				<a class="advit-management-link" href="<?php echo esc_url( add_query_arg( 'advit_inquiry_scope', 'mine', remove_query_arg( 'advit_inquiry_edit' ) ) ); ?>#advit-dashboard-inquiries"><?php esc_html_e( 'Assigned to me', 'advit-ems' ); ?></a>
+				<?php if ( $super_admin ) : ?>
+					<a class="advit-management-link" href="<?php echo esc_url( add_query_arg( 'advit_inquiry_scope', 'all', remove_query_arg( 'advit_inquiry_edit' ) ) ); ?>#advit-dashboard-inquiries"><?php esc_html_e( 'All reception inquiries', 'advit-ems' ); ?></a>
+				<?php endif; ?>
+			</nav>
+
 			<form class="advit-portal-form advit-management-filter" method="get">
 				<label><?php esc_html_e( 'From date', 'advit-ems' ); ?><input type="date" name="advit_inquiry_from" value="<?php echo esc_attr( $date_from ); ?>"></label>
 				<label><?php esc_html_e( 'To date', 'advit-ems' ); ?><input type="date" name="advit_inquiry_to" value="<?php echo esc_attr( $date_to ); ?>"></label>
 				<label><?php esc_html_e( 'Search name, phone or email', 'advit-ems' ); ?><input name="advit_inquiry_search" value="<?php echo esc_attr( $search ); ?>"></label>
 				<?php if ( $view_archived ) : ?><input type="hidden" name="advit_inquiry_view" value="archived"><?php endif; ?>
+				<input type="hidden" name="advit_inquiry_scope" value="<?php echo esc_attr( $inquiry_scope ); ?>">
 				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Filter inquiries', 'advit-ems' ); ?></button>
+			</form>
+			<form class="no-print" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'advit_reception_inquiry_export' ); ?>
+				<input type="hidden" name="action" value="advit_reception_inquiry_export">
+				<input type="hidden" name="inquiry_scope" value="<?php echo esc_attr( $inquiry_scope ); ?>">
+				<input type="hidden" name="inquiry_from" value="<?php echo esc_attr( $date_from ); ?>">
+				<input type="hidden" name="inquiry_to" value="<?php echo esc_attr( $date_to ); ?>">
+				<input type="hidden" name="inquiry_search" value="<?php echo esc_attr( $search ); ?>">
+				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Export filtered inquiries CSV', 'advit-ems' ); ?></button>
 			</form>
 
 			<div class="advit-portal-table-wrap advit-management-table-wrap" id="advit-reception-lead-list">
@@ -238,8 +277,12 @@ class Advit_Reception_Inquiries {
 						<?php if ( empty( $rows ) ) : ?><tr><td colspan="6"><?php esc_html_e( 'No inquiries match this date range.', 'advit-ems' ); ?></td></tr><?php else : ?>
 							<?php foreach ( $rows as $row ) : ?>
 								<?php $followups = $followups_by_inquiry[ (int) $row->id ] ?? array(); ?>
+								<?php
+								$assignee = (int) $row->assigned_to > 0 ? get_user_by( 'id', (int) $row->assigned_to ) : null;
+								$can_manage_assignment = $super_admin || ( (int) $row->assigned_to === get_current_user_id() ) || 0 === (int) $row->assigned_to;
+								?>
 								<tr>
-									<td><strong><?php echo esc_html( $row->full_name ); ?></strong><br><span><?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $row->inquiry_date ) ) ); ?></span><br><small class="advit-lead-source"><?php echo esc_html( $sources[ $row->source ] ?? $sources['other'] ); ?></small><br><small class="advit-lead-updated"><?php echo esc_html( sprintf( __( 'Updated %s', 'advit-ems' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( (string) $row->updated_at ), wp_timezone() ) ) ); ?></small></td>
+									<td><strong><?php echo esc_html( $row->full_name ); ?></strong><br><span><?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $row->inquiry_date ) ) ); ?></span><br><small class="advit-lead-source"><?php echo esc_html( $sources[ $row->source ] ?? $sources['other'] ); ?></small><br><small><?php echo $assignee ? esc_html( sprintf( __( 'Assigned to %s', 'advit-ems' ), $assignee->display_name ) ) : esc_html__( 'Shared / unassigned', 'advit-ems' ); ?></small><br><small class="advit-lead-updated"><?php echo esc_html( sprintf( __( 'Updated %s', 'advit-ems' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( (string) $row->updated_at ), wp_timezone() ) ) ); ?></small></td>
 									<td><a href="tel:<?php echo esc_attr( preg_replace( '/[^0-9+]/', '', $row->phone ) ); ?>"><?php echo esc_html( $row->phone ); ?></a><?php if ( '' !== $row->email ) : ?><br><a href="mailto:<?php echo esc_attr( $row->email ); ?>"><?php echo esc_html( $row->email ); ?></a><?php endif; ?><?php if ( '' !== $row->contact_time ) : ?><br><small><?php echo esc_html( $row->contact_time ); ?></small><?php endif; ?></td>
 									<td><?php echo esc_html( $row->course_interest ?: '—' ); ?><br><small><?php echo esc_html( self::mode_label( $row->class_mode ) ); ?></small></td>
 									<td><span class="advit-management-badge is-<?php echo esc_attr( sanitize_html_class( $row->status ) ); ?>"><?php echo esc_html( $statuses[ $row->status ] ?? $statuses['new'] ); ?></span><?php if ( '' !== trim( (string) $row->remarks ) ) : ?><p><?php echo esc_html( $row->remarks ); ?></p><?php endif; ?></td>
@@ -256,6 +299,24 @@ class Advit_Reception_Inquiries {
 										<?php if ( $view_archived ) : ?>
 											<?php if ( $super_admin ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'advit_reception_inquiry_restore_' . (int) $row->id ); ?><input type="hidden" name="action" value="advit_reception_inquiry_restore"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><button class="advit-management-link" type="submit"><?php esc_html_e( 'Restore', 'advit-ems' ); ?></button></form><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Permanently delete this inquiry and all of its daily notes and scheduled follow-ups? This cannot be undone.', 'advit-ems' ) ); ?>');"><?php wp_nonce_field( 'advit_reception_inquiry_delete_' . (int) $row->id ); ?><input type="hidden" name="action" value="advit_reception_inquiry_delete"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><button class="advit-management-link is-danger" type="submit"><?php esc_html_e( 'Delete permanently', 'advit-ems' ); ?></button></form><?php endif; ?>
 										<?php else : ?>
+											<?php if ( 0 === (int) $row->assigned_to ) : ?>
+												<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'advit_reception_inquiry_claim' ); ?><input type="hidden" name="action" value="advit_reception_inquiry_claim"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><button class="advit-management-link" type="submit"><?php esc_html_e( 'Claim inquiry', 'advit-ems' ); ?></button></form>
+											<?php endif; ?>
+											<?php if ( $can_manage_assignment && ! empty( $reception_users ) ) : ?>
+												<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+													<?php wp_nonce_field( 'advit_reception_inquiry_assign' ); ?>
+													<input type="hidden" name="action" value="advit_reception_inquiry_assign">
+													<input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>">
+													<label><?php esc_html_e( 'Assign to', 'advit-ems' ); ?>
+														<select name="assigned_to">
+															<?php foreach ( $reception_users as $reception_user ) : ?>
+																<option value="<?php echo esc_attr( (string) $reception_user->ID ); ?>" <?php selected( (int) $row->assigned_to, (int) $reception_user->ID ); ?>><?php echo esc_html( $reception_user->display_name ); ?></option>
+															<?php endforeach; ?>
+														</select>
+													</label>
+													<button class="advit-management-link" type="submit"><?php esc_html_e( 'Reassign', 'advit-ems' ); ?></button>
+												</form>
+											<?php endif; ?>
 											<a class="advit-management-link" href="<?php echo esc_url( add_query_arg( 'advit_inquiry_edit', (int) $row->id ) ); ?>#advit-dashboard-inquiries"><?php esc_html_e( 'Edit', 'advit-ems' ); ?></a>
 											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Archive this inquiry? It can be restored by Super Admin.', 'advit-ems' ) ); ?>');"><?php wp_nonce_field( 'advit_reception_inquiry_archive_' . (int) $row->id ); ?><input type="hidden" name="action" value="advit_reception_inquiry_archive"><input type="hidden" name="inquiry_id" value="<?php echo esc_attr( (string) $row->id ); ?>"><button class="advit-management-link is-danger" type="submit"><?php esc_html_e( 'Archive', 'advit-ems' ); ?></button></form>
 										<?php endif; ?>
@@ -272,24 +333,34 @@ class Advit_Reception_Inquiries {
 
 	private static function get_crm_summary(): array {
 		global $wpdb;
+		$visibility_where = '';
+		$visibility_params = array();
+		if ( ! self::is_super_admin() && function_exists( 'get_current_user_id' ) ) {
+			$visibility_where = ' AND (assigned_to = 0 OR assigned_to = %d)';
+			$visibility_params[] = get_current_user_id();
+		}
 		$totals = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT COUNT(*) AS total,
 					SUM(CASE WHEN inquiry_date >= %s THEN 1 ELSE 0 END) AS new_this_month
-				FROM {$wpdb->prefix}advit_reception_inquiries WHERE archived = 0",
-				current_time( 'Y-m-01' )
+				FROM {$wpdb->prefix}advit_reception_inquiries WHERE archived = 0" . $visibility_where,
+				...array_merge( array( current_time( 'Y-m-01' ) ), $visibility_params )
 			)
 		);
 		$stages = $wpdb->get_results(
-			"SELECT status, COUNT(*) AS total FROM {$wpdb->prefix}advit_reception_inquiries WHERE archived = 0 GROUP BY status"
+			$visibility_params
+				? $wpdb->prepare( "SELECT status, COUNT(*) AS total FROM {$wpdb->prefix}advit_reception_inquiries WHERE archived = 0" . $visibility_where . " GROUP BY status", ...$visibility_params )
+				: "SELECT status, COUNT(*) AS total FROM {$wpdb->prefix}advit_reception_inquiries WHERE archived = 0 GROUP BY status"
 		);
 		$sources = $wpdb->get_results(
-			"SELECT source, COUNT(*) AS total FROM {$wpdb->prefix}advit_reception_inquiries WHERE archived = 0 GROUP BY source ORDER BY total DESC, source ASC"
+			$visibility_params
+				? $wpdb->prepare( "SELECT source, COUNT(*) AS total FROM {$wpdb->prefix}advit_reception_inquiries WHERE archived = 0" . $visibility_where . " GROUP BY source ORDER BY total DESC, source ASC", ...$visibility_params )
+				: "SELECT source, COUNT(*) AS total FROM {$wpdb->prefix}advit_reception_inquiries WHERE archived = 0 GROUP BY source ORDER BY total DESC, source ASC"
 		);
 		$overdue = $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->prefix}advit_reception_followup_tasks t INNER JOIN {$wpdb->prefix}advit_reception_inquiries i ON i.id = t.inquiry_id WHERE i.archived = 0 AND t.status = 'pending' AND t.due_date < %s",
-				current_time( 'Y-m-d' )
+				"SELECT COUNT(*) FROM {$wpdb->prefix}advit_reception_followup_tasks t INNER JOIN {$wpdb->prefix}advit_reception_inquiries i ON i.id = t.inquiry_id WHERE i.archived = 0 AND t.status = 'pending' AND t.due_date < %s" . $visibility_where,
+				...array_merge( array( current_time( 'Y-m-d' ) ), $visibility_params )
 			)
 		);
 		if ( ! $totals || ! is_array( $stages ) || ! is_array( $sources ) || null === $overdue ) {
@@ -312,14 +383,20 @@ class Advit_Reception_Inquiries {
 
 	private static function get_scheduled_tasks(): array {
 		global $wpdb;
+		$visibility = '';
+		$params = array( 8 );
+		if ( ! self::is_super_admin() && function_exists( 'get_current_user_id' ) ) {
+			$visibility = ' AND (i.assigned_to = 0 OR i.assigned_to = %d)';
+			$params = array( get_current_user_id(), 8 );
+		}
 		$tasks = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT t.id, t.inquiry_id, t.due_date, t.due_time, t.task_type, t.note, i.full_name, i.phone, i.course_interest
 				FROM {$wpdb->prefix}advit_reception_followup_tasks t
 				INNER JOIN {$wpdb->prefix}advit_reception_inquiries i ON i.id = t.inquiry_id
-				WHERE t.status = 'pending' AND i.archived = 0
+				WHERE t.status = 'pending' AND i.archived = 0" . $visibility . "
 				ORDER BY t.due_date ASC, t.due_time ASC, t.id ASC LIMIT %d",
-				8
+				...$params
 			)
 		);
 		if ( ! is_array( $tasks ) ) {
@@ -337,16 +414,21 @@ class Advit_Reception_Inquiries {
 	 */
 	private static function get_followup_report_tasks( string $date_from, string $date_to ): array {
 		global $wpdb;
+		$visibility = '';
+		$params = array( $date_from, $date_to );
+		if ( ! self::is_super_admin() && function_exists( 'get_current_user_id' ) ) {
+			$visibility = ' AND (i.assigned_to = 0 OR i.assigned_to = %d)';
+			$params = array( $date_from, $date_to, get_current_user_id() );
+		}
 		$tasks = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT t.id, t.inquiry_id, t.due_date, t.due_time, t.task_type, t.note, t.status, t.completed_at,
 					i.full_name, i.phone, i.course_interest
 				FROM {$wpdb->prefix}advit_reception_followup_tasks t
 				INNER JOIN {$wpdb->prefix}advit_reception_inquiries i ON i.id = t.inquiry_id
-				WHERE i.archived = 0 AND t.status IN ('pending','completed') AND t.due_date BETWEEN %s AND %s
+				WHERE i.archived = 0 AND t.status IN ('pending','completed') AND t.due_date BETWEEN %s AND %s" . $visibility . "
 				ORDER BY t.due_date ASC, t.due_time ASC, i.full_name ASC, t.id ASC",
-				$date_from,
-				$date_to
+				...$params
 			)
 		);
 		if ( ! is_array( $tasks ) ) {
@@ -618,12 +700,18 @@ class Advit_Reception_Inquiries {
 			if ( ! $exists ) {
 				wp_die( esc_html__( 'This inquiry is no longer available for editing.', 'advit-ems' ), '', array( 'response' => 404 ) );
 			}
+			$record = $wpdb->get_row( $wpdb->prepare( "SELECT assigned_to, created_by FROM {$wpdb->prefix}advit_reception_inquiries WHERE id = %d", $id ) );
+			$user_id = get_current_user_id();
+			if ( ! self::is_super_admin() && $record && (int) $record->assigned_to !== $user_id && 0 !== (int) $record->assigned_to ) {
+				wp_die( esc_html__( 'Only the assigned receptionist or a Super Admin can edit this inquiry.', 'advit-ems' ), '', array( 'response' => 403 ) );
+			}
 			$result = $wpdb->update( $wpdb->prefix . 'advit_reception_inquiries', $data, array( 'id' => $id ), array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s' ), array( '%d' ) );
 			$record_id = $id;
 		} else {
 			$data['created_by'] = get_current_user_id();
+			$data['assigned_to'] = get_current_user_id();
 			$data['created_at'] = $now;
-			$result = $wpdb->insert( $wpdb->prefix . 'advit_reception_inquiries', $data, array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%d', '%s' ) );
+			$result = $wpdb->insert( $wpdb->prefix . 'advit_reception_inquiries', $data );
 			$record_id = (int) $wpdb->insert_id;
 		}
 		if ( false === $result ) {
@@ -635,6 +723,136 @@ class Advit_Reception_Inquiries {
 			self::redirect( $notified ? 'created' : 'notification_failed' );
 		}
 		self::redirect( 'saved' );
+	}
+
+	public static function handle_claim(): void {
+		self::require_editor();
+		check_admin_referer( 'advit_reception_inquiry_claim' );
+		global $wpdb;
+		$id = isset( $_POST['inquiry_id'] ) ? absint( $_POST['inquiry_id'] ) : 0;
+		if ( $id < 1 ) {
+			wp_die( esc_html__( 'Invalid inquiry.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		$updated = $wpdb->update(
+			$wpdb->prefix . 'advit_reception_inquiries',
+			array( 'assigned_to' => get_current_user_id(), 'updated_by' => get_current_user_id(), 'updated_at' => current_time( 'mysql' ) ),
+			array( 'id' => $id, 'assigned_to' => 0, 'archived' => 0 ),
+			array( '%d', '%d', '%s' ),
+			array( '%d', '%d', '%d' )
+		);
+		if ( false === $updated ) {
+			wp_die( esc_html__( 'The inquiry could not be claimed. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		if ( 1 === $updated ) {
+			advit_audit( 'reception_inquiry_claimed', 'inquiries', $id, array( 'assigned_to' => get_current_user_id() ) );
+		}
+		self::redirect( 'claimed' );
+	}
+
+	public static function handle_assign(): void {
+		self::require_editor();
+		check_admin_referer( 'advit_reception_inquiry_assign' );
+		global $wpdb;
+		$id = isset( $_POST['inquiry_id'] ) ? absint( $_POST['inquiry_id'] ) : 0;
+		$assignee = isset( $_POST['assigned_to'] ) ? absint( $_POST['assigned_to'] ) : 0;
+		if ( $id < 1 || $assignee < 1 ) {
+			wp_die( esc_html__( 'Choose a valid receptionist and inquiry.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		$record = $wpdb->get_row( $wpdb->prepare( "SELECT assigned_to FROM {$wpdb->prefix}advit_reception_inquiries WHERE id = %d AND archived = 0", $id ) );
+		if ( ! $record ) {
+			wp_die( esc_html__( 'This inquiry is no longer available.', 'advit-ems' ), '', array( 'response' => 404 ) );
+		}
+		$current_user = get_current_user_id();
+		if ( ! self::is_super_admin() && (int) $record->assigned_to !== $current_user ) {
+			wp_die( esc_html__( 'Only the assigned receptionist or a Super Admin can reassign this inquiry.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$user = get_user_by( 'id', $assignee );
+		if ( ! $user || ! in_array( 'advit_receptionist', (array) $user->roles, true ) ) {
+			wp_die( esc_html__( 'The selected user is not a Reception account.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		$updated = $wpdb->update(
+			$wpdb->prefix . 'advit_reception_inquiries',
+			array( 'assigned_to' => $assignee, 'updated_by' => $current_user, 'updated_at' => current_time( 'mysql' ) ),
+			array( 'id' => $id ),
+			array( '%d', '%d', '%s' ),
+			array( '%d' )
+		);
+		if ( false === $updated ) {
+			wp_die( esc_html__( 'The inquiry could not be reassigned. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		advit_audit( 'reception_inquiry_assigned', 'inquiries', $id, array( 'previous_assignee' => (int) $record->assigned_to, 'assigned_to' => $assignee ) );
+		self::redirect( 'assigned' );
+	}
+
+	public static function handle_export_inquiries(): void {
+		self::require_editor();
+		check_admin_referer( 'advit_reception_inquiry_export' );
+		global $wpdb;
+
+		$scope = isset( $_POST['inquiry_scope'] ) && is_string( $_POST['inquiry_scope'] ) ? sanitize_key( wp_unslash( $_POST['inquiry_scope'] ) ) : 'shared';
+		$date_from = self::post_date( 'inquiry_from' );
+		$date_to = self::post_date( 'inquiry_to' );
+		$search = isset( $_POST['inquiry_search'] ) && is_string( $_POST['inquiry_search'] ) ? sanitize_text_field( wp_unslash( $_POST['inquiry_search'] ) ) : '';
+		$where = array( 'archived = %d' );
+		$params = array( 0 );
+		if ( 'shared' === $scope ) {
+			$where[] = 'assigned_to = %d';
+			$params[] = 0;
+		} elseif ( 'mine' === $scope ) {
+			$where[] = 'assigned_to = %d';
+			$params[] = get_current_user_id();
+		} elseif ( ! self::is_super_admin() ) {
+			$where[] = 'assigned_to = %d';
+			$params[] = get_current_user_id();
+		}
+		if ( '' !== $date_from && self::valid_date( $date_from ) ) {
+			$where[] = 'inquiry_date >= %s';
+			$params[] = $date_from;
+		}
+		if ( '' !== $date_to && self::valid_date( $date_to ) ) {
+			$where[] = 'inquiry_date <= %s';
+			$params[] = $date_to;
+		}
+		if ( '' !== $search ) {
+			$where[] = '(full_name LIKE %s OR phone LIKE %s OR email LIKE %s)';
+			$like = '%' . $wpdb->esc_like( $search ) . '%';
+			array_push( $params, $like, $like, $like );
+		}
+		$sql = "SELECT * FROM {$wpdb->prefix}advit_reception_inquiries WHERE " . implode( ' AND ', $where ) . ' ORDER BY inquiry_date DESC, id DESC';
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ) );
+		if ( ! is_array( $rows ) ) {
+			wp_die( esc_html__( 'The inquiry export could not be prepared.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="advit-inquiries-' . current_time( 'Y-m-d' ) . '.csv"' );
+		header( 'X-Content-Type-Options: nosniff' );
+		$output = fopen( 'php://output', 'w' );
+		if ( false === $output ) {
+			wp_die( esc_html__( 'The inquiry CSV could not be downloaded.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		echo "\xEF\xBB\xBF";
+		fputcsv( $output, array( 'Inquiry date', 'Student name', 'Phone', 'Email', 'Source', 'Course', 'Class mode', 'Status', 'Assigned to', 'Created by', 'Remarks' ) );
+		foreach ( $rows as $row ) {
+			$assigned = (int) $row->assigned_to > 0 ? get_user_by( 'id', (int) $row->assigned_to ) : null;
+			$creator = (int) $row->created_by > 0 ? get_user_by( 'id', (int) $row->created_by ) : null;
+			fputcsv( $output, array(
+				$row->inquiry_date,
+				$row->full_name,
+				$row->phone,
+				$row->email,
+				$row->source,
+				$row->course_interest,
+				$row->class_mode,
+				$row->status,
+				$assigned ? $assigned->display_name : 'Shared / unassigned',
+				$creator ? $creator->display_name : 'Website / system',
+				$row->remarks,
+			) );
+		}
+		fclose( $output );
+		exit;
 	}
 
 	public static function handle_followup(): void {
@@ -846,6 +1064,9 @@ class Advit_Reception_Inquiries {
 	}
 
 	private static function is_super_admin(): bool {
+		if ( ! function_exists( 'wp_get_current_user' ) ) {
+			return false;
+		}
 		return in_array( 'advit_super_admin', (array) wp_get_current_user()->roles, true ) || in_array( 'administrator', (array) wp_get_current_user()->roles, true );
 	}
 
