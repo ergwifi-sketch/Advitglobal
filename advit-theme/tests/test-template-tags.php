@@ -89,11 +89,26 @@ function get_post_meta( int $post_id, string $key, bool $single = false ): mixed
 	return $GLOBALS['advit_test_post_meta'][ $post_id ][ $key ] ?? '';
 }
 
+function get_query_var( string $key, mixed $default = '' ): mixed {
+	return $GLOBALS['advit_test_query_vars'][ $key ] ?? $default;
+}
+
+function get_post_type( int $post_id = 0 ): string|false {
+	return 73 === $post_id ? 'advit_course_package' : false;
+}
+
+function get_post_status( int $post_id = 0 ): string|false {
+	return 73 === $post_id ? (string) ( $GLOBALS['advit_test_package_status'] ?? 'publish' ) : false;
+}
+
 function get_the_title( int $post_id = 0 ): string {
 	return 73 === $post_id ? 'PTE Package & Coaching' : '';
 }
 
 function get_post_thumbnail_id( int $post_id = 0 ): int {
+	if ( isset( $GLOBALS['advit_test_package_thumbnail_ids'][ $post_id ] ) ) {
+		return (int) $GLOBALS['advit_test_package_thumbnail_ids'][ $post_id ];
+	}
 	return (int) ( $GLOBALS['advit_test_thumbnail_id'] ?? 0 );
 }
 
@@ -123,7 +138,7 @@ ob_start();
 advit_theme_render_package_share_button( 73 );
 $package_share_markup = (string) ob_get_clean();
 if (
-	! str_contains( $package_share_markup, 'data-share-url="https://example.test/pte-preparation/#advit-package-73"' )
+	! str_contains( $package_share_markup, 'data-share-url="https://example.test/pte-preparation/?advit_package_share=73#advit-package-73"' )
 	|| ! str_contains( $package_share_markup, 'data-share-title="PTE Package &amp; Coaching"' )
 ) {
 	$failures[] = 'package sharing should link to the public page and anchor to that package card';
@@ -135,6 +150,22 @@ $hidden_package_share_markup = (string) ob_get_clean();
 if ( '' !== $hidden_package_share_markup ) {
 	$failures[] = 'package sharing should be omitted when its visibility setting is disabled';
 }
+$GLOBALS['advit_test_query_vars']['advit_package_share'] = '73';
+$GLOBALS['advit_test_post_meta'][73]['_advit_package_share_enabled'] = '1';
+if ( 73 !== advit_theme_get_shared_package_id() ) {
+	$failures[] = 'social metadata should resolve only a published, sharing-enabled course package';
+}
+$GLOBALS['advit_test_post_meta'][73]['_advit_package_share_enabled'] = '0';
+if ( 0 !== advit_theme_get_shared_package_id() ) {
+	$failures[] = 'social metadata should ignore packages whose sharing has been disabled';
+}
+$GLOBALS['advit_test_post_meta'][73]['_advit_package_share_enabled'] = '1';
+$GLOBALS['advit_test_package_status'] = 'draft';
+if ( 0 !== advit_theme_get_shared_package_id() ) {
+	$failures[] = 'social metadata should ignore unpublished course packages';
+}
+$GLOBALS['advit_test_package_status'] = 'publish';
+$GLOBALS['advit_test_query_vars'] = array();
 $GLOBALS['advit_test_pages'] = array(
 	'pte' => array(
 		'class_start_enabled' => true,
@@ -208,11 +239,13 @@ $GLOBALS['advit_test_brand'] = array(
 $GLOBALS['advit_test_attachment_mimes'] = array(
 	202 => 'image/png',
 	203 => 'image/jpeg',
+	204 => 'image/jpeg',
 	301 => 'image/svg+xml',
 );
 $GLOBALS['advit_test_attachment_images'] = array(
 	202 => array( 'https://example.test/share.png', 1200, 630, false ),
 	203 => array( 'https://example.test/logo.jpg', 800, 400, false ),
+	204 => array( 'https://example.test/package.jpg', 1200, 630, false ),
 	301 => array( 'https://example.test/thumbnail.svg', 512, 512, false ),
 );
 $share_image = advit_theme_get_social_share_image();
@@ -230,6 +263,14 @@ $share_image = advit_theme_get_social_share_image();
 if ( 'https://example.test/logo.jpg' !== ( $share_image['url'] ?? '' ) ) {
 	$failures[] = 'a post featured image should take priority over the default social image';
 }
+$GLOBALS['advit_test_query_vars']['advit_package_share'] = '73';
+$GLOBALS['advit_test_post_meta'][73]['_advit_package_share_enabled'] = '1';
+$GLOBALS['advit_test_package_thumbnail_ids'][73] = 204;
+$share_image = advit_theme_get_social_share_image();
+if ( 'https://example.test/package.jpg' !== ( $share_image['url'] ?? '' ) ) {
+	$failures[] = 'package link previews should use the shared package card thumbnail before site-wide images';
+}
+$GLOBALS['advit_test_query_vars'] = array();
 
 $GLOBALS['advit_test_contact'] = array(
 	'package_whatsapp' => '+977 980-123-4567',

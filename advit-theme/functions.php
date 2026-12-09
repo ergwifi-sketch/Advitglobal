@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ADVIT_THEME_VERSION', '1.9.65' );
+define( 'ADVIT_THEME_VERSION', '1.9.66' );
 define( 'ADVIT_THEME_DIR', get_template_directory() );
 define( 'ADVIT_THEME_URI', get_template_directory_uri() );
 
@@ -727,6 +727,20 @@ function advit_theme_enqueue_assets(): void {
 add_action( 'wp_enqueue_scripts', 'advit_theme_enqueue_assets' );
 
 /**
+ * Allow package IDs to reach the social preview renderer through share links.
+ *
+ * @param string[] $query_vars Allowed public query variables.
+ * @return string[]
+ */
+function advit_theme_register_share_query_var( array $query_vars ): array {
+	if ( ! in_array( 'advit_package_share', $query_vars, true ) ) {
+		$query_vars[] = 'advit_package_share';
+	}
+	return $query_vars;
+}
+add_filter( 'query_vars', 'advit_theme_register_share_query_var' );
+
+/**
  * Output dynamic brand CSS custom properties, favicon, SEO, and social-sharing metadata.
  *
  * @return void
@@ -858,6 +872,10 @@ function advit_theme_head_meta(): void {
 	$share_url = is_singular()
 		? get_permalink()
 		: ( is_front_page() ? home_url( '/' ) : get_pagenum_link() );
+	$shared_package_id = advit_theme_get_shared_package_id();
+	if ( $shared_package_id > 0 ) {
+		$share_url = add_query_arg( 'advit_package_share', (string) $shared_package_id, (string) $share_url );
+	}
 
 	printf( "<meta property=\"og:type\" content=\"%s\" />\n", esc_attr( is_singular( 'post' ) ? 'article' : 'website' ) );
 	printf( "<meta property=\"og:site_name\" content=\"%s\" />\n", esc_attr( (string) get_bloginfo( 'name' ) ) );

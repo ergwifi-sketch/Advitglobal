@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.66]
+### Fixed
+- Include each shared course package's featured image in its social preview metadata.
+
 ## [1.9.65]
 ### Added
 - Add a share icon to course-package cards with a native share dialog and copy-link fallback.

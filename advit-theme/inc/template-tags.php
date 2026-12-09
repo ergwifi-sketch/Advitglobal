@@ -75,6 +75,7 @@ function advit_theme_render_package_share_button( int $post_id ): void {
 	if ( ! is_string( $url ) || '' === $url ) {
 		return;
 	}
+	$url = add_query_arg( 'advit_package_share', (string) $post_id, $url );
 	$url .= '#advit-package-' . $post_id;
 	?>
 	<button
@@ -97,6 +98,25 @@ function advit_theme_render_package_share_button( int $post_id ): void {
 		</svg>
 	</button>
 	<?php
+}
+
+/**
+ * Return the published, share-enabled package requested for social metadata.
+ *
+ * @return int
+ */
+function advit_theme_get_shared_package_id(): int {
+	$post_id = (int) get_query_var( 'advit_package_share' );
+	if (
+		$post_id <= 0
+		|| 'advit_course_package' !== get_post_type( $post_id )
+		|| 'publish' !== get_post_status( $post_id )
+		|| '0' === (string) get_post_meta( $post_id, '_advit_package_share_enabled', true )
+	) {
+		return 0;
+	}
+
+	return $post_id;
 }
 
 /**
@@ -539,6 +559,11 @@ function advit_theme_get_current_seo_description(): string {
 function advit_theme_get_social_share_image(): array {
 	$image_ids = array();
 	$queried_id = (int) get_queried_object_id();
+	$shared_package_id = advit_theme_get_shared_package_id();
+
+	if ( $shared_package_id > 0 ) {
+		$image_ids[] = (int) get_post_thumbnail_id( $shared_package_id );
+	}
 
 	if ( is_singular() && $queried_id > 0 ) {
 		$image_ids[] = (int) get_post_thumbnail_id( $queried_id );
