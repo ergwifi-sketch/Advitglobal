@@ -458,9 +458,10 @@ class Advit_Admin {
 			'contacted' => __( 'Contacted', 'advit-ems' ),
 			'processing' => __( 'Processing', 'advit-ems' ),
 			'awaiting_payment' => __( 'Awaiting payment', 'advit-ems' ),
+			'not_required' => __( 'Not required', 'advit-ems' ),
 			'issued' => __( 'Issued', 'advit-ems' ),
 		);
-		$success = array( 'approved', 'accepted', 'confirmed', 'verified', 'paid', 'completed', 'scheduled', 'published', 'issued', 'enrolled', 'active' );
+		$success = array( 'approved', 'accepted', 'confirmed', 'verified', 'paid', 'completed', 'scheduled', 'published', 'issued', 'enrolled', 'active', 'not_required' );
 		$danger = array( 'rejected', 'declined', 'cancelled', 'failed' );
 		$tone = in_array( $status, $success, true ) ? 'success' : ( in_array( $status, $danger, true ) ? 'danger' : 'pending' );
 		$icon = 'success' === $tone ? '✓' : ( 'danger' === $tone ? '×' : '…' );

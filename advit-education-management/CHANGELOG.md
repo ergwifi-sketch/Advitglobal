@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.95]
+### Added
+- Allow free Demo class dates and confirm their booking requests without a payment link.
+
 ## [1.9.91]
 ### Added
 - Show the account's role and assigned portal after a successful login attempt through the wrong portal, with a direct sign-in link.

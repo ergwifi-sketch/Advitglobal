@@ -58,6 +58,40 @@ class Advit_Booking_Payments {
 		return true;
 	}
 
+	public static function approve_free_event( int $booking_id ): bool {
+		$booking = self::get_booking( 'event', $booking_id );
+		if ( ! $booking || 'pending' !== (string) $booking->status || 0.0 !== (float) $booking->amount_due ) {
+			return false;
+		}
+
+		global $wpdb;
+		$events_table = $wpdb->prefix . 'advit_booking_events';
+		$event = $wpdb->get_row( $wpdb->prepare( "SELECT event_type, fee, status, is_demo FROM {$events_table} WHERE id=%d", (int) $booking->event_id ) );
+		if ( ! $event || 'demo_session' !== (string) $event->event_type || 0.0 !== (float) $event->fee || 'published' !== (string) $event->status || ! empty( $event->is_demo ) ) {
+			return false;
+		}
+
+		$table = self::table_name( 'event' );
+		$updated = $wpdb->update(
+			$table,
+			array(
+				'status' => 'confirmed',
+				'payment_status' => 'not_required',
+				'updated_at' => current_time( 'mysql' ),
+			),
+			array( 'id' => $booking_id, 'status' => 'pending' ),
+			array( '%s', '%s', '%s' ),
+			array( '%d', '%s' )
+		);
+		if ( 1 !== $updated ) {
+			return false;
+		}
+
+		advit_audit( 'free_demo_booking_confirmed', 'bookings', $booking_id, array( 'event_id' => (int) $booking->event_id ) );
+		self::send_free_confirmation_email( $booking_id );
+		return true;
+	}
+
 	public static function get_booking( string $type, int $booking_id ): ?object {
 		global $wpdb;
 		if ( 'event' === $type ) {
@@ -507,11 +541,27 @@ class Advit_Booking_Payments {
 		}
 	}
 
+	private static function send_free_confirmation_email( int $booking_id ): void {
+		$booking = self::get_booking( 'event', $booking_id );
+		if ( ! $booking || ! is_email( (string) $booking->email ) ) {
+			return;
+		}
+		$body = self::email_template(
+			$booking,
+			sprintf( __( 'Your free demo session has been confirmed for %s.', 'advit-ems' ), self::booking_time( $booking ) ),
+			'',
+			''
+		);
+		if ( ! self::send_email( (string) $booking->email, __( 'Your free ADVIT demo session is confirmed', 'advit-ems' ), $body ) ) {
+			error_log( 'ADVIT free demo confirmation email could not be sent for booking ID ' . $booking_id );
+		}
+	}
+
 	private static function email_template( object $booking, string $intro, string $button_url, string $button_label ): string {
 		$name = esc_html( (string) $booking->full_name );
 		$title = esc_html( (string) $booking->title );
 		$date = esc_html( self::booking_time( $booking ) );
-		$amount = esc_html( number_format_i18n( (float) $booking->amount_due, 2 ) );
+		$amount = 'not_required' === (string) ( $booking->payment_status ?? '' ) ? esc_html__( 'Free', 'advit-ems' ) : esc_html( number_format_i18n( (float) $booking->amount_due, 2 ) );
 		$whatsapp = esc_url( self::whatsapp_url( $booking ) );
 		$button = '' !== $button_url ? '<p style="margin:28px 0;text-align:center"><a href="' . esc_url( $button_url ) . '" style="display:inline-block;padding:14px 24px;border-radius:8px;background:#08b35a;color:#fff;text-decoration:none;font-weight:700">' . esc_html( $button_label ) . '</a></p>' : '';
 		$support = '' !== $whatsapp ? '<p style="margin:24px 0"><a href="' . $whatsapp . '" style="display:inline-block;padding:13px 22px;border-radius:8px;background:#08b35a;color:#fff;text-decoration:none;font-weight:700">Chat with ADVIT on WhatsApp &#8599;</a></p>' : '';

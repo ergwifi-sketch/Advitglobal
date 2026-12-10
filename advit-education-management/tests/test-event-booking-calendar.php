@@ -65,6 +65,13 @@ class Advit_Test_WPDB {
 		if ( str_contains( $query, 'advit_frontdesk_visits' ) ) {
 			return $this->reschedule_booking;
 		}
+		if ( str_contains( $query, 'advit_event_bookings' ) && $this->inserted_booking ) {
+			$booking = (object) array_merge( $this->inserted_booking, array( 'id' => $this->insert_id ) );
+			$booking->title = $this->events[0]->title;
+			$booking->booking_date = $this->events[0]->event_date;
+			$booking->booking_time = $this->events[0]->start_time;
+			return $booking;
+		}
 		return $this->events[0] ?? null;
 	}
 
@@ -98,6 +105,11 @@ class Advit_Test_WPDB {
 		$this->inserted_booking = $data;
 		$this->insert_formats = $format;
 		$this->insert_id = 99;
+		return 1;
+	}
+
+	public function update( string $table, array $data, array $where, array $format = array(), array $where_format = array() ): int {
+		$this->inserted_booking = array_merge( $this->inserted_booking, $data );
 		return 1;
 	}
 }
@@ -482,12 +494,27 @@ $is_open_event->setAccessible( true );
 $demo_event = clone $GLOBALS['wpdb']->events[0];
 $demo_event->event_type = 'demo_session';
 $demo_event->fee = '0.00';
-if ( $is_open_event->invoke( null, $demo_event ) ) {
-	$failures[] = 'published demo sessions must not be bookable without a configured fee';
+if ( ! $is_open_event->invoke( null, $demo_event ) ) {
+	$failures[] = 'published demo sessions should be bookable without a fee';
 }
 $demo_event->fee = '500.00';
 if ( ! $is_open_event->invoke( null, $demo_event ) ) {
-	$failures[] = 'published demo sessions should be bookable when a fee is configured';
+	$failures[] = 'published demo sessions with a fee should retain the paid booking flow';
+}
+$mock_test_event = clone $demo_event;
+$mock_test_event->event_type = 'mock_test';
+$mock_test_event->fee = '0.00';
+if ( $is_open_event->invoke( null, $mock_test_event ) ) {
+	$failures[] = 'published mock tests should still require a positive fee';
+}
+$fee_validator = new ReflectionMethod( Advit_Event_Bookings::class, 'is_valid_event_fee' );
+$fee_validator->setAccessible( true );
+if ( ! $fee_validator->invoke( null, 'demo_session', 0.0, true ) || $fee_validator->invoke( null, 'mock_test', 0.0, true ) || $fee_validator->invoke( null, 'demo_session', -1.0, true ) ) {
+	$failures[] = 'only published demo classes should allow a zero fee';
+}
+$demo_event->fee = '0.00';
+if ( 'Free' !== Advit_Event_Bookings::format_fee( $demo_event ) || 'NPR 1,500.00' !== Advit_Event_Bookings::format_fee( (object) array( 'event_type' => 'mock_test', 'fee' => '1500.00' ) ) ) {
+	$failures[] = 'free demo classes and paid event fees should be labelled correctly';
 }
 if ( ! str_contains( $guest_markup, 'name="full_name"' ) || ! str_contains( $guest_markup, 'name="email"' ) || ! str_contains( $guest_markup, 'name="phone"' ) || str_contains( $guest_markup, 'Create student account' ) ) {
 	$failures[] = 'guests should be able to submit their contact details without registering';
@@ -529,6 +556,31 @@ $GLOBALS['advit_test_reception_users'] = array( $reception_user );
 $GLOBALS['advit_test_mails'] = array();
 $GLOBALS['advit_test_audit'] = array();
 $GLOBALS['advit_test_redirect'] = '';
+$GLOBALS['wpdb']->events[0]->event_type = 'demo_session';
+$GLOBALS['wpdb']->events[0]->fee = '0.00';
+$GLOBALS['wpdb']->events[0]->is_demo = 0;
+$free_demo_calendar = Advit_Event_Bookings::render_calendar( array( 'type' => 'demo_session' ) );
+if ( ! str_contains( $free_demo_calendar, '>Free</li>' ) || ! str_contains( $free_demo_calendar, '>Book Now</summary>' ) ) {
+	fwrite( STDERR, "Failed: a published free demo date should be displayed as free and bookable.\n" );
+	exit( 1 );
+}
+$GLOBALS['wpdb']->inserted_booking = array(
+	'event_id' => 41,
+	'event_type' => 'demo_session',
+	'full_name' => 'Free Demo Applicant',
+	'email' => 'free-demo@example.test',
+	'amount_due' => '0.00',
+	'status' => 'pending',
+	'payment_status' => 'pending',
+);
+$GLOBALS['wpdb']->insert_id = 99;
+if ( ! Advit_Booking_Payments::approve_free_event( 99 ) || 'confirmed' !== ( $GLOBALS['wpdb']->inserted_booking['status'] ?? '' ) || 'not_required' !== ( $GLOBALS['wpdb']->inserted_booking['payment_status'] ?? '' ) || 'Your free ADVIT demo session is confirmed' !== ( $GLOBALS['advit_test_mails'][0]['subject'] ?? '' ) ) {
+	fwrite( STDERR, "Failed: a free demo booking should confirm without payment and email the applicant.\n" );
+	exit( 1 );
+}
+$GLOBALS['advit_test_mails'] = array();
+$GLOBALS['wpdb']->events[0]->event_type = 'mock_test';
+$GLOBALS['wpdb']->events[0]->fee = '1500.00';
 $GLOBALS['wpdb']->public_requests = array(
 	(object) array(
 		'id' => 51,
