@@ -253,4 +253,99 @@
 		select.addEventListener('change', updateEventTimes);
 		updateEventTimes();
 	});
+
+	document.querySelectorAll('[data-event-calendar-filter]').forEach(function (form) {
+		const calendar = form.closest('.advit-event-calendar');
+		const filter = form.querySelector('[name="event_exam"]');
+		if (!calendar || !filter) return;
+
+		function matchesFilter(eventType, examType, selectedFilter) {
+			if ('all' === selectedFilter) return true;
+			if ('demo' === selectedFilter) return 'demo_session' === eventType;
+			return 'mock_test' === eventType && selectedFilter === examType;
+		}
+
+		function setVisible(element, visible) {
+			if (!element) return;
+			element.hidden = !visible;
+			element.style.display = visible ? '' : 'none';
+		}
+
+		form.addEventListener('submit', function (event) {
+			event.preventDefault();
+			const selectedFilter = filter.value;
+			let visibleEventCount = 0;
+
+			calendar.querySelectorAll('[data-calendar-event-item]').forEach(function (eventCard) {
+				const visible = matchesFilter(
+					eventCard.getAttribute('data-event-type'),
+					eventCard.getAttribute('data-event-exam'),
+					selectedFilter
+				);
+				setVisible(eventCard, visible);
+				if (visible) visibleEventCount++;
+			});
+
+			setVisible(calendar.querySelector('[data-calendar-empty]'), 0 === visibleEventCount);
+			calendar.querySelectorAll('.advit-event-calendar__day[data-calendar-filter-items]').forEach(function (day) {
+				const items = JSON.parse(day.getAttribute('data-calendar-filter-items') || '[]');
+				const matchingItems = items.filter(function (item) {
+					return matchesFilter(item.type, item.exam, selectedFilter);
+				});
+				const hasEvents = matchingItems.length > 0;
+				day.classList.toggle('has-event', hasEvents);
+				day.classList.remove('is-selected');
+
+				const fallback = day.querySelector('[data-calendar-day-fallback]');
+				const link = day.querySelector('.advit-event-calendar__day-link');
+				setVisible(fallback, !hasEvents);
+				setVisible(link, hasEvents);
+				if (link && hasEvents) {
+					const categories = Array.from(new Set(matchingItems.map(function (item) { return item.label; })));
+					const tags = link.querySelector('.advit-event-calendar__day-tags');
+					const dots = link.querySelector('.advit-event-calendar__dots');
+					const categoryText = categories.slice(0, 2).join(' · ') + (categories.length > 2 ? ' +' + (categories.length - 2) : '');
+					if (tags) tags.textContent = categoryText;
+					if (dots) dots.textContent = String(matchingItems.length);
+					const dateLabel = day.getAttribute('data-calendar-date-label') || day.getAttribute('data-calendar-date');
+					const dayLabel = matchingItems.length + ' scheduled item(s) on ' + dateLabel + ': ' + matchingItems.map(function (item) { return item.label; }).join(', ');
+					day.setAttribute('aria-label', dayLabel);
+					day.setAttribute('data-ad-aria-label', dayLabel);
+					const linkUrl = new URL(link.href, window.location.href);
+					linkUrl.searchParams.set('event_exam', selectedFilter);
+					link.href = linkUrl.toString();
+				} else {
+					const dateLabel = day.getAttribute('data-calendar-date-label') || day.getAttribute('data-calendar-date');
+					day.setAttribute('aria-label', dateLabel);
+					day.setAttribute('data-ad-aria-label', dateLabel);
+				}
+			});
+
+			calendar.querySelectorAll('a[href*="event_exam="]').forEach(function (link) {
+				const linkUrl = new URL(link.href, window.location.href);
+				linkUrl.searchParams.set('event_exam', selectedFilter);
+				link.href = linkUrl.toString();
+			});
+			calendar.querySelectorAll('input[name="booking_return_url"]').forEach(function (input) {
+				const returnUrl = new URL(input.value, window.location.href);
+				returnUrl.searchParams.set('event_exam', selectedFilter);
+				input.value = returnUrl.toString();
+			});
+
+			const listTitle = calendar.querySelector('[data-calendar-list-title]');
+			if (listTitle) listTitle.textContent = listTitle.getAttribute('data-default-title') || 'Scheduled dates this month';
+			setVisible(calendar.querySelector('[data-calendar-show-all]'), false);
+
+			const pageUrl = new URL(window.location.href);
+			pageUrl.searchParams.set('event_exam', selectedFilter);
+			pageUrl.searchParams.delete('event_date');
+			pageUrl.searchParams.delete('advit_event_id');
+			pageUrl.searchParams.delete('advit_event_type');
+			pageUrl.hash = 'advit-event-schedule-list';
+			window.history.replaceState(window.history.state, '', pageUrl.toString());
+
+			const eventList = calendar.querySelector('.advit-event-calendar__list');
+			if (eventList) eventList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		});
+	});
 })();

@@ -473,8 +473,8 @@ if ( ! str_contains( $guest_markup, 'PTE Academic Mock Test' ) || ! str_contains
 }
 $_GET['event_exam'] = 'pte_academic';
 $filtered_markup = Advit_Event_Bookings::render_calendar( array( 'type' => 'mock_test' ) );
-if ( ! str_contains( $GLOBALS['wpdb']->last_query, 'e.exam_type = %s' ) || ! str_contains( $filtered_markup, 'selected="selected">PTE Academic mock test</option>' ) ) {
-	$failures[] = 'the test-type selector should retain its selection and filter the calendar query';
+if ( str_contains( $GLOBALS['wpdb']->last_query, 'e.exam_type = %s' ) || ! str_contains( $filtered_markup, 'data-event-calendar-filter' ) || ! str_contains( $filtered_markup, 'data-calendar-filter-items=' ) || ! str_contains( $filtered_markup, 'data-event-exam="ielts"' ) || ! str_contains( $filtered_markup, 'selected="selected">PTE Academic mock test</option>' ) ) {
+	$failures[] = 'the test-type filter should update calendar data in place without reloading filtered event records';
 }
 $_GET['event_exam'] = 'all';
 $is_open_event = new ReflectionMethod( Advit_Event_Bookings::class, 'is_open_event' );
@@ -587,6 +587,11 @@ register_shutdown_function(
 		$category_label = new ReflectionMethod( Advit_Event_Bookings::class, 'event_category_label' );
 		$category_label->setAccessible( true );
 		$custom_category = $category_label->invoke( null, (object) array( 'event_type' => 'mock_test', 'event_type_label' => 'IELTS Workshop', 'exam_type' => 'ielts' ) );
+		$exam_filter_matcher = new ReflectionMethod( Advit_Event_Bookings::class, 'matches_exam_filter' );
+		$exam_filter_matcher->setAccessible( true );
+		$pte_filter_matches = $exam_filter_matcher->invoke( null, (object) array( 'event_type' => 'mock_test', 'exam_type' => 'pte_academic' ), 'pte_academic' );
+		$wrong_exam_filter_matches = $exam_filter_matcher->invoke( null, (object) array( 'event_type' => 'mock_test', 'exam_type' => 'ielts' ), 'pte_academic' );
+		$demo_filter_matches = $exam_filter_matcher->invoke( null, (object) array( 'event_type' => 'demo_session', 'exam_type' => 'general' ), 'demo' );
 		$admin_date_filter = new ReflectionMethod( Advit_Event_Bookings::class, 'sanitize_admin_event_date_filter' );
 		$admin_date_filter->setAccessible( true );
 		$_GET['admin_event_date_filter'] = '2026-02-30';
@@ -691,6 +696,9 @@ register_shutdown_function(
 			&& null === $invalid_dates
 			&& null === $multi_date_edit
 			&& 'IELTS Workshop' === $custom_category
+			&& true === $pte_filter_matches
+			&& false === $wrong_exam_filter_matches
+			&& true === $demo_filter_matches
 			&& array( 'date' => '', 'valid' => false ) === $invalid_admin_date_filter
 			&& array( 'date' => $first_batch_date, 'valid' => true ) === $valid_admin_date_filter
 			&& 'IELTS Workshop' === $registered_type
