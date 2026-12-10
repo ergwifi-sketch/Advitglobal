@@ -100,6 +100,8 @@
 		const bookedSlots = JSON.parse(form.getAttribute('data-booked-slots') || '[]');
 		const bookedSlotKeys = new Set(bookedSlots.map(function (slot) { return slot.date + ' ' + slot.time; }));
 		const calendar = form.querySelector('[data-booking-calendar]');
+		const dateMode = calendar && 'specific_dates' === calendar.getAttribute('data-date-mode');
+		const allowedDates = new Set(JSON.parse(calendar && calendar.getAttribute('data-allowed-dates') || '[]'));
 		let calendarMonth = calendar ? new Date(calendar.getAttribute('data-min-date') + 'T12:00:00') : null;
 
 		function dateString(date) {
@@ -145,7 +147,8 @@
 					const slot = option.getAttribute('data-slot-time') || option.value;
 					return !bookedSlotKeys.has(value + ' ' + slot) && !isPastSlot(value, slot, timezoneSelect.getAttribute('data-site-timezone'));
 				});
-				const available = value >= minDate && value <= maxDate && weekdays.indexOf(date.getDay()) !== -1 && hasOpenSlot;
+				const scheduleAllowsDate = dateMode ? allowedDates.has(value) : weekdays.indexOf(date.getDay()) !== -1;
+				const available = value >= minDate && value <= maxDate && scheduleAllowsDate && hasOpenSlot;
 				const button = document.createElement('button');
 				button.type = 'button';
 				button.className = 'advit-booking-calendar__day ' + (available ? 'is-available' : 'is-unavailable');
@@ -181,7 +184,7 @@
 
 			if (!dateInput.value) return;
 			const day = new Date(dateInput.value + 'T12:00:00').getDay();
-			const available = weekdays.indexOf(day) !== -1;
+			const available = dateMode ? allowedDates.has(dateInput.value) : weekdays.indexOf(day) !== -1;
 			options.forEach(function (option) {
 				const slot = option.getAttribute('data-slot-time') || option.value;
 				option.disabled = !available || bookedSlotKeys.has(dateInput.value + ' ' + slot) || isPastSlot(dateInput.value, slot, timezoneSelect.getAttribute('data-site-timezone'));

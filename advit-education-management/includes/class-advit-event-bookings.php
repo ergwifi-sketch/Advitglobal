@@ -251,7 +251,7 @@ class Advit_Event_Bookings {
 		global $wpdb;
 		$bookings_table = $wpdb->prefix . 'advit_event_bookings';
 		$events_table = $wpdb->prefix . 'advit_booking_events';
-		$bookings = $wpdb->get_results( "SELECT b.*, e.title, e.event_date, e.start_time FROM {$bookings_table} b LEFT JOIN {$events_table} e ON e.id = b.event_id ORDER BY b.created_at DESC LIMIT 100" );
+		$bookings = $wpdb->get_results( "SELECT b.*, e.title, e.event_date, e.start_time, e.event_type, e.event_type_label, e.exam_type FROM {$bookings_table} b LEFT JOIN {$events_table} e ON e.id = b.event_id ORDER BY b.created_at DESC LIMIT 100" );
 		if ( null === $bookings ) {
 			error_log( 'ADVIT reception event bookings query failed: ' . $wpdb->last_error );
 			wp_die( esc_html__( 'Student date booking requests could not be loaded.', 'advit-ems' ), '', array( 'response' => 500 ) );
@@ -298,13 +298,62 @@ class Advit_Event_Bookings {
 		if ( ! self::can_manage() ) {
 			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
 		}
+		wp_enqueue_script( 'advit-nepali-calendar', ADVIT_EMS_URL . 'assets/nepali-calendar.js', array(), ADVIT_EMS_VERSION, true );
+		wp_enqueue_script( 'advit-event-schedule-admin', ADVIT_EMS_URL . 'assets/admin-event-schedule.js', array( 'advit-nepali-calendar' ), ADVIT_EMS_VERSION, true );
+		wp_localize_script(
+			'advit-event-schedule-admin',
+			'advitEventScheduleL10n',
+			array(
+				'weekdays' => array(
+					__( 'Sun', 'advit-ems' ),
+					__( 'Mon', 'advit-ems' ),
+					__( 'Tue', 'advit-ems' ),
+					__( 'Wed', 'advit-ems' ),
+					__( 'Thu', 'advit-ems' ),
+					__( 'Fri', 'advit-ems' ),
+					__( 'Sat', 'advit-ems' ),
+				),
+				'noDates' => __( 'No dates selected yet.', 'advit-ems' ),
+				'removeDate' => __( 'Remove %s', 'advit-ems' ),
+				'selectDate' => __( 'Select %s', 'advit-ems' ),
+				'selectedDate' => __( '%s selected. Select to remove.', 'advit-ems' ),
+				'adMonths' => array(
+					__( 'January', 'advit-ems' ),
+					__( 'February', 'advit-ems' ),
+					__( 'March', 'advit-ems' ),
+					__( 'April', 'advit-ems' ),
+					__( 'May', 'advit-ems' ),
+					__( 'June', 'advit-ems' ),
+					__( 'July', 'advit-ems' ),
+					__( 'August', 'advit-ems' ),
+					__( 'September', 'advit-ems' ),
+					__( 'October', 'advit-ems' ),
+					__( 'November', 'advit-ems' ),
+					__( 'December', 'advit-ems' ),
+				),
+			)
+		);
 		global $wpdb;
 		$events_table = $wpdb->prefix . 'advit_booking_events';
 		$bookings_table = $wpdb->prefix . 'advit_event_bookings';
 		$events = $wpdb->get_results( "SELECT e.*, (SELECT COUNT(*) FROM {$bookings_table} b WHERE b.event_id=e.id AND b.status IN ('pending','confirmed')) AS reserved, (SELECT COUNT(*) FROM {$bookings_table} all_bookings WHERE all_bookings.event_id=e.id) AS booking_count FROM {$events_table} e ORDER BY e.event_date DESC LIMIT 200" );
-		$bookings = $wpdb->get_results( "SELECT b.*, e.title, e.event_date, e.start_time FROM {$bookings_table} b LEFT JOIN {$events_table} e ON e.id=b.event_id ORDER BY b.created_at DESC LIMIT 200" );
+		$bookings = $wpdb->get_results( "SELECT b.*, e.title, e.event_date, e.start_time, e.event_type, e.event_type_label, e.exam_type FROM {$bookings_table} b LEFT JOIN {$events_table} e ON e.id=b.event_id ORDER BY b.created_at DESC LIMIT 200" );
 		$editing_event_id = isset( $_GET['edit_event'] ) && is_string( $_GET['edit_event'] ) ? absint( wp_unslash( $_GET['edit_event'] ) ) : 0;
 		$editing_event = $editing_event_id ? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$events_table} WHERE id=%d AND is_demo=0", $editing_event_id ) ) : null;
+		$custom_event_types = self::get_custom_event_types();
+		$selected_event_type = $editing_event ? (string) $editing_event->event_type : 'mock_test';
+		if ( $editing_event && ! empty( $editing_event->event_type_label ) ) {
+			$custom_type_index = array_search( (string) $editing_event->event_type_label, $custom_event_types, true );
+			if ( false !== $custom_type_index ) {
+				$selected_event_type = 'custom_' . $custom_type_index;
+			} else {
+				$selected_event_type = 'custom_new';
+			}
+		}
+		$selected_exam_type = $editing_event ? (string) $editing_event->exam_type : 'pte_academic';
+		if ( 'demo_session' === $selected_event_type || 0 === strpos( $selected_event_type, 'custom_' ) ) {
+			$selected_exam_type = 'general';
+		}
 		?>
 		<div class="wrap advit-ems-wrap">
 			<h1><?php esc_html_e( 'Event Schedule', 'advit-ems' ); ?></h1>
@@ -313,11 +362,45 @@ class Advit_Event_Bookings {
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-ems-card">
 				<?php wp_nonce_field( 'advit_save_booking_event' ); ?><input type="hidden" name="action" value="advit_save_booking_event"><input type="hidden" name="event_id" value="<?php echo esc_attr( (string) ( $editing_event ? $editing_event->id : 0 ) ); ?>">
 				<table class="form-table"><tbody>
-					<tr><th><label for="advit-event-type"><?php esc_html_e( 'Event type', 'advit-ems' ); ?></label></th><td><select id="advit-event-type" name="event_type" required><option value="mock_test" <?php selected( $editing_event ? $editing_event->event_type : 'mock_test', 'mock_test' ); ?>><?php esc_html_e( 'Paid mock test', 'advit-ems' ); ?></option><option value="demo_session" <?php selected( $editing_event ? $editing_event->event_type : '', 'demo_session' ); ?>><?php esc_html_e( 'Demo class', 'advit-ems' ); ?></option></select></td></tr>
-					<tr><th><label for="advit-event-exam-type"><?php esc_html_e( 'Test category', 'advit-ems' ); ?></label></th><td><select id="advit-event-exam-type" name="exam_type" required><?php foreach ( self::EXAM_TYPES as $exam_type ) : ?><option value="<?php echo esc_attr( $exam_type ); ?>" <?php selected( $editing_event ? $editing_event->exam_type : 'pte_academic', $exam_type ); ?>><?php echo esc_html( self::exam_type_label( $exam_type ) ); ?></option><?php endforeach; ?></select><p class="description"><?php esc_html_e( 'Used to label PTE, IELTS, and Duolingo mock-test dates in the public calendar.', 'advit-ems' ); ?></p></td></tr>
+					<tr><th><label for="advit-event-type"><?php esc_html_e( 'Event type', 'advit-ems' ); ?></label></th><td>
+						<select id="advit-event-type" name="event_type" required data-event-type-select>
+							<option value="mock_test" <?php selected( $selected_event_type, 'mock_test' ); ?>><?php esc_html_e( 'Paid mock test', 'advit-ems' ); ?></option>
+							<option value="demo_session" <?php selected( $selected_event_type, 'demo_session' ); ?>><?php esc_html_e( 'Demo class', 'advit-ems' ); ?></option>
+							<?php foreach ( $custom_event_types as $index => $custom_event_type ) : ?>
+								<option value="<?php echo esc_attr( 'custom_' . $index ); ?>" <?php selected( $selected_event_type, 'custom_' . $index ); ?>><?php echo esc_html( $custom_event_type ); ?></option>
+							<?php endforeach; ?>
+							<option value="custom_new" <?php selected( $selected_event_type, 'custom_new' ); ?>><?php esc_html_e( '+ Create a new event type', 'advit-ems' ); ?></option>
+						</select>
+						<div class="advit-event-type-new" data-new-event-type<?php echo 'custom_new' === $selected_event_type ? '' : ' hidden'; ?>>
+							<label for="advit-new-event-type"><?php esc_html_e( 'New event type name', 'advit-ems' ); ?></label>
+							<input id="advit-new-event-type" type="text" name="custom_event_type" maxlength="80" value="<?php echo esc_attr( $editing_event && 'custom_new' === $selected_event_type ? (string) $editing_event->event_type_label : '' ); ?>" <?php echo 'custom_new' === $selected_event_type ? 'required' : ''; ?>>
+						</div>
+						<p class="description"><?php esc_html_e( 'Custom types are saved for future schedules and use the paid booking flow. Choose Demo class for a demo session.', 'advit-ems' ); ?></p>
+					</td></tr>
+					<tr data-test-category-row<?php echo ( 'demo_session' === $selected_event_type || 0 === strpos( $selected_event_type, 'custom_' ) ) ? ' hidden' : ''; ?>><th><label for="advit-event-exam-type"><?php esc_html_e( 'Test category', 'advit-ems' ); ?></label></th><td><select id="advit-event-exam-type" name="exam_type" required data-test-category><?php foreach ( self::EXAM_TYPES as $exam_type ) : ?><option value="<?php echo esc_attr( $exam_type ); ?>" <?php selected( $selected_exam_type, $exam_type ); ?>><?php echo esc_html( self::exam_type_label( $exam_type ) ); ?></option><?php endforeach; ?></select><p class="description"><?php esc_html_e( 'Choose a category for a paid mock test. Custom event types and demo classes do not use this category.', 'advit-ems' ); ?></p></td></tr>
 					<tr><th><label for="advit-event-title"><?php esc_html_e( 'Title', 'advit-ems' ); ?></label></th><td><input id="advit-event-title" class="regular-text" name="title" maxlength="160" value="<?php echo esc_attr( $editing_event ? $editing_event->title : '' ); ?>" required></td></tr>
 					<tr><th><label for="advit-event-description"><?php esc_html_e( 'Details', 'advit-ems' ); ?></label></th><td><textarea id="advit-event-description" name="description" rows="3" class="large-text" maxlength="1000"><?php echo esc_textarea( $editing_event ? $editing_event->description : '' ); ?></textarea></td></tr>
-					<tr><th><label for="advit-event-date"><?php esc_html_e( 'Date', 'advit-ems' ); ?></label></th><td><input id="advit-event-date" type="date" name="event_date" min="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" value="<?php echo esc_attr( $editing_event ? $editing_event->event_date : '' ); ?>" required></td></tr>
+					<tr><th><label for="advit-event-date"><?php esc_html_e( 'Date(s)', 'advit-ems' ); ?></label></th><td>
+						<div class="advit-event-date-fallback"><input id="advit-event-date" type="date" name="event_date" min="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" value="<?php echo esc_attr( $editing_event ? $editing_event->event_date : '' ); ?>" required></div>
+						<div class="advit-admin-date-picker" data-event-date-picker data-min-date="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" data-initial-date="<?php echo esc_attr( $editing_event ? $editing_event->event_date : '' ); ?>" data-single-date="<?php echo $editing_event ? '1' : '0'; ?>" hidden>
+							<div class="advit-admin-date-picker__toolbar">
+								<button type="button" class="button" data-calendar-previous aria-label="<?php esc_attr_e( 'Previous month', 'advit-ems' ); ?>">‹</button>
+								<strong data-calendar-month-label></strong>
+								<button type="button" class="button" data-calendar-next aria-label="<?php esc_attr_e( 'Next month', 'advit-ems' ); ?>">›</button>
+								<label for="advit-event-calendar-system"><?php esc_html_e( 'Calendar', 'advit-ems' ); ?></label>
+								<select id="advit-event-calendar-system" data-calendar-system>
+									<option value="ad"><?php esc_html_e( 'English (AD)', 'advit-ems' ); ?></option>
+									<option value="bs"><?php esc_html_e( 'Nepali (BS)', 'advit-ems' ); ?></option>
+								</select>
+							</div>
+							<div class="advit-admin-date-picker__grid" role="grid" aria-label="<?php esc_attr_e( 'Choose one or more dates', 'advit-ems' ); ?>" data-calendar-grid></div>
+							<div class="advit-admin-date-picker__selection">
+								<strong data-selection-heading><?php esc_html_e( 'Selected dates', 'advit-ems' ); ?></strong>
+								<div data-selected-date-list><p class="description"><?php esc_html_e( 'No dates selected yet.', 'advit-ems' ); ?></p></div>
+							</div>
+						</div>
+						<p class="description"><?php echo $editing_event ? esc_html__( 'Edit one scheduled date at a time.', 'advit-ems' ) : esc_html__( 'Select up to 100 dates to create matching schedules in one save. All selected dates use the same event details; use a separate save for a different title or event type.', 'advit-ems' ); ?></p>
+					</td></tr>
 					<tr><th><?php esc_html_e( 'Time', 'advit-ems' ); ?></th><td><input type="time" name="start_time" value="<?php echo esc_attr( $editing_event ? substr( $editing_event->start_time, 0, 5 ) : '' ); ?>" required> – <input type="time" name="end_time" value="<?php echo esc_attr( $editing_event ? substr( $editing_event->end_time, 0, 5 ) : '' ); ?>" required></td></tr>
 					<tr><th><label for="advit-event-fee"><?php esc_html_e( 'Fee (NPR)', 'advit-ems' ); ?></label></th><td><input id="advit-event-fee" type="number" name="fee" min="0" step="0.01" value="<?php echo esc_attr( $editing_event ? (string) $editing_event->fee : '0' ); ?>" required><p class="description"><?php esc_html_e( 'Every published booking date requires a fee greater than zero.', 'advit-ems' ); ?></p></td></tr>
 					<tr><th><label for="advit-event-capacity"><?php esc_html_e( 'Seat capacity', 'advit-ems' ); ?></label></th><td><input id="advit-event-capacity" type="number" name="capacity" min="1" max="500" value="<?php echo esc_attr( $editing_event ? (string) $editing_event->capacity : '20' ); ?>" required></td></tr>
@@ -347,40 +430,70 @@ class Advit_Event_Bookings {
 			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'advit_save_booking_event' );
-		$type = isset( $_POST['event_type'] ) ? sanitize_key( wp_unslash( $_POST['event_type'] ) ) : '';
+		$requested_type = isset( $_POST['event_type'] ) && is_string( $_POST['event_type'] ) ? sanitize_key( wp_unslash( $_POST['event_type'] ) ) : '';
 		$exam_type = isset( $_POST['exam_type'] ) ? sanitize_key( wp_unslash( $_POST['exam_type'] ) ) : 'general';
-		if ( 'demo_session' === $type ) {
+		$event_type_label = '';
+		$new_event_type_label = '';
+		$type = $requested_type;
+		if ( 'demo_session' === $requested_type ) {
 			$exam_type = 'general';
+		} elseif ( 'custom_new' === $requested_type ) {
+			$new_event_type_label = isset( $_POST['custom_event_type'] ) && is_string( $_POST['custom_event_type'] ) ? sanitize_text_field( wp_unslash( $_POST['custom_event_type'] ) ) : '';
+			$type = 'mock_test';
+			$exam_type = 'general';
+			$event_type_label = $new_event_type_label;
+		} elseif ( preg_match( '/^custom_(\d+)$/', $requested_type, $custom_type_match ) ) {
+			$custom_event_types = self::get_custom_event_types();
+			$custom_type_index = (int) $custom_type_match[1];
+			if ( ! array_key_exists( $custom_type_index, $custom_event_types ) ) {
+				wp_die( esc_html__( 'Choose a valid event type.', 'advit-ems' ), '', array( 'response' => 400 ) );
+			}
+			$type = 'mock_test';
+			$exam_type = 'general';
+			$event_type_label = $custom_event_types[ $custom_type_index ];
 		}
 		$title = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
 		$description = isset( $_POST['description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['description'] ) ) : '';
-		$date = isset( $_POST['event_date'] ) ? sanitize_text_field( wp_unslash( $_POST['event_date'] ) ) : '';
+		$single_date = isset( $_POST['event_date'] ) && is_string( $_POST['event_date'] ) ? sanitize_text_field( wp_unslash( $_POST['event_date'] ) ) : '';
 		$start = isset( $_POST['start_time'] ) ? sanitize_text_field( wp_unslash( $_POST['start_time'] ) ) : '';
 		$end = isset( $_POST['end_time'] ) ? sanitize_text_field( wp_unslash( $_POST['end_time'] ) ) : '';
 		$fee = isset( $_POST['fee'] ) ? (float) wp_unslash( $_POST['fee'] ) : 0;
 		$capacity = isset( $_POST['capacity'] ) ? absint( wp_unslash( $_POST['capacity'] ) ) : 0;
 		$published = isset( $_POST['published'] ) && '1' === wp_unslash( $_POST['published'] );
 		$event_id = isset( $_POST['event_id'] ) ? absint( wp_unslash( $_POST['event_id'] ) ) : 0;
-		$valid_date = (bool) preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) && checkdate( (int) substr( $date, 5, 2 ), (int) substr( $date, 8, 2 ), (int) substr( $date, 0, 4 ) );
+		if ( array_key_exists( 'event_dates', $_POST ) ) {
+			$raw_dates = wp_unslash( $_POST['event_dates'] );
+			if ( ! is_array( $raw_dates ) ) {
+				wp_die( esc_html__( 'Choose valid event dates.', 'advit-ems' ), '', array( 'response' => 400 ) );
+			}
+		} else {
+			$raw_dates = array( $single_date );
+		}
+		$dates = self::normalize_event_dates( $raw_dates, $event_id );
 		$valid_time = (bool) preg_match( '/^(?:[01]\d|2[0-3]):[0-5]\d$/', $start ) && (bool) preg_match( '/^(?:[01]\d|2[0-3]):[0-5]\d$/', $end ) && $end > $start;
-		if ( ! in_array( $type, self::TYPES, true ) || ! in_array( $exam_type, self::EXAM_TYPES, true ) || '' === $title || strlen( $title ) > 160 || ! $valid_date || $date < current_time( 'Y-m-d' ) || ! $valid_time || $fee < 0 || ( $published && $fee <= 0 ) || $capacity < 1 || $capacity > 500 ) {
-			wp_die( esc_html__( 'Invalid event details. Check the date, time, fee and capacity; every published booking date must have a positive fee.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		$valid_custom_type = 'custom_new' !== $requested_type || ( '' !== $new_event_type_label && self::text_length( $new_event_type_label ) <= 80 && ! in_array( strtolower( $new_event_type_label ), array( 'paid mock test', 'demo class' ), true ) );
+		if ( ! in_array( $type, self::TYPES, true ) || ! in_array( $exam_type, self::EXAM_TYPES, true ) || '' === $title || strlen( $title ) > 160 || null === $dates || ! $valid_custom_type || ! $valid_time || $fee < 0 || ( $published && $fee <= 0 ) || $capacity < 1 || $capacity > 500 ) {
+			wp_die( esc_html__( 'Invalid event details. Check the event type, dates, time, fee and capacity; every published booking date must have a positive fee.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( '' !== $new_event_type_label ) {
+			$event_type_label = self::register_custom_event_type( $new_event_type_label );
 		}
 		global $wpdb;
 		$now = current_time( 'mysql' );
 		$events_table = $wpdb->prefix . 'advit_booking_events';
 		$event_data = array(
-				'event_type' => $type,
-				'exam_type' => $exam_type,
-				'title' => $title,
-				'description' => $description,
-				'event_date' => $date,
-				'start_time' => $start . ':00',
-				'end_time' => $end . ':00',
-				'fee' => number_format( $fee, 2, '.', '' ),
-				'capacity' => $capacity,
-				'status' => $published ? 'published' : 'draft',
-				'updated_at' => $now,
+			'event_type' => $type,
+			'event_type_label' => $event_type_label,
+			'exam_type' => $exam_type,
+			'title' => $title,
+			'description' => $description,
+			'event_date' => '',
+			'start_time' => $start . ':00',
+			'end_time' => $end . ':00',
+			'fee' => number_format( $fee, 2, '.', '' ),
+			'capacity' => $capacity,
+			'status' => $published ? 'published' : 'draft',
+			'updated_at' => $now,
 		);
 		if ( $event_id ) {
 			$existing = $wpdb->get_row( $wpdb->prepare( "SELECT id, is_demo FROM {$events_table} WHERE id=%d", $event_id ) );
@@ -388,22 +501,25 @@ class Advit_Event_Bookings {
 			if ( ! $existing || $existing->is_demo || $booking_count > 0 ) {
 				wp_die( esc_html__( 'This event cannot be edited because it is a demo preview, has been removed, or already has booking requests. Create a new date to preserve booking records.', 'advit-ems' ), '', array( 'response' => 409 ) );
 			}
-			$result = $wpdb->update( $events_table, $event_data, array( 'id' => $event_id ), array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s' ), array( '%d' ) );
-			$saved_id = $event_id;
-			$audit_action = 'event_schedule_updated';
+			$event_data['event_date'] = $dates[0];
+			$result = $wpdb->update( $events_table, $event_data, array( 'id' => $event_id ), array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s' ), array( '%d' ) );
+			if ( false === $result ) {
+				error_log( 'ADVIT event schedule save failed: ' . $wpdb->last_error );
+				wp_die( esc_html__( 'The event could not be saved. Check the server error log or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
+			advit_audit( 'event_schedule_updated', 'bookings', $event_id, array( 'event_type' => $type, 'event_date' => $dates[0], 'status' => $published ? 'published' : 'draft' ) );
 		} else {
 			$event_data['is_demo'] = 0;
 			$event_data['created_by'] = get_current_user_id();
 			$event_data['created_at'] = $now;
-			$result = $wpdb->insert( $events_table, $event_data, array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%d', '%s', '%s' ) );
-			$saved_id = (int) $wpdb->insert_id;
-			$audit_action = 'event_schedule_created';
+			$created_event_ids = self::insert_event_batch( $event_data, $dates );
+			if ( null === $created_event_ids ) {
+				wp_die( esc_html__( 'The schedule batch could not be saved, so no dates were added. Check the server error log or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
+			foreach ( $created_event_ids as $created_event ) {
+				advit_audit( 'event_schedule_created', 'bookings', $created_event['id'], array( 'event_type' => $type, 'event_date' => $created_event['date'], 'status' => $published ? 'published' : 'draft' ) );
+			}
 		}
-		if ( false === $result ) {
-			error_log( 'ADVIT event schedule save failed: ' . $wpdb->last_error );
-			wp_die( esc_html__( 'The event could not be saved. Check the server error log or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
-		}
-		advit_audit( $audit_action, 'bookings', $saved_id, array( 'event_type' => $type, 'event_date' => $date, 'status' => $published ? 'published' : 'draft' ) );
 		wp_safe_redirect( admin_url( 'admin.php?page=advit-event-schedule&event_saved=1' ) );
 		exit;
 	}
@@ -555,7 +671,115 @@ class Advit_Event_Bookings {
 		return $labels[ $exam_type ] ?? $labels['general'];
 	}
 
+	private static function get_custom_event_types(): array {
+		$stored_types = get_option( 'advit_event_custom_types', array() );
+		if ( ! is_array( $stored_types ) ) {
+			return array();
+		}
+
+		$types = array();
+		foreach ( $stored_types as $stored_type ) {
+			if ( ! is_string( $stored_type ) ) {
+				continue;
+			}
+			$label = sanitize_text_field( $stored_type );
+			if ( '' === $label || self::text_length( $label ) > 80 || in_array( strtolower( $label ), array( 'paid mock test', 'demo class' ), true ) ) {
+				continue;
+			}
+			$duplicate = false;
+			foreach ( $types as $existing_type ) {
+				if ( 0 === strcasecmp( $existing_type, $label ) ) {
+					$duplicate = true;
+					break;
+				}
+			}
+			if ( ! $duplicate ) {
+				$types[] = $label;
+			}
+		}
+		return $types;
+	}
+
+	private static function insert_event_batch( array $event_data, array $dates ): ?array {
+		global $wpdb;
+		$events_table = $wpdb->prefix . 'advit_booking_events';
+		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+			error_log( 'ADVIT event schedule transaction could not start: ' . $wpdb->last_error );
+			return null;
+		}
+
+		$created_event_ids = array();
+		foreach ( $dates as $date ) {
+			$event_data['event_date'] = $date;
+			$result = $wpdb->insert( $events_table, $event_data, array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%d', '%d', '%s' ) );
+			if ( false === $result || 0 >= (int) $wpdb->insert_id ) {
+				$insert_error = $wpdb->last_error;
+				$wpdb->query( 'ROLLBACK' );
+				error_log( 'ADVIT event schedule batch save failed and was rolled back: ' . $insert_error );
+				return null;
+			}
+			$created_event_ids[] = array( 'id' => (int) $wpdb->insert_id, 'date' => $date );
+		}
+
+		if ( false === $wpdb->query( 'COMMIT' ) ) {
+			$commit_error = $wpdb->last_error;
+			$wpdb->query( 'ROLLBACK' );
+			error_log( 'ADVIT event schedule batch commit failed: ' . $commit_error );
+			return null;
+		}
+		return $created_event_ids;
+	}
+
+	private static function register_custom_event_type( string $label ): string {
+		$types = self::get_custom_event_types();
+		foreach ( $types as $existing_type ) {
+			if ( 0 === strcasecmp( $existing_type, $label ) ) {
+				return $existing_type;
+			}
+		}
+		$types[] = $label;
+		update_option( 'advit_event_custom_types', $types, false );
+		if ( ! in_array( $label, self::get_custom_event_types(), true ) ) {
+			wp_die( esc_html__( 'The custom event type could not be saved. Please try again or contact the site administrator.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		return $label;
+	}
+
+	private static function text_length( string $text ): int {
+		if ( function_exists( 'mb_strlen' ) ) {
+			return mb_strlen( $text, 'UTF-8' );
+		}
+		$character_count = preg_match_all( '/./us', $text, $characters );
+		if ( false !== $character_count ) {
+			return $character_count;
+		}
+		return strlen( $text );
+	}
+
+	private static function normalize_event_dates( array $raw_dates, int $event_id ): ?array {
+		$dates = array();
+		foreach ( $raw_dates as $raw_date ) {
+			if ( ! is_string( $raw_date ) ) {
+				return null;
+			}
+			$date = sanitize_text_field( $raw_date );
+			if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) || ! checkdate( (int) substr( $date, 5, 2 ), (int) substr( $date, 8, 2 ), (int) substr( $date, 0, 4 ) ) || $date < current_time( 'Y-m-d' ) ) {
+				return null;
+			}
+			if ( ! in_array( $date, $dates, true ) ) {
+				$dates[] = $date;
+			}
+		}
+		if ( empty( $dates ) || count( $dates ) > 100 || ( $event_id && 1 !== count( $dates ) ) ) {
+			return null;
+		}
+		return $dates;
+	}
+
 	private static function event_category_label( object $event ): string {
+		if ( ! empty( $event->event_type_label ) ) {
+			return (string) $event->event_type_label;
+		}
 		if ( 'mock_test' !== $event->event_type ) {
 			return __( 'Demo class', 'advit-ems' );
 		}
@@ -567,6 +791,9 @@ class Advit_Event_Bookings {
 	}
 
 	private static function calendar_event_tag( object $event ): string {
+		if ( ! empty( $event->event_type_label ) ) {
+			return (string) $event->event_type_label;
+		}
 		if ( 'mock_test' !== $event->event_type ) {
 			return __( 'Demo', 'advit-ems' );
 		}

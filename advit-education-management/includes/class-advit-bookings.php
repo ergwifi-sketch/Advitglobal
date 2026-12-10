@@ -15,6 +15,7 @@ class Advit_Bookings {
 	private const MAX_HORIZON_DAYS = 180;
 	private const SERVICE_KEYS = array( 'pte_exam', 'ielts_exam', 'duolingo_exam', 'online_class', 'demo_class', 'mock_test' );
 	private const EVENT_SERVICE_KEYS = array( 'demo_class', 'mock_test' );
+	private const EXACT_DATE_SERVICE_KEYS = array( 'pte_exam', 'ielts_exam', 'duolingo_exam' );
 	public const DEFAULT_TIMEZONE = 'Asia/Kathmandu';
 
 	public static function init(): void {
@@ -124,7 +125,7 @@ class Advit_Bookings {
 						</label>
 					<?php endif; ?>
 					<label><?php echo esc_html( 'exam_booking' === $fixed_type ? __( 'Exam / course', 'advit-ems' ) : __( 'Course / request', 'advit-ems' ) ); ?><input name="course" maxlength="100" value="<?php echo esc_attr( $course ); ?>" <?php echo 'exam_booking' === $fixed_type ? 'required' : ''; ?>></label>
-					<div class="advit-booking-calendar" data-booking-calendar data-weekdays="<?php echo esc_attr( implode( ',', $settings['weekdays'] ) ); ?>" data-min-date="<?php echo esc_attr( $today->format( 'Y-m-d' ) ); ?>" data-max-date="<?php echo esc_attr( $last_booking_day ); ?>">
+					<div class="advit-booking-calendar" data-booking-calendar data-weekdays="<?php echo esc_attr( implode( ',', $settings['weekdays'] ) ); ?>" data-date-mode="<?php echo esc_attr( $settings['mode'] ); ?>" data-allowed-dates="<?php echo esc_attr( wp_json_encode( $settings['dates'] ) ); ?>" data-min-date="<?php echo esc_attr( $today->format( 'Y-m-d' ) ); ?>" data-max-date="<?php echo esc_attr( $last_booking_day ); ?>">
 						<div class="advit-booking-calendar__heading"><strong><?php esc_html_e( 'Find your schedule', 'advit-ems' ); ?></strong>						<span><?php echo esc_html( sprintf( __( 'Green dates have an open slot; grey dates are unavailable. Dates use ADVIT schedule time (%s).', 'advit-ems' ), self::get_timezone_label( wp_timezone()->getName() ) ) ); ?></span></div>
 						<div class="advit-booking-calendar__controls"><button type="button" data-calendar-previous aria-label="<?php esc_attr_e( 'Previous month', 'advit-ems' ); ?>">&larr;</button><strong data-calendar-month aria-live="polite"></strong><button type="button" data-calendar-next aria-label="<?php esc_attr_e( 'Next month', 'advit-ems' ); ?>">&rarr;</button></div>
 						<label class="advit-calendar-system"><?php esc_html_e( 'Calendar', 'advit-ems' ); ?>
@@ -151,7 +152,7 @@ class Advit_Bookings {
 							<?php endforeach; ?>
 						</select>
 					</label>
-					<p class="description" data-booking-day-message><?php echo esc_html( sprintf( __( 'Available booking days: %1$s. The date follows ADVIT schedule time (%2$s); times are shown in your selected timezone. Staff will confirm the final slot.', 'advit-ems' ), self::weekday_labels( $settings['weekdays'] ), wp_timezone()->getName() ) ); ?></p>
+					<p class="description" data-booking-day-message><?php echo esc_html( 'specific_dates' === $settings['mode'] ? sprintf( __( 'Only the dates selected by ADVIT are available. Dates use %1$s; times are shown in your selected timezone. Staff will confirm the final slot.', 'advit-ems' ), wp_timezone()->getName() ) : sprintf( __( 'Available booking days: %1$s. The date follows ADVIT schedule time (%2$s); times are shown in your selected timezone. Staff will confirm the final slot.', 'advit-ems' ), self::weekday_labels( $settings['weekdays'] ), wp_timezone()->getName() ) ); ?></p>
 					<button class="advit-btn advit-btn-primary" type="submit"><?php echo esc_html( '' !== $button_label ? $button_label : __( 'Send booking request', 'advit-ems' ) ); ?></button>
 				</form>
 				<?php
@@ -341,6 +342,41 @@ class Advit_Bookings {
 		if ( ! self::can_manage() ) {
 			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
 		}
+		wp_enqueue_script( 'advit-nepali-calendar', ADVIT_EMS_URL . 'assets/nepali-calendar.js', array(), ADVIT_EMS_VERSION, true );
+		wp_enqueue_script( 'advit-event-schedule-admin', ADVIT_EMS_URL . 'assets/admin-event-schedule.js', array( 'advit-nepali-calendar' ), ADVIT_EMS_VERSION, true );
+		wp_localize_script(
+			'advit-event-schedule-admin',
+			'advitEventScheduleL10n',
+			array(
+				'weekdays' => array(
+					__( 'Sun', 'advit-ems' ),
+					__( 'Mon', 'advit-ems' ),
+					__( 'Tue', 'advit-ems' ),
+					__( 'Wed', 'advit-ems' ),
+					__( 'Thu', 'advit-ems' ),
+					__( 'Fri', 'advit-ems' ),
+					__( 'Sat', 'advit-ems' ),
+				),
+				'noDates' => __( 'No dates selected yet.', 'advit-ems' ),
+				'removeDate' => __( 'Remove %s', 'advit-ems' ),
+				'selectDate' => __( 'Select %s', 'advit-ems' ),
+				'selectedDate' => __( '%s selected. Select to remove.', 'advit-ems' ),
+				'adMonths' => array(
+					__( 'January', 'advit-ems' ),
+					__( 'February', 'advit-ems' ),
+					__( 'March', 'advit-ems' ),
+					__( 'April', 'advit-ems' ),
+					__( 'May', 'advit-ems' ),
+					__( 'June', 'advit-ems' ),
+					__( 'July', 'advit-ems' ),
+					__( 'August', 'advit-ems' ),
+					__( 'September', 'advit-ems' ),
+					__( 'October', 'advit-ems' ),
+					__( 'November', 'advit-ems' ),
+					__( 'December', 'advit-ems' ),
+				),
+			)
+		);
 		global $wpdb;
 		$requests = $wpdb->get_results(
 			"SELECT * FROM {$wpdb->prefix}advit_frontdesk_visits WHERE booking_source = 'public' ORDER BY visit_date ASC, visit_time ASC LIMIT 200"
@@ -355,9 +391,13 @@ class Advit_Bookings {
 			<h1><?php esc_html_e( 'Booking Requests', 'advit-ems' ); ?></h1>
 			<?php if ( in_array( $notice, array( 'saved', 'confirmed', 'rejected' ), true ) ) : ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Booking settings or request status saved.', 'advit-ems' ); ?></p></div><?php endif; ?>
 			<h2><?php esc_html_e( 'Separate booking schedules by service', 'advit-ems' ); ?></h2>
-			<p><?php esc_html_e( 'Configure each homepage booking card separately. Each booking window can be set from 1 to 180 days (about six months). Event dates and online batch dates must also be published in their schedule managers.', 'advit-ems' ); ?></p>
+			<p><?php esc_html_e( 'Configure each homepage booking card separately. PTE, IELTS, and Duolingo can use weekly availability or an exact-date calendar; their booking window can be up to 180 days. Event dates and online batch dates must also be published in their schedule managers.', 'advit-ems' ); ?></p>
 			<?php foreach ( self::service_schedule_labels() as $service_key => $service_label ) : ?>
 				<?php $service_settings = self::get_service_settings( $service_key ); ?>
+				<?php
+				$booking_min_date = current_time( 'Y-m-d' );
+				$booking_max_date = ( new DateTimeImmutable( $booking_min_date, wp_timezone() ) )->modify( '+' . (int) $service_settings['horizon_days'] . ' days' )->format( 'Y-m-d' );
+				?>
 				<section class="advit-ems-card">
 					<h3><?php echo esc_html( $service_label ); ?></h3>
 					<?php if ( in_array( $service_key, self::EVENT_SERVICE_KEYS, true ) ) : ?>
@@ -370,7 +410,38 @@ class Advit_Bookings {
 						<input type="hidden" name="action" value="advit_save_booking_settings">
 						<input type="hidden" name="service_key" value="<?php echo esc_attr( $service_key ); ?>">
 						<p><label><input type="checkbox" name="schedule[enabled]" value="1" <?php checked( ! empty( $service_settings['enabled'] ) ); ?>> <?php esc_html_e( 'Accept bookings for this service', 'advit-ems' ); ?></label></p>
-						<fieldset><legend><?php esc_html_e( 'Available days', 'advit-ems' ); ?></legend>
+						<?php if ( in_array( $service_key, self::EXACT_DATE_SERVICE_KEYS, true ) ) : ?>
+							<fieldset class="advit-booking-date-mode"><legend><?php esc_html_e( 'Date availability', 'advit-ems' ); ?></legend>
+								<label><input type="radio" name="schedule[mode]" value="weekly" data-booking-schedule-mode <?php checked( 'weekly' === $service_settings['mode'] ); ?>> <?php esc_html_e( 'Repeat on selected weekdays', 'advit-ems' ); ?></label>
+								<label><input type="radio" name="schedule[mode]" value="specific_dates" data-booking-schedule-mode <?php checked( 'specific_dates' === $service_settings['mode'] ); ?>> <?php esc_html_e( 'Choose specific dates', 'advit-ems' ); ?></label>
+							</fieldset>
+							<div class="advit-booking-specific-dates" data-specific-date-panel<?php echo 'specific_dates' === $service_settings['mode'] ? '' : ' hidden'; ?>>
+								<p class="description"><?php esc_html_e( 'Select up to 100 dates. Only these dates will be available for booking; the opening hours and slot length above apply to each date.', 'advit-ems' ); ?></p>
+								<div class="advit-event-date-fallback" data-booking-date-fallback><label><?php esc_html_e( 'Add a date (calendar requires JavaScript)', 'advit-ems' ); ?><input type="date" name="schedule[dates][]" min="<?php echo esc_attr( $booking_min_date ); ?>" max="<?php echo esc_attr( $booking_max_date ); ?>"></label></div>
+								<div class="advit-admin-date-picker" data-booking-date-picker data-min-date="<?php echo esc_attr( $booking_min_date ); ?>" data-max-date="<?php echo esc_attr( $booking_max_date ); ?>" data-selected-dates="<?php echo esc_attr( wp_json_encode( $service_settings['dates'] ) ); ?>">
+									<div class="advit-admin-date-picker__toolbar">
+										<button type="button" class="button" data-calendar-previous aria-label="<?php esc_attr_e( 'Previous month', 'advit-ems' ); ?>">‹</button>
+										<strong data-calendar-month-label></strong>
+										<button type="button" class="button" data-calendar-next aria-label="<?php esc_attr_e( 'Next month', 'advit-ems' ); ?>">›</button>
+										<label><?php esc_html_e( 'Calendar', 'advit-ems' ); ?>
+											<select data-calendar-system>
+												<option value="ad"><?php esc_html_e( 'English (AD)', 'advit-ems' ); ?></option>
+												<option value="bs"><?php esc_html_e( 'Nepali (BS)', 'advit-ems' ); ?></option>
+											</select>
+										</label>
+									</div>
+									<div class="advit-admin-date-picker__grid" role="grid" aria-label="<?php esc_attr_e( 'Choose one or more booking dates', 'advit-ems' ); ?>" data-calendar-grid></div>
+									<div class="advit-admin-date-picker__selection">
+										<strong><?php esc_html_e( 'Selected dates', 'advit-ems' ); ?></strong>
+										<div data-selected-date-list>
+											<?php if ( empty( $service_settings['dates'] ) ) : ?><p class="description"><?php esc_html_e( 'No dates selected yet.', 'advit-ems' ); ?></p><?php endif; ?>
+											<?php foreach ( $service_settings['dates'] as $selected_date ) : ?><input type="hidden" name="schedule[dates][]" value="<?php echo esc_attr( $selected_date ); ?>"><?php endforeach; ?>
+										</div>
+									</div>
+								</div>
+							</div>
+						<?php endif; ?>
+						<fieldset data-weekly-days-fieldset><legend><?php esc_html_e( 'Available weekdays (used in weekly mode)', 'advit-ems' ); ?></legend>
 							<?php foreach ( self::weekday_options() as $day => $day_label ) : ?>
 								<label style="margin-right:12px"><input type="checkbox" name="schedule[weekdays][]" value="<?php echo esc_attr( (string) $day ); ?>" <?php checked( in_array( $day, $service_settings['weekdays'], true ) ); ?>> <?php echo esc_html( $day_label ); ?></label>
 							<?php endforeach; ?>
@@ -534,6 +605,9 @@ class Advit_Bookings {
 		}
 		check_admin_referer( 'advit_save_booking_settings_' . $service_key );
 		$schedule = isset( $_POST['schedule'] ) && is_array( $_POST['schedule'] ) ? wp_unslash( $_POST['schedule'] ) : array();
+		$mode_raw = array_key_exists( 'mode', $schedule ) ? ( is_string( $schedule['mode'] ) ? sanitize_key( $schedule['mode'] ) : '' ) : 'weekly';
+		$mode = $mode_raw;
+		$mode_is_valid = in_array( $mode, array( 'weekly', 'specific_dates' ), true ) && ( 'weekly' === $mode || in_array( $service_key, self::EXACT_DATE_SERVICE_KEYS, true ) );
 		$weekdays_raw = isset( $schedule['weekdays'] ) && is_array( $schedule['weekdays'] ) ? $schedule['weekdays'] : array();
 		$weekdays = array_values( array_unique( array_filter( array_map( static function ( $day ): int { return is_scalar( $day ) ? absint( $day ) : -1; }, $weekdays_raw ), static function ( int $day ): bool { return $day >= 0 && $day <= 6; } ) ) );
 		$start = isset( $schedule['start_time'] ) && is_string( $schedule['start_time'] ) ? sanitize_text_field( $schedule['start_time'] ) : '';
@@ -542,8 +616,14 @@ class Advit_Bookings {
 		$horizon_raw = isset( $schedule['horizon_days'] ) && is_scalar( $schedule['horizon_days'] ) ? (string) $schedule['horizon_days'] : '';
 		$slot = ctype_digit( $slot_raw ) ? (int) $slot_raw : 0;
 		$horizon = ctype_digit( $horizon_raw ) ? (int) $horizon_raw : 0;
-		if ( empty( $weekdays ) || ! self::valid_time( $start ) || ! self::valid_time( $end ) || self::minutes( $start ) >= self::minutes( $end ) || $slot < 15 || $slot > 120 || 0 !== $slot % 15 || $slot > self::minutes( $end ) - self::minutes( $start ) || $horizon < 1 || $horizon > self::MAX_HORIZON_DAYS ) {
-			wp_die( esc_html__( 'Choose at least one weekday and valid times, a valid slot length, and a booking horizon from 1 to 180 days.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		$dates_raw = isset( $schedule['dates'] ) && is_array( $schedule['dates'] ) ? $schedule['dates'] : array();
+		$dates = $horizon >= 1 && $horizon <= self::MAX_HORIZON_DAYS ? self::normalize_schedule_dates( $dates_raw, $horizon, 'specific_dates' === $mode ) : null;
+		$existing_settings = self::get_service_settings( $service_key );
+		if ( empty( $weekdays ) && 'specific_dates' === $mode ) {
+			$weekdays = $existing_settings['weekdays'];
+		}
+		if ( ! $mode_is_valid || ( 'weekly' === $mode && empty( $weekdays ) ) || ( 'specific_dates' === $mode && ( null === $dates || empty( $dates ) ) ) || ! self::valid_time( $start ) || ! self::valid_time( $end ) || self::minutes( $start ) >= self::minutes( $end ) || $slot < 15 || $slot > 120 || 0 !== $slot % 15 || $slot > self::minutes( $end ) - self::minutes( $start ) || $horizon < 1 || $horizon > self::MAX_HORIZON_DAYS ) {
+			wp_die( esc_html__( 'Choose valid dates, weekdays, times, slot length, and a booking horizon from 1 to 180 days. Specific-date mode requires at least one future date.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
 		$source = get_option( self::SETTINGS_OPTION, array() );
 		$source = is_array( $source ) ? $source : array();
@@ -551,6 +631,8 @@ class Advit_Bookings {
 		$services[ $service_key ] = array(
 			'enabled' => isset( $schedule['enabled'] ) && '1' === (string) $schedule['enabled'],
 			'weekdays' => $weekdays,
+			'mode' => $mode,
+			'dates' => $dates,
 			'start_time' => $start,
 			'end_time' => $end,
 			'slot_minutes' => $slot,
@@ -708,13 +790,18 @@ class Advit_Bookings {
 		$end = isset( $source['end_time'] ) && self::valid_time( (string) $source['end_time'] ) ? (string) $source['end_time'] : $default_end;
 		$slot = isset( $source['slot_minutes'] ) ? absint( $source['slot_minutes'] ) : 30;
 		$horizon = isset( $source['horizon_days'] ) ? absint( $source['horizon_days'] ) : ( $event_defaults ? self::MAX_HORIZON_DAYS : 30 );
+		$horizon = $horizon >= 1 && $horizon <= self::MAX_HORIZON_DAYS ? $horizon : ( $event_defaults ? self::MAX_HORIZON_DAYS : 30 );
+		$mode = in_array( $service_key, self::EXACT_DATE_SERVICE_KEYS, true ) && isset( $source['mode'] ) && 'specific_dates' === $source['mode'] ? 'specific_dates' : 'weekly';
+		$dates = self::normalize_schedule_dates( $source['dates'] ?? array(), $horizon, false );
 		return array(
 			'enabled' => array_key_exists( 'enabled', $source ) ? ! empty( $source['enabled'] ) : true,
 			'weekdays' => empty( $weekdays ) ? $default_weekdays : $weekdays,
+			'mode' => $mode,
+			'dates' => null === $dates ? array() : $dates,
 			'start_time' => $start,
 			'end_time' => self::minutes( $start ) < self::minutes( $end ) ? $end : $default_end,
 			'slot_minutes' => $slot >= 15 && $slot <= 120 && 0 === $slot % 15 ? $slot : ( $event_defaults ? 15 : 30 ),
-			'horizon_days' => $horizon >= 1 && $horizon <= self::MAX_HORIZON_DAYS ? $horizon : ( $event_defaults ? self::MAX_HORIZON_DAYS : 30 ),
+			'horizon_days' => $horizon,
 		);
 	}
 
@@ -919,7 +1006,13 @@ class Advit_Bookings {
 		}
 		$timezone = wp_timezone();
 		$selected = DateTimeImmutable::createFromFormat( '!Y-m-d', $date, $timezone );
-		if ( ! $selected || ! in_array( (int) $selected->format( 'w' ), $settings['weekdays'], true ) ) {
+		if ( ! $selected ) {
+			return false;
+		}
+		$is_date_allowed = 'specific_dates' === ( $settings['mode'] ?? 'weekly' )
+			? in_array( $date, $settings['dates'] ?? array(), true )
+			: in_array( (int) $selected->format( 'w' ), $settings['weekdays'], true );
+		if ( ! $is_date_allowed ) {
 			return false;
 		}
 		$today = new DateTimeImmutable( current_time( 'Y-m-d' ), $timezone );
@@ -932,6 +1025,42 @@ class Advit_Bookings {
 			return $requested_slot && $requested_slot > new DateTimeImmutable( 'now', $timezone );
 		}
 		return true;
+	}
+
+	private static function normalize_schedule_dates( $raw_dates, int $horizon, bool $strict = true ): ?array {
+		if ( ! is_array( $raw_dates ) ) {
+			return $strict ? null : array();
+		}
+		$today = current_time( 'Y-m-d' );
+		$last_day = ( new DateTimeImmutable( $today, wp_timezone() ) )->modify( '+' . $horizon . ' days' )->format( 'Y-m-d' );
+		$dates = array();
+		foreach ( $raw_dates as $raw_date ) {
+			if ( ! is_string( $raw_date ) ) {
+				if ( $strict ) {
+					return null;
+				}
+				continue;
+			}
+			$date = sanitize_text_field( $raw_date );
+			if ( '' === $date ) {
+				continue;
+			}
+			$valid_date = (bool) preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date )
+				&& checkdate( (int) substr( $date, 5, 2 ), (int) substr( $date, 8, 2 ), (int) substr( $date, 0, 4 ) );
+			if ( ! $valid_date || $date < $today || $date > $last_day ) {
+				if ( $strict ) {
+					return null;
+				}
+				continue;
+			}
+			if ( ! in_array( $date, $dates, true ) ) {
+				$dates[] = $date;
+			}
+			if ( count( $dates ) > 100 ) {
+				return $strict ? null : array_slice( $dates, 0, 100 );
+			}
+		}
+		return $dates;
 	}
 
 	public static function is_available_reschedule_slot( string $date, string $time, int $booking_id ): bool {

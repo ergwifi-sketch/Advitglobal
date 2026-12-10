@@ -31,12 +31,14 @@ class Advit_Test_WPDB {
 	public string $last_error = '';
 	public int $insert_id = 0;
 	public array $events = array();
+	public array $inserted_events = array();
 	public ?object $reschedule_booking = null;
 	public array $inserted_booking = array();
 	public array $insert_formats = array();
 	public string $inserted_table = '';
 	public array $public_requests = array();
 	public array $notifications = array();
+	public array $transaction_queries = array();
 	public string $last_query = '';
 
 	public function prepare( string $query, $arguments = null ): string {
@@ -77,6 +79,7 @@ class Advit_Test_WPDB {
 	}
 
 	public function query( string $query ): int {
+		$this->transaction_queries[] = $query;
 		return 1;
 	}
 
@@ -86,6 +89,12 @@ class Advit_Test_WPDB {
 			return 1;
 		}
 		$this->inserted_table = $table;
+		if ( 'wp_advit_booking_events' === $table ) {
+			$this->inserted_events[] = $data;
+			$this->insert_formats = $format;
+			$this->insert_id = 500 + count( $this->inserted_events );
+			return 1;
+		}
 		$this->inserted_booking = $data;
 		$this->insert_formats = $format;
 		$this->insert_id = 99;
@@ -97,6 +106,7 @@ $GLOBALS['advit_test_logged_in'] = false;
 $GLOBALS['advit_test_user'] = new WP_User();
 $GLOBALS['advit_test_clock'] = new DateTimeImmutable( 'now', new DateTimeZone( 'Asia/Kathmandu' ) );
 $GLOBALS['advit_test_booking_settings'] = array();
+$GLOBALS['advit_test_options'] = array();
 $test_event_date = $GLOBALS['advit_test_clock']->modify( '+7 days' );
 $GLOBALS['wpdb'] = new Advit_Test_WPDB();
 $GLOBALS['wpdb']->events = array(
@@ -175,7 +185,18 @@ function get_option( string $key, $default = false ) {
 	if ( 'advit_admin_notification_email' === $key ) {
 		return 'admin@example.test';
 	}
+	if ( array_key_exists( $key, $GLOBALS['advit_test_options'] ) ) {
+		return $GLOBALS['advit_test_options'][ $key ];
+	}
 	return $default;
+}
+
+function update_option( string $key, $value, $autoload = null ): bool {
+	if ( ( $GLOBALS['advit_test_options'][ $key ] ?? null ) === $value ) {
+		return false;
+	}
+	$GLOBALS['advit_test_options'][ $key ] = $value;
+	return true;
 }
 
 function wp_date( string $format, int $timestamp, ?DateTimeZone $timezone = null ): string {
@@ -538,6 +559,8 @@ $GLOBALS['wpdb']->events[0]->is_demo = 0;
 register_shutdown_function(
 	static function (): void {
 		$booking = $GLOBALS['wpdb']->inserted_booking;
+		$booking_table = $GLOBALS['wpdb']->inserted_table;
+		$booking_formats = $GLOBALS['wpdb']->insert_formats;
 		$mails = $GLOBALS['advit_test_mails'];
 		$notifications = $GLOBALS['wpdb']->notifications;
 		$redirect = $GLOBALS['advit_test_redirect'];
@@ -554,15 +577,85 @@ register_shutdown_function(
 		ob_start();
 		Advit_Booking_Payments::render_delete_control( 'appointment', 51, 'pending', 'submitted' );
 		$submitted_delete_control = (string) ob_get_clean();
+		$date_normalizer = new ReflectionMethod( Advit_Event_Bookings::class, 'normalize_event_dates' );
+		$date_normalizer->setAccessible( true );
+		$first_batch_date = $GLOBALS['advit_test_clock']->modify( '+10 days' )->format( 'Y-m-d' );
+		$second_batch_date = $GLOBALS['advit_test_clock']->modify( '+11 days' )->format( 'Y-m-d' );
+		$normalized_dates = $date_normalizer->invoke( null, array( $first_batch_date, $second_batch_date, $first_batch_date ), 0 );
+		$invalid_dates = $date_normalizer->invoke( null, array( '2026-02-30' ), 0 );
+		$multi_date_edit = $date_normalizer->invoke( null, array( $first_batch_date, $second_batch_date ), 41 );
+		$category_label = new ReflectionMethod( Advit_Event_Bookings::class, 'event_category_label' );
+		$category_label->setAccessible( true );
+		$custom_category = $category_label->invoke( null, (object) array( 'event_type' => 'mock_test', 'event_type_label' => 'IELTS Workshop', 'exam_type' => 'ielts' ) );
+		$type_registrar = new ReflectionMethod( Advit_Event_Bookings::class, 'register_custom_event_type' );
+		$type_registrar->setAccessible( true );
+		$registered_type = $type_registrar->invoke( null, 'IELTS Workshop' );
+		$duplicate_type = $type_registrar->invoke( null, 'ielts workshop' );
+		$type_reader = new ReflectionMethod( Advit_Event_Bookings::class, 'get_custom_event_types' );
+		$type_reader->setAccessible( true );
+		$custom_types = $type_reader->invoke( null );
+		$text_length = new ReflectionMethod( Advit_Event_Bookings::class, 'text_length' );
+		$text_length->setAccessible( true );
+		$nepali_type_length = $text_length->invoke( null, str_repeat( 'अ', 40 ) );
+		$schedule_date_normalizer = new ReflectionMethod( Advit_Bookings::class, 'normalize_schedule_dates' );
+		$schedule_date_normalizer->setAccessible( true );
+		$normalized_schedule_dates = $schedule_date_normalizer->invoke( null, array( $first_batch_date, $second_batch_date, $first_batch_date ), 30 );
+		$invalid_schedule_dates = $schedule_date_normalizer->invoke( null, array( '2026-02-30' ), 30 );
+		$expired_schedule_dates = $schedule_date_normalizer->invoke( null, array( $GLOBALS['advit_test_clock']->modify( '-1 day' )->format( 'Y-m-d' ) ), 30, false );
+		$GLOBALS['advit_test_booking_settings'] = array(
+			'services' => array(
+				'pte_exam' => array(
+					'enabled' => true,
+					'weekdays' => array( 0, 1, 2, 3, 4, 5, 6 ),
+					'mode' => 'specific_dates',
+					'dates' => array( $first_batch_date ),
+					'start_time' => '07:00',
+					'end_time' => '08:00',
+					'slot_minutes' => 30,
+					'horizon_days' => 30,
+				),
+			),
+		);
+		$fixed_schedule = Advit_Bookings::get_service_settings( 'pte_exam' );
+		$slot_validator = new ReflectionMethod( Advit_Bookings::class, 'is_valid_slot' );
+		$slot_validator->setAccessible( true );
+		$selected_date_slot = $slot_validator->invoke( null, $first_batch_date, '07:30', $fixed_schedule );
+		$other_date_slot = $slot_validator->invoke( null, $second_batch_date, '07:30', $fixed_schedule );
+		$batch_saver = new ReflectionMethod( Advit_Event_Bookings::class, 'insert_event_batch' );
+		$batch_saver->setAccessible( true );
+		$batch_ids = $batch_saver->invoke(
+			null,
+			array(
+				'event_type' => 'mock_test',
+				'event_type_label' => 'Workshop',
+				'exam_type' => 'general',
+				'title' => 'Bulk Test',
+				'description' => '',
+				'event_date' => '',
+				'start_time' => '10:00:00',
+				'end_time' => '11:00:00',
+				'fee' => '100.00',
+				'capacity' => 20,
+				'status' => 'published',
+				'updated_at' => current_time( 'mysql' ),
+				'is_demo' => 0,
+				'created_by' => 17,
+				'created_at' => current_time( 'mysql' ),
+			),
+			array( $first_batch_date, $second_batch_date )
+		);
+		$batch_events = array_slice( $GLOBALS['wpdb']->inserted_events, -2 );
+		$batch_queries = array_slice( $GLOBALS['wpdb']->transaction_queries, -2 );
+		$batch_formats = $GLOBALS['wpdb']->insert_formats;
 		$admin_notified = is_array( $mails[0]['to'] ?? null ) && in_array( 'admin@example.test', $mails[0]['to'], true );
 		$reception_notified = 'reception@example.test' === ( $mails[1]['to'] ?? '' );
 		$visitor_notified = 'guest@example.test' === ( $mails[2]['to'] ?? '' );
 		$passed = 0 === (int) ( $booking['user_id'] ?? -1 )
-			&& 'wp_advit_event_bookings' === $GLOBALS['wpdb']->inserted_table
+			&& 'wp_advit_event_bookings' === $booking_table
 			&& 'Guest Student' === ( $booking['full_name'] ?? '' )
 			&& 'guest@example.test' === ( $booking['email'] ?? '' )
 			&& 'America/Los_Angeles' === ( $booking['visitor_timezone'] ?? '' )
-			&& count( $booking ) === count( $GLOBALS['wpdb']->insert_formats )
+			&& count( $booking ) === count( $booking_formats )
 			&& 'ielts' === ( $booking['exam_type'] ?? '' )
 			&& '+977 9800000000' === ( $booking['phone'] ?? '' )
 			&& '1500.00' === $booking['amount_due']
@@ -587,6 +680,23 @@ register_shutdown_function(
 			&& str_contains( $paid_delete_control, 'Cancel paid booking' )
 			&& str_contains( $paid_delete_control, 'kept for payment audit' )
 			&& '' === $submitted_delete_control
+			&& array( $first_batch_date, $second_batch_date ) === $normalized_dates
+			&& null === $invalid_dates
+			&& null === $multi_date_edit
+			&& 'IELTS Workshop' === $custom_category
+			&& 'IELTS Workshop' === $registered_type
+			&& 'IELTS Workshop' === $duplicate_type
+			&& array( 'IELTS Workshop' ) === $custom_types
+			&& 40 === $nepali_type_length
+			&& array( $first_batch_date, $second_batch_date ) === $normalized_schedule_dates
+			&& null === $invalid_schedule_dates
+			&& array() === $expired_schedule_dates
+			&& true === $selected_date_slot
+			&& false === $other_date_slot
+			&& 2 === count( $batch_ids )
+			&& array( $first_batch_date, $second_batch_date ) === array_column( $batch_events, 'event_date' )
+			&& count( $batch_events[0] ) === count( $batch_formats )
+			&& array( 'START TRANSACTION', 'COMMIT' ) === $batch_queries
 			&& str_contains( $redirect, 'advit_event_booking=sent' )
 			&& str_contains( $redirect, 'event_month=' )
 			&& str_contains( $redirect, 'event_year=' );

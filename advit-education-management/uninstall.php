@@ -49,6 +49,7 @@ $advit_options = array(
 	'advit_site_settings',
 	'advit_site_settings_cache',
 	'advit_site_customizer_migrated',
+	'advit_event_custom_types',
 );
 
 foreach ( $advit_options as $advit_option ) {
