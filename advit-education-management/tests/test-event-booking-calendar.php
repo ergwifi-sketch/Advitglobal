@@ -587,6 +587,13 @@ register_shutdown_function(
 		$category_label = new ReflectionMethod( Advit_Event_Bookings::class, 'event_category_label' );
 		$category_label->setAccessible( true );
 		$custom_category = $category_label->invoke( null, (object) array( 'event_type' => 'mock_test', 'event_type_label' => 'IELTS Workshop', 'exam_type' => 'ielts' ) );
+		$admin_date_filter = new ReflectionMethod( Advit_Event_Bookings::class, 'sanitize_admin_event_date_filter' );
+		$admin_date_filter->setAccessible( true );
+		$_GET['admin_event_date_filter'] = '2026-02-30';
+		$invalid_admin_date_filter = $admin_date_filter->invoke( null, 'admin_event_date_filter' );
+		$_GET['admin_event_date_filter'] = $first_batch_date;
+		$valid_admin_date_filter = $admin_date_filter->invoke( null, 'admin_event_date_filter' );
+		unset( $_GET['admin_event_date_filter'] );
 		$type_registrar = new ReflectionMethod( Advit_Event_Bookings::class, 'register_custom_event_type' );
 		$type_registrar->setAccessible( true );
 		$registered_type = $type_registrar->invoke( null, 'IELTS Workshop' );
@@ -684,6 +691,8 @@ register_shutdown_function(
 			&& null === $invalid_dates
 			&& null === $multi_date_edit
 			&& 'IELTS Workshop' === $custom_category
+			&& array( 'date' => '', 'valid' => false ) === $invalid_admin_date_filter
+			&& array( 'date' => $first_batch_date, 'valid' => true ) === $valid_admin_date_filter
 			&& 'IELTS Workshop' === $registered_type
 			&& 'IELTS Workshop' === $duplicate_type
 			&& array( 'IELTS Workshop' ) === $custom_types

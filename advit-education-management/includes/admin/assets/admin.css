@@ -23,6 +23,31 @@
 	margin-top: 10px;
 }
 
+.advit-event-schedule-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 10px;
+	margin: 16px 0;
+	padding: 12px;
+	border: 1px solid #c3c4c7;
+	background: #fff;
+}
+
+.advit-event-schedule-filters label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.advit-event-schedule-pagination .page-numbers {
+	display: flex;
+	gap: 6px;
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
 .advit-admin-date-picker {
 	max-width: 430px;
 	margin-top: 8px;
