@@ -127,6 +127,12 @@ class Advit_Bookings {
 					<div class="advit-booking-calendar" data-booking-calendar data-weekdays="<?php echo esc_attr( implode( ',', $settings['weekdays'] ) ); ?>" data-min-date="<?php echo esc_attr( $today->format( 'Y-m-d' ) ); ?>" data-max-date="<?php echo esc_attr( $last_booking_day ); ?>">
 						<div class="advit-booking-calendar__heading"><strong><?php esc_html_e( 'Find your schedule', 'advit-ems' ); ?></strong>						<span><?php echo esc_html( sprintf( __( 'Green dates have an open slot; grey dates are unavailable. Dates use ADVIT schedule time (%s).', 'advit-ems' ), self::get_timezone_label( wp_timezone()->getName() ) ) ); ?></span></div>
 						<div class="advit-booking-calendar__controls"><button type="button" data-calendar-previous aria-label="<?php esc_attr_e( 'Previous month', 'advit-ems' ); ?>">&larr;</button><strong data-calendar-month aria-live="polite"></strong><button type="button" data-calendar-next aria-label="<?php esc_attr_e( 'Next month', 'advit-ems' ); ?>">&rarr;</button></div>
+						<label class="advit-calendar-system"><?php esc_html_e( 'Calendar', 'advit-ems' ); ?>
+							<select data-calendar-system>
+								<option value="ad"><?php esc_html_e( 'AD (English)', 'advit-ems' ); ?></option>
+								<option value="bs"><?php esc_html_e( 'BS (Nepali)', 'advit-ems' ); ?></option>
+							</select>
+						</label>
 						<div class="advit-booking-calendar__grid" data-calendar-grid role="group" aria-label="<?php esc_attr_e( 'Booking schedule calendar', 'advit-ems' ); ?>"></div>
 					</div>
 					<label><?php echo esc_html( $date_field_label ); ?><input name="visit_date" type="date" min="<?php echo esc_attr( $today->format( 'Y-m-d' ) ); ?>" max="<?php echo esc_attr( $last_booking_day ); ?>" required></label>
@@ -148,7 +154,10 @@ class Advit_Bookings {
 					<p class="description" data-booking-day-message><?php echo esc_html( sprintf( __( 'Available booking days: %1$s. The date follows ADVIT schedule time (%2$s); times are shown in your selected timezone. Staff will confirm the final slot.', 'advit-ems' ), self::weekday_labels( $settings['weekdays'] ), wp_timezone()->getName() ) ); ?></p>
 					<button class="advit-btn advit-btn-primary" type="submit"><?php echo esc_html( '' !== $button_label ? $button_label : __( 'Send booking request', 'advit-ems' ) ); ?></button>
 				</form>
-				<?php wp_enqueue_script( 'advit-booking-form', ADVIT_EMS_URL . 'assets/booking.js', array(), ADVIT_EMS_VERSION, true ); ?>
+				<?php
+				wp_enqueue_script( 'advit-nepali-calendar', ADVIT_EMS_URL . 'assets/nepali-calendar.js', array(), ADVIT_EMS_VERSION, true );
+				wp_enqueue_script( 'advit-booking-form', ADVIT_EMS_URL . 'assets/booking.js', array( 'advit-nepali-calendar' ), ADVIT_EMS_VERSION, true );
+				?>
 			<?php endif; ?>
 		</div>
 		<?php if ( $collapsible ) : ?></details><?php endif; ?>

@@ -427,12 +427,16 @@ $GLOBALS['wpdb']->events[] = $pte_event;
 $_GET = array(
 	'event_month' => $test_event_date->format( 'n' ),
 	'event_year' => $test_event_date->format( 'Y' ),
+	'calendar_system' => 'bs',
 	'advit_event_id' => '41',
 	'event_date' => $test_event_date->format( 'Y-m-d' ),
 );
 $guest_markup = Advit_Event_Bookings::render_calendar( array( 'type' => 'mock_test' ) );
-if ( ! str_contains( $guest_markup, 'event_date=' . $test_event_date->format( 'Y-m-d' ) ) || ! str_contains( $guest_markup, '#advit-event-schedule-list' ) || ! str_contains( $guest_markup, 'Events on ' . $test_event_date->format( 'F j, Y' ) ) || ! str_contains( $guest_markup, 'advit-event-card__booking" open' ) ) {
+if ( ! str_contains( $guest_markup, 'event_date=' . $test_event_date->format( 'Y-m-d' ) ) || ! str_contains( $guest_markup, '#advit-event-schedule-list' ) || ! str_contains( $guest_markup, 'data-calendar-date-label="' . $test_event_date->format( 'Y-m-d' ) . '" data-ad-label="' . $test_event_date->format( 'F j, Y' ) . '">' ) || ! str_contains( $guest_markup, 'advit-event-card__booking" open' ) ) {
 	$failures[] = 'selecting an event date should show all same-day events and open the requested booking form';
+}
+if ( ! str_contains( $guest_markup, 'data-calendar-system' ) || ! str_contains( $guest_markup, 'BS (Nepali)</option>' ) || ! str_contains( $guest_markup, 'calendar_system=bs' ) || ! str_contains( $guest_markup, 'data-ad-start="' . $test_event_date->format( 'Y-m-01' ) . '"' ) ) {
+	$failures[] = 'public event calendars should offer and preserve the AD/BS display selection while retaining AD dates';
 }
 $filter_form_start = strpos( $guest_markup, '<form class="advit-event-calendar__filter"' );
 $filter_form_end = false === $filter_form_start ? false : strpos( $guest_markup, '</form>', $filter_form_start );

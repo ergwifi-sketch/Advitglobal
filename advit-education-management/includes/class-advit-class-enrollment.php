@@ -348,6 +348,7 @@ class Advit_Class_Enrollment {
 			$cursor = $cursor->modify( 'first day of next month' );
 		}
 		$id = 'advit-class-calendar-' . (int) $batch->id;
+		wp_enqueue_script( 'advit-nepali-calendar', ADVIT_EMS_URL . 'assets/nepali-calendar.js', array(), ADVIT_EMS_VERSION, true );
 		?>
 		<div class="advit-class-calendar" data-class-calendar>
 			<div class="advit-class-calendar-heading">
@@ -355,8 +356,14 @@ class Advit_Class_Enrollment {
 				<label for="<?php echo esc_attr( $id ); ?>"><?php esc_html_e( 'Month', 'advit-ems' ); ?>
 					<select id="<?php echo esc_attr( $id ); ?>" data-class-calendar-select>
 						<?php foreach ( $months as $month ) : ?>
-							<option value="<?php echo esc_attr( $month->format( 'Y-m' ) ); ?>" <?php selected( $month->format( 'Y-m' ), $first_month ); ?>><?php echo esc_html( wp_date( 'F Y', $month->getTimestamp() ) ); ?></option>
+							<option value="<?php echo esc_attr( $month->format( 'Y-m' ) ); ?>" data-calendar-month data-ad-label="<?php echo esc_attr( wp_date( 'F Y', $month->getTimestamp() ) ); ?>" <?php selected( $month->format( 'Y-m' ), $first_month ); ?>><?php echo esc_html( wp_date( 'F Y', $month->getTimestamp() ) ); ?></option>
 						<?php endforeach; ?>
+					</select>
+				</label>
+				<label class="advit-calendar-system"><?php esc_html_e( 'Calendar', 'advit-ems' ); ?>
+					<select data-calendar-system>
+						<option value="ad"><?php esc_html_e( 'AD (English)', 'advit-ems' ); ?></option>
+						<option value="bs"><?php esc_html_e( 'BS (Nepali)', 'advit-ems' ); ?></option>
 					</select>
 				</label>
 			</div>
@@ -369,7 +376,7 @@ class Advit_Class_Enrollment {
 				$total_cells = (int) ( ceil( ( $offset + $days_in_month ) / 7 ) * 7 );
 				?>
 				<div class="advit-class-calendar-month" data-calendar-month="<?php echo esc_attr( $month_key ); ?>" <?php echo $month_key === $first_month ? '' : 'hidden'; ?>>
-					<table aria-label="<?php echo esc_attr( wp_date( 'F Y', $month->getTimestamp() ) ); ?>">
+					<table aria-label="<?php echo esc_attr( wp_date( 'F Y', $month->getTimestamp() ) ); ?>" data-ad-label="<?php echo esc_attr( wp_date( 'F Y', $month->getTimestamp() ) ); ?>">
 						<thead><tr><?php foreach ( array( 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun' ) as $weekday ) : ?><th scope="col"><?php echo esc_html( $weekday ); ?></th><?php endforeach; ?></tr></thead>
 						<tbody>
 						<?php for ( $cell = 0; $cell < $total_cells; $cell++ ) : ?>
@@ -381,9 +388,9 @@ class Advit_Class_Enrollment {
 							?>
 							<td>
 								<?php if ( $date && $is_session && $interactive ) : ?>
-									<button type="button" class="advit-class-calendar-day is-available" data-class-session-date="<?php echo esc_attr( $date->format( 'Y-m-d' ) ); ?>" data-class-session-label="<?php echo esc_attr( wp_date( 'l, F j, Y', $date->getTimestamp() ) ); ?>"><?php echo esc_html( $date->format( 'j' ) ); ?></button>
+									<button type="button" class="advit-class-calendar-day is-available" data-class-session-date="<?php echo esc_attr( $date->format( 'Y-m-d' ) ); ?>" data-class-session-label="<?php echo esc_attr( wp_date( 'l, F j, Y', $date->getTimestamp() ) ); ?>" data-calendar-date="<?php echo esc_attr( $date->format( 'Y-m-d' ) ); ?>" data-calendar-day-number data-ad-number="<?php echo esc_attr( $date->format( 'j' ) ); ?>"><?php echo esc_html( $date->format( 'j' ) ); ?></button>
 								<?php elseif ( $date ) : ?>
-									<span class="advit-class-calendar-day<?php echo $is_session ? ' is-available' : ''; ?>"><?php echo esc_html( $date->format( 'j' ) ); ?></span>
+									<span class="advit-class-calendar-day<?php echo $is_session ? ' is-available' : ''; ?>" data-calendar-date="<?php echo esc_attr( $date->format( 'Y-m-d' ) ); ?>" data-calendar-day-number data-ad-number="<?php echo esc_attr( $date->format( 'j' ) ); ?>"><?php echo esc_html( $date->format( 'j' ) ); ?></span>
 								<?php endif; ?>
 							</td>
 							<?php if ( 6 === $cell % 7 ) : ?></tr><?php endif; ?>

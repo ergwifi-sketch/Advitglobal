@@ -118,8 +118,11 @@
 			const monthEnd = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0);
 			const firstWeekday = (monthStart.getDay() + 6) % 7;
 			const selectedDate = dateInput.value;
+			const calendarSystem = window.AdvItNepaliCalendar.getSystem();
 
-			monthLabel.textContent = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(monthStart);
+			monthLabel.textContent = 'bs' === calendarSystem
+				? (window.AdvItNepaliCalendar.monthLabel(dateString(monthStart), dateString(monthEnd)) || new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(monthStart))
+				: new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(monthStart);
 			previous.disabled = dateString(monthStart) <= minDate.slice(0, 7) + '-01';
 			next.disabled = dateString(new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1)) > maxDate.slice(0, 7) + '-01';
 			grid.replaceChildren();
@@ -146,9 +149,10 @@
 				const button = document.createElement('button');
 				button.type = 'button';
 				button.className = 'advit-booking-calendar__day ' + (available ? 'is-available' : 'is-unavailable');
-				button.textContent = String(day);
+				const nepaliDate = 'bs' === calendarSystem ? window.AdvItNepaliCalendar.toBS(value) : null;
+				button.textContent = nepaliDate ? String(nepaliDate.date) : String(day);
 				button.disabled = !available;
-				button.setAttribute('aria-label', value + (available ? ', available to request' : ', not available'));
+				button.setAttribute('aria-label', (nepaliDate ? window.AdvItNepaliCalendar.formatBS(value, false) : value) + (available ? ', available to request' : ', not available'));
 				if (value === selectedDate) {
 					button.classList.add('is-selected');
 					button.setAttribute('aria-pressed', 'true');
@@ -207,6 +211,7 @@
 			});
 			renderCalendar();
 		}
+		document.addEventListener('advit-calendar-system-change', renderCalendar);
 		if (timezoneSelect) {
 			timezoneSelect.addEventListener('change', update);
 		}

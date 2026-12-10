@@ -24,7 +24,8 @@ class Advit_Event_Bookings {
 	}
 
 	public static function render_calendar( array $atts = array() ): string {
-		wp_enqueue_script( 'advit-booking-form', ADVIT_EMS_URL . 'assets/booking.js', array(), ADVIT_EMS_VERSION, true );
+		wp_enqueue_script( 'advit-nepali-calendar', ADVIT_EMS_URL . 'assets/nepali-calendar.js', array(), ADVIT_EMS_VERSION, true );
+		wp_enqueue_script( 'advit-booking-form', ADVIT_EMS_URL . 'assets/booking.js', array( 'advit-nepali-calendar' ), ADVIT_EMS_VERSION, true );
 		$atts = shortcode_atts( array( 'type' => '' ), $atts, 'advit_event_calendar' );
 		$type = sanitize_key( (string) $atts['type'] );
 		if ( '' !== $type && ! in_array( $type, self::TYPES, true ) ) {
@@ -40,6 +41,7 @@ class Advit_Event_Bookings {
 			$month = (int) current_time( 'n' );
 			$year = (int) current_time( 'Y' );
 		}
+		$calendar_system = isset( $_GET['calendar_system'] ) && is_string( $_GET['calendar_system'] ) && 'bs' === sanitize_key( wp_unslash( $_GET['calendar_system'] ) ) ? 'bs' : 'ad';
 		$first_day = new DateTimeImmutable( sprintf( '%04d-%02d-01', $year, $month ), wp_timezone() );
 		$month_start = $first_day->format( 'Y-m-01' );
 		$month_end = $first_day->modify( 'last day of this month' )->format( 'Y-m-d' );
@@ -85,7 +87,7 @@ class Advit_Event_Bookings {
 		$prev = $first_day->modify( '-1 month' );
 		$next = $first_day->modify( '+1 month' );
 		$return_url = remove_query_arg( array( 'advit_event_booking', 'advit_event_id', 'advit_event_type', 'event_date', 'event_exam' ), is_front_page() ? home_url( '/' ) : ( get_permalink() ?: home_url( '/' ) ) );
-		$return_url = add_query_arg( array( 'event_month' => $month, 'event_year' => $year ), $return_url );
+		$return_url = add_query_arg( array( 'event_month' => $month, 'event_year' => $year, 'calendar_system' => $calendar_system ), $return_url );
 		$status = isset( $_GET['advit_event_booking'] ) && is_string( $_GET['advit_event_booking'] ) ? sanitize_key( wp_unslash( $_GET['advit_event_booking'] ) ) : '';
 		$selected_event = isset( $_GET['advit_event_id'] ) && is_string( $_GET['advit_event_id'] ) ? absint( wp_unslash( $_GET['advit_event_id'] ) ) : 0;
 		$selected_date = isset( $_GET['event_date'] ) && is_string( $_GET['event_date'] ) ? sanitize_text_field( wp_unslash( $_GET['event_date'] ) ) : '';
@@ -98,8 +100,8 @@ class Advit_Event_Bookings {
 		$status_type = isset( $_GET['advit_event_type'] ) && is_string( $_GET['advit_event_type'] ) ? sanitize_key( wp_unslash( $_GET['advit_event_type'] ) ) : '';
 		$show_status = '' === $type || '' === $status_type || $status_type === $type;
 		$calendar_heading_id = '' !== $type ? 'advit-event-calendar-title-' . $type : 'advit-event-calendar-title';
-		$prev_url = add_query_arg( array( 'event_month' => $prev->format( 'n' ), 'event_year' => $prev->format( 'Y' ), 'event_exam' => $exam_filter ), $return_url );
-		$next_url = add_query_arg( array( 'event_month' => $next->format( 'n' ), 'event_year' => $next->format( 'Y' ), 'event_exam' => $exam_filter ), $return_url );
+		$prev_url = add_query_arg( array( 'event_month' => $prev->format( 'n' ), 'event_year' => $prev->format( 'Y' ), 'event_exam' => $exam_filter, 'calendar_system' => $calendar_system ), $return_url );
+		$next_url = add_query_arg( array( 'event_month' => $next->format( 'n' ), 'event_year' => $next->format( 'Y' ), 'event_exam' => $exam_filter, 'calendar_system' => $calendar_system ), $return_url );
 		$visible_events = '' === $selected_date ? $events : array_values( array_filter( $events, static fn( $event ): bool => $selected_date === (string) $event->event_date ) );
 		$filter_options = $exam_filters;
 		if ( 'demo_session' === $type ) {
@@ -107,17 +109,23 @@ class Advit_Event_Bookings {
 		} elseif ( 'mock_test' === $type ) {
 			unset( $filter_options['demo'] );
 		}
-		$filter_action = remove_query_arg( array( 'event_date', 'event_exam' ), $return_url );
+		$filter_action = remove_query_arg( array( 'event_date', 'event_exam', 'calendar_system' ), $return_url );
 		ob_start();
 		?>
 		<section class="advit-event-calendar" aria-labelledby="<?php echo esc_attr( $calendar_heading_id ); ?>">
 			<header class="advit-event-calendar__header">
-				<div><p class="advit-event-calendar__eyebrow"><?php esc_html_e( 'ADVIT SCHEDULE', 'advit-ems' ); ?></p><h2 id="<?php echo esc_attr( $calendar_heading_id ); ?>"><?php echo esc_html( $first_day->format( 'F Y' ) ); ?></h2></div>
+				<div><p class="advit-event-calendar__eyebrow"><?php esc_html_e( 'ADVIT SCHEDULE', 'advit-ems' ); ?></p><h2 id="<?php echo esc_attr( $calendar_heading_id ); ?>" data-calendar-month-label data-ad-label="<?php echo esc_attr( $first_day->format( 'F Y' ) ); ?>"><?php echo esc_html( $first_day->format( 'F Y' ) ); ?></h2></div>
 				<nav aria-label="<?php esc_attr_e( 'Calendar month navigation', 'advit-ems' ); ?>">
 					<a class="advit-event-calendar__month-link" href="<?php echo esc_url( $prev_url ); ?>" aria-label="<?php esc_attr_e( 'Previous month', 'advit-ems' ); ?>">&larr;</a>
 					<a class="advit-event-calendar__month-link" href="<?php echo esc_url( $next_url ); ?>" aria-label="<?php esc_attr_e( 'Next month', 'advit-ems' ); ?>">&rarr;</a>
 				</nav>
 			</header>
+			<label class="advit-calendar-system"><?php esc_html_e( 'Calendar', 'advit-ems' ); ?>
+				<select data-calendar-system>
+					<option value="ad" <?php selected( 'ad', $calendar_system ); ?>><?php esc_html_e( 'AD (English)', 'advit-ems' ); ?></option>
+					<option value="bs" <?php selected( 'bs', $calendar_system ); ?>><?php esc_html_e( 'BS (Nepali)', 'advit-ems' ); ?></option>
+				</select>
+			</label>
 			<?php if ( $show_status && 'sent' === $status ) : ?><div class="advit-alert advit-alert-success" role="status"><?php esc_html_e( 'Your request was received. Staff will confirm availability and contact you about payment; this is not a confirmed booking.', 'advit-ems' ); ?></div>
 			<?php elseif ( $show_status && 'unavailable' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'That event is full or no longer available. Please choose another date.', 'advit-ems' ); ?></div>
 			<?php elseif ( $show_status && 'error' === $status ) : ?><div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'The request could not be submitted. Check your details and try again.', 'advit-ems' ); ?></div>
@@ -126,6 +134,7 @@ class Advit_Event_Bookings {
 			<form class="advit-event-calendar__filter" method="get" action="<?php echo esc_url( $filter_action . '#advit-event-schedule-list' ); ?>">
 				<input type="hidden" name="event_month" value="<?php echo esc_attr( (string) $month ); ?>">
 				<input type="hidden" name="event_year" value="<?php echo esc_attr( (string) $year ); ?>">
+				<input type="hidden" name="calendar_system" value="<?php echo esc_attr( $calendar_system ); ?>">
 				<label><?php esc_html_e( 'Show schedule for', 'advit-ems' ); ?>
 					<select name="event_exam">
 						<?php foreach ( $filter_options as $filter_value => $filter_label ) : ?>
@@ -135,7 +144,7 @@ class Advit_Event_Bookings {
 				</label>
 				<button type="submit"><?php esc_html_e( 'Show dates', 'advit-ems' ); ?></button>
 			</form>
-			<div class="advit-event-calendar__grid" role="grid" aria-label="<?php echo esc_attr( $first_day->format( 'F Y' ) ); ?>">
+			<div class="advit-event-calendar__grid" role="grid" aria-label="<?php echo esc_attr( $first_day->format( 'F Y' ) ); ?>" data-ad-start="<?php echo esc_attr( $first_day->format( 'Y-m-01' ) ); ?>" data-ad-end="<?php echo esc_attr( $first_day->modify( 'last day of this month' )->format( 'Y-m-d' ) ); ?>">
 				<?php foreach ( array( __( 'Mon', 'advit-ems' ), __( 'Tue', 'advit-ems' ), __( 'Wed', 'advit-ems' ), __( 'Thu', 'advit-ems' ), __( 'Fri', 'advit-ems' ), __( 'Sat', 'advit-ems' ), __( 'Sun', 'advit-ems' ) ) as $weekday ) : ?><span class="advit-event-calendar__weekday" role="columnheader"><?php echo esc_html( $weekday ); ?></span><?php endforeach; ?>
 				<?php
 				$offset = ( (int) $first_day->format( 'N' ) ) - 1;
@@ -155,15 +164,15 @@ class Advit_Event_Bookings {
 						implode( ', ', array_map( array( __CLASS__, 'event_category_label' ), $day_events ) )
 					);
 					?>
-					<span class="advit-event-calendar__day<?php echo isset( $event_dates[ $date ] ) ? ' has-event' : ''; ?><?php echo $date === $today ? ' is-today' : ''; ?><?php echo $date === $selected_date ? ' is-selected' : ''; ?>" role="gridcell" aria-label="<?php echo esc_attr( isset( $event_dates[ $date ] ) ? $day_label : wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ); ?>">
+					<span class="advit-event-calendar__day<?php echo isset( $event_dates[ $date ] ) ? ' has-event' : ''; ?><?php echo $date === $today ? ' is-today' : ''; ?><?php echo $date === $selected_date ? ' is-selected' : ''; ?>" role="gridcell" aria-label="<?php echo esc_attr( isset( $event_dates[ $date ] ) ? $day_label : wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ); ?>" data-ad-aria-label="<?php echo esc_attr( isset( $event_dates[ $date ] ) ? $day_label : wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ); ?>" data-calendar-date="<?php echo esc_attr( $date ); ?>">
 						<?php if ( ! empty( $day_events ) ) : ?>
-							<a class="advit-event-calendar__day-link" href="<?php echo esc_url( add_query_arg( array( 'event_date' => $date, 'event_exam' => $exam_filter ), $return_url ) . '#advit-event-schedule-list' ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Show scheduled events for %s', 'advit-ems' ), wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ) ); ?>">
-								<span class="advit-event-calendar__day-number"><?php echo esc_html( (string) $day ); ?></span>
+							<a class="advit-event-calendar__day-link" href="<?php echo esc_url( add_query_arg( array( 'event_date' => $date, 'event_exam' => $exam_filter ), $return_url ) . '#advit-event-schedule-list' ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Show scheduled events for %s', 'advit-ems' ), wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ) ); ?>" data-ad-aria-label="<?php echo esc_attr( sprintf( __( 'Show scheduled events for %s', 'advit-ems' ), wp_date( 'F j, Y', strtotime( $date ), wp_timezone() ) ) ); ?>">
+								<span class="advit-event-calendar__day-number" data-calendar-day-number data-ad-number="<?php echo esc_attr( (string) $day ); ?>"><?php echo esc_html( (string) $day ); ?></span>
 								<span class="advit-event-calendar__day-tags" aria-hidden="true"><?php echo esc_html( implode( ' · ', array_slice( $day_categories, 0, 2 ) ) ); ?><?php echo count( $day_categories ) > 2 ? esc_html( sprintf( ' +%d', count( $day_categories ) - 2 ) ) : ''; ?></span>
 								<span class="advit-event-calendar__dots" aria-hidden="true"><?php echo esc_html( (string) count( $day_events ) ); ?></span>
 							</a>
 						<?php else : ?>
-							<span><?php echo esc_html( (string) $day ); ?></span>
+							<span data-calendar-day-number data-ad-number="<?php echo esc_attr( (string) $day ); ?>"><?php echo esc_html( (string) $day ); ?></span>
 						<?php endif; ?>
 					</span>
 				<?php endfor; ?>
@@ -180,7 +189,7 @@ class Advit_Event_Bookings {
 			<div class="advit-event-calendar__list" id="advit-event-schedule-list">
 				<?php if ( '' !== $selected_date ) : ?>
 					<div class="advit-event-calendar__list-heading">
-						<h3><?php echo esc_html( sprintf( __( 'Events on %s', 'advit-ems' ), wp_date( 'F j, Y', strtotime( $selected_date ), wp_timezone() ) ) ); ?></h3>
+						<h3><?php esc_html_e( 'Events on', 'advit-ems' ); ?> <span data-calendar-date-label="<?php echo esc_attr( $selected_date ); ?>" data-ad-label="<?php echo esc_attr( wp_date( 'F j, Y', strtotime( $selected_date ), wp_timezone() ) ); ?>"><?php echo esc_html( wp_date( 'F j, Y', strtotime( $selected_date ), wp_timezone() ) ); ?></span></h3>
 						<a href="<?php echo esc_url( add_query_arg( 'event_exam', $exam_filter, $filter_action ) . '#advit-event-schedule-list' ); ?>"><?php esc_html_e( 'Show all dates this month', 'advit-ems' ); ?></a>
 					</div>
 				<?php else : ?>
@@ -197,7 +206,7 @@ class Advit_Event_Bookings {
 						$event_return_url = add_query_arg( array( 'advit_event_type' => (string) $event->event_type, 'event_date' => (string) $event->event_date, 'event_exam' => $exam_filter ), $return_url );
 						?>
 						<article class="advit-event-card<?php echo $demo_event ? ' is-demo' : ''; ?>" id="advit-event-card-<?php echo esc_attr( (string) $event->id ); ?>">
-							<div class="advit-event-card__date"><strong><?php echo esc_html( wp_date( 'd', strtotime( $event->event_date ), wp_timezone() ) ); ?></strong><span><?php echo esc_html( wp_date( 'M', strtotime( $event->event_date ), wp_timezone() ) ); ?></span></div>
+							<div class="advit-event-card__date" data-calendar-date="<?php echo esc_attr( (string) $event->event_date ); ?>"><strong data-calendar-day-number><?php echo esc_html( wp_date( 'd', strtotime( $event->event_date ), wp_timezone() ) ); ?></strong><span data-calendar-month-short><?php echo esc_html( wp_date( 'M', strtotime( $event->event_date ), wp_timezone() ) ); ?></span></div>
 							<div class="advit-event-card__content">
 								<p class="advit-event-card__type"><?php echo esc_html( self::event_category_label( $event ) ); ?><?php if ( $demo_event ) : ?> <span><?php esc_html_e( 'DEMO PREVIEW — NOT BOOKABLE', 'advit-ems' ); ?></span><?php endif; ?></p>
 								<h3><?php echo esc_html( $event->title ); ?></h3>
