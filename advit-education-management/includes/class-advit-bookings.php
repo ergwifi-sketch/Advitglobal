@@ -76,7 +76,7 @@ class Advit_Bookings {
 		}
 		$today = new DateTimeImmutable( current_time( 'Y-m-d' ), wp_timezone() );
 		$last_booking_day = $today->modify( '+' . (int) $settings['horizon_days'] . ' days' )->format( 'Y-m-d' );
-		$booked_slots = empty( $settings['enabled'] ) ? array() : self::get_booked_slots( $today->format( 'Y-m-d' ), $last_booking_day );
+		$booked_slots = empty( $settings['enabled'] ) ? array() : self::get_booked_slots( $today->format( 'Y-m-d' ), $last_booking_day, (int) $settings['slot_capacity'] );
 		$return_url = is_front_page() ? home_url( '/' ) : ( get_permalink() ?: home_url( '/' ) );
 		$return_url = remove_query_arg( array( 'advit_booking', 'advit_booking_form' ), $return_url );
 		$form_heading = '' !== $title ? $title : __( 'Request an appointment or exam booking', 'advit-ems' );
@@ -449,6 +449,7 @@ class Advit_Bookings {
 						<p><label><?php esc_html_e( 'Opening time', 'advit-ems' ); ?> <input type="time" name="schedule[start_time]" value="<?php echo esc_attr( $service_settings['start_time'] ); ?>" required></label>
 						<label><?php esc_html_e( 'Closing time', 'advit-ems' ); ?> <input type="time" name="schedule[end_time]" value="<?php echo esc_attr( $service_settings['end_time'] ); ?>" required></label></p>
 						<p><label><?php esc_html_e( 'Slot length (minutes)', 'advit-ems' ); ?> <input type="number" name="schedule[slot_minutes]" min="15" max="120" step="15" value="<?php echo esc_attr( (string) $service_settings['slot_minutes'] ); ?>" required></label>
+						<label><?php esc_html_e( 'Maximum students per time slot', 'advit-ems' ); ?> <input type="number" name="schedule[slot_capacity]" min="1" max="500" value="<?php echo esc_attr( (string) $service_settings['slot_capacity'] ); ?>" required></label>
 						<label><?php esc_html_e( 'Booking horizon (days, maximum 180)', 'advit-ems' ); ?> <input type="number" name="schedule[horizon_days]" min="1" max="180" value="<?php echo esc_attr( (string) $service_settings['horizon_days'] ); ?>" required></label></p>
 						<?php submit_button( sprintf( __( 'Save %s Schedule', 'advit-ems' ), $service_label ) ); ?>
 					</form>
@@ -522,6 +523,7 @@ class Advit_Bookings {
 		}
 		global $wpdb;
 		$table = $wpdb->prefix . 'advit_frontdesk_visits';
+		$wpdb->query( 'START TRANSACTION' );
 		$conflict = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM {$table} WHERE visit_date = %s AND visit_time = %s AND status IN ('pending','scheduled','arrived')",
@@ -529,7 +531,8 @@ class Advit_Bookings {
 				$time
 			)
 		);
-		if ( $conflict > 0 ) {
+		if ( $conflict >= (int) $settings['slot_capacity'] ) {
+			$wpdb->query( 'ROLLBACK' );
 			self::redirect_public( 'unavailable', $form_id, $return_url );
 		}
 		$type_labels = array(
@@ -557,10 +560,16 @@ class Advit_Bookings {
 			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s' )
 		);
 		if ( false === $inserted ) {
+			$wpdb->query( 'ROLLBACK' );
 			error_log( 'ADVIT public booking request could not be saved: ' . $wpdb->last_error );
 			self::redirect_public( 'error', $form_id, $return_url );
 		}
 		$request_id = (int) $wpdb->insert_id;
+		if ( false === $wpdb->query( 'COMMIT' ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			error_log( 'ADVIT public booking transaction could not be committed.' );
+			self::redirect_public( 'error', $form_id, $return_url );
+		}
 		$dashboard_notified = Advit_Reception_Workspace::notify_super_admins_new_public_booking( $full_name, sprintf( '%s · %s %s', $purpose, $date, $time ) );
 		$admin_recipients = array( Advit_Account_Management::admin_notification_email() );
 		$requested_local_time = self::format_requested_time( $date, $time, $timezone );
@@ -613,8 +622,10 @@ class Advit_Bookings {
 		$start = isset( $schedule['start_time'] ) && is_string( $schedule['start_time'] ) ? sanitize_text_field( $schedule['start_time'] ) : '';
 		$end = isset( $schedule['end_time'] ) && is_string( $schedule['end_time'] ) ? sanitize_text_field( $schedule['end_time'] ) : '';
 		$slot_raw = isset( $schedule['slot_minutes'] ) && is_scalar( $schedule['slot_minutes'] ) ? (string) $schedule['slot_minutes'] : '';
+		$capacity_raw = isset( $schedule['slot_capacity'] ) && is_scalar( $schedule['slot_capacity'] ) ? (string) $schedule['slot_capacity'] : '';
 		$horizon_raw = isset( $schedule['horizon_days'] ) && is_scalar( $schedule['horizon_days'] ) ? (string) $schedule['horizon_days'] : '';
 		$slot = ctype_digit( $slot_raw ) ? (int) $slot_raw : 0;
+		$slot_capacity = ctype_digit( $capacity_raw ) ? (int) $capacity_raw : 0;
 		$horizon = ctype_digit( $horizon_raw ) ? (int) $horizon_raw : 0;
 		$dates_raw = isset( $schedule['dates'] ) && is_array( $schedule['dates'] ) ? $schedule['dates'] : array();
 		$dates = $horizon >= 1 && $horizon <= self::MAX_HORIZON_DAYS ? self::normalize_schedule_dates( $dates_raw, $horizon, 'specific_dates' === $mode ) : null;
@@ -622,8 +633,8 @@ class Advit_Bookings {
 		if ( empty( $weekdays ) && 'specific_dates' === $mode ) {
 			$weekdays = $existing_settings['weekdays'];
 		}
-		if ( ! $mode_is_valid || ( 'weekly' === $mode && empty( $weekdays ) ) || ( 'specific_dates' === $mode && ( null === $dates || empty( $dates ) ) ) || ! self::valid_time( $start ) || ! self::valid_time( $end ) || self::minutes( $start ) >= self::minutes( $end ) || $slot < 15 || $slot > 120 || 0 !== $slot % 15 || $slot > self::minutes( $end ) - self::minutes( $start ) || $horizon < 1 || $horizon > self::MAX_HORIZON_DAYS ) {
-			wp_die( esc_html__( 'Choose valid dates, weekdays, times, slot length, and a booking horizon from 1 to 180 days. Specific-date mode requires at least one future date.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		if ( ! $mode_is_valid || ( 'weekly' === $mode && empty( $weekdays ) ) || ( 'specific_dates' === $mode && ( null === $dates || empty( $dates ) ) ) || ! self::valid_time( $start ) || ! self::valid_time( $end ) || self::minutes( $start ) >= self::minutes( $end ) || $slot < 15 || $slot > 120 || 0 !== $slot % 15 || $slot > self::minutes( $end ) - self::minutes( $start ) || $slot_capacity < 1 || $slot_capacity > 500 || $horizon < 1 || $horizon > self::MAX_HORIZON_DAYS ) {
+			wp_die( esc_html__( 'Choose valid dates, weekdays, times, slot length, student capacity from 1 to 500, and a booking horizon from 1 to 180 days. Specific-date mode requires at least one future date.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
 		$source = get_option( self::SETTINGS_OPTION, array() );
 		$source = is_array( $source ) ? $source : array();
@@ -636,6 +647,7 @@ class Advit_Bookings {
 			'start_time' => $start,
 			'end_time' => $end,
 			'slot_minutes' => $slot,
+			'slot_capacity' => $slot_capacity,
 			'horizon_days' => $horizon,
 		);
 		$source['services'] = $services;
@@ -789,6 +801,8 @@ class Advit_Bookings {
 		$start = isset( $source['start_time'] ) && self::valid_time( (string) $source['start_time'] ) ? (string) $source['start_time'] : $default_start;
 		$end = isset( $source['end_time'] ) && self::valid_time( (string) $source['end_time'] ) ? (string) $source['end_time'] : $default_end;
 		$slot = isset( $source['slot_minutes'] ) ? absint( $source['slot_minutes'] ) : 30;
+		$slot_capacity = isset( $source['slot_capacity'] ) ? absint( $source['slot_capacity'] ) : 10;
+		$slot_capacity = $slot_capacity >= 1 && $slot_capacity <= 500 ? $slot_capacity : 10;
 		$horizon = isset( $source['horizon_days'] ) ? absint( $source['horizon_days'] ) : ( $event_defaults ? self::MAX_HORIZON_DAYS : 30 );
 		$horizon = $horizon >= 1 && $horizon <= self::MAX_HORIZON_DAYS ? $horizon : ( $event_defaults ? self::MAX_HORIZON_DAYS : 30 );
 		$mode = in_array( $service_key, self::EXACT_DATE_SERVICE_KEYS, true ) && isset( $source['mode'] ) && 'specific_dates' === $source['mode'] ? 'specific_dates' : 'weekly';
@@ -801,6 +815,7 @@ class Advit_Bookings {
 			'start_time' => $start,
 			'end_time' => self::minutes( $start ) < self::minutes( $end ) ? $end : $default_end,
 			'slot_minutes' => $slot >= 15 && $slot <= 120 && 0 === $slot % 15 ? $slot : ( $event_defaults ? 15 : 30 ),
+			'slot_capacity' => $slot_capacity,
 			'horizon_days' => $horizon,
 		);
 	}
@@ -903,9 +918,10 @@ class Advit_Bookings {
 		return $slots;
 	}
 
-	private static function get_booked_slots( string $start_date, string $end_date ): ?array {
+	private static function get_booked_slots( string $start_date, string $end_date, int $capacity = 10 ): ?array {
 		static $availability = array();
-		$range_key = $start_date . '|' . $end_date;
+		$capacity = max( 1, min( 500, $capacity ) );
+		$range_key = $start_date . '|' . $end_date . '|' . $capacity;
 		if ( array_key_exists( $range_key, $availability ) ) {
 			return $availability[ $range_key ];
 		}
@@ -913,9 +929,12 @@ class Advit_Bookings {
 		$table = $wpdb->prefix . 'advit_frontdesk_visits';
 		$bookings = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT visit_date, visit_time FROM {$table} WHERE status IN ('pending','scheduled','arrived') AND visit_date BETWEEN %s AND %s",
+				"SELECT visit_date, visit_time, COUNT(*) AS booking_count FROM {$table}
+				WHERE status IN ('pending','scheduled','arrived') AND visit_date BETWEEN %s AND %s
+				GROUP BY visit_date, visit_time HAVING COUNT(*) >= %d",
 				$start_date,
-				$end_date
+				$end_date,
+				$capacity
 			)
 		);
 		if ( null === $bookings ) {
