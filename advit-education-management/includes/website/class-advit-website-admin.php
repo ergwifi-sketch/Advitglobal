@@ -479,6 +479,13 @@ class Advit_Website_Admin {
 				</td>
 			</tr>
 			<tr>
+				<th><?php esc_html_e( 'Hero Background Video', 'advit-ems' ); ?></th>
+				<td>
+					<?php self::render_video_picker( 'hero[hero_video_id]', (int) ( $hero['hero_video_id'] ?? 0 ), $can_edit, 'hero[hero_image_id]' ); ?>
+					<p class="description"><?php esc_html_e( 'When selected, the video replaces the hero background photo and plays automatically without sound. The Hero Background Photo above is used as the video poster/fallback.', 'advit-ems' ); ?></p>
+				</td>
+			</tr>
+			<tr>
 				<th><?php esc_html_e( 'Homepage Campaign Banner & Scrolling Text', 'advit-ems' ); ?></th>
 				<td>
 					<label><input type="checkbox" name="hero[campaign_enabled]" value="1" <?php checked( ! empty( $hero['campaign_enabled'] ) ); ?> <?php echo esc_attr( $disabled ); ?> /> <?php esc_html_e( 'Show campaign banner below the site header', 'advit-ems' ); ?></label>

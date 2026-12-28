@@ -69,6 +69,7 @@ class Advit_Install {
 		$notifications_table = $wpdb->prefix . 'advit_notifications';
 		$audit_table     = $wpdb->prefix . 'advit_audit_logs';
 		$audit_archive_table = $wpdb->prefix . 'advit_audit_log_archives';
+		$daily_work_reports_table = $wpdb->prefix . 'advit_daily_work_reports';
 
 		$sql_students = "CREATE TABLE {$students_table} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -205,9 +206,11 @@ class Advit_Install {
 			entry_type varchar(24) NOT NULL DEFAULT 'inquiry',
 			full_name varchar(160) NOT NULL,
 			phone varchar(40) NOT NULL DEFAULT '',
+			email varchar(160) NOT NULL DEFAULT '',
 			course_interest varchar(120) NOT NULL DEFAULT '',
 			purpose varchar(500) NOT NULL DEFAULT '',
 			outcome varchar(24) NOT NULL DEFAULT 'follow_up',
+			batch_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			remarks text,
 			created_by bigint(20) unsigned NOT NULL,
 			updated_by bigint(20) unsigned NOT NULL,
@@ -216,7 +219,25 @@ class Advit_Install {
 			PRIMARY KEY (id),
 			KEY entry_date (entry_date),
 			KEY type_outcome_date (entry_type,outcome,entry_date),
-			KEY phone (phone)
+			KEY phone (phone),
+			KEY batch_id (batch_id)
+		) {$charset_collate};";
+
+		$sql_daily_work_reports = "CREATE TABLE {$daily_work_reports_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			report_date date NOT NULL,
+			user_id bigint(20) unsigned NOT NULL,
+			source varchar(20) NOT NULL DEFAULT 'manual',
+			audit_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			module varchar(64) NOT NULL DEFAULT '',
+			action varchar(64) NOT NULL DEFAULT '',
+			title varchar(180) NOT NULL,
+			details text NOT NULL,
+			object_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY report_date_user (report_date,user_id),
+			KEY source_audit (source,audit_id)
 		) {$charset_collate};";
 
 		$sql_reception_messages = "CREATE TABLE {$reception_messages_table} (
@@ -812,6 +833,7 @@ class Advit_Install {
 		dbDelta( $sql_reception_followups );
 		dbDelta( $sql_reception_followup_tasks );
 		dbDelta( $sql_reception_daily_log );
+		dbDelta( $sql_daily_work_reports );
 		dbDelta( $sql_reception_messages );
 		dbDelta( $sql_staff_attendance );
 		dbDelta( $sql_staff_salary_rates );

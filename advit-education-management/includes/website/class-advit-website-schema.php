@@ -17,7 +17,7 @@ class Advit_Website_Schema {
 	/**
 	 * Current schema version for safe future migrations.
 	 */
-	public const SCHEMA_VERSION = 36;
+	public const SCHEMA_VERSION = 37;
 
 	/**
 	 * Allowed rich-text HTML tags for wp_kses.
@@ -542,6 +542,7 @@ class Advit_Website_Schema {
 				'ad_label'        => '',
 				'ad_url'          => '',
 				'hero_image_id'   => 0,
+				'hero_video_id'   => 0,
 				'campaign_enabled' => true,
 				'campaign_ticker' => 'PTE preparation • Class requests • Exam-date assistance by request',
 				'campaign_ticker_enabled' => true,
@@ -1221,7 +1222,7 @@ class Advit_Website_Schema {
 			return 0;
 		}
 		$mime = strtolower( (string) get_post_mime_type( $attachment_id ) );
-		return in_array( $mime, array( 'video/mp4', 'video/webm', 'video/ogg' ), true ) ? $attachment_id : 0;
+		return str_starts_with( $mime, 'video/' ) ? $attachment_id : 0;
 	}
 
 	/**
@@ -1351,6 +1352,7 @@ class Advit_Website_Schema {
 			'ad_label'        => self::sanitize_field( $raw['ad_label'] ?? '', 'text', array( 'max_len' => 120 ) ),
 			'ad_url'          => self::sanitize_field( $raw['ad_url'] ?? '', 'url' ),
 			'hero_image_id'   => self::sanitize_image_attachment_id( (int) ( $raw['hero_image_id'] ?? 0 ) ),
+			'hero_video_id'   => self::sanitize_video_attachment_id( (int) ( $raw['hero_video_id'] ?? 0 ) ),
 			'campaign_enabled' => self::sanitize_field( $raw['campaign_enabled'] ?? $defaults['campaign_enabled'], 'boolean' ),
 			'campaign_ticker' => self::sanitize_field( $raw['campaign_ticker'] ?? $defaults['campaign_ticker'], 'text', array( 'max_len' => 220 ) ),
 			'campaign_ticker_enabled' => self::sanitize_field( $raw['campaign_ticker_enabled'] ?? $defaults['campaign_ticker_enabled'], 'boolean' ),

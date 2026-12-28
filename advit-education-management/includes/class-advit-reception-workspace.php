@@ -30,6 +30,7 @@ class Advit_Reception_Workspace {
 
 		global $wpdb;
 		$table = $wpdb->prefix . 'advit_reception_daily_log';
+		$batches = $wpdb->get_results( "SELECT id, name FROM {$wpdb->prefix}advit_batches WHERE status = 'active' AND is_demo = 0 ORDER BY name ASC" );
 		$today = current_time( 'Y-m-d' );
 		$all_dates = isset( $_GET['advit_daily_all'] ) && is_string( $_GET['advit_daily_all'] ) && '1' === sanitize_text_field( wp_unslash( $_GET['advit_daily_all'] ) );
 		$date_from = self::query_date( 'advit_daily_from' );
@@ -84,7 +85,7 @@ class Advit_Reception_Workspace {
 			SUM(CASE WHEN outcome = 'enrolled' THEN 1 ELSE 0 END) AS enrolled
 			FROM {$table} WHERE {$where_sql}";
 		$counts = $wpdb->get_row( $params ? $wpdb->prepare( $count_sql, $params ) : $count_sql );
-		$rows_sql = "SELECT id, entry_date, entry_type, full_name, phone, course_interest, purpose, outcome, remarks
+		$rows_sql = "SELECT id, entry_date, entry_type, full_name, phone, email, course_interest, purpose, outcome, batch_id, remarks
 			FROM {$table} WHERE {$where_sql} ORDER BY entry_date DESC, id DESC LIMIT 200";
 		$rows = $wpdb->get_results( $params ? $wpdb->prepare( $rows_sql, $params ) : $rows_sql );
 		if ( ! $counts || ! is_array( $rows ) || '' !== $wpdb->last_error ) {
@@ -128,9 +129,11 @@ class Advit_Reception_Workspace {
 					<label><?php esc_html_e( 'Visit type', 'advit-ems' ); ?><select name="entry_type"><?php foreach ( $entry_types as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>" <?php selected( (string) ( $editing->entry_type ?? 'inquiry' ), $key ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
 					<label><?php esc_html_e( 'Student / visitor name', 'advit-ems' ); ?><input name="full_name" maxlength="160" value="<?php echo esc_attr( (string) ( $editing->full_name ?? '' ) ); ?>" required></label>
 					<label><?php esc_html_e( 'Phone number', 'advit-ems' ); ?><input type="tel" name="phone" maxlength="40" value="<?php echo esc_attr( (string) ( $editing->phone ?? '' ) ); ?>"></label>
+					<label><?php esc_html_e( 'Email', 'advit-ems' ); ?><input type="email" name="email" maxlength="160" value="<?php echo esc_attr( (string) ( $editing->email ?? '' ) ); ?>"></label>
 					<label><?php esc_html_e( 'Course / interest', 'advit-ems' ); ?><input name="course_interest" maxlength="120" value="<?php echo esc_attr( (string) ( $editing->course_interest ?? '' ) ); ?>"></label>
 					<label><?php esc_html_e( 'Purpose of visit', 'advit-ems' ); ?><input name="purpose" maxlength="500" value="<?php echo esc_attr( (string) ( $editing->purpose ?? '' ) ); ?>"></label>
 					<label><?php esc_html_e( 'Outcome', 'advit-ems' ); ?><select name="outcome"><?php foreach ( $outcomes as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>" <?php selected( (string) ( $editing->outcome ?? 'follow_up' ), $key ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+					<label><?php esc_html_e( 'Assign batch (required when enrolled)', 'advit-ems' ); ?><select name="batch_id"><option value="0"><?php esc_html_e( 'No batch / assign later', 'advit-ems' ); ?></option><?php foreach ( (array) $batches as $batch ) : ?><option value="<?php echo esc_attr( (string) $batch->id ); ?>" <?php selected( (int) ( $editing->batch_id ?? 0 ), (int) $batch->id ); ?>><?php echo esc_html( (string) $batch->name ); ?></option><?php endforeach; ?></select></label>
 					<label class="advit-management-wide"><?php esc_html_e( 'Remarks', 'advit-ems' ); ?><textarea name="remarks" rows="3" maxlength="2000"><?php echo esc_textarea( (string) ( $editing->remarks ?? '' ) ); ?></textarea></label>
 					<div class="advit-management-actions advit-management-wide"><button class="advit-portal-button" type="submit"><?php echo $editing ? esc_html__( 'Save changes', 'advit-ems' ) : esc_html__( 'Save daily entry', 'advit-ems' ); ?></button><?php if ( $editing ) : ?><a class="advit-management-link" href="<?php echo esc_url( remove_query_arg( array( 'advit_daily_edit', 'advit_daily_notice' ) ) . '#advit-dashboard-daily-register' ); ?>"><?php esc_html_e( 'Cancel edit', 'advit-ems' ); ?></a><?php endif; ?></div>
 				</form>
@@ -387,6 +390,85 @@ class Advit_Reception_Workspace {
 		return $success;
 	}
 
+	private static function sync_enrolled_student( string $name, string $phone, string $email, string $course_interest, string $admission_date, int $batch_id ): true|WP_Error {
+		global $wpdb;
+		$students_table = $wpdb->prefix . 'advit_students';
+		$batches_table = $wpdb->prefix . 'advit_batches';
+		$batch = $wpdb->get_row( $wpdb->prepare( "SELECT name, course_slug FROM {$batches_table} WHERE id = %d AND status = 'active' AND is_demo = 0 LIMIT 1", $batch_id ) );
+		if ( ! $batch ) {
+			return new WP_Error( 'invalid_batch', __( 'The selected batch could not be found.', 'advit-ems' ) );
+		}
+
+		$student = null;
+		if ( is_email( $email ) ) {
+			$student = $wpdb->get_row( $wpdb->prepare( "SELECT id, user_id FROM {$students_table} WHERE archived = 0 AND email = %s LIMIT 1", $email ) );
+		}
+		if ( ! $student && '' !== $phone ) {
+			$student = $wpdb->get_row( $wpdb->prepare( "SELECT id, user_id FROM {$students_table} WHERE archived = 0 AND phone = %s LIMIT 1", $phone ) );
+		}
+		if ( ! $student ) {
+			$student = $wpdb->get_row( $wpdb->prepare( "SELECT id, user_id FROM {$students_table} WHERE archived = 0 AND full_name = %s AND phone = %s LIMIT 1", $name, $phone ) );
+		}
+
+		$course_slug = (string) $batch->course_slug;
+		$interest = strtolower( $course_interest );
+		if ( '' === $course_slug ) {
+			$course_slug = str_contains( $interest, 'pte' ) ? 'pte' : ( str_contains( $interest, 'ielts' ) ? 'ielts' : ( str_contains( $interest, 'duolingo' ) ? 'duolingo' : 'other' ) );
+		}
+		$now = current_time( 'mysql' );
+		if ( $student ) {
+			$updated = $wpdb->update(
+				$students_table,
+				array(
+					'full_name' => $name,
+					'phone' => $phone,
+					'email' => is_email( $email ) ? $email : '',
+					'course_slug' => $course_slug,
+					'batch_code' => (string) $batch->name,
+					'admission_date' => $admission_date,
+					'status' => 'active',
+					'archived' => 0,
+					'remarks' => __( 'Enrolled from Reception daily register.', 'advit-ems' ),
+					'updated_at' => $now,
+				),
+				array( 'id' => (int) $student->id )
+			);
+			return false === $updated ? new WP_Error( 'student_update_failed', __( 'The enrolled student record could not be updated.', 'advit-ems' ) ) : true;
+		}
+
+		$year = wp_date( 'Y' );
+		$prefix = 'ADV-' . $year . '-';
+		$last = (string) $wpdb->get_var( $wpdb->prepare( "SELECT student_code FROM {$students_table} WHERE student_code LIKE %s ORDER BY id DESC LIMIT 1", $wpdb->esc_like( $prefix ) . '%' ) );
+		$sequence = preg_match( '/^ADV-' . preg_quote( $year, '/' ) . '-(\d+)$/', $last, $matches ) ? (int) $matches[1] + 1 : 1;
+		$student_code = $prefix . str_pad( (string) $sequence, 4, '0', STR_PAD_LEFT );
+		while ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$students_table} WHERE student_code = %s LIMIT 1", $student_code ) ) ) {
+			++$sequence;
+			$student_code = $prefix . str_pad( (string) $sequence, 4, '0', STR_PAD_LEFT );
+		}
+		$inserted = $wpdb->insert(
+			$students_table,
+			array(
+				'user_id' => 0,
+				'student_code' => $student_code,
+				'full_name' => $name,
+				'phone' => $phone,
+				'email' => is_email( $email ) ? $email : '',
+				'course_slug' => $course_slug,
+				'batch_code' => (string) $batch->name,
+				'admission_date' => $admission_date,
+				'billing_mode' => 'free',
+				'total_fee' => 0,
+				'total_paid' => 0,
+				'status' => 'active',
+				'archived' => 0,
+				'remarks' => __( 'Enrolled from Reception daily register.', 'advit-ems' ),
+				'created_at' => $now,
+				'updated_at' => $now,
+			)
+		);
+		return false === $inserted ? new WP_Error( 'student_create_failed', __( 'The enrolled student record could not be created.', 'advit-ems' ) ) : true;
+	}
+
 	public static function handle_daily_save(): void {
 		self::require_reception_user();
 		check_admin_referer( 'advit_reception_daily_save' );
@@ -397,11 +479,22 @@ class Advit_Reception_Workspace {
 		$outcome = isset( $_POST['outcome'] ) && is_string( $_POST['outcome'] ) ? sanitize_key( wp_unslash( $_POST['outcome'] ) ) : '';
 		$name = self::post_text( 'full_name', 160 );
 		$phone = mb_substr( preg_replace( '/[^0-9+\-\s()]/', '', self::post_text( 'phone', 40 ) ), 0, 40 );
+		$email = isset( $_POST['email'] ) && is_string( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 		$course = self::post_text( 'course_interest', 120 );
 		$purpose = self::post_text( 'purpose', 500 );
 		$remarks = isset( $_POST['remarks'] ) && is_string( $_POST['remarks'] ) ? mb_substr( sanitize_textarea_field( wp_unslash( $_POST['remarks'] ) ), 0, 2000 ) : '';
+		$batch_id = isset( $_POST['batch_id'] ) && is_scalar( $_POST['batch_id'] ) ? absint( $_POST['batch_id'] ) : 0;
 		if ( '' === $name || ! self::valid_date( $date ) || ! in_array( $type, self::ENTRY_TYPES, true ) || ! in_array( $outcome, self::OUTCOMES, true ) ) {
 			wp_die( esc_html__( 'Enter a name, valid date, visit type, and outcome before saving.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( 'enrolled' === $outcome && $batch_id < 1 ) {
+			wp_die( esc_html__( 'Select a batch before marking this entry as enrolled.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( $batch_id > 0 ) {
+			$batch_exists = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}advit_batches WHERE id = %d AND status = 'active' AND is_demo = 0", $batch_id ) );
+			if ( 1 !== $batch_exists ) {
+				wp_die( esc_html__( 'The selected batch is unavailable.', 'advit-ems' ), '', array( 'response' => 400 ) );
+			}
 		}
 
 		$now = current_time( 'mysql' );
@@ -410,9 +503,11 @@ class Advit_Reception_Workspace {
 			'entry_type' => $type,
 			'full_name' => $name,
 			'phone' => $phone,
+			'email' => $email,
 			'course_interest' => $course,
 			'purpose' => $purpose,
 			'outcome' => $outcome,
+			'batch_id' => $batch_id,
 			'remarks' => $remarks,
 			'updated_by' => get_current_user_id(),
 			'updated_at' => $now,
@@ -435,6 +530,12 @@ class Advit_Reception_Workspace {
 		}
 		$record_id = $id > 0 ? $id : (int) $wpdb->insert_id;
 		advit_audit( $id ? 'reception_daily_entry_updated' : 'reception_daily_entry_created', 'inquiries', $record_id, array( 'entry_type' => $type, 'outcome' => $outcome, 'entry_date' => $date ) );
+		if ( 'enrolled' === $outcome ) {
+			$sync_error = self::sync_enrolled_student( $name, $phone, $email, $course, $date, $batch_id );
+			if ( is_wp_error( $sync_error ) ) {
+				wp_die( esc_html( $sync_error->get_error_message() ), '', array( 'response' => 500 ) );
+			}
+		}
 		if ( 0 === $id && 'inquiry' === $type ) {
 			$notified = self::notify_super_admins_new_inquiry( $name, $course );
 			self::redirect( $notified ? 'inquiry_saved' : 'inquiry_notification_failed', 'advit_daily_notice', 'advit-dashboard-daily-register' );

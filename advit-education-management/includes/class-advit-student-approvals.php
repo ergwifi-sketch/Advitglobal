@@ -442,19 +442,31 @@ class Advit_Student_Approvals {
 	private static function create_student_record( WP_User $user, string $billing_mode, float $course_fee, string $course_end_date ): string|WP_Error {
 		global $wpdb;
 		$table = $wpdb->prefix . 'advit_students';
-		$existing = $wpdb->get_var( $wpdb->prepare( "SELECT student_code FROM {$table} WHERE user_id = %d LIMIT 1", $user->ID ) );
-		if ( is_string( $existing ) && '' !== $existing ) {
+		$existing_row = $wpdb->get_row( $wpdb->prepare( "SELECT id, student_code FROM {$table} WHERE user_id = %d LIMIT 1", $user->ID ) );
+		if ( ! $existing_row ) {
+			$phone = (string) get_user_meta( $user->ID, 'advit_phone', true );
+			if ( is_email( $user->user_email ) ) {
+				$existing_row = $wpdb->get_row( $wpdb->prepare( "SELECT id, student_code FROM {$table} WHERE archived = 0 AND email = %s LIMIT 1", $user->user_email ) );
+			}
+			if ( ! $existing_row && '' !== $phone ) {
+				$existing_row = $wpdb->get_row( $wpdb->prepare( "SELECT id, student_code FROM {$table} WHERE archived = 0 AND phone = %s LIMIT 1", $phone ) );
+			}
+		}
+		if ( $existing_row ) {
+			$existing = (string) $existing_row->student_code;
 			$updated = $wpdb->update(
 				$table,
 				array(
+					'user_id' => $user->ID,
+					'full_name' => $user->display_name,
+					'phone' => (string) get_user_meta( $user->ID, 'advit_phone', true ),
+					'email' => $user->user_email,
 					'billing_mode' => $billing_mode,
 					'total_fee' => $course_fee,
 					'course_end_date' => $course_end_date,
 					'updated_at' => current_time( 'mysql' ),
 				),
-				array( 'user_id' => $user->ID ),
-				array( '%s', '%f', '%s', '%s' ),
-				array( '%d' )
+				array( 'id' => (int) $existing_row->id )
 			);
 			if ( false === $updated ) {
 				error_log( 'ADVIT student course enrollment could not be updated for user ID ' . (int) $user->ID . ': ' . $wpdb->last_error );

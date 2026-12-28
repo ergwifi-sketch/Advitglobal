@@ -820,6 +820,7 @@ class Advit_Portals {
 				<main class="advit-dashboard-main" id="advit-dashboard-overview">
 			<header class="advit-portal-head"><div><span class="advit-portal-eyebrow"><?php echo esc_html( strtoupper( str_replace( '_', ' ', $role ) ) ); ?></span><h1><?php echo esc_html( $title ); ?></h1><p><?php echo esc_html( wp_date( 'l, F j, Y', current_time( 'timestamp' ) ) ); ?> · <?php esc_html_e( 'Live ADVIT records · Nepal time', 'advit-ems' ); ?></p></div><div class="advit-dashboard-head-actions"><?php self::render_notification_bell( $user, 'role-dashboard' ); ?></div></header>
 			<?php self::render_workspace_switch( $role, $user ); ?>
+			<?php Advit_Daily_Work_Reports::render_dashboard_panel( $role, $user ); ?>
 			<?php if ( 'teacher' === $role ) : ?>
 				<?php self::render_profile_panel( $user ); ?>
 				<div id="advit-dashboard-learning"><?php Advit_Learning::render_staff_panel( true ); ?></div>
@@ -892,7 +893,7 @@ class Advit_Portals {
 			$requested_view = isset( $_GET['dashboard_view'] ) && is_string( $_GET['dashboard_view'] )
 				? sanitize_key( wp_unslash( $_GET['dashboard_view'] ) )
 				: '';
-			return 'staff' !== $requested_view;
+			return 'teacher' === $requested_view;
 		}
 		if ( in_array( 'advit_teacher', $roles, true ) && ! current_user_can( 'manage_options' ) && ! in_array( 'advit_super_admin', $roles, true ) ) {
 			return true;

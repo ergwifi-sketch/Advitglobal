@@ -261,6 +261,8 @@ class Advit_Learning {
 						$preview_url = add_query_arg( 'preview', '1', $download_url );
 						$poster_path = (string) get_post_meta( $material->ID, '_advit_material_poster_path', true );
 						$poster_url = '' !== $poster_path ? add_query_arg( 'poster', '1', $preview_url ) : '';
+						$download_allowed_meta = (string) get_post_meta( $material->ID, '_advit_material_download_allowed', true );
+						$download_allowed = '' === $download_allowed_meta || '1' === $download_allowed_meta;
 						?>
 						<li><div><strong><?php echo esc_html( get_the_title( $material ) ); ?></strong><span><?php echo esc_html( self::MODULES[ (string) get_post_meta( $material->ID, '_advit_material_module', true ) ] ?? __( 'Study material', 'advit-ems' ) ); ?></span><?php if ( (int) get_post_meta( $material->ID, '_advit_material_student_id', true ) === $student_id ) : ?><small><?php esc_html_e( 'Assigned to you', 'advit-ems' ); ?></small><?php endif; ?></div>
 							<?php if ( '' !== $resource_url ) : ?>
@@ -274,8 +276,14 @@ class Advit_Learning {
 									<?php else : ?>
 										<details class="advit-material-preview"><summary><?php esc_html_e( 'Preview PDF', 'advit-ems' ); ?></summary><iframe src="<?php echo esc_url( $preview_url ); ?>" title="<?php echo esc_attr( get_the_title( $material ) ); ?>" loading="lazy"></iframe></details>
 									<?php endif; ?>
+								<?php elseif ( ! $download_allowed ) : ?>
+									<span><?php esc_html_e( 'Preview is not available for this file type in the website.', 'advit-ems' ); ?></span>
 								<?php endif; ?>
-								<a href="<?php echo esc_url( $download_url ); ?>"><?php esc_html_e( 'Download material', 'advit-ems' ); ?></a>
+								<?php if ( $download_allowed ) : ?>
+									<a href="<?php echo esc_url( $download_url ); ?>"><?php esc_html_e( 'Download material', 'advit-ems' ); ?></a>
+								<?php else : ?>
+									<small><?php esc_html_e( 'Download disabled for this material.', 'advit-ems' ); ?></small>
+								<?php endif; ?>
 							<?php endif; ?>
 						</li>
 					<?php endforeach; ?>
@@ -697,6 +705,8 @@ class Advit_Learning {
 						<div data-material-link-fields hidden>
 							<label><?php esc_html_e( 'Resource URL (Google Meet, Zoom, YouTube, or other https link)', 'advit-ems' ); ?><input type="url" name="resource_url" data-material-url maxlength="2000" placeholder="https://..."></label>
 						</div>
+						<label><input type="checkbox" name="allow_batch_download" value="1" checked> <?php esc_html_e( 'Allow students in the assigned batch/student to download this material', 'advit-ems' ); ?></label>
+						<p class="description"><?php esc_html_e( 'If unchecked, supported PDF, image, and video materials remain available for in-website preview only.', 'advit-ems' ); ?></p>
 						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Upload and assign material', 'advit-ems' ); ?></button>
 					</form><?php endif; ?>
 				</div>
@@ -1019,6 +1029,7 @@ class Advit_Learning {
 		$resource_url = esc_url_raw( self::post_string( 'resource_url' ) );
 		$recipient_scope = sanitize_key( self::post_string( 'recipient_scope' ) ?: 'batch' );
 		$recipient_student_id = absint( $_POST['student_id'] ?? 0 );
+		$allow_batch_download = ! empty( $_POST['allow_batch_download'] ) && '1' === (string) wp_unslash( $_POST['allow_batch_download'] );
 		if ( ! $batch || '' === $title || ! isset( self::MODULES[ $module ] ) || ! in_array( $resource_type, array( 'file', 'link' ), true ) || ! in_array( $recipient_scope, array( 'batch', 'student' ), true ) ) {
 			wp_die( esc_html__( 'Choose an assigned batch, module, and material title.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
@@ -1060,10 +1071,11 @@ class Advit_Learning {
 			update_post_meta( $post_id, '_advit_material_course', $batch->course_slug );
 			update_post_meta( $post_id, '_advit_material_module', $module );
 			update_post_meta( $post_id, '_advit_material_url', $resource_url );
+			update_post_meta( $post_id, '_advit_material_download_allowed', $allow_batch_download ? '1' : '0' );
 			if ( $recipient_student_id > 0 ) {
 				update_post_meta( $post_id, '_advit_material_student_id', $recipient_student_id );
 			}
-			advit_audit( 'learning_resource_shared', 'learning', (int) $post_id, array( 'batch' => $batch->name, 'module' => $module, 'recipient_student_id' => $recipient_student_id ) );
+			advit_audit( 'learning_resource_shared', 'learning', (int) $post_id, array( 'batch' => $batch->name, 'module' => $module, 'recipient_student_id' => $recipient_student_id, 'download_allowed' => $allow_batch_download ) );
 			$message = sprintf( __( 'New study resource was shared with your batch: %s', 'advit-ems' ), $title );
 			if ( $recipient_student_id > 0 ) {
 				self::notify_student( $recipient_student_id, $title, sprintf( __( 'A new study resource was shared with you: %s', 'advit-ems' ), $title ) );
@@ -1167,6 +1179,7 @@ class Advit_Learning {
 		update_post_meta( $post_id, '_advit_material_batch', $batch->name );
 		update_post_meta( $post_id, '_advit_material_course', $batch->course_slug );
 		update_post_meta( $post_id, '_advit_material_module', $module );
+		update_post_meta( $post_id, '_advit_material_download_allowed', $allow_batch_download ? '1' : '0' );
 		if ( $recipient_student_id > 0 ) {
 			update_post_meta( $post_id, '_advit_material_student_id', $recipient_student_id );
 		}
@@ -1177,7 +1190,7 @@ class Advit_Learning {
 			update_post_meta( $post_id, '_advit_material_poster_path', $private_poster_path );
 			update_post_meta( $post_id, '_advit_material_poster_mime', $poster_mime );
 		}
-		advit_audit( 'learning_material_uploaded', 'learning', (int) $post_id, array( 'batch' => $batch->name, 'module' => $module, 'recipient_student_id' => $recipient_student_id ) );
+		advit_audit( 'learning_material_uploaded', 'learning', (int) $post_id, array( 'batch' => $batch->name, 'module' => $module, 'recipient_student_id' => $recipient_student_id, 'download_allowed' => $allow_batch_download ) );
 		if ( $recipient_student_id > 0 ) {
 			self::notify_student( $recipient_student_id, $title, sprintf( __( 'New study material was shared with you: %s', 'advit-ems' ), $title ) );
 		} else {
@@ -1196,6 +1209,17 @@ class Advit_Learning {
 		$batch_code = (string) get_post_meta( $material_id, '_advit_material_batch', true );
 		if ( ! self::can_access_material( $batch_code, $material_id ) ) {
 			wp_die( esc_html__( 'You do not have access to this batch material.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$download_allowed_meta = (string) get_post_meta( $material_id, '_advit_material_download_allowed', true );
+		$download_allowed = '' === $download_allowed_meta || '1' === $download_allowed_meta;
+		$preview = isset( $_GET['preview'] ) && '1' === (string) wp_unslash( $_GET['preview'] );
+		if (
+			in_array( 'advit_student', (array) wp_get_current_user()->roles, true )
+			&& ! $download_allowed
+			&& ! $preview
+			&& ! ( isset( $_GET['poster'] ) && '1' === (string) wp_unslash( $_GET['poster'] ) )
+		) {
+			wp_die( esc_html__( 'Downloads are disabled for this material.', 'advit-ems' ), '', array( 'response'  => 403 ) );
 		}
 		if ( isset( $_GET['poster'] ) && '1' === (string) wp_unslash( $_GET['poster'] ) ) {
 			$poster_path = self::resolve_private_material_poster_path( $material_id );
@@ -1219,7 +1243,6 @@ class Advit_Learning {
 		}
 		$mime = (string) get_post_meta( $material_id, '_advit_material_mime', true );
 		$filename = sanitize_file_name( (string) get_post_meta( $material_id, '_advit_material_file_name', true ) );
-		$preview = isset( $_GET['preview'] ) && '1' === (string) wp_unslash( $_GET['preview'] );
 		if ( $preview && ! self::is_previewable_material_mime( $mime ) ) {
 			wp_die( esc_html__( 'Preview is not available for this file type. Download the file to open it.', 'advit-ems' ), '', array( 'response' => 415 ) );
 		}

@@ -12,9 +12,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 $advit_hero_photo_id = isset( $args['hero_image_id'] ) ? absint( $args['hero_image_id'] ) : 0;
 $advit_hero_photo_url = $advit_hero_photo_id > 0 ? wp_get_attachment_image_url( $advit_hero_photo_id, 'full' ) : '';
 $advit_hero_photo_url = $advit_hero_photo_url ?: ADVIT_THEME_URI . '/assets/images/hero-student-pexels.jpg';
+$advit_hero_video_id = isset( $args['hero_video_id'] ) ? absint( $args['hero_video_id'] ) : 0;
+$advit_hero_video_url = $advit_hero_video_id > 0 ? wp_get_attachment_url( $advit_hero_video_id ) : '';
 $advit_globe_mobile_position = isset( $args['globe_mobile_position'] ) && in_array( $args['globe_mobile_position'], array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), true ) ? $args['globe_mobile_position'] : 'top-right';
 ?>
 <div class="advit-realistic-world" aria-hidden="true">
+	<?php if ( '' !== $advit_hero_video_url ) : ?>
+	<video
+		class="advit-realistic-student-photo"
+		src="<?php echo esc_url( $advit_hero_video_url ); ?>"
+		poster="<?php echo esc_url( $advit_hero_photo_url ); ?>"
+		autoplay
+		muted
+		loop
+		playsinline
+		preload="auto"
+	></video>
+	<?php else : ?>
 	<img
 		class="advit-realistic-student-photo"
 		src="<?php echo esc_url( $advit_hero_photo_url ); ?>"
@@ -22,6 +36,7 @@ $advit_globe_mobile_position = isset( $args['globe_mobile_position'] ) && in_arr
 		fetchpriority="high"
 		decoding="async"
 	/>
+	<?php endif; ?>
 </div>
 <div class="advit-realistic-earth advit-realistic-earth--mobile-<?php echo esc_attr( $advit_globe_mobile_position ); ?> advit-parallax-layer" aria-hidden="true">
 	<svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">

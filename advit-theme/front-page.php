@@ -28,6 +28,7 @@ if ( ! is_string( $advit_hero_ad_image_url ) || '' === $advit_hero_ad_image_url 
 $advit_hero_ad_url = (string) ( $advit_hero['ad_url'] ?? '' );
 $advit_hero_ad_label = (string) ( $advit_hero['ad_label'] ?? '' );
 $advit_hero_image_id = (int) ( $advit_hero['hero_image_id'] ?? 0 );
+$advit_hero_video_id = (int) ( $advit_hero['hero_video_id'] ?? 0 );
 $advit_sections     = advit_theme_get_home_sections_data();
 $advit_course_settings = $advit_sections['course_cards'] ?? array();
 $advit_package_count = max( 1, min( 12, (int) ( $advit_course_settings['pte_package_count'] ?? 4 ) ) );
@@ -170,7 +171,7 @@ if ( ! empty( $advit_hero['destinations'] ) && is_array( $advit_hero['destinatio
 		if ( $advit_is_classic_hero ) {
 			get_template_part( 'template-parts/hero-learning-world' );
 		} else {
-			get_template_part( 'template-parts/hero-realistic-world', null, array( 'hero_image_id' => $advit_hero_image_id, 'globe_mobile_position' => $advit_globe_mobile_position ) );
+			get_template_part( 'template-parts/hero-realistic-world', null, array( 'hero_image_id' => $advit_hero_image_id, 'hero_video_id' => $advit_hero_video_id, 'globe_mobile_position' => $advit_globe_mobile_position ) );
 		}
 		?>
 		<?php if ( $advit_skill_card_desktop_enabled || $advit_skill_card_mobile_enabled ) : ?>
@@ -1157,7 +1158,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 										<?php
 										$advit_custom_video_id = (int) $advit_custom_card['video_id'];
 										$advit_custom_video_mime = (string) get_post_mime_type( $advit_custom_video_id );
-										$advit_custom_video_url = in_array( $advit_custom_video_mime, array( 'video/mp4', 'video/webm', 'video/ogg' ), true ) ? wp_get_attachment_url( $advit_custom_video_id ) : false;
+										$advit_custom_video_url = str_starts_with( strtolower( $advit_custom_video_mime ), 'video/' ) ? wp_get_attachment_url( $advit_custom_video_id ) : false;
 										$advit_custom_poster_id = (int) ( $advit_custom_card['image_id'] ?? 0 );
 										$advit_custom_poster_url = $advit_custom_poster_id > 0 && wp_attachment_is_image( $advit_custom_poster_id ) ? wp_get_attachment_image_url( $advit_custom_poster_id, 'large' ) : false;
 										if ( ! $advit_custom_poster_url && $advit_custom_poster_id > 0 && wp_attachment_is_image( $advit_custom_poster_id ) ) {
@@ -1165,7 +1166,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 										}
 										?>
 										<?php if ( is_string( $advit_custom_video_url ) && '' !== $advit_custom_video_url ) : ?>
-											<video class="advit-custom-card-video advit-custom-card-image--<?php echo esc_attr( $advit_custom_image_fit ); ?>" src="<?php echo esc_url( $advit_custom_video_url ); ?>"<?php echo is_string( $advit_custom_poster_url ) && '' !== $advit_custom_poster_url ? ' poster="' . esc_url( $advit_custom_poster_url ) . '"' : ''; ?> controls playsinline preload="none" aria-label="<?php echo esc_attr( (string) $advit_custom_card['title'] ); ?>"></video>
+											<video class="advit-custom-card-video advit-custom-card-image--<?php echo esc_attr( $advit_custom_image_fit ); ?>" src="<?php echo esc_url( $advit_custom_video_url ); ?>"<?php echo is_string( $advit_custom_poster_url ) && '' !== $advit_custom_poster_url ? ' poster="' . esc_url( $advit_custom_poster_url ) . '"' : ''; ?> controls playsinline preload="metadata" aria-label="<?php echo esc_attr( (string) $advit_custom_card['title'] ); ?>"></video>
 										<?php endif; ?>
 									<?php elseif ( ! empty( $advit_sec['show_image'] ) && ! empty( $advit_custom_card['image_id'] ) ) : ?>
 										<?php echo wp_get_attachment_image( (int) $advit_custom_card['image_id'], 'large', false, array( 'class' => 'advit-custom-card-image advit-custom-card-image--' . $advit_custom_image_fit, 'loading' => 'lazy', 'decoding' => 'async' ) ); ?>

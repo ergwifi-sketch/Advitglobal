@@ -281,7 +281,7 @@
 
 			frame.on('select', function () {
 				const attachment = frame.state().get('selection').first().toJSON();
-				if (!attachment || !/^video\/(mp4|webm|ogg)$/.test(attachment.mime || '')) {
+				if (!attachment || !/^video\//.test(attachment.mime || '')) {
 					return;
 				}
 				idInput.value = String(attachment.id || 0);
