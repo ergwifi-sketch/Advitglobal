@@ -70,6 +70,7 @@ class Advit_Install {
 		$audit_table     = $wpdb->prefix . 'advit_audit_logs';
 		$audit_archive_table = $wpdb->prefix . 'advit_audit_log_archives';
 		$daily_work_reports_table = $wpdb->prefix . 'advit_daily_work_reports';
+		$batch_messages_table = $wpdb->prefix . 'advit_batch_messages';
 
 		$sql_students = "CREATE TABLE {$students_table} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -87,6 +88,7 @@ class Advit_Install {
 			exam_type varchar(40) NOT NULL DEFAULT '',
 			target_score varchar(40) NOT NULL DEFAULT '',
 			target_country varchar(100) NOT NULL DEFAULT '',
+			exam_date date DEFAULT NULL,
 			batch_code varchar(64) DEFAULT '',
 			admission_date date DEFAULT NULL,
 			course_start_date date DEFAULT NULL,
@@ -107,6 +109,20 @@ class Advit_Install {
 			KEY user_id (user_id),
 			KEY course_slug (course_slug),
 			KEY status (status)
+		) {$charset_collate};";
+
+		$sql_batch_messages = "CREATE TABLE {$batch_messages_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			batch_code varchar(64) NOT NULL DEFAULT '',
+			sender_id bigint(20) unsigned NOT NULL,
+			sender_role varchar(32) NOT NULL DEFAULT '',
+			message text NOT NULL,
+			attachment_id bigint(20) unsigned DEFAULT NULL,
+			deleted_at datetime DEFAULT NULL,
+			created_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY batch_code (batch_code),
+			KEY sender_id (sender_id)
 		) {$charset_collate};";
 
 		$sql_staff = "CREATE TABLE {$staff_table} (
@@ -827,6 +843,7 @@ class Advit_Install {
 		) {$charset_collate};";
 
 		dbDelta( $sql_students );
+		dbDelta( $sql_batch_messages );
 		dbDelta( $sql_staff );
 		dbDelta( $sql_inquiries );
 		dbDelta( $sql_reception_inquiries );

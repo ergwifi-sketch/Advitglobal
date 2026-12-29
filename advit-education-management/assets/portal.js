@@ -578,21 +578,23 @@
 		});
 	});
 
-	document.querySelectorAll('[data-advit-dashboard-profile-toggle]').forEach(function (toggle) {
-		const panelId = toggle.getAttribute('aria-controls');
-		const panel = panelId && document.getElementById(panelId);
-		const icon = toggle.querySelector('[data-advit-dashboard-profile-icon]');
-		if (!panel) return;
+	document.querySelectorAll('[data-advit-dashboard-profile-disclosure]').forEach(function (disclosure) {
+		const panel = disclosure.querySelector('.advit-dashboard-profile-content');
+		const summary = disclosure.querySelector('summary');
+		const icon = disclosure.querySelector('[data-advit-dashboard-profile-icon]');
+		if (!panel || !summary) return;
 
 		const setProfilePanelOpen = function (isOpen) {
+			disclosure.open = isOpen;
 			panel.hidden = !isOpen;
-			toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+			summary.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
 			if (icon) icon.textContent = isOpen ? '−' : '+';
 		};
 
-		toggle.addEventListener('click', function () {
-			setProfilePanelOpen(panel.hidden);
+		disclosure.addEventListener('toggle', function () {
+			setProfilePanelOpen(disclosure.open);
 		});
+		setProfilePanelOpen(disclosure.open);
 
 		const profileLink = document.querySelector('.advit-dashboard-nav a[href="#advit-dashboard-profile"]');
 		if (profileLink) {
@@ -604,6 +606,64 @@
 		if (window.location.hash === '#advit-dashboard-profile') {
 			setProfilePanelOpen(true);
 		}
+	});
+
+	const updateExamCountdown = function (card) {
+		const dateValue = card.dataset.examDate || '';
+		if (!dateValue) return;
+		const examDate = new Date(dateValue + 'T00:00:00');
+		if (Number.isNaN(examDate.getTime())) return;
+		const remaining = Math.max(0, examDate.getTime() - Date.now());
+		const days = Math.floor(remaining / 86400000);
+		const hours = Math.floor((remaining % 86400000) / 3600000);
+		const minutes = Math.floor((remaining % 3600000) / 60000);
+		const seconds = Math.floor((remaining % 60000) / 1000);
+		const setValue = function (selector, value) {
+			const node = card.querySelector(selector);
+			if (node) node.textContent = value;
+		};
+		setValue('[data-countdown-days]', String(days));
+		setValue('[data-countdown-hours]', String(hours).padStart(2, '0'));
+		setValue('[data-countdown-minutes]', String(minutes).padStart(2, '0'));
+		setValue('[data-countdown-seconds]', String(seconds).padStart(2, '0'));
+	};
+
+	const examCountdownCards = document.querySelectorAll('[data-advit-exam-countdown][data-exam-date]');
+	examCountdownCards.forEach(function (card) {
+		updateExamCountdown(card);
+		window.setInterval(function () {
+			updateExamCountdown(card);
+		}, 1000);
+	});
+
+	document.querySelectorAll('[data-batch-chat-select]').forEach(function (select) {
+		select.addEventListener('change', function () {
+			const url = new URL(window.location.href);
+			url.searchParams.set('batch_chat', select.value);
+			url.hash = 'advit-teacher-batch-chat';
+			window.location.href = url.toString();
+		});
+	});
+
+	document.querySelectorAll('.advit-student-material-table').forEach(function (table) {
+		table.addEventListener('contextmenu', function (event) {
+			event.preventDefault();
+		});
+		table.addEventListener('dragstart', function (event) {
+			event.preventDefault();
+		});
+		table.addEventListener('copy', function (event) {
+			event.preventDefault();
+		});
+		table.addEventListener('cut', function (event) {
+			event.preventDefault();
+		});
+		table.addEventListener('keydown', function (event) {
+			const key = event.key ? event.key.toLowerCase() : '';
+			if ((event.ctrlKey || event.metaKey) && ['c', 'x', 'a', 'u', 's', 'p'].includes(key)) {
+				event.preventDefault();
+			}
+		});
 	});
 
 	document.querySelectorAll('.advit-finance-nav').forEach(function (navigation) {

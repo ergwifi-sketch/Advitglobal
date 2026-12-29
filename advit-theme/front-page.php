@@ -1166,7 +1166,10 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 										}
 										?>
 										<?php if ( is_string( $advit_custom_video_url ) && '' !== $advit_custom_video_url ) : ?>
-											<video class="advit-custom-card-video advit-custom-card-image--<?php echo esc_attr( $advit_custom_image_fit ); ?>" src="<?php echo esc_url( $advit_custom_video_url ); ?>"<?php echo is_string( $advit_custom_poster_url ) && '' !== $advit_custom_poster_url ? ' poster="' . esc_url( $advit_custom_poster_url ) . '"' : ''; ?> controls playsinline preload="metadata" aria-label="<?php echo esc_attr( (string) $advit_custom_card['title'] ); ?>"></video>
+											<video class="advit-custom-card-video advit-custom-card-image--<?php echo esc_attr( $advit_custom_image_fit ); ?>"<?php echo is_string( $advit_custom_poster_url ) && '' !== $advit_custom_poster_url ? ' poster="' . esc_url( $advit_custom_poster_url ) . '"' : ''; ?> controls playsinline preload="metadata" aria-label="<?php echo esc_attr( (string) $advit_custom_card['title'] ); ?>">
+												<source src="<?php echo esc_url( $advit_custom_video_url ); ?>" type="<?php echo esc_attr( $advit_custom_video_mime ); ?>" />
+												<?php esc_html_e( 'Your browser does not support HTML5 video.', 'advit-theme' ); ?>
+											</video>
 										<?php endif; ?>
 									<?php elseif ( ! empty( $advit_sec['show_image'] ) && ! empty( $advit_custom_card['image_id'] ) ) : ?>
 										<?php echo wp_get_attachment_image( (int) $advit_custom_card['image_id'], 'large', false, array( 'class' => 'advit-custom-card-image advit-custom-card-image--' . $advit_custom_image_fit, 'loading' => 'lazy', 'decoding' => 'async' ) ); ?>

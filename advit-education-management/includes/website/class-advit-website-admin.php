@@ -1393,7 +1393,7 @@ class Advit_Website_Admin {
 				</p>
 				<?php if ( 'custom_cards' === $section_key ) : ?>
 					<p class="advit-col-span-2" data-custom-card-video-fields<?php echo 'video' === ( $item['media_type'] ?? 'image' ) ? '' : ' hidden'; ?>>
-						<label><?php esc_html_e( 'Card video (MP4, WebM, or OGG)', 'advit-ems' ); ?></label>
+						<label><?php esc_html_e( 'Card video (MP4, MOV, M4V, WebM, OGG, 3GP, AVI, MPEG, MKV, WMV, FLV, MTS, or M2TS)', 'advit-ems' ); ?></label>
 						<?php self::render_video_picker( $prefix . '[video_id]', (int) ( $item['video_id'] ?? 0 ), $can_edit, $prefix . '[image_id]' ); ?>
 					</p>
 				<?php endif; ?>
@@ -2445,6 +2445,9 @@ class Advit_Website_Admin {
 	 */
 	private static function render_video_picker( string $input_name, int $attachment_id, bool $can_edit, string $poster_input_name = '' ): void {
 		$video_url = $attachment_id > 0 ? wp_get_attachment_url( $attachment_id ) : '';
+		$video_status = $attachment_id > 0 && is_string( $video_url ) && '' !== $video_url
+			? __( 'Video uploaded and selected.', 'advit-ems' )
+			: __( 'No video selected', 'advit-ems' );
 		?>
 		<div class="advit-video-picker" data-poster-input-name="<?php echo esc_attr( $poster_input_name ); ?>">
 			<input type="hidden" class="advit-video-id" name="<?php echo esc_attr( $input_name ); ?>" value="<?php echo esc_attr( (string) $attachment_id ); ?>" />
@@ -2455,6 +2458,7 @@ class Advit_Website_Admin {
 					<span class="advit-media-placeholder"><?php esc_html_e( 'No video selected', 'advit-ems' ); ?></span>
 				<?php endif; ?>
 			</div>
+			<p class="description advit-video-upload-status" aria-live="polite"><?php echo esc_html( $video_status ); ?></p>
 			<?php if ( $can_edit ) : ?>
 				<button type="button" class="button advit-video-select"><?php esc_html_e( 'Select Video', 'advit-ems' ); ?></button>
 				<?php if ( '' !== $poster_input_name ) : ?>

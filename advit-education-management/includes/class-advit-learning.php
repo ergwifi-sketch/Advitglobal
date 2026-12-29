@@ -40,7 +40,86 @@ class Advit_Learning {
 		add_action( 'admin_post_advit_learning_add_event', array( __CLASS__, 'handle_add_event' ) );
 		add_action( 'admin_post_advit_learning_add_staff_event', array( __CLASS__, 'handle_add_staff_event' ) );
 		add_action( 'admin_post_advit_learning_download_material', array( __CLASS__, 'handle_download_material' ) );
+		add_filter( 'upload_mimes', array( __CLASS__, 'add_supported_video_mimes' ) );
+		add_action( 'admin_post_advit_learning_send_batch_message', array( __CLASS__, 'handle_send_batch_message' ) );
+		add_action( 'admin_post_advit_learning_delete_batch_message', array( __CLASS__, 'handle_delete_batch_message' ) );
 		add_action( 'advit_learning_send_reminder', array( __CLASS__, 'send_reminder' ), 10, 2 );
+	}
+
+	public static function add_supported_video_mimes( array $mimes ): array {
+		$mimes['mov'] = 'video/quicktime';
+		$mimes['m4v'] = 'video/x-m4v';
+		$mimes['3gp'] = 'video/3gpp';
+		$mimes['3g2'] = 'video/3gpp2';
+		$mimes['mpg'] = 'video/mpeg';
+		$mimes['mpeg'] = 'video/mpeg';
+		$mimes['avi'] = 'video/x-msvideo';
+		$mimes['mkv'] = 'video/x-matroska';
+		$mimes['mts'] = 'video/mp2t';
+		$mimes['m2ts'] = 'video/mp2t';
+		$mimes['f4v'] = 'video/x-f4v';
+		$mimes['flv'] = 'video/x-flv';
+		$mimes['wmv'] = 'video/x-ms-wmv';
+		$mimes['divx'] = 'video/divx';
+		$mimes['vob'] = 'video/dvd';
+		return $mimes;
+	}
+
+	private static function render_batch_chat( string $batch_code, int $student_id, bool $teacher_view ): void {
+		global $wpdb;
+		$table = $wpdb->prefix . 'advit_batch_messages';
+		$messages = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT id, sender_id, sender_role, message, attachment_id, created_at
+				FROM {$table}
+				WHERE batch_code = %s AND deleted_at IS NULL
+				ORDER BY created_at ASC, id ASC LIMIT 100",
+				$batch_code
+			)
+		);
+		$current_user_id = get_current_user_id();
+		?>
+		<div class="advit-batch-chat">
+			<?php if ( empty( $messages ) ) : ?>
+				<p><?php esc_html_e( 'No messages or shared documents yet.', 'advit-ems' ); ?></p>
+			<?php else : ?>
+				<div class="advit-batch-chat-history" aria-live="polite">
+					<?php foreach ( $messages as $message ) : ?>
+						<?php
+						$sender = get_userdata( (int) $message->sender_id );
+						$is_mine = (int) $message->sender_id === $current_user_id;
+						$attachment_url = (int) $message->attachment_id > 0 ? wp_get_attachment_url( (int) $message->attachment_id ) : '';
+						?>
+						<article class="advit-batch-chat-message<?php echo $is_mine ? ' is-mine' : ''; ?>">
+							<div><strong><?php echo esc_html( $sender ? $sender->display_name : __( 'Member', 'advit-ems' ) ); ?></strong><time><?php echo esc_html( self::format_datetime( (string) $message->created_at ) ); ?></time></div>
+							<?php if ( '' !== trim( (string) $message->message ) ) : ?><p><?php echo esc_html( (string) $message->message ); ?></p><?php endif; ?>
+							<?php if ( is_string( $attachment_url ) && '' !== $attachment_url ) : ?>
+								<a href="<?php echo esc_url( $attachment_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open shared document', 'advit-ems' ); ?></a>
+							<?php endif; ?>
+							<?php if ( $is_mine ) : ?>
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+									<?php wp_nonce_field( 'advit_learning_delete_batch_message_' . (int) $message->id ); ?>
+									<input type="hidden" name="action" value="advit_learning_delete_batch_message">
+									<input type="hidden" name="message_id" value="<?php echo esc_attr( (string) $message->id ); ?>">
+									<input type="hidden" name="batch_code" value="<?php echo esc_attr( $batch_code ); ?>">
+									<button type="submit" class="advit-management-link is-danger"><?php esc_html_e( 'Delete message', 'advit-ems' ); ?></button>
+								</form>
+							<?php endif; ?>
+						</article>
+					<?php endforeach; ?>
+				</div>
+			<?php endif; ?>
+			<form class="advit-portal-form advit-batch-chat-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'advit_learning_send_batch_message' ); ?>
+				<input type="hidden" name="action" value="advit_learning_send_batch_message">
+				<input type="hidden" name="batch_code" value="<?php echo esc_attr( $batch_code ); ?>">
+				<?php if ( $teacher_view ) : ?><input type="hidden" name="teacher_workspace" value="1"><?php endif; ?>
+				<label><?php esc_html_e( 'Message', 'advit-ems' ); ?><textarea name="message" rows="3" maxlength="4000" required></textarea></label>
+				<label><?php esc_html_e( 'Attach document (optional)', 'advit-ems' ); ?><input type="file" name="batch_document" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.gif,.mp4,.m4v,.mov,.webm,.ogv,.3gp,.3g2,.mpg,.mpeg,.avi,.mkv,.mts,.m2ts,.f4v,.flv,.wmv,.divx,.vob"></label>
+				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Send to batch', 'advit-ems' ); ?></button>
+			</form>
+		</div>
+		<?php
 	}
 
 	public static function render_student_panel( int $student_id, string $batch_code, string $course_start_date = '', string $course_end_date = '', string $course_slug = '' ): void {
@@ -181,6 +260,10 @@ class Advit_Learning {
 		}
 		$lesson_templates = get_posts( $template_query );
 		?>
+		<div class="advit-portal-card" id="advit-student-batch-chat">
+			<h2><?php esc_html_e( 'Batch chat & documents', 'advit-ems' ); ?></h2>
+			<?php self::render_batch_chat( $batch_code, $student_id, false ); ?>
+		</div>
 		<?php if ( $batch_schedule ) : ?>
 			<?php $batch_teacher = $batch_schedule->teacher_id ? get_userdata( (int) $batch_schedule->teacher_id ) : false; ?>
 			<div class="advit-portal-card">
@@ -243,51 +326,64 @@ class Advit_Learning {
 			<?php if ( empty( $materials ) ) : ?>
 				<p><?php esc_html_e( 'Your teacher has not uploaded materials for this batch yet.', 'advit-ems' ); ?></p>
 			<?php else : ?>
-				<ul class="advit-learning-materials">
-					<?php foreach ( $materials as $material ) : ?>
-						<?php
-						$resource_url = (string) get_post_meta( $material->ID, '_advit_material_url', true );
-						$download_url = wp_nonce_url(
-							add_query_arg(
-								array(
-									'action' => 'advit_learning_download_material',
-									'material_id' => (int) $material->ID,
-								),
-								admin_url( 'admin-post.php' )
-							),
-							'advit_learning_download_material_' . (int) $material->ID
-						);
-						$mime = (string) get_post_meta( $material->ID, '_advit_material_mime', true );
-						$preview_url = add_query_arg( 'preview', '1', $download_url );
-						$poster_path = (string) get_post_meta( $material->ID, '_advit_material_poster_path', true );
-						$poster_url = '' !== $poster_path ? add_query_arg( 'poster', '1', $preview_url ) : '';
-						$download_allowed_meta = (string) get_post_meta( $material->ID, '_advit_material_download_allowed', true );
-						$download_allowed = '' === $download_allowed_meta || '1' === $download_allowed_meta;
-						?>
-						<li><div><strong><?php echo esc_html( get_the_title( $material ) ); ?></strong><span><?php echo esc_html( self::MODULES[ (string) get_post_meta( $material->ID, '_advit_material_module', true ) ] ?? __( 'Study material', 'advit-ems' ) ); ?></span><?php if ( (int) get_post_meta( $material->ID, '_advit_material_student_id', true ) === $student_id ) : ?><small><?php esc_html_e( 'Assigned to you', 'advit-ems' ); ?></small><?php endif; ?></div>
-							<?php if ( '' !== $resource_url ) : ?>
-								<a href="<?php echo esc_url( $resource_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open resource', 'advit-ems' ); ?></a>
-							<?php else : ?>
-								<?php if ( self::is_previewable_material_mime( $mime ) ) : ?>
-									<?php if ( str_starts_with( $mime, 'image/' ) ) : ?>
-										<details class="advit-material-preview"><summary><?php esc_html_e( 'Preview image', 'advit-ems' ); ?></summary><img src="<?php echo esc_url( $preview_url ); ?>" alt="<?php echo esc_attr( get_the_title( $material ) ); ?>" loading="lazy"></details>
-									<?php elseif ( str_starts_with( $mime, 'video/' ) ) : ?>
-										<video class="advit-material-preview-video" controls preload="metadata"<?php echo '' !== $poster_url ? ' poster="' . esc_url( $poster_url ) . '"' : ''; ?>><source src="<?php echo esc_url( $preview_url ); ?>" type="<?php echo esc_attr( $mime ); ?>"><?php esc_html_e( 'Your browser cannot play this video. Download it instead.', 'advit-ems' ); ?></video>
-									<?php else : ?>
-										<details class="advit-material-preview"><summary><?php esc_html_e( 'Preview PDF', 'advit-ems' ); ?></summary><iframe src="<?php echo esc_url( $preview_url ); ?>" title="<?php echo esc_attr( get_the_title( $material ) ); ?>" loading="lazy"></iframe></details>
-									<?php endif; ?>
-								<?php elseif ( ! $download_allowed ) : ?>
-									<span><?php esc_html_e( 'Preview is not available for this file type in the website.', 'advit-ems' ); ?></span>
-								<?php endif; ?>
-								<?php if ( $download_allowed ) : ?>
-									<a href="<?php echo esc_url( $download_url ); ?>"><?php esc_html_e( 'Download material', 'advit-ems' ); ?></a>
-								<?php else : ?>
-									<small><?php esc_html_e( 'Download disabled for this material.', 'advit-ems' ); ?></small>
-								<?php endif; ?>
-							<?php endif; ?>
-						</li>
-					<?php endforeach; ?>
-				</ul>
+				<div class="advit-portal-table-wrap">
+					<table class="advit-portal-table advit-student-material-table">
+						<thead><tr><th><?php esc_html_e( 'Material', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Module', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Shared by', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Shared', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Action', 'advit-ems' ); ?></th></tr></thead>
+						<tbody>
+							<?php foreach ( $materials as $material ) : ?>
+								<?php
+								$resource_url = (string) get_post_meta( $material->ID, '_advit_material_url', true );
+								$download_url = wp_nonce_url(
+									add_query_arg(
+										array(
+											'action' => 'advit_learning_download_material',
+											'material_id' => (int) $material->ID,
+										),
+										admin_url( 'admin-post.php' )
+									),
+									'advit_learning_download_material_' . (int) $material->ID
+								);
+								$mime = (string) get_post_meta( $material->ID, '_advit_material_mime', true );
+								$preview_url = add_query_arg( 'preview', '1', $download_url );
+								$poster_path = (string) get_post_meta( $material->ID, '_advit_material_poster_path', true );
+								$poster_url = '' !== $poster_path ? add_query_arg( 'poster', '1', $preview_url ) : '';
+								$download_allowed_meta = (string) get_post_meta( $material->ID, '_advit_material_download_allowed', true );
+								$download_allowed = '' === $download_allowed_meta || '1' === $download_allowed_meta;
+								$material_author = get_userdata( (int) $material->post_author );
+								?>
+								<tr>
+									<td>
+										<strong><?php echo esc_html( get_the_title( $material ) ); ?></strong>
+										<?php if ( (int) get_post_meta( $material->ID, '_advit_material_student_id', true ) === $student_id ) : ?><br><small><?php esc_html_e( 'Assigned to you', 'advit-ems' ); ?></small><?php endif; ?>
+										<?php if ( '' !== $resource_url ) : ?>
+											<br><small><?php esc_html_e( 'External resource', 'advit-ems' ); ?></small>
+										<?php elseif ( self::is_previewable_material_mime( $mime ) ) : ?>
+											<?php if ( str_starts_with( $mime, 'image/' ) ) : ?>
+												<details class="advit-material-preview"><summary><?php esc_html_e( 'Preview image', 'advit-ems' ); ?></summary><img src="<?php echo esc_url( $preview_url ); ?>" alt="<?php echo esc_attr( get_the_title( $material ) ); ?>" loading="lazy"></details>
+											<?php elseif ( str_starts_with( $mime, 'video/' ) ) : ?>
+												<video class="advit-material-preview-video" controls preload="metadata"<?php echo '' !== $poster_url ? ' poster="' . esc_url( $poster_url ) . '"' : ''; ?>><source src="<?php echo esc_url( $preview_url ); ?>" type="<?php echo esc_attr( $mime ); ?>"><?php esc_html_e( 'Your browser cannot play this video.', 'advit-ems' ); ?></video>
+											<?php else : ?>
+												<details class="advit-material-preview"><summary><?php esc_html_e( 'Preview PDF', 'advit-ems' ); ?></summary><iframe src="<?php echo esc_url( $preview_url ); ?>" title="<?php echo esc_attr( get_the_title( $material ) ); ?>" loading="lazy"></iframe></details>
+											<?php endif; ?>
+										<?php endif; ?>
+									</td>
+									<td><?php echo esc_html( self::MODULES[ (string) get_post_meta( $material->ID, '_advit_material_module', true ) ] ?? __( 'Study material', 'advit-ems' ) ); ?></td>
+									<td><?php echo esc_html( $material_author ? $material_author->display_name : __( 'Your teacher', 'advit-ems' ) ); ?></td>
+									<td><?php echo esc_html( get_the_date( 'M j, Y · g:i A', $material ) ); ?></td>
+									<td>
+										<?php if ( '' !== $resource_url ) : ?>
+											<a class="advit-portal-button" href="<?php echo esc_url( $resource_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open resource', 'advit-ems' ); ?></a>
+										<?php elseif ( $download_allowed ) : ?>
+											<a class="advit-portal-button" href="<?php echo esc_url( $download_url ); ?>"><?php esc_html_e( 'Download', 'advit-ems' ); ?></a>
+										<?php else : ?>
+											<small><?php esc_html_e( 'Preview only', 'advit-ems' ); ?></small>
+										<?php endif; ?>
+									</td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
 			<?php endif; ?>
 		</div>
 
@@ -392,6 +488,7 @@ class Advit_Learning {
 		$staff_users = $can_manage_staff_calendar ? self::staff_calendar_users() : array();
 		$material_upload_limit = min( self::MAX_MATERIAL_UPLOAD_BYTES, (int) wp_max_upload_size() );
 		$material_students = array();
+		$material_history = array();
 		if ( $teacher_only || advit_user_can( 'learning', 'add' ) ) {
 			$material_students_query = "SELECT s.id, s.student_code, s.full_name, s.batch_code
 				FROM {$wpdb->prefix}advit_students s
@@ -406,6 +503,24 @@ class Advit_Learning {
 				error_log( 'ADVIT teacher material student list query failed: ' . $wpdb->last_error );
 				wp_die( esc_html__( 'The student list for study materials could not be loaded.', 'advit-ems' ), '', array( 'response' => 500 ) );
 			}
+			$history_query = array(
+				'post_type' => 'advit_material',
+				'post_status' => 'publish',
+				'posts_per_page' => 50,
+				'orderby' => 'date',
+				'order' => 'DESC',
+			);
+			if ( $teacher_only ) {
+				$batch_names = array_values( array_filter( array_map( static fn( object $batch ): string => (string) $batch->name, $batches ) ) );
+				$history_query['meta_query'] = array(
+					array(
+						'key' => '_advit_material_batch',
+						'value' => $batch_names,
+						'compare' => 'IN',
+					),
+				);
+			}
+			$material_history = get_posts( $history_query );
 		}
 		$attendance_batch_id = isset( $_GET['attendance_batch'] ) && is_scalar( $_GET['attendance_batch'] ) ? absint( $_GET['attendance_batch'] ) : 0;
 		$attendance_date = isset( $_GET['attendance_date'] ) && is_string( $_GET['attendance_date'] ) ? sanitize_text_field( wp_unslash( $_GET['attendance_date'] ) ) : current_time( 'Y-m-d' );
@@ -665,7 +780,7 @@ class Advit_Learning {
 			</div>
 		<?php endif; ?>
 		<?php if ( $teacher_only || advit_user_can( 'learning', 'add' ) ) : ?>
-			<div class="advit-portal-grid">
+			<div class="advit-portal-grid advit-learning-management-grid">
 				<div class="advit-portal-card" id="advit-learning-add-task"><h2><?php esc_html_e( 'Assign a task to a batch', 'advit-ems' ); ?></h2>
 					<?php if ( empty( $batches ) ) : ?><p><?php esc_html_e( 'Create a batch and assign a teacher before adding tasks.', 'advit-ems' ); ?></p><?php else : ?>
 					<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" >
@@ -681,7 +796,8 @@ class Advit_Learning {
 				</div>
 				<div class="advit-portal-card" id="advit-learning-upload-material"><h2><?php esc_html_e( 'Share study material', 'advit-ems' ); ?></h2>
 					<?php if ( empty( $batches ) ) : ?><p><?php esc_html_e( 'Create or assign a class batch to upload group materials.', 'advit-ems' ); ?></p><?php else : ?>
-					<form class="advit-portal-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-material-upload-form>
+					<?php if ( isset( $_GET['material_notice'] ) && 'uploaded' === sanitize_key( wp_unslash( $_GET['material_notice'] ) ) ) : ?><p class="advit-staff-calendar-notice is-success" role="status"><?php esc_html_e( 'Material uploaded and assigned successfully.', 'advit-ems' ); ?></p><?php endif; ?>
+					<form class="advit-portal-form advit-learning-material-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-material-upload-form>
 						<?php wp_nonce_field( 'advit_learning_upload_material' ); ?><input type="hidden" name="action" value="advit_learning_upload_material">
 						<?php if ( $teacher_only ) : ?><input type="hidden" name="teacher_workspace" value="1"><?php endif; ?>
 						<label><?php esc_html_e( 'Batch group', 'advit-ems' ); ?><select name="batch_code" data-material-batch-select required><?php foreach ( $batches as $batch ) : ?><option value="<?php echo esc_attr( $batch->name ); ?>"><?php echo esc_html( $batch->name . ' · ' . self::course( $batch->course_slug ) ); ?></option><?php endforeach; ?></select></label>
@@ -694,7 +810,7 @@ class Advit_Learning {
 						<label><?php esc_html_e( 'Topic / material title', 'advit-ems' ); ?><input name="title" maxlength="200" required></label>
 						<label><?php esc_html_e( 'Resource type', 'advit-ems' ); ?><select name="resource_type" data-material-resource-type><option value="file"><?php esc_html_e( 'Upload a file', 'advit-ems' ); ?></option><option value="link"><?php esc_html_e( 'Share a URL', 'advit-ems' ); ?></option></select></label>
 						<div data-material-file-fields>
-							<label><?php echo esc_html( sprintf( __( 'File (PDF, Word, PowerPoint, image, or video; maximum %s)', 'advit-ems' ), size_format( $material_upload_limit ) ) ); ?><input type="file" name="material_file" data-material-file data-max-bytes="<?php echo esc_attr( (string) $material_upload_limit ); ?>" data-max-size="<?php echo esc_attr( size_format( $material_upload_limit ) ); ?>" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.ogv"></label>
+							<label><?php echo esc_html( sprintf( __( 'File (PDF, Word, PowerPoint, image, or video; maximum %s)', 'advit-ems' ), size_format( $material_upload_limit ) ) ); ?><input type="file" name="material_file" data-material-file data-max-bytes="<?php echo esc_attr( (string) $material_upload_limit ); ?>" data-max-size="<?php echo esc_attr( size_format( $material_upload_limit ) ); ?>" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif,.mp4,.m4v,.mov,.webm,.ogv,.3gp,.3g2,.mpg,.mpeg,.avi,.mkv,.mts,.m2ts,.f4v,.flv,.wmv,.divx,.vob"></label>
 							<div class="advit-material-local-preview" data-material-preview hidden aria-live="polite"></div>
 							<div data-material-poster-fields hidden>
 								<label><?php esc_html_e( 'Video thumbnail image (optional)', 'advit-ems' ); ?><input type="file" name="material_poster" data-material-poster accept=".jpg,.jpeg,.png,.webp,.gif" disabled></label>
@@ -725,6 +841,58 @@ class Advit_Learning {
 						<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Schedule and notify batch', 'advit-ems' ); ?></button>
 					</form><?php endif; ?>
 				</div>
+			</div>
+			<div class="advit-portal-card" id="advit-learning-material-history">
+				<h2><?php esc_html_e( 'Material assignment history', 'advit-ems' ); ?></h2>
+				<?php if ( empty( $material_history ) ) : ?>
+					<p><?php esc_html_e( 'No materials have been shared yet.', 'advit-ems' ); ?></p>
+				<?php else : ?>
+					<div class="advit-portal-table-wrap"><table class="advit-portal-table advit-learning-history-table">
+						<thead><tr><th><?php esc_html_e( 'Shared', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Material', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Teacher', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Batch', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Module', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Recipient', 'advit-ems' ); ?></th></tr></thead>
+						<tbody>
+							<?php foreach ( $material_history as $history_material ) : ?>
+								<?php
+								$history_author = get_userdata( (int) $history_material->post_author );
+								$history_student_id = (int) get_post_meta( (int) $history_material->ID, '_advit_material_student_id', true );
+								$history_student = $history_student_id > 0 ? $wpdb->get_row( $wpdb->prepare( "SELECT full_name, student_code FROM {$wpdb->prefix}advit_students WHERE id = %d LIMIT 1", $history_student_id ) ) : null;
+								?>
+								<tr>
+									<td><?php echo esc_html( get_the_date( 'M j, Y · g:i A', $history_material ) ); ?></td>
+									<td><strong><?php echo esc_html( get_the_title( $history_material ) ); ?></strong></td>
+									<td><?php echo esc_html( $history_author ? $history_author->display_name : __( 'Unknown teacher', 'advit-ems' ) ); ?></td>
+									<td><?php echo esc_html( (string) get_post_meta( (int) $history_material->ID, '_advit_material_batch', true ) ); ?></td>
+									<td><?php echo esc_html( self::MODULES[ (string) get_post_meta( (int) $history_material->ID, '_advit_material_module', true ) ] ?? __( 'Study material', 'advit-ems' ) ); ?></td>
+									<td><?php echo esc_html( $history_student ? $history_student->full_name . ' · ' . $history_student->student_code : __( 'Whole batch', 'advit-ems' ) ); ?></td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table></div>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
+		<?php if ( $teacher_only || advit_user_can( 'learning', 'add' ) ) : ?>
+			<div class="advit-portal-card" id="advit-teacher-batch-chat">
+				<h2><?php esc_html_e( 'Batch chat & documents', 'advit-ems' ); ?></h2>
+				<p><?php esc_html_e( 'Send a message or document to all students in a selected batch.', 'advit-ems' ); ?></p>
+				<?php if ( empty( $batches ) ) : ?>
+					<p><?php esc_html_e( 'Assign a batch before sending messages.', 'advit-ems' ); ?></p>
+				<?php else : ?>
+					<?php
+					$teacher_chat_batch = isset( $_GET['batch_chat'] ) && is_string( $_GET['batch_chat'] ) ? sanitize_text_field( wp_unslash( $_GET['batch_chat'] ) ) : '';
+					$teacher_chat_batch_names = array_map( static fn( object $batch ): string => (string) $batch->name, $batches );
+					if ( ! in_array( $teacher_chat_batch, $teacher_chat_batch_names, true ) ) {
+						$teacher_chat_batch = (string) $batches[0]->name;
+					}
+					?>
+					<label><?php esc_html_e( 'Batch', 'advit-ems' ); ?>
+						<select data-batch-chat-select>
+							<?php foreach ( $batches as $batch ) : ?><option value="<?php echo esc_attr( (string) $batch->name ); ?>" <?php selected( (string) $batch->name, $teacher_chat_batch ); ?>><?php echo esc_html( (string) $batch->name ); ?></option><?php endforeach; ?>
+						</select>
+					</label>
+					<div data-batch-chat-content>
+						<?php self::render_batch_chat( $teacher_chat_batch, 0, true ); ?>
+					</div>
+				<?php endif; ?>
 			</div>
 		<?php endif; ?>
 		<?php if ( $can_manage_staff_calendar ) : ?>
@@ -923,7 +1091,7 @@ class Advit_Learning {
 			self::schedule_reminder( self::local_datetime_timestamp( $due_at ), 'task', $task_id, HOUR_IN_SECONDS );
 		}
 		advit_audit( 'learning_task_assigned', 'learning', $task_id, array( 'batch' => $batch->name, 'module' => $module ) );
-		self::redirect_back();
+		self::redirect_back_with_material_notice();
 	}
 
 	public static function handle_complete_task(): void {
@@ -950,7 +1118,7 @@ class Advit_Learning {
 		if ( false === $updated ) {
 			wp_die( esc_html__( 'Unable to update your task progress.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
-		self::redirect_back();
+		self::redirect_back_with_material_notice();
 	}
 
 	public static function handle_mark_attendance(): void {
@@ -1015,6 +1183,105 @@ class Advit_Learning {
 		advit_audit( 'teacher_attendance_saved', 'attendance', $batch_id, array( 'date' => $date, 'student_count' => $saved ) );
 		$return_to = wp_validate_redirect( self::post_string( 'return_to' ), get_permalink() ?: home_url( '/' ) );
 		wp_safe_redirect( add_query_arg( array( 'teacher_notice' => 'attendance_saved', 'attendance_batch' => $batch_id, 'attendance_date' => $date ), $return_to ) . '#advit-teacher-attendance' );
+		exit;
+	}
+
+	public static function handle_send_batch_message(): void {
+		global $wpdb;
+		check_admin_referer( 'advit_learning_send_batch_message' );
+		if ( ! is_user_logged_in() ) {
+			wp_die( esc_html__( 'Sign in to send a batch message.', 'advit-ems' ), '', array( 'response' => 401 ) );
+		}
+		$user = wp_get_current_user();
+		$batch_code = sanitize_text_field( wp_unslash( $_POST['batch_code'] ?? '' ) );
+		$message = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
+		if ( '' === $batch_code || '' === $message ) {
+			wp_die( esc_html__( 'Enter a batch and message.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		$is_student = in_array( 'advit_student', (array) $user->roles, true );
+		$is_teacher = in_array( 'advit_teacher', (array) $user->roles, true );
+		if ( $is_student ) {
+			$student = $wpdb->get_row( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND batch_code = %s AND archived = 0 AND status = 'active' LIMIT 1", $user->ID, $batch_code ) );
+			if ( ! $student ) {
+				wp_die( esc_html__( 'You can only message students in your assigned batch.', 'advit-ems' ), '', array( 'response' => 403 ) );
+			}
+		} elseif ( $is_teacher ) {
+			$batch = $wpdb->get_row( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}advit_batches WHERE name = %s AND teacher_id = %d AND status = 'active' LIMIT 1", $batch_code, $user->ID ) );
+			if ( ! $batch ) {
+				wp_die( esc_html__( 'You can only message an assigned batch.', 'advit-ems' ), '', array( 'response' => 403 ) );
+			}
+		} elseif ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to send batch messages.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+
+		$attachment_id = 0;
+		$file = $_FILES['batch_document'] ?? null;
+		if ( is_array( $file ) && isset( $file['error'] ) && UPLOAD_ERR_NO_FILE !== (int) $file['error'] ) {
+			if ( UPLOAD_ERR_OK !== (int) $file['error'] ) {
+				wp_die( esc_html__( 'The document upload failed.', 'advit-ems' ), '', array( 'response' => 400 ) );
+			}
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+			$upload = wp_handle_upload( $file, array( 'test_form' => false ) );
+			if ( ! empty( $upload['error'] ) || empty( $upload['file'] ) ) {
+				wp_die( esc_html( (string) ( $upload['error'] ?? __( 'The document could not be uploaded.', 'advit-ems' ) ) ), '', array( 'response' => 400 ) );
+			}
+			$attachment_id = wp_insert_attachment(
+				array(
+					'post_mime_type' => sanitize_mime_type( (string) ( $upload['type'] ?? '' ) ),
+					'post_title' => sanitize_file_name( wp_basename( (string) ( $upload['file'] ?? '' ) ) ),
+					'post_status' => 'inherit',
+					'post_parent' => 0,
+					'post_author' => $user->ID,
+				),
+				(string) $upload['file']
+			);
+			if ( is_wp_error( $attachment_id ) || $attachment_id < 1 ) {
+				wp_delete_file( (string) $upload['file'] );
+				wp_die( esc_html__( 'The document could not be attached.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
+		}
+
+		$inserted = $wpdb->insert(
+			$wpdb->prefix . 'advit_batch_messages',
+			array(
+				'batch_code' => $batch_code,
+				'sender_id' => $user->ID,
+				'sender_role' => $is_student ? 'student' : ( $is_teacher ? 'teacher' : 'admin' ),
+				'message' => $message,
+				'attachment_id' => $attachment_id > 0 ? $attachment_id : null,
+				'created_at' => current_time( 'mysql' ),
+			),
+			array( '%s', '%d', '%s', '%s', '%d', '%s' )
+		);
+		if ( false === $inserted ) {
+			if ( $attachment_id > 0 ) {
+				wp_delete_attachment( $attachment_id, true );
+			}
+			wp_die( esc_html__( 'The batch message could not be saved.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+		wp_safe_redirect( add_query_arg( 'batch_chat', $batch_code, wp_get_referer() ?: home_url( '/' ) ) . '#advit-student-batch-chat' );
+		exit;
+	}
+
+	public static function handle_delete_batch_message(): void {
+		global $wpdb;
+		check_admin_referer( 'advit_learning_delete_batch_message_' . absint( $_POST['message_id'] ?? 0 ) );
+		if ( ! is_user_logged_in() ) {
+			wp_die( esc_html__( 'Sign in to delete a message.', 'advit-ems' ), '', array( 'response' => 401 ) );
+		}
+		$message_id = absint( $_POST['message_id'] ?? 0 );
+		$batch_code = sanitize_text_field( wp_unslash( $_POST['batch_code'] ?? '' ) );
+		$table = $wpdb->prefix . 'advit_batch_messages';
+		$message = $wpdb->get_row( $wpdb->prepare( "SELECT id, sender_id, attachment_id FROM {$table} WHERE id = %d AND batch_code = %s AND deleted_at IS NULL LIMIT 1", $message_id, $batch_code ) );
+		if ( ! $message || (int) $message->sender_id !== get_current_user_id() ) {
+			wp_die( esc_html__( 'You can only delete your own batch message.', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$wpdb->update( $table, array( 'deleted_at' => current_time( 'mysql' ) ), array( 'id' => $message_id ), array( '%s' ), array( '%d' ) );
+		if ( (int) $message->attachment_id > 0 ) {
+			wp_delete_attachment( (int) $message->attachment_id, true );
+		}
+		wp_safe_redirect( add_query_arg( 'batch_chat', $batch_code, wp_get_referer() ?: home_url( '/' ) ) );
 		exit;
 	}
 
@@ -1632,6 +1899,19 @@ class Advit_Learning {
 			'mp4' => 'video/mp4',
 			'webm' => 'video/webm',
 			'ogv' => 'video/ogg',
+			'mov' => 'video/quicktime',
+			'm4v' => 'video/x-m4v',
+			'3gp' => 'video/3gpp',
+			'3g2' => 'video/3gpp2',
+			'mpg|mpeg' => 'video/mpeg',
+			'avi' => 'video/x-msvideo',
+			'mkv' => 'video/x-matroska',
+			'mts|m2ts' => 'video/mp2t',
+			'f4v' => 'video/x-f4v',
+			'flv' => 'video/x-flv',
+			'wmv' => 'video/x-ms-wmv',
+			'divx' => 'video/divx',
+			'vob' => 'video/dvd',
 		);
 	}
 
@@ -1725,6 +2005,46 @@ class Advit_Learning {
 				error_log( 'ADVIT learning notification could not be sent to a batch student.' );
 			}
 		}
+	}
+
+	public static function notify_batch_roster_change( string $batch_code, string $subject, string $message ): bool {
+		global $wpdb;
+		$user_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT user_id FROM {$wpdb->prefix}advit_students
+				WHERE batch_code = %s AND archived = 0 AND status = 'active' AND user_id > 0
+				AND (remarks IS NULL OR remarks NOT LIKE '%%DEMO DATA%%')",
+				$batch_code
+			)
+		);
+		if ( ! is_array( $user_ids ) ) {
+			error_log( 'ADVIT batch roster notification recipients could not be loaded for batch ' . $batch_code . ': ' . $wpdb->last_error );
+			return false;
+		}
+
+		$all_notified = true;
+		foreach ( array_unique( array_filter( array_map( 'absint', $user_ids ) ) ) as $user_id ) {
+			if ( $user_id > 0 ) {
+				$inserted = $wpdb->insert(
+					$wpdb->prefix . 'advit_notifications',
+					array(
+						'user_id' => $user_id,
+						'title' => $subject,
+						'message' => wp_html_excerpt( $message, 500, '' ),
+						'link' => 'student-dashboard/#advit-dashboard-learning',
+						'type' => 'batch_roster',
+						'is_read' => 0,
+						'created_at' => current_time( 'mysql' ),
+					),
+					array( '%d', '%s', '%s', '%s', '%s', '%d', '%s' )
+				);
+				if ( false === $inserted ) {
+					error_log( 'ADVIT batch roster dashboard notification failed for user #' . $user_id . ': ' . $wpdb->last_error );
+					$all_notified = false;
+				}
+			}
+		}
+		return $all_notified;
 	}
 
 	private static function notify_student( int $student_id, string $subject, string $message ): void {
@@ -1861,6 +2181,12 @@ class Advit_Learning {
 
 	private static function redirect_back(): void {
 		wp_safe_redirect( wp_get_referer() ?: home_url( '/' ) );
+		exit;
+	}
+
+	private static function redirect_back_with_material_notice(): void {
+		$destination = wp_get_referer() ?: home_url( '/' );
+		wp_safe_redirect( add_query_arg( 'material_notice', 'uploaded', $destination ) . '#advit-learning-upload-material' );
 		exit;
 	}
 

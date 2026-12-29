@@ -81,22 +81,30 @@ class Advit_Students {
 	 * Sanitize a student's exam goal and destination.
 	 *
 	 * @param array<string, mixed> $data Student input.
-	 * @return array{exam_type:string,target_score:string,target_country:string}|WP_Error
+	 * @return array{exam_type:string,target_score:string,target_country:string,exam_date:?string}|WP_Error
 	 */
 	public static function sanitize_exam_preferences( array $data ): array|WP_Error {
 		$exam_type = sanitize_key( wp_unslash( $data['exam_type'] ?? '' ) );
 		$target_score = sanitize_text_field( wp_unslash( $data['target_score'] ?? '' ) );
 		$target_country = sanitize_text_field( wp_unslash( $data['target_country'] ?? '' ) );
+		$exam_date = sanitize_text_field( wp_unslash( $data['exam_date'] ?? '' ) );
 		if ( '' !== $exam_type && ! isset( self::EXAM_TYPES[ $exam_type ] ) ) {
 			return new WP_Error( 'invalid_exam_type', __( 'Select a supported exam or course type.', 'advit-ems' ) );
 		}
 		if ( strlen( $target_score ) > 40 || strlen( $target_country ) > 100 ) {
 			return new WP_Error( 'invalid_exam_goal', __( 'The target score or destination is too long.', 'advit-ems' ) );
 		}
+		if ( '' !== $exam_date ) {
+			$date = DateTimeImmutable::createFromFormat( '!Y-m-d', $exam_date );
+			if ( ! $date || $date->format( 'Y-m-d' ) !== $exam_date ) {
+				return new WP_Error( 'invalid_exam_date', __( 'Enter a valid exam date.', 'advit-ems' ) );
+			}
+		}
 		return array(
 			'exam_type' => $exam_type,
 			'target_score' => $target_score,
 			'target_country' => $target_country,
+			'exam_date' => '' !== $exam_date ? $exam_date : null,
 		);
 	}
 
@@ -324,7 +332,7 @@ class Advit_Students {
 			return new WP_Error( 'not_found', __( 'Student not found.', 'advit-ems' ) );
 		}
 
-		foreach ( array( 'exam_type', 'target_score', 'target_country', 'billing_mode' ) as $preference_field ) {
+		foreach ( array( 'exam_type', 'target_score', 'target_country', 'exam_date', 'billing_mode' ) as $preference_field ) {
 			if ( ! array_key_exists( $preference_field, $data ) ) {
 				$data[ $preference_field ] = $existing[ $preference_field ] ?? '';
 			}
@@ -856,6 +864,7 @@ class Advit_Students {
 			'exam_type'         => is_wp_error( $exam_preferences ) ? '' : $exam_preferences['exam_type'],
 			'target_score'      => is_wp_error( $exam_preferences ) ? '' : $exam_preferences['target_score'],
 			'target_country'    => is_wp_error( $exam_preferences ) ? '' : $exam_preferences['target_country'],
+			'exam_date'         => is_wp_error( $exam_preferences ) ? null : $exam_preferences['exam_date'],
 			'batch_code'        => sanitize_text_field( wp_unslash( $data['batch_code'] ?? $data['batch'] ?? '' ) ),
 			'admission_date'    => $safe_date( (string) ( $data['admission_date'] ?? '' ) ),
 			'course_start_date' => $safe_date( (string) ( $data['course_start_date'] ?? '' ) ),

@@ -299,6 +299,11 @@
 				if (captureBtn) captureBtn.disabled = false;
 				const status = picker.querySelector('.advit-video-capture-status');
 				if (status) status.textContent = '';
+				const uploadStatus = picker.querySelector('.advit-video-upload-status');
+				if (uploadStatus) {
+					uploadStatus.textContent = 'Video uploaded and selected.';
+					uploadStatus.classList.add('is-uploaded');
+				}
 				isDirty = true;
 			});
 
@@ -311,6 +316,11 @@
 			const picker = videoClearBtn.closest('.advit-video-picker');
 			picker.querySelector('.advit-video-id').value = '0';
 			picker.querySelector('.advit-video-preview').innerHTML = '<span class="advit-media-placeholder">No video selected</span>';
+			const uploadStatus = picker.querySelector('.advit-video-upload-status');
+			if (uploadStatus) {
+				uploadStatus.textContent = 'No video selected';
+				uploadStatus.classList.remove('is-uploaded');
+			}
 			const captureBtn = picker.querySelector('.advit-video-capture-poster');
 			if (captureBtn) captureBtn.disabled = true;
 			isDirty = true;

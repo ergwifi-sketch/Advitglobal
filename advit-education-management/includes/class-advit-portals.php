@@ -722,6 +722,24 @@ class Advit_Portals {
 					<p class="advit-target-score"><?php echo esc_html( $row->target_score ?: __( 'Target score not set yet', 'advit-ems' ) ); ?></p>
 					<p><?php esc_html_e( 'Destination:', 'advit-ems' ); ?> <strong><?php echo esc_html( $row->target_country ?: __( 'Not selected', 'advit-ems' ) ); ?></strong></p>
 				</div>
+				<div class="advit-portal-card advit-exam-countdown-card" data-advit-exam-countdown data-exam-date="<?php echo esc_attr( (string) ( $row->exam_date ?? '' ) ); ?>">
+					<span class="advit-portal-eyebrow"><?php esc_html_e( 'EXAM COUNTDOWN', 'advit-ems' ); ?></span>
+					<h2><?php echo esc_html( self::exam_type_label( (string) $row->exam_type ) ); ?></h2>
+					<?php if ( '' !== (string) ( $row->exam_date ?? '' ) ) : ?>
+						<?php
+						$exam_date_display = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $row->exam_date, wp_timezone() );
+						?>
+						<p class="advit-exam-countdown-date"><?php echo esc_html( $exam_date_display instanceof DateTimeImmutable ? wp_date( 'l, F j, Y', $exam_date_display->getTimestamp(), wp_timezone() ) : (string) $row->exam_date ); ?></p>
+						<div class="advit-exam-countdown-timer" aria-live="polite">
+							<span><strong data-countdown-days>0</strong><small><?php esc_html_e( 'Day', 'advit-ems' ); ?></small></span>
+							<span><strong data-countdown-hours>00</strong><small><?php esc_html_e( 'Hr', 'advit-ems' ); ?></small></span>
+							<span><strong data-countdown-minutes>00</strong><small><?php esc_html_e( 'Min', 'advit-ems' ); ?></small></span>
+							<span><strong data-countdown-seconds>00</strong><small><?php esc_html_e( 'Sec', 'advit-ems' ); ?></small></span>
+						</div>
+					<?php else : ?>
+						<p><?php esc_html_e( 'Set your exam date from My Profile to start the countdown.', 'advit-ems' ); ?></p>
+					<?php endif; ?>
+				</div>
 				<div class="advit-portal-card" id="advit-dashboard-class-schedule"><h2><?php esc_html_e( 'My class schedule', 'advit-ems' ); ?></h2>
 					<?php if ( ! $batch ) : ?>
 						<p><?php esc_html_e( 'A class schedule has not been assigned yet. Please contact the ADVIT office.', 'advit-ems' ); ?></p>
@@ -1196,6 +1214,7 @@ class Advit_Portals {
 		$full_name = $student ? (string) $student->full_name : $user->display_name;
 		$phone = $student ? (string) $student->phone : (string) get_user_meta( $user->ID, 'advit_phone', true );
 		$address = $student ? (string) $student->address : (string) get_user_meta( $user->ID, 'advit_address', true );
+		$exam_date = $student ? (string) ( $student->exam_date ?? '' ) : '';
 		$status = isset( $_GET['advit_profile_status'] ) && is_string( $_GET['advit_profile_status'] )
 			? sanitize_key( wp_unslash( $_GET['advit_profile_status'] ) )
 			: '';
@@ -1207,12 +1226,11 @@ class Advit_Portals {
 		$profile_content_id = 'advit-dashboard-profile-content-' . (int) $user->ID;
 		?>
 		<section class="advit-portal-card advit-dashboard-profile-card" id="advit-dashboard-profile">
-			<h2 class="advit-dashboard-profile-heading">
-				<button type="button" class="advit-dashboard-profile-toggle" data-advit-dashboard-profile-toggle aria-controls="<?php echo esc_attr( $profile_content_id ); ?>" aria-expanded="<?php echo $profile_open ? 'true' : 'false'; ?>">
+			<details class="advit-dashboard-profile-disclosure" <?php echo $profile_open ? 'open' : ''; ?> data-advit-dashboard-profile-disclosure>
+				<summary class="advit-dashboard-profile-heading advit-dashboard-profile-toggle">
 					<span><?php esc_html_e( 'My Profile', 'advit-ems' ); ?></span>
 					<span class="advit-profile-photo-toggle-icon" data-advit-dashboard-profile-icon aria-hidden="true"><?php echo $profile_open ? '−' : '+'; ?></span>
-				</button>
-			</h2>
+				</summary>
 			<div class="advit-dashboard-profile-content" id="<?php echo esc_attr( $profile_content_id ); ?>" <?php echo $profile_open ? '' : 'hidden'; ?>>
 			<p><?php esc_html_e( 'Keep your contact details up to date. Your email address is managed separately and cannot be changed here.', 'advit-ems' ); ?></p>
 			<?php if ( 'updated' === $status ) : ?>
@@ -1234,6 +1252,9 @@ class Advit_Portals {
 				<label for="advit-profile-email"><?php esc_html_e( 'Email (cannot be changed here)', 'advit-ems' ); ?><input id="advit-profile-email" type="email" value="<?php echo esc_attr( $user->user_email ); ?>" readonly aria-readonly="true"></label>
 				<label for="advit-profile-phone"><?php esc_html_e( 'Phone Number', 'advit-ems' ); ?><input id="advit-profile-phone" name="phone" type="tel" maxlength="40" value="<?php echo esc_attr( $phone ); ?>"></label>
 				<label class="advit-dashboard-profile-address" for="advit-profile-address"><?php esc_html_e( 'Address', 'advit-ems' ); ?><textarea id="advit-profile-address" name="address" rows="3" maxlength="1000"><?php echo esc_textarea( $address ); ?></textarea></label>
+				<?php if ( $student ) : ?>
+					<label for="advit-profile-exam-date"><?php esc_html_e( 'My Exam Date', 'advit-ems' ); ?><input id="advit-profile-exam-date" name="exam_date" type="date" value="<?php echo esc_attr( $exam_date ); ?>"></label>
+				<?php endif; ?>
 				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Update Profile', 'advit-ems' ); ?></button>
 			</form>
 			<div class="advit-profile-contact-summary" aria-live="polite">
@@ -1243,6 +1264,7 @@ class Advit_Portals {
 				<span><?php echo esc_html( $address ?: __( 'No address added yet.', 'advit-ems' ) ); ?></span>
 			</div>
 			</div>
+			</details>
 		</section>
 		<?php
 	}
@@ -1505,16 +1527,24 @@ class Advit_Portals {
 		$raw_name = $_POST['full_name'] ?? '';
 		$raw_phone = $_POST['phone'] ?? '';
 		$raw_address = $_POST['address'] ?? '';
+		$raw_exam_date = $_POST['exam_date'] ?? '';
 		$full_name = is_string( $raw_name ) ? sanitize_text_field( wp_unslash( $raw_name ) ) : '';
 		$phone = is_string( $raw_phone ) ? sanitize_text_field( wp_unslash( $raw_phone ) ) : '';
 		$address = is_string( $raw_address ) ? sanitize_textarea_field( wp_unslash( $raw_address ) ) : '';
+		$exam_date = is_string( $raw_exam_date ) ? sanitize_text_field( wp_unslash( $raw_exam_date ) ) : '';
+		if ( '' !== $exam_date ) {
+			$exam_date_value = DateTimeImmutable::createFromFormat( '!Y-m-d', $exam_date );
+			if ( ! $exam_date_value || $exam_date_value->format( 'Y-m-d' ) !== $exam_date ) {
+				self::redirect_profile_status( 'invalid' );
+			}
+		}
 		if ( '' === $full_name || strlen( $full_name ) > 160 || strlen( $phone ) > 40 || strlen( $address ) > 1000 ) {
 			self::redirect_profile_status( 'invalid' );
 		}
 
 		global $wpdb;
 		$student = $is_student
-			? $wpdb->get_row( $wpdb->prepare( "SELECT id, phone FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND archived = 0 LIMIT 1", $user->ID ) )
+			? $wpdb->get_row( $wpdb->prepare( "SELECT id, phone, exam_date FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND archived = 0 LIMIT 1", $user->ID ) )
 			: null;
 		$name_parts = preg_split( '/\s+/', trim( $full_name ), 2 );
 		$original_first_name = (string) get_user_meta( $user->ID, 'first_name', true );
@@ -1536,20 +1566,21 @@ class Advit_Portals {
 				array(
 					'full_name' => $full_name,
 					'address' => $address,
+					'exam_date' => '' !== $exam_date ? $exam_date : null,
 					'updated_at' => current_time( 'mysql' ),
 				),
 				array( 'id' => (int) $student->id, 'user_id' => (int) $user->ID, 'archived' => 0 ),
-				array( '%s', '%s', '%s' ),
+				array( '%s', '%s', '%s', '%s' ),
 				array( '%d', '%d', '%d' )
 			);
 			$stored_student = $wpdb->get_row(
 				$wpdb->prepare(
-					"SELECT id, address FROM {$wpdb->prefix}advit_students WHERE id = %d AND user_id = %d AND archived = 0 LIMIT 1",
+					"SELECT id, address, exam_date FROM {$wpdb->prefix}advit_students WHERE id = %d AND user_id = %d AND archived = 0 LIMIT 1",
 					(int) $student->id,
 					(int) $user->ID
 				)
 			);
-			if ( false === $updated || ! $stored_student || $address !== (string) ( $stored_student->address ?? '' ) ) {
+			if ( false === $updated || ! $stored_student || $address !== (string) ( $stored_student->address ?? '' ) || $exam_date !== (string) ( $stored_student->exam_date ?? '' ) ) {
 				wp_update_user(
 					array(
 						'ID'           => $user->ID,
@@ -2850,6 +2881,16 @@ class Advit_Portals {
 		} else {
 			error_log( 'ADVIT batch roster notification skipped because student account email is invalid for student #' . $student_id );
 			$notice .= '_email_failed';
+		}
+		if ( 'remove' !== $roster_action ) {
+			$batch_message = sprintf(
+				__( '%1$s was added to the %2$s batch. The batch roster has been updated.', 'advit-ems' ),
+				(string) $student->full_name,
+				(string) $batch->name
+			);
+			if ( ! Advit_Learning::notify_batch_roster_change( (string) $batch->name, __( 'Batch roster updated', 'advit-ems' ), $batch_message ) ) {
+				error_log( 'ADVIT batch roster broadcast had one or more notification failures for batch ' . (string) $batch->name );
+			}
 		}
 		self::redirect_batch_roster_notice( $notice );
 	}
