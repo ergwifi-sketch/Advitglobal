@@ -22,7 +22,6 @@ get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'duo
 				<div class="advit-card advit-course-feature-card"><strong><?php esc_html_e( 'Know the format', 'advit-theme' ); ?></strong><span><?php esc_html_e( 'Get familiar with adaptive test practice and the current task types.', 'advit-theme' ); ?></span></div>
 				<div class="advit-card advit-course-feature-card"><strong><?php esc_html_e( 'Build all four skills', 'advit-theme' ); ?></strong><span><?php esc_html_e( 'Work on clear responses, comprehension, vocabulary, and timing.', 'advit-theme' ); ?></span></div>
 				<div class="advit-card advit-course-feature-card"><strong><?php esc_html_e( 'Study destination guidance', 'advit-theme' ); ?></strong><span><?php esc_html_e( 'Check whether your chosen institution accepts the test before booking.', 'advit-theme' ); ?></span></div>
-				<div class="advit-card advit-course-feature-card"><strong><?php esc_html_e( 'Demo content note', 'advit-theme' ); ?></strong><span><?php esc_html_e( 'Practice outlines are sample material, not official questions or score predictions.', 'advit-theme' ); ?></span></div>
 			</div>
 		</div>
 		<div>

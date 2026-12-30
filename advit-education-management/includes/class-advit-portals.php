@@ -1226,11 +1226,11 @@ class Advit_Portals {
 		$profile_content_id = 'advit-dashboard-profile-content-' . (int) $user->ID;
 		?>
 		<section class="advit-portal-card advit-dashboard-profile-card" id="advit-dashboard-profile">
-			<details class="advit-dashboard-profile-disclosure" <?php echo $profile_open ? 'open' : ''; ?> data-advit-dashboard-profile-disclosure>
-				<summary class="advit-dashboard-profile-heading advit-dashboard-profile-toggle">
+			<div class="advit-dashboard-profile-disclosure" data-advit-dashboard-profile-disclosure>
+				<button type="button" class="advit-dashboard-profile-heading advit-dashboard-profile-toggle" aria-controls="<?php echo esc_attr( $profile_content_id ); ?>" aria-expanded="<?php echo $profile_open ? 'true' : 'false'; ?>">
 					<span><?php esc_html_e( 'My Profile', 'advit-ems' ); ?></span>
 					<span class="advit-profile-photo-toggle-icon" data-advit-dashboard-profile-icon aria-hidden="true"><?php echo $profile_open ? '−' : '+'; ?></span>
-				</summary>
+				</button>
 			<div class="advit-dashboard-profile-content" id="<?php echo esc_attr( $profile_content_id ); ?>" <?php echo $profile_open ? '' : 'hidden'; ?>>
 			<p><?php esc_html_e( 'Keep your contact details up to date. Your email address is managed separately and cannot be changed here.', 'advit-ems' ); ?></p>
 			<?php if ( 'updated' === $status ) : ?>
@@ -1264,7 +1264,7 @@ class Advit_Portals {
 				<span><?php echo esc_html( $address ?: __( 'No address added yet.', 'advit-ems' ) ); ?></span>
 			</div>
 			</div>
-			</details>
+			</div>
 		</section>
 		<?php
 	}

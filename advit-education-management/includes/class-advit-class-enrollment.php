@@ -176,7 +176,6 @@ class Advit_Class_Enrollment {
 				<div class="advit-class-batch-heading">
 					<div>
 						<span class="advit-class-mode"><?php echo esc_html( 'online' === $mode ? __( 'LIVE ONLINE', 'advit-ems' ) : __( 'IN PERSON', 'advit-ems' ) ); ?></span>
-						<?php if ( ! empty( $batch->is_demo ) ) : ?><span class="advit-class-demo-label"><?php esc_html_e( 'DEMO PREVIEW', 'advit-ems' ); ?></span><?php endif; ?>
 						<h2><?php echo esc_html( (string) $batch->name ); ?></h2>
 						<p><?php echo esc_html( self::course_label( (string) $batch->course_slug ) ); ?></p>
 					</div>

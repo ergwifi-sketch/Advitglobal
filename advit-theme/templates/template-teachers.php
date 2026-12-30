@@ -43,7 +43,6 @@ $advit_teachers = new WP_Query(
 							<?php if ( has_post_thumbnail() ) : ?>
 								<div class="advit-teacher-photo"><?php the_post_thumbnail( 'medium_large', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></div>
 							<?php endif; ?>
-							<?php if ( $advit_is_demo ) : ?><span class="advit-card-tag advit-demo-label"><?php esc_html_e( 'DEMO PROFILE', 'advit-theme' ); ?></span><?php endif; ?>
 							<?php if ( '' !== $advit_role ) : ?>
 								<span class="advit-card-tag"><?php echo esc_html( $advit_role ); ?></span>
 							<?php endif; ?>

@@ -472,22 +472,22 @@ class Advit_Website_Schema {
 		);
 		$pages['education_consulting']['blocks'] = array(
 			array(
-				'heading'      => 'Australia Study Advisor (Demo)',
-				'content'      => '<p><strong>DEMO PROFILE — Replace this sample with approved staff details before publishing.</strong></p><ul><li>Study destination and course planning</li><li>Institution shortlisting and application checklist support</li><li>IELTS/PTE study planning and pre-departure guidance</li></ul><p>Admissions and visa decisions are made by the relevant institutions and authorities.</p>',
+				'heading'      => 'Australia Study Advisor',
+				'content'      => '<p>Study destination and course planning:</p><ul><li>Institution shortlisting and application checklist support</li><li>IELTS/PTE study planning and pre-departure guidance</li></ul><p>Admissions and visa decisions are made by the relevant institutions and authorities.</p>',
 				'image_id'     => 0,
 				'button_label' => 'Contact about Australia',
 				'button_url'   => '/contact-us/',
 			),
 			array(
-				'heading'      => 'United Kingdom Study Advisor (Demo)',
-				'content'      => '<p><strong>DEMO PROFILE — Replace this sample with approved staff details before publishing.</strong></p><ul><li>Study destination and course planning</li><li>University shortlisting and application document checklist support</li><li>IELTS/PTE study planning and pre-departure guidance</li></ul><p>Admission and visa decisions are made by the relevant institutions and authorities.</p>',
+				'heading'      => 'United Kingdom Study Advisor',
+				'content'      => '<p>Study destination and course planning:</p><ul><li>University shortlisting and application document checklist support</li><li>IELTS/PTE study planning and pre-departure guidance</li></ul><p>Admission and visa decisions are made by the relevant institutions and authorities.</p>',
 				'image_id'     => 0,
 				'button_label' => 'Contact about the UK',
 				'button_url'   => '/contact-us/',
 			),
 			array(
-				'heading'      => 'Canada Study Advisor (Demo)',
-				'content'      => '<p><strong>DEMO PROFILE — Replace this sample with approved staff details before publishing.</strong></p><ul><li>Study destination and course planning</li><li>College/university shortlisting and application checklist support</li><li>IELTS/PTE study planning and pre-departure guidance</li></ul><p>Admission and visa decisions are made by the relevant institutions and authorities.</p>',
+				'heading'      => 'Canada Study Advisor',
+				'content'      => '<p>Study destination and course planning:</p><ul><li>College/university shortlisting and application checklist support</li><li>IELTS/PTE study planning and pre-departure guidance</li></ul><p>Admission and visa decisions are made by the relevant institutions and authorities.</p>',
 				'image_id'     => 0,
 				'button_label' => 'Contact about Canada',
 				'button_url'   => '/contact-us/',

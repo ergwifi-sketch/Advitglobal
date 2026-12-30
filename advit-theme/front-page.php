@@ -686,7 +686,6 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 								<article class="advit-card advit-teacher-card">
 									<?php if ( has_post_thumbnail() ) : ?><a class="advit-teacher-photo" href="<?php the_permalink(); ?>"><?php the_post_thumbnail( 'medium_large', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></a><?php endif; ?>
 									<div class="advit-teacher-card-content">
-										<?php if ( $advit_teacher_demo ) : ?><span class="advit-card-tag advit-demo-label"><?php esc_html_e( 'DEMO PROFILE', 'advit-theme' ); ?></span><?php endif; ?>
 										<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
 										<?php if ( '' !== $advit_teacher_role ) : ?><p class="advit-teacher-role"><?php echo esc_html( $advit_teacher_role ); ?></p><?php endif; ?>
 										<?php if ( '' !== $advit_teacher_specialty ) : ?><p><?php echo esc_html( $advit_teacher_specialty ); ?></p><?php endif; ?>
@@ -758,7 +757,6 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 									<div class="advit-wall-profile">
 										<?php if ( has_post_thumbnail() ) : ?><div class="advit-wall-photo"><?php the_post_thumbnail( 'thumbnail', array( 'loading' => 'lazy', 'decoding' => 'async' ) ); ?></div><?php endif; ?>
 										<div class="advit-wall-heading">
-											<?php if ( $advit_wall_demo ) : ?><span class="advit-card-tag advit-demo-label"><?php esc_html_e( 'DEMO SAMPLE', 'advit-theme' ); ?></span><?php endif; ?>
 											<h3><?php the_title(); ?></h3>
 										</div>
 									</div>
@@ -766,7 +764,7 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 										<div class="advit-wall-result">
 											<span><?php echo $advit_wall_demo ? esc_html__( 'SAMPLE RESULT CARD', 'advit-theme' ) : esc_html__( 'VERIFIED PTE RESULT', 'advit-theme' ); ?></span>
 											<strong><?php echo '' === $advit_wall_score ? esc_html__( '—', 'advit-theme' ) : esc_html( $advit_wall_score ); ?></strong>
-											<small><?php echo $advit_wall_demo ? esc_html__( 'Demo only · not a real score', 'advit-theme' ) : esc_html__( 'Shared with student permission', 'advit-theme' ); ?></small>
+											<small><?php echo $advit_wall_demo ? esc_html__( 'Illustrative only · not a real score', 'advit-theme' ) : esc_html__( 'Shared with student permission', 'advit-theme' ); ?></small>
 										</div>
 										<?php if ( $advit_wall_has_scorecard ) : ?>
 											<a class="advit-wall-scorecard-link" data-advit-image-lightbox href="<?php echo esc_url( wp_get_attachment_url( $advit_wall_scorecard_id ) ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'View the score card for %s', 'advit-theme' ), get_the_title() ) ); ?>">
@@ -1036,7 +1034,6 @@ foreach ( $advit_sections as $advit_sec_key => $advit_sec ) :
 									<?php endif; ?>
 									<div>
 										<?php if ( $advit_is_demo_testimonial ) : ?>
-											<span class="advit-card-tag advit-demo-label"><?php esc_html_e( 'DEMO SAMPLE — NOT A REAL REVIEW', 'advit-theme' ); ?></span>
 										<?php elseif ( '' !== $advit_score ) : ?>
 											<span class="advit-card-tag"><?php echo esc_html( $advit_score ); ?></span>
 										<?php endif; ?>

@@ -199,8 +199,6 @@
 	};
 
 	document.querySelectorAll('.advit-portal-dashboard .advit-dashboard-main').forEach(function (dashboard) {
-		const dashboardShell = dashboard.closest('.advit-dashboard-shell');
-		const dashboardNavigation = dashboardShell && dashboardShell.querySelector('.advit-dashboard-nav');
 		const savedState = readDashboardScrollState();
 		if (savedState) {
 			clearDashboardScrollState();
@@ -419,7 +417,8 @@
 				? dashboard.querySelector('.advit-portal-head')
 				: target.closest('.advit-portal-card, .advit-management-panel, .advit-crm-card, .advit-dashboard-guide, .advit-teacher-dashboard') || target;
 			if (selectedSection && dashboard.contains(selectedSection)) selectedSection.classList.add('advit-dashboard-nav-target');
-			setDashboardNavigationActive(dashboardNavigation, window.location.hash);
+			const navigation = dashboard.closest('.advit-dashboard-shell');
+			setDashboardNavigationActive(navigation ? navigation.querySelector('.advit-dashboard-nav') : null, window.location.hash);
 
 			if (shouldScroll) {
 				window.requestAnimationFrame(function () {
@@ -432,7 +431,8 @@
 		};
 
 		const revealCurrentHash = function (shouldScroll) {
-			setDashboardNavigationActive(dashboardNavigation, window.location.hash);
+			const navigation = dashboard.closest('.advit-dashboard-shell');
+			setDashboardNavigationActive(navigation ? navigation.querySelector('.advit-dashboard-nav') : null, window.location.hash);
 			dashboard.querySelectorAll('.advit-dashboard-nav-target').forEach(function (item) {
 				item.classList.remove('advit-dashboard-nav-target');
 			});
@@ -446,7 +446,8 @@
 			if (target && dashboard.contains(target)) openHashTarget(target, shouldScroll);
 		};
 
-		if (dashboardShell) dashboardShell.addEventListener('click', function (event) {
+		const dashboardShellElement = dashboard.closest('.advit-dashboard-shell');
+		if (dashboardShellElement) dashboardShellElement.addEventListener('click', function (event) {
 			const link = event.target instanceof Element ? event.target.closest('a[href*="#"]') : null;
 			if (
 				!link
@@ -486,7 +487,7 @@
 				window.history.pushState(null, '', destination.hash);
 			}
 			const passwordPanel = dashboard.querySelector('[data-advit-password-panel]');
-			const passwordToggle = dashboardShell.querySelector('[data-advit-dashboard-password-toggle]');
+			const passwordToggle = dashboardShellElement.querySelector('[data-advit-dashboard-password-toggle]');
 			if (passwordPanel && !passwordPanel.hidden) {
 				passwordPanel.hidden = true;
 				if (passwordToggle) {
@@ -580,21 +581,21 @@
 
 	document.querySelectorAll('[data-advit-dashboard-profile-disclosure]').forEach(function (disclosure) {
 		const panel = disclosure.querySelector('.advit-dashboard-profile-content');
-		const summary = disclosure.querySelector('summary');
+		const toggle = disclosure.querySelector('.advit-dashboard-profile-toggle');
 		const icon = disclosure.querySelector('[data-advit-dashboard-profile-icon]');
-		if (!panel || !summary) return;
+		if (!panel || !toggle) return;
 
 		const setProfilePanelOpen = function (isOpen) {
-			disclosure.open = isOpen;
+			disclosure.classList.toggle('is-open', isOpen);
 			panel.hidden = !isOpen;
-			summary.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+			toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
 			if (icon) icon.textContent = isOpen ? '−' : '+';
 		};
 
-		disclosure.addEventListener('toggle', function () {
-			setProfilePanelOpen(disclosure.open);
+		toggle.addEventListener('click', function () {
+			setProfilePanelOpen(panel.hidden);
 		});
-		setProfilePanelOpen(disclosure.open);
+		setProfilePanelOpen(!panel.hidden);
 
 		const profileLink = document.querySelector('.advit-dashboard-nav a[href="#advit-dashboard-profile"]');
 		if (profileLink) {

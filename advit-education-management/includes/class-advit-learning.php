@@ -783,7 +783,7 @@ class Advit_Learning {
 			<div class="advit-portal-grid advit-learning-management-grid">
 				<div class="advit-portal-card" id="advit-learning-add-task"><h2><?php esc_html_e( 'Assign a task to a batch', 'advit-ems' ); ?></h2>
 					<?php if ( empty( $batches ) ) : ?><p><?php esc_html_e( 'Create a batch and assign a teacher before adding tasks.', 'advit-ems' ); ?></p><?php else : ?>
-					<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" >
+					<form class="advit-portal-form advit-learning-task-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" >
 						<?php wp_nonce_field( 'advit_learning_add_task' ); ?><input type="hidden" name="action" value="advit_learning_add_task">
 						<?php if ( $teacher_only ) : ?><input type="hidden" name="teacher_workspace" value="1"><?php endif; ?>
 						<label><?php esc_html_e( 'Batch group', 'advit-ems' ); ?><select name="batch_code" required><?php foreach ( $batches as $batch ) : ?><option value="<?php echo esc_attr( $batch->name ); ?>"><?php echo esc_html( $batch->name . ' · ' . self::course( $batch->course_slug ) ); ?></option><?php endforeach; ?></select></label>

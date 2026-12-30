@@ -227,7 +227,7 @@ class Advit_Event_Bookings {
 						<article class="advit-event-card<?php echo $demo_event ? ' is-demo' : ''; ?>" id="advit-event-card-<?php echo esc_attr( (string) $event->id ); ?>" data-calendar-event-item data-event-type="<?php echo esc_attr( (string) $event->event_type ); ?>" data-event-exam="<?php echo esc_attr( (string) $event->exam_type ); ?>" data-event-date="<?php echo esc_attr( (string) $event->event_date ); ?>"<?php echo $event_matches_filter && $event_matches_date ? '' : ' hidden style="display:none"'; ?>>
 							<div class="advit-event-card__date" data-calendar-date="<?php echo esc_attr( (string) $event->event_date ); ?>"><strong data-calendar-day-number><?php echo esc_html( wp_date( 'd', strtotime( $event->event_date ), wp_timezone() ) ); ?></strong><span data-calendar-month-short><?php echo esc_html( wp_date( 'M', strtotime( $event->event_date ), wp_timezone() ) ); ?></span></div>
 							<div class="advit-event-card__content">
-								<p class="advit-event-card__type"><?php echo esc_html( self::event_category_label( $event ) ); ?><?php if ( $demo_event ) : ?> <span><?php esc_html_e( 'DEMO PREVIEW — NOT BOOKABLE', 'advit-ems' ); ?></span><?php endif; ?></p>
+								<p class="advit-event-card__type"><?php echo esc_html( self::event_category_label( $event ) ); ?><?php if ( $demo_event ) : ?> <span><?php esc_html_e( 'PREVIEW — NOT BOOKABLE', 'advit-ems' ); ?></span><?php endif; ?></p>
 								<h3><?php echo esc_html( $event->title ); ?></h3>
 								<?php if ( '' !== (string) $event->description ) : ?><p><?php echo esc_html( $event->description ); ?></p><?php endif; ?>
 								<ul><li><?php echo esc_html( wp_date( 'l', strtotime( $event->event_date ), wp_timezone() ) ); ?></li><li data-event-time data-event-start="<?php echo esc_attr( $event->event_date . 'T' . $event->start_time ); ?>" data-event-end="<?php echo esc_attr( $event->event_date . 'T' . $event->end_time ); ?>" data-site-timezone="<?php echo esc_attr( wp_timezone()->getName() ); ?>"><?php echo esc_html( Advit_Bookings::format_requested_clock( $event->event_date, substr( $event->start_time, 0, 5 ), Advit_Bookings::DEFAULT_TIMEZONE ) ); ?> – <?php echo esc_html( Advit_Bookings::format_requested_clock( $event->event_date, substr( $event->end_time, 0, 5 ), Advit_Bookings::DEFAULT_TIMEZONE ) ); ?></li><li><?php echo esc_html( self::format_fee( $event ) ); ?></li><li><?php echo esc_html( sprintf( __( '%d seats left', 'advit-ems' ), $remaining ) ); ?></li></ul>
@@ -250,7 +250,7 @@ class Advit_Event_Bookings {
 						</article>
 				<?php endforeach; ?>
 			</div>
-			<p class="advit-event-calendar__notice"><?php esc_html_e( 'Submitting a request does not confirm your seat. ADVIT staff will verify availability. Paid mock-test payment instructions will be provided after confirmation; free demo classes do not require payment. No online payment is taken here.', 'advit-ems' ); ?></p>
+			<p class="advit-event-calendar__notice"><?php esc_html_e( 'Submitting a request does not confirm your seat. ADVIT staff will verify availability. Paid mock-test payment instructions will be provided after confirmation; free trial classes do not require payment. No online payment is taken here.', 'advit-ems' ); ?></p>
 		</section>
 		<?php
 		return (string) ob_get_clean();
@@ -1052,7 +1052,7 @@ class Advit_Event_Bookings {
 			return (string) $event->event_type_label;
 		}
 		if ( 'mock_test' !== $event->event_type ) {
-			return __( 'Demo', 'advit-ems' );
+			return __( 'Trial', 'advit-ems' );
 		}
 		$labels = array(
 			'general' => __( 'Other', 'advit-ems' ),

@@ -381,8 +381,9 @@
 	margin-bottom: 18px;
 }
 
-.advit-learning-management-grid {
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+.advit-portal-dashboard .advit-portal-grid.advit-learning-management-grid {
+	display: grid !important;
+	grid-template-columns: minmax(0, 1fr) !important;
 	align-items: start;
 }
 
@@ -765,6 +766,57 @@
 	grid-template-columns: minmax(0, 1fr);
 }
 
+.advit-portal-dashboard .advit-learning-task-form {
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.advit-portal-dashboard .advit-learning-task-form .advit-learning-task-full-row {
+	grid-column: auto;
+}
+
+.advit-portal-dashboard .advit-learning-material-form {
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.advit-portal-dashboard .advit-learning-event-form {
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.advit-portal-dashboard .advit-learning-material-form [data-material-file-fields],
+.advit-portal-dashboard .advit-learning-material-form [data-material-link-fields],
+.advit-portal-dashboard .advit-learning-material-form [data-material-student-fields],
+.advit-portal-dashboard .advit-learning-material-form > label:has(input[type="checkbox"]),
+.advit-portal-dashboard .advit-learning-material-form > p.description,
+.advit-portal-dashboard .advit-learning-material-form > button {
+	grid-column: auto;
+}
+
+@media (max-width: 900px) {
+	.advit-portal-dashboard .advit-learning-task-form,
+	.advit-portal-dashboard .advit-learning-material-form,
+	.advit-portal-dashboard .advit-learning-event-form {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.advit-portal-dashboard .advit-learning-task-form .advit-learning-task-full-row,
+	.advit-portal-dashboard .advit-learning-material-form [data-material-file-fields],
+	.advit-portal-dashboard .advit-learning-material-form [data-material-link-fields],
+	.advit-portal-dashboard .advit-learning-material-form [data-material-student-fields],
+	.advit-portal-dashboard .advit-learning-material-form > label:has(input[type="checkbox"]),
+	.advit-portal-dashboard .advit-learning-material-form > p.description,
+	.advit-portal-dashboard .advit-learning-material-form > button {
+		grid-column: 1 / -1;
+	}
+}
+
+@media (max-width: 620px) {
+	.advit-portal-dashboard .advit-learning-task-form,
+	.advit-portal-dashboard .advit-learning-material-form,
+	.advit-portal-dashboard .advit-learning-event-form {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 
 
 .advit-learning-event-form .advit-portal-button {
@@ -1108,12 +1160,16 @@
 }
 
 @media (max-width: 1100px) {
-	.advit-learning-management-grid {
-		grid-template-columns: 1fr;
+	.advit-portal-dashboard .advit-portal-grid.advit-learning-management-grid {
+		grid-template-columns: minmax(0, 1fr) !important;
 	}
 }
 
 @media (max-width: 700px) {
+	.advit-portal-dashboard .advit-portal-grid.advit-learning-management-grid {
+		grid-template-columns: minmax(0, 1fr) !important;
+	}
+
 	.advit-learning-material-form {
 		grid-template-columns: 1fr;
 	}
@@ -3077,18 +3133,6 @@
 	margin-bottom: 16px;
 }
 
-.advit-dashboard-profile-disclosure > summary {
-	list-style: none;
-}
-
-.advit-dashboard-profile-disclosure > summary::-webkit-details-marker {
-	display: none;
-}
-
-.advit-dashboard-profile-disclosure > summary::marker {
-	content: "";
-}
-
 .advit-dashboard-profile-toggle {
 	display: flex;
 	width: 100%;
@@ -3106,6 +3150,14 @@
 
 .advit-dashboard-profile-toggle:focus-visible {
 	outline-color: #b88628;
+}
+
+.advit-dashboard-profile-toggle[aria-expanded="false"] + .advit-dashboard-profile-content {
+	display: none;
+}
+
+.advit-dashboard-profile-toggle[aria-expanded="true"] + .advit-dashboard-profile-content {
+	display: block;
 }
 
 .advit-dashboard-profile-card .advit-profile-photo-form {
@@ -5500,5 +5552,125 @@
 	.advit-dashboard-main .advit-abroad-inline-form {
 		grid-template-columns: minmax(0, 1fr);
 		min-width: 0;
+	}
+}
+
+.advit-portal-dashboard .advit-learning-management-grid {
+	grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.advit-portal-dashboard .advit-learning-task-form,
+.advit-portal-dashboard .advit-learning-material-form,
+.advit-portal-dashboard .advit-learning-event-form {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	align-items: start;
+	gap: 14px;
+}
+
+.advit-portal-dashboard .advit-learning-event-form {
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+.advit-portal-dashboard .advit-learning-task-form label,
+.advit-portal-dashboard .advit-learning-material-form label,
+.advit-portal-dashboard .advit-learning-event-form label {
+	min-width: 0;
+	font-size: .9rem;
+	line-height: 1.35;
+}
+
+.advit-portal-dashboard .advit-learning-task-form input,
+.advit-portal-dashboard .advit-learning-task-form select,
+.advit-portal-dashboard .advit-learning-task-form textarea,
+.advit-portal-dashboard .advit-learning-material-form input,
+.advit-portal-dashboard .advit-learning-material-form select,
+.advit-portal-dashboard .advit-learning-material-form textarea,
+.advit-portal-dashboard .advit-learning-event-form input,
+.advit-portal-dashboard .advit-learning-event-form select,
+.advit-portal-dashboard .advit-learning-event-form textarea {
+	min-height: 44px;
+}
+
+.advit-portal-dashboard .advit-learning-task-form .advit-learning-task-full-row {
+	grid-column: auto;
+}
+
+.advit-portal-dashboard .advit-learning-material-form [data-material-file-fields],
+.advit-portal-dashboard .advit-learning-material-form [data-material-link-fields],
+.advit-portal-dashboard .advit-learning-material-form [data-material-student-fields] {
+	grid-column: auto;
+	min-width: 0;
+}
+
+.advit-portal-dashboard .advit-learning-material-form > label:has(input[type="checkbox"]) {
+	display: flex;
+	grid-column: 1 / 4;
+	align-items: center;
+	gap: 10px;
+	font-size: .9rem;
+	font-weight: 600;
+}
+
+.advit-portal-dashboard .advit-learning-material-form > label:has(input[type="checkbox"]) input[type="checkbox"] {
+	width: 24px;
+	height: 24px;
+	min-height: 24px;
+	flex: 0 0 24px;
+	margin: 0;
+	accent-color: #956b00;
+}
+
+.advit-portal-dashboard .advit-learning-material-form > p.description {
+	grid-column: 1 / 4;
+	margin: 0;
+	font-size: .82rem;
+	line-height: 1.45;
+}
+
+.advit-portal-dashboard .advit-learning-task-form > button,
+.advit-portal-dashboard .advit-learning-material-form > button,
+.advit-portal-dashboard .advit-learning-event-form > button {
+	align-self: end;
+	justify-self: end;
+	white-space: normal;
+}
+
+.advit-portal-dashboard .advit-learning-task-form > button,
+.advit-portal-dashboard .advit-learning-material-form > button {
+	grid-column: 5 / 7;
+}
+
+.advit-portal-dashboard .advit-learning-event-form > button {
+	grid-column: 7 / 9;
+}
+
+@media (max-width: 900px) {
+	.advit-portal-dashboard .advit-learning-task-form,
+	.advit-portal-dashboard .advit-learning-material-form,
+	.advit-portal-dashboard .advit-learning-event-form {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.advit-portal-dashboard .advit-learning-task-form > button,
+	.advit-portal-dashboard .advit-learning-material-form > button,
+	.advit-portal-dashboard .advit-learning-event-form > button,
+	.advit-portal-dashboard .advit-learning-material-form > label:has(input[type="checkbox"]),
+	.advit-portal-dashboard .advit-learning-material-form > p.description {
+		grid-column: 1 / -1;
+	}
+}
+
+@media (max-width: 620px) {
+	.advit-portal-dashboard .advit-learning-task-form,
+	.advit-portal-dashboard .advit-learning-material-form,
+	.advit-portal-dashboard .advit-learning-event-form {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.advit-portal-dashboard .advit-learning-material-form [data-material-file-fields],
+	.advit-portal-dashboard .advit-learning-material-form [data-material-link-fields],
+	.advit-portal-dashboard .advit-learning-material-form [data-material-student-fields] {
+		grid-column: 1;
 	}
 }

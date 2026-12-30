@@ -63,7 +63,6 @@ if ( ! empty( $advit_blocks ) ) :
 								<?php endif; ?>
 							</div>
 							<div class="advit-team-card-content">
-								<span class="advit-card-tag advit-demo-label"><?php esc_html_e( 'DEMO TEAM PROFILE', 'advit-theme' ); ?></span>
 								<?php if ( ! empty( $advit_block['heading'] ) ) : ?>
 									<h3><?php echo esc_html( (string) $advit_block['heading'] ); ?></h3>
 								<?php endif; ?>

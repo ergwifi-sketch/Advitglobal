@@ -214,7 +214,7 @@ class Advit_Demo_Importer {
 					'post_type' => 'advit_testimonial',
 					'post_status' => 'publish',
 					'post_title' => $testimonial[0],
-					'post_content' => 'DEMO SAMPLE ONLY — illustrative layout content, not a real student quote or result. Replace it with a verified review only after receiving permission.',
+					'post_content' => 'ILLUSTRATIVE SAMPLE ONLY — this is not a real student quote or result. Replace it with a verified review only after receiving permission.',
 				),
 				true
 			);
@@ -429,7 +429,7 @@ class Advit_Demo_Importer {
 						'post_type' => 'advit_teacher',
 						'post_status' => 'publish',
 						'post_title' => $teacher_title,
-						'post_content' => 'DEMO PROFILE ONLY — replace this sample with verified instructor details before publishing a real profile.',
+						'post_content' => 'SAMPLE PROFILE ONLY — replace this sample with verified instructor details before publishing a real profile.',
 					),
 					true
 				);
@@ -459,7 +459,7 @@ class Advit_Demo_Importer {
 					'post_type' => 'advit_testimonial',
 					'post_status' => 'publish',
 					'post_title' => $result_title,
-					'post_content' => 'DEMO SAMPLE ONLY — this fictional score is for layout preview and is not a real student result. Replace it only with a verified PTE result and the student’s permission.',
+					'post_content' => 'ILLUSTRATIVE SAMPLE ONLY — this fictional score is for layout preview and is not a real student result. Replace it only with a verified PTE result and the student’s permission.',
 				),
 				true
 			);
@@ -671,8 +671,8 @@ class Advit_Demo_Importer {
 		$today = new DateTimeImmutable( current_time( 'Y-m-d' ), wp_timezone() );
 		$now = current_time( 'mysql' );
 		$schedules = array(
-			array( 'DEMO PREVIEW — IELTS Classroom Batch', 'ielts', 'Sunday, Tuesday, Thursday', '08:00:00', '09:30:00', 'classroom', 'ADVIT sample location — not a real class', '' ),
-			array( 'DEMO PREVIEW — PTE Online Batch', 'pte', 'Monday, Wednesday, Friday', '17:00:00', '18:30:00', 'online', '', '' ),
+			array( 'PREVIEW — IELTS Classroom Batch', 'ielts', 'Sunday, Tuesday, Thursday', '08:00:00', '09:30:00', 'classroom', 'ADVIT sample location — not a real class', '' ),
+			array( 'PREVIEW — PTE Online Batch', 'pte', 'Monday, Wednesday, Friday', '17:00:00', '18:30:00', 'online', '', '' ),
 		);
 		foreach ( $schedules as $schedule ) {
 			$existing_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE name = %s LIMIT 1", $schedule[0] ) );
@@ -710,8 +710,8 @@ class Advit_Demo_Importer {
 		$today = new DateTimeImmutable( current_time( 'Y-m-d' ), wp_timezone() );
 		$now = current_time( 'mysql' );
 		$events = array(
-			array( 'mock_test', 'DEMO PREVIEW — PTE Mock Test', $today->modify( '+14 days' )->format( 'Y-m-d' ), '10:00:00', '13:00:00', '1500.00', 20 ),
-			array( 'demo_session', 'DEMO PREVIEW — PTE Demo Class', $today->modify( '+7 days' )->format( 'Y-m-d' ), '15:00:00', '16:00:00', '0.00', 10 ),
+			array( 'mock_test', 'PREVIEW — PTE Mock Test', $today->modify( '+14 days' )->format( 'Y-m-d' ), '10:00:00', '13:00:00', '1500.00', 20 ),
+			array( 'demo_session', 'PREVIEW — PTE Trial Class', $today->modify( '+7 days' )->format( 'Y-m-d' ), '15:00:00', '16:00:00', '0.00', 10 ),
 		);
 		foreach ( $events as $event ) {
 			$existing_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE title=%s AND is_demo=1 LIMIT 1", $event[1] ) );

@@ -90,7 +90,7 @@ $advit_card_width = 'calc((100% - ' . ( 20 * ( $advit_columns - 1 ) ) . 'px) / '
 							<div class="advit-achievement-media-placeholder"><?php esc_html_e( 'Add an image or video', 'advit-theme' ); ?></div>
 						<?php endif; ?>
 						<span class="advit-achievement-badge<?php echo ! empty( $advit_item['is_demo'] ) ? ' is-demo' : ''; ?>">
-							<?php echo ! empty( $advit_item['is_demo'] ) ? esc_html__( 'DEMO SAMPLE', 'advit-theme' ) : esc_html__( 'ADVIT MOMENT', 'advit-theme' ); ?>
+							<?php esc_html_e( 'ADVIT MOMENT', 'advit-theme' ); ?>
 						</span>
 					</div>
 					<div class="advit-achievement-content">
