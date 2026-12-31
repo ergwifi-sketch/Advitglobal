@@ -2205,6 +2205,176 @@
 	padding-right: 52px;
 }
 
+.advit-student-material-library {
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.advit-material-course-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin: 18px 0 14px;
+	padding: 14px 16px;
+	border: 1px solid #ead7b2;
+	border-radius: 12px;
+	background: #fff9ed;
+	color: #6f542c;
+}
+
+.advit-material-module-groups {
+	display: grid;
+	gap: 12px;
+}
+
+.advit-material-module-group {
+	overflow: hidden;
+	border: 1px solid #e2e7ef;
+	border-radius: 14px;
+	background: #fff;
+}
+
+.advit-material-module-group > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 15px 18px;
+	cursor: pointer;
+}
+
+.advit-material-card-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+	gap: 12px;
+	padding: 0 18px 18px;
+}
+
+.advit-material-card {
+	display: grid;
+	align-content: start;
+	gap: 8px;
+	padding: 16px;
+	border: 1px solid #e5e9ef;
+	border-radius: 12px;
+	background: #fbfcfe;
+}
+
+.advit-material-card h3,
+.advit-material-card p {
+	margin: 0;
+}
+
+.advit-material-card-kind,
+.advit-material-preview-unavailable {
+	color: #7c6a50;
+	font-size: .78rem;
+}
+
+.advit-material-viewer-open {
+	overflow: hidden;
+}
+
+.advit-material-viewer {
+	position: fixed;
+	z-index: 100000;
+	inset: 0;
+}
+
+.advit-material-viewer[hidden] {
+	display: none;
+}
+
+.advit-material-viewer__backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba(8, 18, 34, .78);
+}
+
+.advit-material-viewer__panel {
+	position: relative;
+	display: grid;
+	width: min(1100px, calc(100vw - 32px));
+	height: min(88vh, 820px);
+	grid-template-rows: auto 1fr auto;
+	margin: 6vh auto;
+	overflow: hidden;
+	border: 1px solid #d8c9ad;
+	border-radius: 18px;
+	background: #fff;
+	box-shadow: 0 24px 80px rgba(0, 0, 0, .35);
+}
+
+.advit-material-viewer__panel > header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 14px 18px;
+	border-bottom: 1px solid #e5e9ef;
+}
+
+.advit-material-viewer__panel > header span {
+	color: #9a6f2d;
+	font-size: .72rem;
+	font-weight: 800;
+	letter-spacing: .08em;
+}
+
+.advit-material-viewer__panel h2 {
+	margin: 2px 0 0;
+	font-size: 1.15rem;
+}
+
+.advit-material-viewer__close {
+	width: 38px;
+	height: 38px;
+	border: 0;
+	border-radius: 10px;
+	background: #eff2f6;
+	font-size: 1.5rem;
+	cursor: pointer;
+}
+
+.advit-material-viewer__body {
+	min-width: 0;
+	min-height: 0;
+	overflow: auto;
+	background: #eef1f5;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.advit-material-viewer__body iframe {
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+.advit-material-viewer__body img {
+	display: block;
+	max-width: 100%;
+	max-height: 100%;
+	margin: auto;
+	object-fit: contain;
+	pointer-events: none;
+}
+
+.advit-material-viewer__body video {
+	display: block;
+	width: 100%;
+	max-height: 100%;
+	margin: auto;
+}
+
+.advit-material-viewer__panel > footer {
+	padding: 10px 18px;
+	color: #6c7788;
+	font-size: .78rem;
+	text-align: center;
+}
+
 .advit-dashboard-section-toggle {
 	position: absolute;
 	top: 50%;

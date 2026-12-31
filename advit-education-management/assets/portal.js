@@ -11,6 +11,61 @@
 			}
 			window.print();
 		});
+
+		document.querySelectorAll('.advit-student-material-library').forEach(function (library) {
+			const modal = document.createElement('div');
+			modal.className = 'advit-material-viewer';
+			modal.hidden = true;
+			modal.innerHTML = '<div class="advit-material-viewer__backdrop"></div><section class="advit-material-viewer__panel" role="dialog" aria-modal="true" aria-labelledby="advit-material-viewer-title"><header><div><span>ADVIT STUDY MATERIAL</span><h2 id="advit-material-viewer-title"></h2></div><button type="button" class="advit-material-viewer__close" aria-label="Close material">&times;</button></header><div class="advit-material-viewer__body"></div><footer>Portal preview only · Download, copy, print and external saving are disabled.</footer></section>';
+			document.body.appendChild(modal);
+			const close = function () {
+				modal.hidden = true;
+				modal.querySelector('.advit-material-viewer__body').replaceChildren();
+				document.body.classList.remove('advit-material-viewer-open');
+			};
+			modal.querySelector('.advit-material-viewer__close').addEventListener('click', close);
+			modal.querySelector('.advit-material-viewer__backdrop').addEventListener('click', close);
+			modal.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+			modal.addEventListener('dragstart', function (event) { event.preventDefault(); });
+			library.querySelectorAll('[data-material-preview]').forEach(function (button) {
+				button.addEventListener('click', function () {
+					const body = modal.querySelector('.advit-material-viewer__body');
+					const type = button.dataset.materialType;
+					const url = button.dataset.materialPreview;
+					body.replaceChildren();
+					modal.querySelector('#advit-material-viewer-title').textContent = button.dataset.materialTitle || 'Study material';
+					if (type === 'image') {
+						const image = document.createElement('img');
+						image.src = url;
+						image.alt = button.dataset.materialTitle || '';
+						body.appendChild(image);
+					} else if (type === 'video') {
+						const video = document.createElement('video');
+						video.controls = true;
+						video.controlsList = 'nodownload noremoteplayback';
+						video.disablePictureInPicture = true;
+						video.preload = 'metadata';
+						if (button.dataset.materialPoster) video.poster = button.dataset.materialPoster;
+						const source = document.createElement('source');
+						source.src = url;
+						video.appendChild(source);
+						body.appendChild(video);
+					} else {
+						const frame = document.createElement('iframe');
+						frame.src = url + (url.includes('?') ? '&' : '?') + 'toolbar=0&navpanes=0&scrollbar=1';
+						frame.title = button.dataset.materialTitle || 'Study material';
+						body.appendChild(frame);
+					}
+					modal.hidden = false;
+					document.body.classList.add('advit-material-viewer-open');
+					modal.querySelector('.advit-material-viewer__close').focus();
+				});
+			});
+			document.addEventListener('keydown', function (event) {
+				if (!modal.hidden && event.key === 'Escape') close();
+				if (!modal.hidden && ((event.ctrlKey || event.metaKey) && ['c', 'a', 'p', 's', 'u'].includes(event.key.toLowerCase()))) event.preventDefault();
+			});
+		});
 	});
 
 	document.querySelectorAll('[data-advit-toast]').forEach(function (toast) {

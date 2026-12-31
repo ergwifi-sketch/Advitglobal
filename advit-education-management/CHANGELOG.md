@@ -1,5 +1,13 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.118]
+### Added
+- Course and module grouped student material library with portal preview modal.
+
+### Changed
+- Student materials open inside the dashboard and no longer expose direct download actions.
+- Copy, print, right-click, drag, and keyboard save shortcuts are blocked in material preview.
+
 ## [1.9.117]
 ### Fixed
 - Remove duplicate Leave calendar entry from Super Admin menu.

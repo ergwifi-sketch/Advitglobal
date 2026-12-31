@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.78]
+### Changed
+- Portal material viewer styling matches the updated secure student learning presentation.
+
 ## [1.9.77]
 ### Changed
 - Leave calendar integration reflects the updated ADVIT portal behavior.

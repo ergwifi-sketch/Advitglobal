@@ -321,68 +321,57 @@ class Advit_Learning {
 			<?php endif; ?>
 		</div>
 
-		<div class="advit-portal-card">
-			<h2><?php esc_html_e( 'Materials from your teacher', 'advit-ems' ); ?></h2>
+		<div class="advit-portal-card advit-student-material-library" id="advit-student-material-library">
+			<h2><?php esc_html_e( 'Study materials', 'advit-ems' ); ?></h2>
+			<p><?php esc_html_e( 'Open a material to read it inside your portal. Student download, copy, and print actions are disabled.', 'advit-ems' ); ?></p>
 			<?php if ( empty( $materials ) ) : ?>
 				<p><?php esc_html_e( 'Your teacher has not uploaded materials for this batch yet.', 'advit-ems' ); ?></p>
 			<?php else : ?>
-				<div class="advit-portal-table-wrap">
-					<table class="advit-portal-table advit-student-material-table">
-						<thead><tr><th><?php esc_html_e( 'Material', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Module', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Shared by', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Shared', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Action', 'advit-ems' ); ?></th></tr></thead>
-						<tbody>
-							<?php foreach ( $materials as $material ) : ?>
-								<?php
-								$resource_url = (string) get_post_meta( $material->ID, '_advit_material_url', true );
-								$download_url = wp_nonce_url(
-									add_query_arg(
-										array(
-											'action' => 'advit_learning_download_material',
-											'material_id' => (int) $material->ID,
-										),
-										admin_url( 'admin-post.php' )
-									),
-									'advit_learning_download_material_' . (int) $material->ID
-								);
-								$mime = (string) get_post_meta( $material->ID, '_advit_material_mime', true );
-								$preview_url = add_query_arg( 'preview', '1', $download_url );
-								$poster_path = (string) get_post_meta( $material->ID, '_advit_material_poster_path', true );
-								$poster_url = '' !== $poster_path ? add_query_arg( 'poster', '1', $preview_url ) : '';
-								$download_allowed_meta = (string) get_post_meta( $material->ID, '_advit_material_download_allowed', true );
-								$download_allowed = '' === $download_allowed_meta || '1' === $download_allowed_meta;
-								$material_author = get_userdata( (int) $material->post_author );
-								?>
-								<tr>
-									<td>
-										<strong><?php echo esc_html( get_the_title( $material ) ); ?></strong>
-										<?php if ( (int) get_post_meta( $material->ID, '_advit_material_student_id', true ) === $student_id ) : ?><br><small><?php esc_html_e( 'Assigned to you', 'advit-ems' ); ?></small><?php endif; ?>
-										<?php if ( '' !== $resource_url ) : ?>
-											<br><small><?php esc_html_e( 'External resource', 'advit-ems' ); ?></small>
-										<?php elseif ( self::is_previewable_material_mime( $mime ) ) : ?>
-											<?php if ( str_starts_with( $mime, 'image/' ) ) : ?>
-												<details class="advit-material-preview"><summary><?php esc_html_e( 'Preview image', 'advit-ems' ); ?></summary><img src="<?php echo esc_url( $preview_url ); ?>" alt="<?php echo esc_attr( get_the_title( $material ) ); ?>" loading="lazy"></details>
-											<?php elseif ( str_starts_with( $mime, 'video/' ) ) : ?>
-												<video class="advit-material-preview-video" controls preload="metadata"<?php echo '' !== $poster_url ? ' poster="' . esc_url( $poster_url ) . '"' : ''; ?>><source src="<?php echo esc_url( $preview_url ); ?>" type="<?php echo esc_attr( $mime ); ?>"><?php esc_html_e( 'Your browser cannot play this video.', 'advit-ems' ); ?></video>
-											<?php else : ?>
-												<details class="advit-material-preview"><summary><?php esc_html_e( 'Preview PDF', 'advit-ems' ); ?></summary><iframe src="<?php echo esc_url( $preview_url ); ?>" title="<?php echo esc_attr( get_the_title( $material ) ); ?>" loading="lazy"></iframe></details>
-											<?php endif; ?>
-										<?php endif; ?>
-									</td>
-									<td><?php echo esc_html( self::MODULES[ (string) get_post_meta( $material->ID, '_advit_material_module', true ) ] ?? __( 'Study material', 'advit-ems' ) ); ?></td>
-									<td><?php echo esc_html( $material_author ? $material_author->display_name : __( 'Your teacher', 'advit-ems' ) ); ?></td>
-									<td><?php echo esc_html( get_the_date( 'M j, Y · g:i A', $material ) ); ?></td>
-									<td>
-										<?php if ( '' !== $resource_url ) : ?>
-											<a class="advit-portal-button" href="<?php echo esc_url( $resource_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open resource', 'advit-ems' ); ?></a>
-										<?php elseif ( $download_allowed ) : ?>
-											<a class="advit-portal-button" href="<?php echo esc_url( $download_url ); ?>"><?php esc_html_e( 'Download', 'advit-ems' ); ?></a>
+				<?php
+				$materials_by_module = array();
+				foreach ( $materials as $material ) {
+					$module = (string) get_post_meta( $material->ID, '_advit_material_module', true );
+					$module = isset( self::MODULES[ $module ] ) ? $module : 'other';
+					$materials_by_module[ $module ][] = $material;
+				}
+				?>
+				<div class="advit-material-course-heading">
+					<span><?php echo esc_html( $course_slug ? ucfirst( str_replace( '_', ' ', $course_slug ) ) : __( 'Your course', 'advit-ems' ) ); ?></span>
+					<strong><?php echo esc_html( (string) $batch_code ); ?></strong>
+				</div>
+				<div class="advit-material-module-groups">
+					<?php foreach ( $materials_by_module as $module => $module_materials ) : ?>
+						<details class="advit-material-module-group" open>
+							<summary><strong><?php echo esc_html( self::MODULES[ $module ] ?? __( 'Other', 'advit-ems' ) ); ?></strong><span><?php echo esc_html( sprintf( _n( '%d material', '%d materials', count( $module_materials ), 'advit-ems' ), count( $module_materials ) ) ); ?></span></summary>
+							<div class="advit-material-card-grid">
+								<?php foreach ( $module_materials as $material ) : ?>
+									<?php
+									$resource_url = (string) get_post_meta( $material->ID, '_advit_material_url', true );
+									$download_url = wp_nonce_url(
+										add_query_arg( array( 'action' => 'advit_learning_download_material', 'material_id' => (int) $material->ID ), admin_url( 'admin-post.php' ) ),
+										'advit_learning_download_material_' . (int) $material->ID
+									);
+									$mime = (string) get_post_meta( $material->ID, '_advit_material_mime', true );
+									$preview_url = add_query_arg( 'preview', '1', $download_url );
+									$poster_path = (string) get_post_meta( $material->ID, '_advit_material_poster_path', true );
+									$previewable = '' === $resource_url && self::is_previewable_material_mime( $mime );
+									?>
+									<article class="advit-material-card">
+										<span class="advit-material-card-kind"><?php echo esc_html( self::MODULES[ $module ] ?? __( 'Study material', 'advit-ems' ) ); ?></span>
+										<h3><?php echo esc_html( get_the_title( $material ) ); ?></h3>
+										<p><?php echo esc_html( get_the_date( 'M j, Y · g:i A', $material ) ); ?></p>
+										<?php if ( $previewable ) : ?>
+											<button type="button" class="advit-portal-button advit-material-open" data-material-preview="<?php echo esc_attr( $preview_url ); ?>" data-material-title="<?php echo esc_attr( get_the_title( $material ) ); ?>" data-material-type="<?php echo esc_attr( str_starts_with( $mime, 'image/' ) ? 'image' : ( str_starts_with( $mime, 'video/' ) ? 'video' : 'pdf' ) ); ?>"<?php echo '' !== $poster_path ? ' data-material-poster="' . esc_attr( add_query_arg( 'poster', '1', $preview_url ) ) . '"' : ''; ?>><?php esc_html_e( 'Read in portal', 'advit-ems' ); ?></button>
+										<?php elseif ( '' !== $resource_url ) : ?>
+											<a class="advit-portal-button" href="<?php echo esc_url( $resource_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open linked resource', 'advit-ems' ); ?></a>
 										<?php else : ?>
-											<small><?php esc_html_e( 'Preview only', 'advit-ems' ); ?></small>
+											<span class="advit-material-preview-unavailable"><?php esc_html_e( 'Portal preview is not available for this file type.', 'advit-ems' ); ?></span>
 										<?php endif; ?>
-									</td>
-								</tr>
-							<?php endforeach; ?>
-						</tbody>
-					</table>
+									</article>
+								<?php endforeach; ?>
+							</div>
+						</details>
+					<?php endforeach; ?>
 				</div>
 			<?php endif; ?>
 		</div>
@@ -1482,7 +1471,6 @@ class Advit_Learning {
 		$preview = isset( $_GET['preview'] ) && '1' === (string) wp_unslash( $_GET['preview'] );
 		if (
 			in_array( 'advit_student', (array) wp_get_current_user()->roles, true )
-			&& ! $download_allowed
 			&& ! $preview
 			&& ! ( isset( $_GET['poster'] ) && '1' === (string) wp_unslash( $_GET['poster'] ) )
 		) {
@@ -1521,6 +1509,8 @@ class Advit_Learning {
 		header( 'Content-Type: ' . ( $mime ?: 'application/octet-stream' ) );
 		header( 'Content-Disposition: ' . ( $preview ? 'inline' : 'attachment' ) . '; filename="' . ( $filename ?: 'advit-study-material' ) . '"' );
 		header( 'X-Content-Type-Options: nosniff' );
+		header( 'Content-Security-Policy: sandbox allow-scripts allow-same-origin' );
+		header( 'X-Frame-Options: SAMEORIGIN' );
 		if ( $preview ) {
 			header( 'Accept-Ranges: bytes' );
 		}
