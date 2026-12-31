@@ -1,5 +1,14 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.117]
+### Fixed
+- Remove duplicate Leave calendar entry from Super Admin menu.
+
+### Changed
+- Student leave requests are automatically approved.
+- Student leave creates dashboard notifications for the assigned batch teacher and Reception.
+- Leave calendar displays the number of people on approved leave today.
+
 ## [1.9.116]
 ### Added
 - Student Accounts now shows Payment access: Full access, Partial access, or Payment due.

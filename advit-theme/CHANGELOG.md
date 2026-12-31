@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.77]
+### Changed
+- Leave calendar integration reflects the updated ADVIT portal behavior.
+
 ## [1.9.76]
 ### Changed
 - Learning section integration uses the updated ADVIT portal cards.

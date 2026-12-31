@@ -1014,13 +1014,11 @@ class Advit_Portals {
 				array( 'url' => '#advit-teacher-attendance', 'label' => __( 'Attendance', 'advit-ems' ) ),
 				array( 'url' => '#advit-learning-calendar', 'label' => __( 'Learning calendar', 'advit-ems' ) ),
 				array( 'url' => '#advit-dashboard-profile', 'label' => __( 'My profile', 'advit-ems' ) ),
-				array( 'url' => '#advit-dashboard-leaves', 'label' => __( 'Leave calendar', 'advit-ems' ) ),
 			)
 			: array(
 				array( 'url' => '#advit-dashboard-overview', 'label' => __( 'Overview', 'advit-ems' ) ),
 				array( 'url' => '#advit-dashboard-profile', 'label' => __( 'My profile', 'advit-ems' ) ),
 				array( 'url' => '#advit-dashboard-guide', 'label' => __( 'Dashboard guide', 'advit-ems' ) ),
-				array( 'url' => '#advit-dashboard-leaves', 'label' => __( 'Leave calendar', 'advit-ems' ) ),
 			);
 
 		if ( $is_student ) {

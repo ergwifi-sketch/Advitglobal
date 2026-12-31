@@ -16,6 +16,10 @@ class Advit_Leave_Requests {
 		add_action( 'admin_post_advit_leave_request_review', array( __CLASS__, 'handle_review' ) );
 	}
 
+	private static function is_student( WP_User $user ): bool {
+		return in_array( 'advit_student', (array) $user->roles, true );
+	}
+
 	public static function render_panel(): void {
 		if ( ! is_user_logged_in() ) {
 			return;
@@ -30,6 +34,14 @@ class Advit_Leave_Requests {
 		global $wpdb;
 		$table = $wpdb->prefix . 'advit_leave_requests';
 		$status_notice = isset( $_GET['leave_notice'] ) ? sanitize_key( wp_unslash( $_GET['leave_notice'] ) ) : '';
+		$today = current_time( 'Y-m-d' );
+		$active_leave_count = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT user_id) FROM {$table} WHERE status = 'approved' AND start_date <= %s AND end_date >= %s",
+				$today,
+				$today
+			)
+		);
 
 		if ( $can_review ) {
 			$requests = $wpdb->get_results(
@@ -61,6 +73,7 @@ class Advit_Leave_Requests {
 				</div>
 			</div>
 			<p><?php esc_html_e( 'Request leave with a start date and end date. Approved leave is visible to administrators in this shared leave calendar.', 'advit-ems' ); ?></p>
+			<p><strong><?php echo esc_html( sprintf( __( '%d people are on leave today.', 'advit-ems' ), $active_leave_count ) ); ?></strong></p>
 			<?php if ( '' !== $status_notice ) : ?>
 				<div class="advit-management-notice is-success" role="status">
 					<?php echo esc_html( 'saved' === $status_notice ? __( 'Leave request saved.', 'advit-ems' ) : __( 'Leave request updated.', 'advit-ems' ) ); ?>
@@ -148,16 +161,18 @@ class Advit_Leave_Requests {
 		if ( '' === $reason ) {
 			wp_die( esc_html__( 'Enter a reason for leave.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
+		$user = wp_get_current_user();
+		$is_student = self::is_student( $user );
 		global $wpdb;
 		$inserted = $wpdb->insert(
 			$wpdb->prefix . 'advit_leave_requests',
 			array(
-				'user_id' => get_current_user_id(),
+				'user_id' => $user->ID,
 				'leave_type' => $type,
 				'start_date' => $start,
 				'end_date' => $end,
 				'reason' => $reason,
-				'status' => 'pending',
+				'status' => $is_student ? 'approved' : 'pending',
 				'created_at' => current_time( 'mysql' ),
 				'updated_at' => current_time( 'mysql' ),
 			),
@@ -166,8 +181,62 @@ class Advit_Leave_Requests {
 		if ( false === $inserted ) {
 			wp_die( esc_html__( 'Leave request could not be saved.', 'advit-ems' ), '', array( 'response' => 500 ) );
 		}
+		if ( $is_student ) {
+			self::notify_student_leave( (int) $user->ID, $start, $end, $type, $reason );
+		}
 		wp_safe_redirect( add_query_arg( 'leave_notice', 'saved', wp_get_referer() ?: home_url( '/' ) ) . '#advit-dashboard-leaves' );
 		exit;
+	}
+
+	private static function notify_student_leave( int $student_user_id, string $start, string $end, string $type, string $reason ): void {
+		global $wpdb;
+		$student = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT id, full_name, batch_code FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND archived = 0 LIMIT 1",
+				$student_user_id
+			)
+	 );
+		if ( ! $student ) {
+			return;
+		}
+		$batch_code = (string) $student->batch_code;
+		$recipients = array();
+		if ( '' !== $batch_code ) {
+			$batch = $wpdb->get_row( $wpdb->prepare( "SELECT teacher_id FROM {$wpdb->prefix}advit_batches WHERE name = %s LIMIT 1", $batch_code ) );
+			if ( $batch && (int) $batch->teacher_id > 0 ) {
+				$recipients[] = (int) $batch->teacher_id;
+			}
+		}
+		$recipient_ids = $wpdb->get_col(
+			"SELECT u.ID FROM {$wpdb->users} u INNER JOIN {$wpdb->usermeta} m ON m.user_id = u.ID
+			 WHERE m.meta_key = '{$wpdb->prefix}capabilities' AND m.meta_value LIKE '%advit_receptionist%'"
+		);
+		if ( is_array( $recipient_ids ) ) {
+			$recipients = array_merge( $recipients, array_map( 'absint', $recipient_ids ) );
+		}
+		$message = sprintf(
+			__( '%1$s submitted an approved leave request (%2$s) from %3$s to %4$s. Reason: %5$s', 'advit-ems' ),
+			(string) $student->full_name,
+			$type,
+			$start,
+			$end,
+			$reason
+		);
+		foreach ( array_unique( array_filter( $recipients ) ) as $recipient_id ) {
+			$wpdb->insert(
+				$wpdb->prefix . 'advit_notifications',
+				array(
+					'user_id' => $recipient_id,
+					'title' => __( 'Student leave notice', 'advit-ems' ),
+					'message' => wp_html_excerpt( $message, 500, '' ),
+					'link' => 'role-dashboard/#advit-dashboard-leaves',
+					'type' => 'leave',
+					'is_read' => 0,
+					'created_at' => current_time( 'mysql' ),
+				),
+				array( '%d', '%s', '%s', '%s', '%s', '%d', '%s' )
+			);
+		}
 	}
 
 	public static function handle_review(): void {
