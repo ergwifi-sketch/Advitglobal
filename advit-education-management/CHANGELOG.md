@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.120]
+### Changed
+- Student sign-in access icon and blue-gold card styling updated.
+
 ## [1.9.119]
 ### Changed
 - Selected dashboard section borders now combine the ADVIT blue and gold brand colors for clearer active-section visibility.

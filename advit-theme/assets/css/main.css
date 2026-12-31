@@ -3374,6 +3374,16 @@ button.advit-class-calendar-day.is-selected {
 	font-size: 1.25rem;
 }
 
+.advit-student-role-login > .advit-role-login-icon {
+	background: linear-gradient(145deg, rgba(31, 91, 151, .16), rgba(217, 154, 34, .18));
+	color: #1f5b97;
+}
+
+.advit-student-role-login > .advit-portal-eyebrow {
+	color: #9a6f2d;
+	font-weight: 800;
+}
+
 .advit-form-card #loginform p {
 	margin: 0 0 16px;
 }

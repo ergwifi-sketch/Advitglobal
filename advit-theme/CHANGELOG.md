@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.80]
+### Changed
+- Student sign-in card uses a clear education/book icon and blue-gold access styling.
+
 ## [1.9.79]
 ### Changed
 - Dashboard portal brand highlight colors are aligned with the ADVIT blue/gold logo palette.

@@ -100,7 +100,7 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 
 				<div id="advit-login-form" class="advit-form-card advit-student-role-login" data-auth-panel="login">
 					<div class="advit-role-login-icon" aria-hidden="true">
-						<svg viewBox="0 0 48 48" fill="none"><path d="M6 9c7-2 13-1 18 3v29c-5-4-11-5-18-3V9ZM42 9c-7-2-13-1-18 3v29c5-4 11-5 18-3V9Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+						<svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><path d="m5 18 19-10 19 10-19 10L5 18Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M12 22v10c7 6 17 6 24 0V22M43 19v13" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43" cy="35" r="2.5" fill="currentColor"/></svg>
 					</div>
 					<span class="advit-portal-eyebrow"><?php esc_html_e( 'STUDENT ACCESS', 'advit-theme' ); ?></span>
 					<h3><?php esc_html_e( 'Student sign in', 'advit-theme' ); ?></h3>
