@@ -74,17 +74,17 @@ class Advit_Student_Approvals {
 		?>
 		<div class="wrap advit-ems-wrap">
 			<h1><?php esc_html_e( 'Student Accounts', 'advit-ems' ); ?></h1>
-			<p><?php esc_html_e( 'Suspend an account temporarily or close portal access while preserving its student and payment records. Set or extend a course end date here; course access is blocked after that date. Reopening is available for suspended accounts.', 'advit-ems' ); ?></p>
+			<p><?php esc_html_e( 'Suspend an account temporarily or close portal access while preserving its student and payment records. Set or extend a course end date here; course access is blocked after that date. Payment access is Full only after the complete course fee is verified. Reopening is available for suspended accounts.', 'advit-ems' ); ?></p>
 			<?php if ( 'suspended' === $notice || 'closed' === $notice || 'active' === $notice ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Student account status updated.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'course_date_saved' === $notice ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Student course end date saved. Access will be available through that date.', 'advit-ems' ); ?></p></div>
 			<?php endif; ?>
 			<table class="wp-list-table widefat fixed striped">
-				<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Student code', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Account status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Portal access', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Course access until', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Action', 'advit-ems' ); ?></th></tr></thead>
+				<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Student code', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Account status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Portal access', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Payment access', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Course access until', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Action', 'advit-ems' ); ?></th></tr></thead>
 				<tbody>
 					<?php if ( empty( $users ) ) : ?>
-						<tr><td colspan="6"><?php esc_html_e( 'No student accounts found.', 'advit-ems' ); ?></td></tr>
+						<tr><td colspan="7"><?php esc_html_e( 'No student accounts found.', 'advit-ems' ); ?></td></tr>
 					<?php else : ?>
 						<?php foreach ( $users as $user ) : ?>
 							<?php
@@ -93,6 +93,31 @@ class Advit_Student_Approvals {
 							$portal_status = (string) get_user_meta( $user->ID, 'advit_portal_status', true );
 							$student_record = $student_records[ (int) $user->ID ] ?? null;
 							$course_end_date = $student_record ? (string) $student_record->course_end_date : '';
+							$effective_paid = 0.0;
+							if ( $student_record ) {
+								$effective_paid = (float) $wpdb->get_var(
+									$wpdb->prepare(
+										"SELECT GREATEST(%f, COALESCE((SELECT SUM(amount) FROM {$wpdb->prefix}advit_payments WHERE student_id = %d AND status = 'verified'), 0))",
+										(float) $student_record->total_paid,
+										(int) $student_record->id
+									)
+								);
+							}
+							$course_fee = $student_record ? (float) $student_record->total_fee : 0.0;
+							$payment_access = 'No fee set';
+							$payment_access_status = 'pending';
+							if ( $course_fee > 0 ) {
+								if ( $effective_paid >= $course_fee ) {
+									$payment_access = 'Full access';
+									$payment_access_status = 'approved';
+								} elseif ( $effective_paid > 0 ) {
+									$payment_access = 'Partial access';
+									$payment_access_status = 'pending';
+								} else {
+									$payment_access = 'Payment due';
+									$payment_access_status = 'rejected';
+								}
+							}
 							$student_email = $student_record && is_email( (string) $student_record->email )
 								? (string) $student_record->email
 								: (string) get_user_meta( $user->ID, 'advit_archived_student_email', true );
@@ -105,6 +130,7 @@ class Advit_Student_Approvals {
 								<td><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_student_code', true ) ); ?></td>
 								<td><?php echo Advit_Admin::status_badge( $account_status ); ?></td>
 								<td><?php echo Advit_Admin::status_badge( '' !== $portal_status ? $portal_status : 'legacy_account' ); ?></td>
+								<td><span class="advit-management-badge is-<?php echo esc_attr( $payment_access_status ); ?>"><?php echo esc_html( __( $payment_access, 'advit-ems' ) ); ?></span></td>
 								<td>
 									<?php if ( $student_record && 'approved' === $portal_status ) : ?>
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">

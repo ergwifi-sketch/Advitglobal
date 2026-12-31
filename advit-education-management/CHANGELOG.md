@@ -1,5 +1,13 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.116]
+### Added
+- Student Accounts now shows Payment access: Full access, Partial access, or Payment due.
+- Student payment lock explicitly identifies partial access.
+
+### Changed
+- Learning-related student dashboard cards open by default so PTE materials, tasks, and templates are visible.
+
 ## [1.9.115]
 ### Changed
 - Student role sign-in card styling now matches the dedicated portal access presentation.

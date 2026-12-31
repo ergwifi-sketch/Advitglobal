@@ -407,7 +407,8 @@
 					toggle.setAttribute('aria-label', (isOpen ? 'Collapse ' : 'Expand ') + (header.textContent || '').replace(/[+−-]\s*$/, '').trim());
 					toggle.firstElementChild.textContent = isOpen ? '−' : '+';
 				};
-				setOpen(false);
+				const shouldOpenByDefault = Boolean(card.closest('#advit-dashboard-learning'));
+				setOpen(shouldOpenByDefault);
 				toggle.addEventListener('click', function () {
 					setOpen('true' !== toggle.getAttribute('aria-expanded'));
 				});

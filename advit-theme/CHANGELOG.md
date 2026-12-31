@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.76]
+### Changed
+- Learning section integration uses the updated ADVIT portal cards.
+
 ## [1.9.75]
 ### Changed
 - Student sign-in card now uses a dedicated student icon, access eyebrow, title, and description like the role-specific portal cards.

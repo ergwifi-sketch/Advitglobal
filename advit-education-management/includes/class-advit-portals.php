@@ -716,6 +716,9 @@ class Advit_Portals {
 						<div class="advit-course-expired-notice" role="alert"><h2><?php esc_html_e( 'Course access period ended', 'advit-ems' ); ?></h2><p><?php printf( esc_html__( 'Your course access ended on %s. Course materials and classes are unavailable. Please contact the ADVIT administrator if you need more time.', 'advit-ems' ), esc_html( (string) $row->course_end_date ) ); ?></p></div>
 					<?php endif; ?>
 					<h2><?php esc_html_e( 'Complete your course payment to unlock your dashboard', 'advit-ems' ); ?></h2>
+					<?php if ( (float) $row->total_paid > 0 ) : ?>
+						<p><strong><?php esc_html_e( 'Partial access', 'advit-ems' ); ?></strong> — <?php esc_html_e( 'Your verified payment is recorded, but full learning and portal access unlocks only after the complete course fee is paid.', 'advit-ems' ); ?></p>
+					<?php endif; ?>
 					<p><?php if ( $course_expired ) : ?><?php esc_html_e( 'Your enrollment has an outstanding fee and the course access period has ended. Staff must verify the full payment and extend your course access before learning features become available again.', 'advit-ems' ); ?><?php else : ?><?php esc_html_e( 'Your enrollment has a course fee. Learning materials, exam templates, assignments, calendar and other dashboard features unlock after ADVIT staff records your full payment.', 'advit-ems' ); ?><?php endif; ?></p>
 					<div class="advit-portal-grid">
 						<?php self::kpi( __( 'Course fee', 'advit-ems' ), self::money( $row->total_fee ) ); ?>
