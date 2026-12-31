@@ -1938,7 +1938,11 @@
 .advit-portal-dashboard .advit-dashboard-nav button.is-active {
 	border-color: #d9ad55;
 	background: linear-gradient(180deg, #fffdf7, #f6ead2);
-	box-shadow: inset 4px 0 0 #d9ad55, inset 0 1px 0 #fff, 0 4px 12px rgba(24, 13, 8, .24);
+	box-shadow:
+		inset 4px 0 0 #d9ad55,
+		inset 0 0 0 1px rgba(31, 91, 151, .72),
+		inset 0 1px 0 #fff,
+		0 4px 12px rgba(24, 13, 8, .24);
 	color: #493024;
 }
 
@@ -2421,10 +2425,13 @@
 }
 
 .advit-dashboard-nav-target {
-	border-color: #b98c46 !important;
-	outline: 2px solid rgba(185, 140, 70, .4);
+	border-color: #d1a84f !important;
+	outline: 3px solid rgba(31, 91, 151, .82);
 	outline-offset: 2px;
-	box-shadow: 0 0 0 4px rgba(185, 140, 70, .12), 0 12px 26px rgba(74, 52, 33, .1);
+	box-shadow:
+		0 0 0 6px rgba(31, 91, 151, .18),
+		inset 0 0 0 2px rgba(212, 167, 79, .92),
+		0 12px 26px rgba(74, 52, 33, .12);
 }
 
 .advit-dashboard-nav-count[hidden],

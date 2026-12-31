@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.119]
+### Changed
+- Selected dashboard section borders now combine the ADVIT blue and gold brand colors for clearer active-section visibility.
+
 ## [1.9.118]
 ### Added
 - Course and module grouped student material library with portal preview modal.

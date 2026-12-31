@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.79]
+### Changed
+- Dashboard portal brand highlight colors are aligned with the ADVIT blue/gold logo palette.
+
 ## [1.9.78]
 ### Changed
 - Portal material viewer styling matches the updated secure student learning presentation.
