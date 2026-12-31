@@ -11,8 +11,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $advit_key       = isset( $args['page_key'] ) ? (string) $args['page_key'] : '';
 $advit_pg        = '' !== $advit_key ? advit_theme_get_page_data( $advit_key ) : array();
-$advit_title     = ! empty( $advit_pg['title'] ) ? (string) $advit_pg['title'] : get_the_title();
-$advit_intro     = (string) ( $advit_pg['intro'] ?? '' );
+$advit_title     = isset( $args['title'] ) && '' !== trim( (string) $args['title'] )
+	? (string) $args['title']
+	: ( ! empty( $advit_pg['title'] ) ? (string) $advit_pg['title'] : get_the_title() );
+$advit_intro     = isset( $args['intro'] )
+	? (string) $args['intro']
+	: (string) ( $advit_pg['intro'] ?? '' );
 $advit_banner_id = (int) ( $advit_pg['banner_id'] ?? 0 );
 $advit_banner    = $advit_banner_id > 0 ? wp_get_attachment_image_url( $advit_banner_id, 'large' ) : '';
 if ( ! $advit_banner && $advit_banner_id > 0 ) {

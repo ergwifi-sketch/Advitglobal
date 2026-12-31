@@ -468,6 +468,7 @@ class Advit_Install {
 		$expenses_table    = $wpdb->prefix . 'advit_expenses';
 		$batches_table     = $wpdb->prefix . 'advit_batches';
 		$attendance_table  = $wpdb->prefix . 'advit_attendance';
+		$leave_requests_table = $wpdb->prefix . 'advit_leave_requests';
 		$visits_table     = $wpdb->prefix . 'advit_frontdesk_visits';
 		$booking_events_table = $wpdb->prefix . 'advit_booking_events';
 		$event_bookings_table = $wpdb->prefix . 'advit_event_bookings';
@@ -791,6 +792,23 @@ class Advit_Install {
 			KEY status (status)
 		) {$charset_collate};";
 
+		$sql_leave_requests = "CREATE TABLE {$leave_requests_table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			user_id bigint(20) unsigned NOT NULL,
+			leave_type varchar(32) NOT NULL,
+			start_date date NOT NULL,
+			end_date date NOT NULL,
+			reason text NOT NULL,
+			status varchar(20) NOT NULL DEFAULT 'pending',
+			reviewed_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			reviewed_at datetime DEFAULT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY (id),
+			KEY user_dates (user_id,start_date,end_date),
+			KEY status_dates (status,start_date,end_date)
+		) {$charset_collate};";
+
 		$sql_tests = "CREATE TABLE {$tests_table} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			title varchar(200) NOT NULL,
@@ -881,6 +899,7 @@ class Advit_Install {
 		dbDelta( $sql_calendar_event_staff );
 		dbDelta( $sql_staff_push_subscriptions );
 		dbDelta( $sql_attendance );
+		dbDelta( $sql_leave_requests );
 		dbDelta( $sql_tests );
 		dbDelta( $sql_questions );
 		dbDelta( $sql_attempts );

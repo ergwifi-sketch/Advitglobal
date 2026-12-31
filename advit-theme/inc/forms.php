@@ -219,18 +219,12 @@ function advit_theme_handle_student_register(): void {
 		admin_url( 'admin-post.php' )
 	);
 	$site_name = wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES );
-	$sent = wp_mail(
-		$email,
-		sprintf( __( 'Verify your %s student account', 'advit-theme' ), $site_name ),
-		sprintf(
+	$verification_subject = sprintf( __( 'Verify your %s student account', 'advit-theme' ), $site_name );
+	$verification_message = sprintf(
 			__( "Hello %1\$s,\n\nPlease verify your email address to continue your ADVIT student registration:\n%2\$s\n\nThis link expires in 24 hours. Clicking it will sign you in and return you to the page you were visiting. Your email must be verified before you can sign in; ADVIT staff approval is still required to unlock student records and learning features.\n", 'advit-theme' ),
 			$full_name,
 			$verify_url
-		)
 	);
-	if ( ! $sent ) {
-		error_log( 'ADVIT student verification email could not be sent to user ID ' . (int) $user_id );
-	}
 
 	if ( class_exists( 'Advit_Inquiries' ) ) {
 		$inquiry = Advit_Inquiries::create(
@@ -249,9 +243,19 @@ function advit_theme_handle_student_register(): void {
 		}
 	}
 
-	advit_theme_notify_student_registration( $full_name, $email, $phone, $course, 'Email verification pending.', $target_score, $target_country );
-	$status = $sent ? 'success' : 'error';
-	$message = $sent ? '' : __( 'Your request was saved, but we could not send the activation email. Please contact ADVIT to verify your address.', 'advit-theme' );
+	register_shutdown_function(
+		static function () use ( $email, $verification_subject, $verification_message, $full_name, $phone, $course, $target_score, $target_country ) {
+			if ( function_exists( 'fastcgi_finish_request' ) ) {
+				fastcgi_finish_request();
+			}
+			if ( ! wp_mail( $email, $verification_subject, $verification_message ) ) {
+				error_log( 'ADVIT student verification email could not be sent to ' . sanitize_email( $email ) );
+			}
+			advit_theme_notify_student_registration( $full_name, $email, $phone, $course, 'Email verification pending.', $target_score, $target_country );
+		}
+	);
+	$status = 'success';
+	$message = '';
 	wp_safe_redirect( add_query_arg( array( 'reg_status' => $status, 'advit_msg' => rawurlencode( $message ) ), $redirect_to ) );
 	exit;
 }

@@ -20,7 +20,7 @@
 	});
 
 	const feedbackKey = 'advit-dashboard-feedback';
-	const showDashboardToast = function (message, isError) {
+	const showDashboardToast = function (message, isError, duration) {
 		const toast = document.createElement('div');
 		toast.className = 'advit-portal-toast advit-portal-toast--feedback' + (isError ? ' is-error' : '');
 		toast.setAttribute('role', isError ? 'alert' : 'status');
@@ -30,8 +30,15 @@
 		window.setTimeout(function () {
 			toast.classList.add('is-dismissed');
 			window.setTimeout(function () { toast.remove(); }, 350);
-		}, 6000);
+		}, duration || 6000);
 	};
+	const paymentNotice = new URL(window.location.href).searchParams.get('advit_payment_notice');
+	if (paymentNotice === 'saved') {
+		showDashboardToast('Saved', false, 1000);
+		const cleanUrl = new URL(window.location.href);
+		cleanUrl.searchParams.delete('advit_payment_notice');
+		window.history.replaceState({}, document.title, cleanUrl.href);
+	}
 	try {
 		const savedFeedback = window.sessionStorage.getItem(feedbackKey);
 		if (savedFeedback) {

@@ -1916,9 +1916,9 @@
 .advit-portal-dashboard .advit-dashboard-nav button:hover,
 .advit-portal-dashboard .advit-dashboard-nav button:focus-visible,
 .advit-portal-dashboard .advit-dashboard-nav button.is-active {
-	border-color: rgba(255, 255, 255, .8);
-	background: linear-gradient(180deg, #fffdf7, #efe2c9);
-	box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(24, 13, 8, .24);
+	border-color: #d9ad55;
+	background: linear-gradient(180deg, #fffdf7, #f6ead2);
+	box-shadow: inset 4px 0 0 #d9ad55, inset 0 1px 0 #fff, 0 4px 12px rgba(24, 13, 8, .24);
 	color: #493024;
 }
 

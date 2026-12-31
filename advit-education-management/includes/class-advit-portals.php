@@ -376,11 +376,20 @@ class Advit_Portals {
 	}
 
 	public static function log_successful_login( string $user_login, WP_User $user ): void {
-		advit_audit(
-			'portal_login_succeeded',
-			'accounts',
-			(int) $user->ID,
-			array( 'roles' => array_values( array_map( 'sanitize_key', (array) $user->roles ) ) )
+		$user_id = (int) $user->ID;
+		$roles = array_values( array_map( 'sanitize_key', (array) $user->roles ) );
+		register_shutdown_function(
+			static function () use ( $user_id, $roles ): void {
+				if ( function_exists( 'fastcgi_finish_request' ) ) {
+					fastcgi_finish_request();
+				}
+				advit_audit(
+					'portal_login_succeeded',
+					'accounts',
+					$user_id,
+					array( 'roles' => $roles )
+				);
+			}
 		);
 	}
 
@@ -653,16 +662,31 @@ class Advit_Portals {
 		global $wpdb;
 		$portal_status = (string) get_user_meta( $user->ID, 'advit_portal_status', true );
 		$is_legacy_account = '' === $portal_status;
+		$payments_table = $wpdb->prefix . 'advit_payments';
 		$row = 'approved' === $portal_status || $is_legacy_account
-			? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}advit_students WHERE user_id = %d AND archived = 0 LIMIT 1", $user->ID ) )
+			? $wpdb->get_row(
+				$wpdb->prepare(
+					"SELECT s.*, GREATEST(
+						s.total_paid,
+						COALESCE((SELECT SUM(p.amount) FROM {$payments_table} p WHERE p.student_id = s.id AND p.status = 'verified'), 0)
+					) AS effective_total_paid
+					FROM {$wpdb->prefix}advit_students s
+					WHERE s.user_id = %d AND s.archived = 0
+					LIMIT 1",
+					$user->ID
+				)
+			)
 			: null;
+		if ( $row ) {
+			$row->total_paid = (float) ( $row->effective_total_paid ?? $row->total_paid );
+		}
 		$batch = $row && '' !== (string) $row->batch_code
 			? $wpdb->get_row( $wpdb->prepare( "SELECT name, class_days, start_time, end_time FROM {$wpdb->prefix}advit_batches WHERE name = %s AND status = 'active' LIMIT 1", $row->batch_code ) )
 			: null;
 		$course_expired = $row && self::is_course_access_expired( (string) ( $row->course_end_date ?? '' ) );
 		ob_start();
 		?>
-		<section class="advit-portal advit-portal-dashboard">
+		<section class="advit-portal advit-portal-dashboard advit-dashboard-section-disclosures">
 			<div class="advit-dashboard-shell">
 				<?php self::render_dashboard_sidebar( 'student', $user, $row ); ?>
 				<main class="advit-dashboard-main" id="advit-dashboard-overview">
@@ -670,6 +694,7 @@ class Advit_Portals {
 			<?php self::render_profile_panel( $user, $row ); ?>
 			<?php self::render_password_change_panel(); ?>
 			<?php self::render_dashboard_guide( 'student' ); ?>
+			<?php Advit_Leave_Requests::render_panel(); ?>
 			<?php Advit_Booking_Payments::render_student_reminders( $user ); ?>
 			<?php if ( 'pending_email_verification' === $portal_status || ( 'pending_verification' === $portal_status && '1' !== (string) get_user_meta( $user->ID, 'advit_email_verified', true ) ) ) : ?>
 				<div class="advit-portal-card" role="status"><span class="advit-portal-eyebrow"><?php esc_html_e( 'EMAIL VERIFICATION REQUIRED', 'advit-ems' ); ?></span><h2><?php esc_html_e( 'Verify your email to continue', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Open the activation link sent to your email address. Check your spam or junk folder if you do not see it.', 'advit-ems' ); ?></p></div>
@@ -847,6 +872,7 @@ class Advit_Portals {
 			<?php endif; ?>
 			<?php self::render_password_change_panel(); ?>
 			<?php self::render_dashboard_guide( $role ); ?>
+			<?php Advit_Leave_Requests::render_panel(); ?>
 			<?php if ( 'teacher' === $role ) : ?>
 				<?php self::student_directory( false ); ?>
 			<?php elseif ( 'finance_admin' === $role ) : ?>
@@ -985,11 +1011,13 @@ class Advit_Portals {
 				array( 'url' => '#advit-teacher-attendance', 'label' => __( 'Attendance', 'advit-ems' ) ),
 				array( 'url' => '#advit-learning-calendar', 'label' => __( 'Learning calendar', 'advit-ems' ) ),
 				array( 'url' => '#advit-dashboard-profile', 'label' => __( 'My profile', 'advit-ems' ) ),
+				array( 'url' => '#advit-dashboard-leaves', 'label' => __( 'Leave calendar', 'advit-ems' ) ),
 			)
 			: array(
 				array( 'url' => '#advit-dashboard-overview', 'label' => __( 'Overview', 'advit-ems' ) ),
 				array( 'url' => '#advit-dashboard-profile', 'label' => __( 'My profile', 'advit-ems' ) ),
 				array( 'url' => '#advit-dashboard-guide', 'label' => __( 'Dashboard guide', 'advit-ems' ) ),
+				array( 'url' => '#advit-dashboard-leaves', 'label' => __( 'Leave calendar', 'advit-ems' ) ),
 			);
 
 		if ( $is_student ) {
@@ -1014,6 +1042,9 @@ class Advit_Portals {
 				$items[] = array( 'url' => '#advit-dashboard-notifications', 'label' => __( 'Notifications', 'advit-ems' ) );
 			}
 		} elseif ( 'teacher' !== $role ) {
+			if ( in_array( $role, array( 'reception', 'staff', 'finance_admin', 'admin', 'super_admin' ), true ) ) {
+				$items[] = array( 'url' => '#advit-dashboard-leaves', 'label' => __( 'Leave calendar', 'advit-ems' ) );
+			}
 			if ( advit_user_can( 'students', 'view' ) ) {
 				$items[] = array( 'url' => '#advit-student-details', 'label' => __( 'Students', 'advit-ems' ) );
 			}
@@ -2021,6 +2052,7 @@ class Advit_Portals {
 		global $wpdb;
 		$today = current_time( 'Y-m-d' );
 		$year_start = substr( $today, 0, 4 ) . '-01-01';
+		$payments_table = $wpdb->prefix . 'advit_payments';
 		$income = (float) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COALESCE(SUM(amount),0) FROM {$wpdb->prefix}advit_payments WHERE status = 'verified' AND payment_date BETWEEN %s AND %s",
@@ -2036,7 +2068,18 @@ class Advit_Portals {
 			)
 		);
 		$receivables = $wpdb->get_row(
-			"SELECT COALESCE(SUM(total_fee - total_paid),0) AS balance FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND billing_mode = 'paid' AND total_fee > total_paid AND (remarks IS NULL OR remarks NOT LIKE '%DEMO DATA%')"
+			"SELECT COALESCE(SUM(s.total_fee - GREATEST(
+				s.total_paid,
+				COALESCE((SELECT SUM(p.amount) FROM {$payments_table} p WHERE p.student_id = s.id AND p.status = 'verified'), 0)
+			)),0) AS balance
+			FROM {$wpdb->prefix}advit_students s
+			WHERE s.archived = 0
+				AND s.billing_mode = 'paid'
+				AND s.total_fee > GREATEST(
+					s.total_paid,
+					COALESCE((SELECT SUM(p.amount) FROM {$payments_table} p WHERE p.student_id = s.id AND p.status = 'verified'), 0)
+				)
+				AND (s.remarks IS NULL OR s.remarks NOT LIKE '%DEMO DATA%')"
 		);
 		$pending_submissions = (int) $wpdb->get_var(
 			"SELECT COUNT(*) FROM {$wpdb->prefix}advit_payment_submissions WHERE status = 'pending'"
@@ -2150,9 +2193,30 @@ class Advit_Portals {
 
 	private static function render_finance_receivables(): void {
 		global $wpdb;
+		$payments_table = $wpdb->prefix . 'advit_payments';
 		$students = $wpdb->get_results(
-			"SELECT student_code, full_name, course_slug, total_fee, total_paid, (total_fee - total_paid) AS balance FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND billing_mode = 'paid' AND total_fee > total_paid AND (remarks IS NULL OR remarks NOT LIKE '%DEMO DATA%') ORDER BY balance DESC, full_name ASC LIMIT 10"
+			"SELECT s.student_code, s.full_name, s.course_slug, s.total_fee,
+				GREATEST(
+					s.total_paid,
+					COALESCE((SELECT SUM(p.amount) FROM {$payments_table} p WHERE p.student_id = s.id AND p.status = 'verified'), 0)
+				) AS total_paid
+				FROM {$wpdb->prefix}advit_students s
+				WHERE s.archived = 0
+					AND s.billing_mode = 'paid'
+					AND s.total_fee > GREATEST(
+						s.total_paid,
+						COALESCE((SELECT SUM(p.amount) FROM {$payments_table} p WHERE p.student_id = s.id AND p.status = 'verified'), 0)
+					)
+					AND (s.remarks IS NULL OR s.remarks NOT LIKE '%DEMO DATA%')
+				ORDER BY (s.total_fee - GREATEST(
+					s.total_paid,
+					COALESCE((SELECT SUM(p.amount) FROM {$payments_table} p WHERE p.student_id = s.id AND p.status = 'verified'), 0)
+				)) DESC, s.full_name ASC
+				LIMIT 10"
 		);
+		foreach ( $students as $student ) {
+			$student->balance = (float) $student->total_fee - (float) $student->total_paid;
+		}
 		?>
 		<section class="advit-portal-card advit-finance-receivables" id="advit-finance-receivables" aria-labelledby="advit-finance-receivables-title">
 			<h2 id="advit-finance-receivables-title"><?php esc_html_e( 'Student balances due', 'advit-ems' ); ?></h2>
@@ -2295,9 +2359,62 @@ class Advit_Portals {
 
 	private static function render_payment_form(): void {
 		global $wpdb;
-		$students = $wpdb->get_results( "SELECT id, student_code, full_name FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND status = 'active' AND (remarks IS NULL OR remarks NOT LIKE '%DEMO DATA%') ORDER BY full_name LIMIT 200" );
+		$payments_table = $wpdb->prefix . 'advit_payments';
+		$students = $wpdb->get_results(
+			"SELECT s.id, s.student_code, s.full_name, s.batch_code, s.total_fee, s.total_paid,
+				GREATEST(
+					s.total_paid,
+					COALESCE((SELECT SUM(p.amount) FROM {$payments_table} p WHERE p.student_id = s.id AND p.status = 'verified'), 0)
+				) AS effective_total_paid
+				FROM {$wpdb->prefix}advit_students s
+				WHERE s.archived = 0
+					AND s.status = 'active'
+					AND s.user_id > 0
+					AND (s.remarks IS NULL OR s.remarks NOT LIKE '%DEMO DATA%')
+				ORDER BY s.full_name ASC
+				LIMIT 200"
+		);
 		?>
-		<div class="advit-portal-card" id="advit-finance-income"><h2><?php esc_html_e( 'Record student income', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Only record a payment after funds have been received. This creates a verified receipt and updates the student balance.', 'advit-ems' ); ?></p><form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'advit_portal_add_payment' ); ?><input type="hidden" name="action" value="advit_portal_add_payment"><label><?php esc_html_e( 'Student', 'advit-ems' ); ?><select name="student_id" required><option value=""><?php esc_html_e( 'Select a student', 'advit-ems' ); ?></option><?php foreach ( $students as $student ) : ?><option value="<?php echo esc_attr( (string) $student->id ); ?>"><?php echo esc_html( $student->student_code . ' — ' . $student->full_name ); ?></option><?php endforeach; ?></select></label><label><?php esc_html_e( 'Amount (NPR)', 'advit-ems' ); ?><input type="number" name="amount" min="0.01" step="0.01" required></label><label><?php esc_html_e( 'Payment method', 'advit-ems' ); ?><select name="method"><?php foreach ( Advit_Payments::METHODS as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label><label><?php esc_html_e( 'Note / transaction reference', 'advit-ems' ); ?><input name="note" maxlength="240"></label><button class="advit-portal-button" type="submit"><?php esc_html_e( 'Record verified income', 'advit-ems' ); ?></button></form></div>
+		<div class="advit-portal-card" id="advit-finance-income">
+			<h2><?php esc_html_e( 'Record student income', 'advit-ems' ); ?></h2>
+			<p><?php esc_html_e( 'Only record a payment after funds have been received. Cash and other payments can be recorded in multiple installments until the course fee is paid.', 'advit-ems' ); ?></p>
+			<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'advit_portal_add_payment' ); ?>
+				<input type="hidden" name="action" value="advit_portal_add_payment">
+				<label>
+					<?php esc_html_e( 'Student', 'advit-ems' ); ?>
+					<select name="student_id" required>
+						<option value=""><?php esc_html_e( 'Select a student', 'advit-ems' ); ?></option>
+						<?php foreach ( $students as $student ) : ?>
+							<?php
+							$effective_paid = (float) $student->effective_total_paid;
+							$course_fee = (float) $student->total_fee;
+							$balance = max( 0.0, $course_fee - $effective_paid );
+							$payment_status = $course_fee <= 0
+								? __( 'No fee set', 'advit-ems' )
+								: ( $effective_paid >= $course_fee ? __( 'Complete', 'advit-ems') : ( $effective_paid > 0 ? __( 'Partial', 'advit-ems' ) : __( 'Unpaid', 'advit-ems' ) ) );
+							?>
+							<option value="<?php echo esc_attr( (string) $student->id ); ?>">
+								<?php echo esc_html( sprintf(
+									'%1$s — %2$s | Batch: %3$s | Fee: NPR %4$s | Paid: NPR %5$s | Due: NPR %6$s | %7$s',
+									(string) $student->student_code,
+									(string) $student->full_name,
+									'' !== (string) $student->batch_code ? (string) $student->batch_code : __( 'Not assigned', 'advit-ems' ),
+									number_format_i18n( $course_fee, 2 ),
+									number_format_i18n( $effective_paid, 2 ),
+									number_format_i18n( $balance, 2 ),
+									$payment_status
+								) ); ?>
+							</option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+				<label><?php esc_html_e( 'Amount (NPR)', 'advit-ems' ); ?><input type="number" name="amount" min="0.01" step="0.01" required></label>
+				<label><?php esc_html_e( 'Payment method', 'advit-ems' ); ?><select name="method"><?php foreach ( Advit_Payments::METHODS as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>" <?php selected( 'cash', $key ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+				<label><?php esc_html_e( 'Note / transaction reference', 'advit-ems' ); ?><input name="note" maxlength="240" placeholder="<?php esc_attr_e( 'Hand cash receipt / voucher number', 'advit-ems' ); ?>"></label>
+				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Record verified income', 'advit-ems' ); ?></button>
+			</form>
+		</div>
 		<?php
 	}
 
@@ -2313,7 +2430,8 @@ class Advit_Portals {
 		if ( is_wp_error( $result ) ) {
 			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 400 ) );
 		}
-		wp_safe_redirect( wp_get_referer() ?: home_url( '/' ) );
+		$redirect = wp_get_referer() ?: home_url( '/' );
+		wp_safe_redirect( add_query_arg( 'advit_payment_notice', 'saved', $redirect ) );
 		exit;
 	}
 

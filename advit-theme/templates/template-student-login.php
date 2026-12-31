@@ -10,7 +10,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 get_header();
-get_template_part( 'template-parts/page-banner', null, array( 'page_key' => 'student_login' ) );
+get_template_part(
+	'template-parts/page-banner',
+	null,
+	array(
+		'page_key' => 'student_login',
+		'title'    => __( 'Student Portal Login', 'advit-theme' ),
+		'intro'    => __( 'Sign in to view your attendance, study materials, mock test feedback, and payment records.', 'advit-theme' ),
+	)
+);
 
 $advit_reg_status = isset( $_GET['reg_status'] ) ? sanitize_key( wp_unslash( $_GET['reg_status'] ) ) : '';
 $advit_reg_msg    = isset( $_GET['advit_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['advit_msg'] ) ) : '';

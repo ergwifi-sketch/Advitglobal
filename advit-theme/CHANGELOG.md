@@ -1,5 +1,10 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.74]
+### Changed
+- Student login banner now consistently displays "Student Portal Login" without staff wording.
+- Student registration email delivery is deferred until after the response to improve perceived speed.
+
 ## [1.9.71]
 ### Added
 - Identify the account role and correct portal on the portal directory, link directly to sign-in, and highlight the matching portal card.

@@ -274,7 +274,7 @@ class Advit_Website_Schema {
 				'label'         => 'Student Login',
 				'slug'          => 'student-login',
 				'template'      => 'templates/template-student-login.php',
-				'default_title' => 'Student & Staff Portal Login',
+				'default_title' => 'Student Portal Login',
 				'default_intro' => 'Sign in to view your attendance, study materials, mock test feedback, and payment receipts.',
 			),
 			'portal_access'     => array(

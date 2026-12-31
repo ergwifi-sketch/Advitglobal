@@ -1,5 +1,16 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.114]
+### Added
+- Shared leave calendar for students, teachers, staff, reception, accounts, and administrators.
+- Student, batch, fee, paid, due, and payment status details in the hand-cash record dropdown.
+
+### Changed
+- Record verified income supports multiple installments and full portal access unlock after full fee payment.
+- Student dashboard menu cards use expandable open/close controls and role-aware gold active highlighting.
+- Payment save confirmation remains visible for one second and redirects use explicit success notices.
+- Login audit processing is deferred until after the response.
+
 ## [1.9.95]
 ### Added
 - Allow free Demo class dates and confirm their booking requests without a payment link.
