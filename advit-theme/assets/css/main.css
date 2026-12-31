@@ -3379,6 +3379,30 @@ button.advit-class-calendar-day.is-selected {
 	color: #1f5b97;
 }
 
+.advit-student-role-login .advit-student-role-heading {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-bottom: 12px;
+}
+
+.advit-student-role-login .advit-student-role-heading > .advit-role-login-icon {
+	width: 46px;
+	height: 46px;
+	flex: 0 0 46px;
+	margin: 0;
+	border-radius: 12px;
+}
+
+.advit-student-role-login .advit-student-role-heading > .advit-role-login-icon svg {
+	width: 26px;
+	height: 26px;
+}
+
+.advit-student-role-login .advit-student-role-heading h3 {
+	margin: 2px 0 0;
+}
+
 .advit-student-role-login > .advit-portal-eyebrow {
 	color: #9a6f2d;
 	font-weight: 800;

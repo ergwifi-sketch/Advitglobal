@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.121]
+### Changed
+- Student sign-in icon layout moved beside the access title.
+
 ## [1.9.120]
 ### Changed
 - Student sign-in access icon and blue-gold card styling updated.

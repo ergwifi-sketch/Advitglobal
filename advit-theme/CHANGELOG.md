@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.81]
+### Changed
+- Student sign-in icon now sits beside the access eyebrow and title, matching the role-card layout.
+
 ## [1.9.80]
 ### Changed
 - Student sign-in card uses a clear education/book icon and blue-gold access styling.
