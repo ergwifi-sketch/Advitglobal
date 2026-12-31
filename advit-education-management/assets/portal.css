@@ -306,6 +306,26 @@
 	height: 32px;
 }
 
+.advit-student-role-login {
+	padding: clamp(24px, 4vw, 36px);
+	border-top: 4px solid #d99a22;
+}
+
+.advit-student-role-login > .advit-role-login-icon {
+	margin-bottom: 14px;
+}
+
+.advit-student-role-login > h3 {
+	margin: 8px 0;
+	color: var(--portal-navy);
+	font-size: 1.7rem;
+}
+
+.advit-student-role-login > p {
+	margin: 0 0 18px;
+	color: #65728a;
+}
+
 .advit-role-login .advit-portal-form {
 	grid-template-columns: 1fr;
 	margin-top: 22px;

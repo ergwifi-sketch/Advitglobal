@@ -1,5 +1,9 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.75]
+### Changed
+- Student sign-in card now uses a dedicated student icon, access eyebrow, title, and description like the role-specific portal cards.
+
 ## [1.9.74]
 ### Changed
 - Student login banner now consistently displays "Student Portal Login" without staff wording.

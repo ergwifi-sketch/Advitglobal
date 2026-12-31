@@ -1,5 +1,9 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.115]
+### Changed
+- Student role sign-in card styling now matches the dedicated portal access presentation.
+
 ## [1.9.114]
 ### Added
 - Shared leave calendar for students, teachers, staff, reception, accounts, and administrators.

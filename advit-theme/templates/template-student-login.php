@@ -98,8 +98,13 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 					<div class="advit-alert advit-alert-error"><?php echo esc_html( '' !== $advit_reg_msg ? $advit_reg_msg : __( 'Registration failed.', 'advit-theme' ) ); ?></div>
 				<?php endif; ?>
 
-				<div id="advit-login-form" class="advit-form-card" data-auth-panel="login">
-					<h3><?php esc_html_e( 'Sign In to ADVIT Portal', 'advit-theme' ); ?></h3>
+				<div id="advit-login-form" class="advit-form-card advit-student-role-login" data-auth-panel="login">
+					<div class="advit-role-login-icon" aria-hidden="true">
+						<svg viewBox="0 0 48 48" fill="none"><path d="M6 9c7-2 13-1 18 3v29c-5-4-11-5-18-3V9ZM42 9c-7-2-13-1-18 3v29c5-4 11-5 18-3V9Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+					</div>
+					<span class="advit-portal-eyebrow"><?php esc_html_e( 'STUDENT ACCESS', 'advit-theme' ); ?></span>
+					<h3><?php esc_html_e( 'Student sign in', 'advit-theme' ); ?></h3>
+					<p><?php esc_html_e( 'Open your approved student account and learning dashboard.', 'advit-theme' ); ?></p>
 					<?php
 					wp_login_form(
 						array(
