@@ -31,24 +31,47 @@ class Advit_Testimonials {
 			: '';
 		?>
 		<div class="advit-portal-card advit-testimonial-submit">
-			<h2><?php esc_html_e( 'Share your ADVIT experience', 'advit-ems' ); ?></h2>
-			<p><?php esc_html_e( 'Submissions are reviewed by ADVIT staff and are never published without your permission. A photo is optional.', 'advit-ems' ); ?></p>
+			<header class="advit-testimonial-submit__header">
+				<span class="advit-testimonial-submit__icon" aria-hidden="true">
+					<svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9L12 2.8Z"/></svg>
+				</span>
+				<div>
+					<h2><?php esc_html_e( 'Share your ADVit Experience', 'advit-ems' ); ?></h2>
+					<p><?php esc_html_e( 'Submissions are reviewed by ADVIT staff and are never published without your permission. A photo is optional.', 'advit-ems' ); ?></p>
+				</div>
+			</header>
 			<?php if ( 'submitted' === $status ) : ?>
-				<p class="advit-portal-notice" role="status"><?php esc_html_e( 'Thank you. Your testimonial is waiting for staff review.', 'advit-ems' ); ?></p>
+				<div class="advit-testimonial-submit__success" role="status">
+					<strong><?php esc_html_e( 'Submitted successfully', 'advit-ems' ); ?></strong>
+					<span><?php esc_html_e( 'Thank you. Your testimonial is waiting for staff review.', 'advit-ems' ); ?></span>
+				</div>
 			<?php elseif ( 'error' === $status ) : ?>
-				<p class="advit-portal-error" role="alert"><?php esc_html_e( 'The testimonial could not be submitted. Check the consent and image file, then try again.', 'advit-ems' ); ?></p>
+				<p class="advit-testimonial-submit__error" role="alert"><?php esc_html_e( 'The testimonial could not be submitted. Check the consent and image file, then try again.', 'advit-ems' ); ?></p>
 			<?php endif; ?>
 			<?php if ( $pending ) : ?>
 				<p><?php esc_html_e( 'You already have a testimonial awaiting review or published. Contact ADVIT staff if you need to update it.', 'advit-ems' ); ?></p>
 			<?php else : ?>
-				<form class="advit-portal-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<form class="advit-portal-form advit-testimonial-submit__form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<?php wp_nonce_field( 'advit_submit_testimonial' ); ?>
 					<input type="hidden" name="action" value="advit_submit_testimonial">
-					<label><?php esc_html_e( 'Display name', 'advit-ems' ); ?><input name="display_name" maxlength="80" required placeholder="<?php esc_attr_e( 'For example, Rojina L.', 'advit-ems' ); ?>"></label>
-					<label><?php esc_html_e( 'Your experience', 'advit-ems' ); ?><textarea name="testimonial" rows="5" maxlength="1800" required></textarea></label>
-					<label><?php esc_html_e( 'Optional photo (JPG, PNG or WebP; maximum 5 MB)', 'advit-ems' ); ?><input type="file" name="testimonial_image" accept="image/jpeg,image/png,image/webp"></label>
-					<label class="advit-consent-label"><input type="checkbox" name="public_consent" value="1" required> <?php esc_html_e( 'I give ADVIT permission to publish my testimonial and the display name above after review. If I upload a photo, I also consent to that photo being shown with it.', 'advit-ems' ); ?></label>
-					<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Submit for review', 'advit-ems' ); ?></button>
+					<div class="advit-testimonial-submit__left">
+						<label><?php esc_html_e( 'Display name', 'advit-ems' ); ?><input name="display_name" maxlength="80" required placeholder="<?php esc_attr_e( 'For example, Rojina L.', 'advit-ems' ); ?>"></label>
+						<label class="advit-testimonial-submit__photo">
+							<span><?php esc_html_e( 'Optional photo', 'advit-ems' ); ?></span>
+							<span class="advit-testimonial-submit__photo-help"><?php esc_html_e( 'JPG, PNG or WebP; maximum 5 MB', 'advit-ems' ); ?></span>
+							<input type="file" name="testimonial_image" accept="image/jpeg,image/png,image/webp">
+						</label>
+					</div>
+					<div class="advit-testimonial-submit__right">
+						<label><?php esc_html_e( 'Your experience', 'advit-ems' ); ?><textarea name="testimonial" rows="7" maxlength="1800" required></textarea></label>
+						<label class="advit-consent-label"><input type="checkbox" name="public_consent" value="1" required> <span><?php esc_html_e( 'I give ADVIT permission to publish my testimonial and the display name above after review. If I upload a photo, I also consent to that photo being shown with it.', 'advit-ems' ); ?></span></label>
+					</div>
+					<div class="advit-testimonial-submit__actions">
+						<button class="advit-portal-button" type="submit">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2Z"/><path d="m11 13 10-10"/></svg>
+							<span><?php esc_html_e( 'Submit for review', 'advit-ems' ); ?></span>
+						</button>
+					</div>
 				</form>
 			<?php endif; ?>
 		</div>

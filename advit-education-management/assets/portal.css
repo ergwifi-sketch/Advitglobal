@@ -843,6 +843,212 @@
 	max-width: 100%;
 }
 
+.advit-portal-dashboard .advit-testimonial-submit {
+	box-sizing: border-box;
+	padding: 26px;
+	border: 1px solid #E5CCA0;
+	border-radius: 22px;
+	background: #FFFCF5;
+	box-shadow: 0 18px 44px rgba(75, 43, 27, .12);
+}
+
+.advit-testimonial-submit__header {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-bottom: 22px;
+	padding-bottom: 18px;
+	border-bottom: 1px solid #E5CCA0;
+}
+
+.advit-testimonial-submit__header h2 {
+	margin: 0 0 5px;
+	color: #4B2B1B;
+	font-size: clamp(1.35rem, 2vw, 1.75rem);
+}
+
+.advit-testimonial-submit__header p {
+	margin: 0;
+	color: #806c57;
+	font-size: .78rem;
+	line-height: 1.55;
+}
+
+.advit-testimonial-submit__icon {
+	display: inline-flex;
+	width: 52px;
+	height: 52px;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: linear-gradient(145deg, #E5B52E, #D99A00);
+	box-shadow: 0 7px 16px rgba(217, 154, 0, .24);
+	color: #fff;
+}
+
+.advit-testimonial-submit__icon svg {
+	width: 27px;
+	height: 27px;
+	fill: currentColor;
+}
+
+.advit-portal-dashboard .advit-testimonial-submit__form {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 22px;
+}
+
+.advit-testimonial-submit__left,
+.advit-testimonial-submit__right {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: 18px;
+}
+
+.advit-portal-dashboard .advit-testimonial-submit__form label {
+	color: #4B2B1B;
+	font-size: .88rem;
+}
+
+.advit-portal-dashboard .advit-testimonial-submit__form input:not([type="checkbox"]),
+.advit-portal-dashboard .advit-testimonial-submit__form textarea {
+	min-height: 52px;
+	padding: 13px 15px;
+	border: 1px solid #E5CCA0;
+	border-radius: 12px;
+	background: #FFFCF5;
+	box-shadow: inset 0 1px 3px rgba(75, 43, 27, .05);
+	color: #4B2B1B;
+}
+
+.advit-portal-dashboard .advit-testimonial-submit__form textarea {
+	min-height: 174px;
+	resize: vertical;
+}
+
+.advit-testimonial-submit__photo-help {
+	margin-top: -4px;
+	color: #806c57;
+	font-size: .72rem;
+	font-weight: 500;
+}
+
+.advit-portal-dashboard .advit-testimonial-submit__form input[type="file"] {
+	padding: 8px;
+	border-style: dashed;
+}
+
+.advit-portal-dashboard .advit-testimonial-submit__form input[type="file"]::file-selector-button {
+	margin-right: 12px;
+	padding: 9px 14px;
+	border: 0;
+	border-radius: 9px;
+	background: #D99A00;
+	color: #fff;
+	font: inherit;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.advit-testimonial-submit__form .advit-consent-label {
+	display: grid;
+	grid-template-columns: 22px minmax(0, 1fr);
+	align-items: start;
+	gap: 10px;
+	line-height: 1.55;
+}
+
+.advit-testimonial-submit__form .advit-consent-label input[type="checkbox"] {
+	width: 20px;
+	height: 20px;
+	margin: 2px 0 0;
+	accent-color: #D99A00;
+}
+
+.advit-testimonial-submit__actions {
+	grid-column: 1 / -1;
+}
+
+.advit-portal-dashboard .advit-testimonial-submit__form .advit-portal-button {
+	display: inline-flex;
+	min-height: 48px;
+	align-items: center;
+	justify-content: center;
+	gap: 9px;
+	padding: 13px 22px;
+	border: 1px solid #C48A00;
+	border-radius: 12px;
+	background: #D99A00;
+	box-shadow: 0 7px 16px rgba(217, 154, 0, .24);
+	color: #fff;
+}
+
+.advit-testimonial-submit__form .advit-portal-button svg {
+	width: 19px;
+	height: 19px;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.8;
+}
+
+.advit-testimonial-submit__form .advit-portal-button:disabled {
+	cursor: wait;
+	opacity: .72;
+}
+
+.advit-testimonial-submit__success,
+.advit-testimonial-submit__error {
+	margin: 0 0 20px;
+	padding: 14px 16px;
+	border-radius: 12px;
+	line-height: 1.5;
+}
+
+.advit-testimonial-submit__success {
+	display: grid;
+	gap: 3px;
+	border: 1px solid #C8DDB7;
+	background: #F1F7EA;
+	color: #375324;
+}
+
+.advit-testimonial-submit__error {
+	border: 1px solid #E5C0B5;
+	background: #FFF4F1;
+	color: #7E2E20;
+}
+
+@media (max-width: 620px) {
+	.advit-portal-dashboard .advit-testimonial-submit {
+		padding: 20px;
+	}
+
+	.advit-testimonial-submit__header {
+		align-items: flex-start;
+	}
+
+	.advit-testimonial-submit__icon {
+		width: 46px;
+		height: 46px;
+	}
+
+	.advit-portal-dashboard .advit-testimonial-submit__form {
+		grid-template-columns: 1fr;
+		gap: 18px;
+	}
+
+	.advit-testimonial-submit__actions {
+		grid-column: auto;
+	}
+
+	.advit-portal-dashboard .advit-testimonial-submit__form .advit-portal-button {
+		width: 100%;
+	}
+}
+
 .advit-portal-button {
 	align-self: end;
 	justify-self: start;

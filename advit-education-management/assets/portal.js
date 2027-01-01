@@ -1,6 +1,21 @@
 (function () {
 	'use strict';
 
+	document.querySelectorAll('.advit-testimonial-submit__form').forEach(function (form) {
+		form.addEventListener('submit', function () {
+			const submitButton = form.querySelector('button[type="submit"]');
+			if (!submitButton || submitButton.disabled) {
+				return;
+			}
+
+			submitButton.disabled = true;
+			const label = submitButton.querySelector('span');
+			if (label) {
+				label.textContent = 'Submitting…';
+			}
+		});
+	});
+
 	document.querySelectorAll('[data-advit-print]').forEach(function (button) {
 		button.addEventListener('click', function () {
 			if (button.dataset.advitPrint === 'followups') {
