@@ -6,6 +6,9 @@
 		if (!heading) {
 			return;
 		}
+		card.querySelectorAll('.advit-dashboard-section-toggle').forEach(function (duplicateToggle) {
+			duplicateToggle.remove();
+		});
 		const existingToggle = heading.querySelector('.advit-collapsible-toggle');
 		if (existingToggle) {
 			return;

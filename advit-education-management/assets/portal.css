@@ -1106,6 +1106,10 @@
 	cursor: pointer;
 }
 
+.advit-portal-dashboard [data-advit-collapsible] .advit-dashboard-section-toggle {
+	display: none !important;
+}
+
 .advit-portal-dashboard [data-advit-collapsible].is-collapsed > :not(h2):not(.advit-testimonial-submit__header),
 .advit-portal-dashboard [data-advit-collapsible].is-collapsed > .advit-testimonial-submit__header > :not(h2):not(.advit-testimonial-submit__icon) {
 	display: none !important;
