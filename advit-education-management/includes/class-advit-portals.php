@@ -844,32 +844,34 @@ class Advit_Portals {
 				</div>
 			<?php else : ?>
 				<section class="advit-overview-summary" aria-label="<?php esc_attr_e( 'Student overview', 'advit-ems' ); ?>">
-					<div class="advit-overview-info-card advit-overview-countdown" data-advit-exam-countdown data-exam-date="<?php echo esc_attr( (string) ( $row->exam_date ?? '' ) ); ?>">
-						<span class="advit-overview-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-						</span>
-						<span class="advit-overview-label"><?php esc_html_e( 'Exam Countdown', 'advit-ems' ); ?></span>
-						<?php if ( '' !== (string) ( $row->exam_date ?? '' ) ) : ?>
-							<div class="advit-exam-countdown-timer" aria-live="polite">
-								<span><strong data-countdown-days>0</strong><small><?php esc_html_e( 'Days', 'advit-ems' ); ?></small></span>
-								<span><strong data-countdown-hours>00</strong><small><?php esc_html_e( 'Hours', 'advit-ems' ); ?></small></span>
-								<span><strong data-countdown-minutes>00</strong><small><?php esc_html_e( 'Minutes', 'advit-ems' ); ?></small></span>
-								<span><strong data-countdown-seconds>00</strong><small><?php esc_html_e( 'Seconds', 'advit-ems' ); ?></small></span>
-							</div>
-						<?php else : ?>
-							<strong class="advit-overview-countdown-empty"><?php esc_html_e( 'Set exam date', 'advit-ems' ); ?></strong>
-						<?php endif; ?>
-					</div>
+					<div class="advit-overview-highlight-row">
+						<div class="advit-overview-info-card advit-overview-countdown" data-advit-exam-countdown data-exam-date="<?php echo esc_attr( (string) ( $row->exam_date ?? '' ) ); ?>">
+							<span class="advit-overview-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+							</span>
+							<span class="advit-overview-label"><?php esc_html_e( 'Exam Countdown', 'advit-ems' ); ?></span>
+							<?php if ( '' !== (string) ( $row->exam_date ?? '' ) ) : ?>
+								<div class="advit-exam-countdown-timer" aria-live="polite">
+									<span><strong data-countdown-days>0</strong><small><?php esc_html_e( 'Days', 'advit-ems' ); ?></small></span>
+									<span><strong data-countdown-hours>00</strong><small><?php esc_html_e( 'Hours', 'advit-ems' ); ?></small></span>
+									<span><strong data-countdown-minutes>00</strong><small><?php esc_html_e( 'Minutes', 'advit-ems' ); ?></small></span>
+									<span><strong data-countdown-seconds>00</strong><small><?php esc_html_e( 'Seconds', 'advit-ems' ); ?></small></span>
+								</div>
+							<?php else : ?>
+								<strong class="advit-overview-countdown-empty"><?php esc_html_e( 'Set exam date', 'advit-ems' ); ?></strong>
+							<?php endif; ?>
+						</div>
 
-					<div class="advit-overview-exam">
-						<span class="advit-portal-eyebrow"><?php esc_html_e( 'MY EXAM', 'advit-ems' ); ?></span>
-						<h2><?php echo esc_html( self::exam_type_label( (string) $row->exam_type ) ); ?></h2>
-						<p>
-							<?php echo esc_html( $row->target_score ?: __( 'Target score not set yet', 'advit-ems' ) ); ?>
-							<span aria-hidden="true"> · </span>
-							<?php esc_html_e( 'Destination:', 'advit-ems' ); ?>
-							<strong><?php echo esc_html( $row->target_country ?: __( 'Not selected', 'advit-ems' ) ); ?></strong>
-						</p>
+						<div class="advit-overview-exam">
+							<span class="advit-portal-eyebrow"><?php esc_html_e( 'MY EXAM', 'advit-ems' ); ?></span>
+							<h2><?php echo esc_html( self::exam_type_label( (string) $row->exam_type ) ); ?></h2>
+							<p>
+								<?php echo esc_html( $row->target_score ?: __( 'Target score not set yet', 'advit-ems' ) ); ?>
+								<span aria-hidden="true"> · </span>
+								<?php esc_html_e( 'Destination:', 'advit-ems' ); ?>
+								<strong><?php echo esc_html( $row->target_country ?: __( 'Not selected', 'advit-ems' ) ); ?></strong>
+							</p>
+						</div>
 					</div>
 
 					<div class="advit-overview-card-row">
