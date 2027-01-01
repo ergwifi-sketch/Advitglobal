@@ -800,7 +800,6 @@ class Advit_Portals {
 				<?php self::render_dashboard_sidebar( 'student', $user, $row ); ?>
 				<main class="advit-dashboard-main" id="advit-dashboard-overview">
 			<header class="advit-portal-head"><div><span class="advit-portal-eyebrow"><?php esc_html_e( 'STUDENT PORTAL', 'advit-ems' ); ?></span><h1><?php printf( esc_html__( 'Welcome, %s', 'advit-ems' ), esc_html( $user->display_name ) ); ?></h1><p><?php esc_html_e( 'Your learning progress and class information', 'advit-ems' ); ?></p></div><div class="advit-dashboard-head-actions"><?php self::render_notification_bell( $user ); ?></div></header>
-			<?php Advit_Booking_Payments::render_student_reminders( $user ); ?>
 			<?php if ( 'pending_email_verification' === $portal_status || ( 'pending_verification' === $portal_status && '1' !== (string) get_user_meta( $user->ID, 'advit_email_verified', true ) ) ) : ?>
 				<div class="advit-portal-card" role="status"><span class="advit-portal-eyebrow"><?php esc_html_e( 'EMAIL VERIFICATION REQUIRED', 'advit-ems' ); ?></span><h2><?php esc_html_e( 'Verify your email to continue', 'advit-ems' ); ?></h2><p><?php esc_html_e( 'Open the activation link sent to your email address. Check your spam or junk folder if you do not see it.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'pending_verification' === $portal_status ) : ?>
@@ -845,6 +844,23 @@ class Advit_Portals {
 				</div>
 			<?php else : ?>
 				<section class="advit-overview-summary" aria-label="<?php esc_attr_e( 'Student overview', 'advit-ems' ); ?>">
+					<div class="advit-overview-info-card advit-overview-countdown" data-advit-exam-countdown data-exam-date="<?php echo esc_attr( (string) ( $row->exam_date ?? '' ) ); ?>">
+						<span class="advit-overview-icon" aria-hidden="true">
+							<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+						</span>
+						<span class="advit-overview-label"><?php esc_html_e( 'Exam Countdown', 'advit-ems' ); ?></span>
+						<?php if ( '' !== (string) ( $row->exam_date ?? '' ) ) : ?>
+							<div class="advit-exam-countdown-timer" aria-live="polite">
+								<span><strong data-countdown-days>0</strong><small><?php esc_html_e( 'Days', 'advit-ems' ); ?></small></span>
+								<span><strong data-countdown-hours>00</strong><small><?php esc_html_e( 'Hours', 'advit-ems' ); ?></small></span>
+								<span><strong data-countdown-minutes>00</strong><small><?php esc_html_e( 'Minutes', 'advit-ems' ); ?></small></span>
+								<span><strong data-countdown-seconds>00</strong><small><?php esc_html_e( 'Seconds', 'advit-ems' ); ?></small></span>
+							</div>
+						<?php else : ?>
+							<strong class="advit-overview-countdown-empty"><?php esc_html_e( 'Set exam date', 'advit-ems' ); ?></strong>
+						<?php endif; ?>
+					</div>
+
 					<div class="advit-overview-exam">
 						<span class="advit-portal-eyebrow"><?php esc_html_e( 'MY EXAM', 'advit-ems' ); ?></span>
 						<h2><?php echo esc_html( self::exam_type_label( (string) $row->exam_type ) ); ?></h2>
@@ -890,24 +906,9 @@ class Advit_Portals {
 							?>
 							<strong><?php echo esc_html( $exam_date_display instanceof DateTimeImmutable ? wp_date( 'M j, Y', $exam_date_display->getTimestamp(), wp_timezone() ) : __( 'Not set', 'advit-ems' ) ); ?></strong>
 						</div>
-						<div class="advit-overview-info-card advit-overview-countdown" data-advit-exam-countdown data-exam-date="<?php echo esc_attr( (string) ( $row->exam_date ?? '' ) ); ?>">
-							<span class="advit-overview-icon" aria-hidden="true">
-								<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-							</span>
-							<span class="advit-overview-label"><?php esc_html_e( 'Exam Countdown', 'advit-ems' ); ?></span>
-							<?php if ( '' !== (string) ( $row->exam_date ?? '' ) ) : ?>
-								<div class="advit-exam-countdown-timer" aria-live="polite">
-									<span><strong data-countdown-days>0</strong><small><?php esc_html_e( 'Days', 'advit-ems' ); ?></small></span>
-									<span><strong data-countdown-hours>00</strong><small><?php esc_html_e( 'Hours', 'advit-ems' ); ?></small></span>
-									<span><strong data-countdown-minutes>00</strong><small><?php esc_html_e( 'Minutes', 'advit-ems' ); ?></small></span>
-									<span><strong data-countdown-seconds>00</strong><small><?php esc_html_e( 'Seconds', 'advit-ems' ); ?></small></span>
-								</div>
-							<?php else : ?>
-								<strong class="advit-overview-countdown-empty"><?php esc_html_e( 'Set exam date', 'advit-ems' ); ?></strong>
-							<?php endif; ?>
-						</div>
 					</div>
 				</section>
+				<?php Advit_Booking_Payments::render_student_reminders( $user ); ?>
 				<div class="advit-portal-card" id="advit-dashboard-class-schedule"><h2><?php esc_html_e( 'My class schedule', 'advit-ems' ); ?></h2>
 					<?php if ( ! $batch ) : ?>
 						<p><?php esc_html_e( 'A class schedule has not been assigned yet. Please contact the ADVIT office.', 'advit-ems' ); ?></p>

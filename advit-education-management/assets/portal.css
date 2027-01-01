@@ -5142,7 +5142,7 @@
 
 .advit-portal-dashboard .advit-overview-card-row {
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 12px;
 }
 
@@ -5200,15 +5200,28 @@
 }
 
 .advit-portal-dashboard .advit-overview-countdown {
-	padding-inline: 8px;
+	display: grid;
+	grid-template-columns: auto auto minmax(220px, 1fr);
+	min-height: 112px;
+	align-items: center;
+	justify-content: initial;
+	padding: 18px 22px;
+	text-align: left;
+}
+
+.advit-portal-dashboard .advit-overview-countdown .advit-overview-icon {
+	margin: 0 14px 0 0;
+}
+
+.advit-portal-dashboard .advit-overview-countdown .advit-overview-label {
+	margin: 0 24px 0 0;
 }
 
 .advit-portal-dashboard .advit-overview-countdown .advit-exam-countdown-timer {
 	display: flex;
-	width: 100%;
 	align-items: flex-start;
 	justify-content: center;
-	gap: clamp(3px, .45vw, 7px);
+	gap: clamp(10px, 2vw, 28px);
 }
 
 .advit-portal-dashboard .advit-overview-countdown .advit-exam-countdown-timer span {
@@ -5221,12 +5234,12 @@
 
 .advit-portal-dashboard .advit-overview-countdown .advit-exam-countdown-timer strong {
 	color: #493024;
-	font-size: clamp(.72rem, 1vw, .92rem);
+	font-size: clamp(.95rem, 1.5vw, 1.35rem);
 }
 
 .advit-portal-dashboard .advit-overview-countdown .advit-exam-countdown-timer small {
 	color: #806c57;
-	font-size: clamp(.48rem, .58vw, .58rem);
+	font-size: clamp(.62rem, .75vw, .72rem);
 	line-height: 1.2;
 }
 
@@ -5238,6 +5251,15 @@
 	.advit-portal-dashboard .advit-overview-card-row {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
+
+	.advit-portal-dashboard .advit-overview-countdown {
+		grid-template-columns: auto 1fr;
+	}
+
+	.advit-portal-dashboard .advit-overview-countdown .advit-exam-countdown-timer {
+		grid-column: 1 / -1;
+		margin-top: 12px;
+	}
 }
 
 @media (max-width: 620px) {
@@ -5246,7 +5268,7 @@
 	}
 
 	.advit-portal-dashboard .advit-overview-countdown {
-	grid-column: 1 / -1;
+		grid-column: auto;
 	}
 
 	.advit-portal-dashboard .advit-overview-info-card {
