@@ -45,6 +45,47 @@ class Advit_Learning {
 		add_action( 'admin_post_advit_learning_send_batch_message', array( __CLASS__, 'handle_send_batch_message' ) );
 		add_action( 'admin_post_advit_learning_delete_batch_message', array( __CLASS__, 'handle_delete_batch_message' ) );
 		add_action( 'advit_learning_send_reminder', array( __CLASS__, 'send_reminder' ), 10, 2 );
+		add_action( 'advit_learning_send_class_schedule_notifications', array( __CLASS__, 'send_class_schedule_notifications' ) );
+		if ( ! wp_next_scheduled( 'advit_learning_send_class_schedule_notifications' ) ) {
+			wp_schedule_event( time(), 'daily', 'advit_learning_send_class_schedule_notifications' );
+		}
+	}
+
+	public static function send_class_schedule_notifications(): void {
+		global $wpdb;
+		$tomorrow = new DateTimeImmutable( '+1 day', wp_timezone() );
+		$tomorrow_date = $tomorrow->format( 'Y-m-d' );
+		$day_name = strtolower( $tomorrow->format( 'l' ) );
+		$batches = $wpdb->get_results(
+			"SELECT id, name, class_days, start_time, end_time, start_date, end_date FROM {$wpdb->prefix}advit_batches WHERE status = 'active' AND is_demo = 0"
+		);
+
+		foreach ( (array) $batches as $batch ) {
+			$scheduled_days = array_map(
+				static fn( string $day ): string => strtolower( trim( $day ) ),
+				explode( ',', (string) $batch->class_days )
+			);
+			if ( ! in_array( $day_name, $scheduled_days, true ) ) {
+				continue;
+		}
+			if ( ( '' !== (string) $batch->start_date && $tomorrow_date < (string) $batch->start_date ) || ( '' !== (string) $batch->end_date && $tomorrow_date > (string) $batch->end_date ) ) {
+				continue;
+			}
+			$sent_key = 'advit_class_schedule_email_' . (int) $batch->id . '_' . str_replace( '-', '', $tomorrow_date );
+			if ( '1' === (string) get_option( $sent_key, '0' ) ) {
+				continue;
+			}
+			$subject = sprintf( __( 'ADVIT class reminder for %s', 'advit-ems' ), $tomorrow_date );
+			$message = sprintf(
+				__( "Hello,\n\nYour ADVIT class \"%1$s\" is scheduled for %2$s from %3$s to %4$s.\n\nPlease check your Student Portal learning calendar for details.", 'advit-ems' ),
+				(string) $batch->name,
+				wp_date( 'l, M j, Y', $tomorrow->getTimestamp(), wp_timezone() ),
+				substr( (string) $batch->start_time, 0, 5 ),
+				substr( (string) $batch->end_time, 0, 5 )
+			);
+			self::notify_batch( (string) $batch->name, $subject, $message );
+			update_option( $sent_key, '1', false );
+		}
 	}
 
 	public static function add_supported_video_mimes( array $mimes ): array {

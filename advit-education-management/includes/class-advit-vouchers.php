@@ -57,7 +57,7 @@ class Advit_Vouchers {
 		);
 		$status = isset( $_GET['advit_voucher'] ) && is_string( $_GET['advit_voucher'] ) ? sanitize_key( wp_unslash( $_GET['advit_voucher'] ) ) : '';
 		?>
-		<div class="advit-portal-card advit-voucher-store">
+		<div class="advit-portal-card advit-voucher-store" data-advit-collapsible>
 			<h2><?php esc_html_e( 'Voucher store', 'advit-ems' ); ?></h2>
 			<p><?php esc_html_e( 'Order available practice or service vouchers. Payment references are manually checked by ADVIT staff; codes are issued only after verification.', 'advit-ems' ); ?></p>
 			<?php if ( 'submitted' === $status ) : ?><p class="advit-portal-notice" role="status"><?php esc_html_e( 'Your voucher order is awaiting payment verification.', 'advit-ems' ); ?></p><?php elseif ( 'error' === $status ) : ?><p class="advit-portal-error" role="alert"><?php esc_html_e( 'The voucher order could not be submitted. Check stock, amount, and transaction reference.', 'advit-ems' ); ?></p><?php endif; ?>

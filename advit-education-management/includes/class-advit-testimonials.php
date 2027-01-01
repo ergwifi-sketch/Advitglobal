@@ -30,7 +30,7 @@ class Advit_Testimonials {
 			? sanitize_key( wp_unslash( $_GET['advit_testimonial'] ) )
 			: '';
 		?>
-		<div class="advit-portal-card advit-testimonial-submit">
+		<div class="advit-portal-card advit-testimonial-submit" data-advit-collapsible>
 			<header class="advit-testimonial-submit__header">
 				<span class="advit-testimonial-submit__icon" aria-hidden="true">
 					<svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9L12 2.8Z"/></svg>

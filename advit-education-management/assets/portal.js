@@ -1,6 +1,26 @@
 (function () {
 	'use strict';
 
+	document.querySelectorAll('[data-advit-collapsible]').forEach(function (card) {
+		const heading = card.querySelector('h2');
+		if (!heading) {
+			return;
+		}
+		const toggle = document.createElement('button');
+		toggle.type = 'button';
+		toggle.className = 'advit-collapsible-toggle';
+		toggle.setAttribute('aria-expanded', 'true');
+		toggle.setAttribute('aria-label', 'Collapse ' + heading.textContent.trim());
+		toggle.textContent = '−';
+		toggle.addEventListener('click', function () {
+			const collapsed = card.classList.toggle('is-collapsed');
+			toggle.textContent = collapsed ? '+' : '−';
+			toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+			toggle.setAttribute('aria-label', (collapsed ? 'Expand ' : 'Collapse ') + heading.textContent.trim());
+		});
+		heading.appendChild(toggle);
+	});
+
 	document.querySelectorAll('.advit-testimonial-submit__form').forEach(function (form) {
 		form.addEventListener('submit', function () {
 			const submitButton = form.querySelector('button[type="submit"]');

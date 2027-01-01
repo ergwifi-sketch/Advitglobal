@@ -1063,6 +1063,64 @@
 	cursor: pointer;
 }
 
+.advit-portal-dashboard [data-advit-collapsible] {
+	position: relative;
+}
+
+.advit-portal-dashboard [data-advit-collapsible] > h2 {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.advit-portal-dashboard [data-advit-collapsible] .advit-collapsible-toggle {
+	display: inline-flex;
+	width: 32px;
+	height: 32px;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 1px solid #E5CCA0;
+	border-radius: 9px;
+	background: #FFFCF5;
+	box-shadow: 0 3px 8px rgba(75, 43, 27, .08);
+	color: #4B2B1B;
+	font: inherit;
+	font-size: 1.35rem;
+	font-weight: 800;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.advit-portal-dashboard [data-advit-collapsible].is-collapsed > :not(h2):not(.advit-testimonial-submit__header),
+.advit-portal-dashboard [data-advit-collapsible].is-collapsed > .advit-testimonial-submit__header > :not(h2):not(.advit-testimonial-submit__icon) {
+	display: none !important;
+}
+
+.advit-portal-dashboard [data-advit-collapsible].advit-testimonial-submit.is-collapsed .advit-testimonial-submit__header {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.advit-portal-dashboard [data-advit-collapsible].advit-testimonial-submit.is-collapsed .advit-testimonial-submit__header > div {
+	flex: 1;
+}
+
+.advit-portal-dashboard [data-advit-collapsible].advit-testimonial-submit.is-collapsed .advit-testimonial-submit__header p {
+	display: none;
+}
+
+.advit-portal-dashboard [data-advit-collapsible].advit-testimonial-submit.is-collapsed .advit-testimonial-submit__header h2 {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+}
+
 .advit-portal-links {
 	display: flex;
 	flex-wrap: wrap;
