@@ -1118,6 +1118,7 @@
 }
 
 .advit-portal-dashboard [data-advit-collapsible].advit-testimonial-submit.is-collapsed .advit-testimonial-submit__header > div {
+	display: block;
 	flex: 1;
 }
 

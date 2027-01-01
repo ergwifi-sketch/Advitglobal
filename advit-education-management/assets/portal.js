@@ -725,6 +725,7 @@
 					card.classList.contains('advit-dashboard-profile-card')
 					|| card.classList.contains('advit-dashboard-section-ready')
 					|| card.classList.contains('advit-payment-lock-card')
+					|| card.hasAttribute('data-advit-collapsible')
 				) return;
 				const header = Array.from(card.children).find(function (child) {
 					return child.matches('.advit-management-heading, .advit-teacher-dashboard-panel-heading, .advit-abroad-section-heading, h2');
