@@ -19,6 +19,10 @@
 		toggle.setAttribute('aria-expanded', 'true');
 		toggle.setAttribute('aria-label', 'Collapse ' + heading.textContent.trim());
 		toggle.textContent = '−';
+		toggle.setAttribute('aria-controls', card.id || 'advit-testimonial-submit-content');
+		if (!card.id) {
+			card.id = 'advit-testimonial-submit-content';
+		}
 		toggle.addEventListener('click', function () {
 			const collapsed = card.classList.toggle('is-collapsed');
 			toggle.textContent = collapsed ? '+' : '−';
