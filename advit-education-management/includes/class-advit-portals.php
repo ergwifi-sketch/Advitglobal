@@ -1956,7 +1956,7 @@ class Advit_Portals {
 		</div>
 		<?php if ( $can_add ) : ?>
 			<div class="advit-portal-card"><h2><?php esc_html_e( 'Schedule a front-desk visit', 'advit-ems' ); ?></h2>
-				<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<form class="advit-portal-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<?php wp_nonce_field( 'advit_portal_add_visit' ); ?><input type="hidden" name="action" value="advit_portal_add_visit">
 					<label><?php esc_html_e( 'Visitor name', 'advit-ems' ); ?><input name="full_name" maxlength="160" required></label>
 					<label><?php esc_html_e( 'Phone', 'advit-ems' ); ?><input name="phone" maxlength="40"></label>
@@ -2493,7 +2493,7 @@ class Advit_Portals {
 			$payment_params[] = $date_to;
 			$expense_params[] = $date_to;
 		}
-		$payment_sql = "SELECT p.payment_date, p.amount, p.payment_method, p.receipt_number, p.note, p.status, s.full_name, s.student_code FROM {$wpdb->prefix}advit_payments p LEFT JOIN {$wpdb->prefix}advit_students s ON s.id = p.student_id WHERE " . implode( ' AND ', $payment_where ) . ' ORDER BY p.payment_date DESC, p.id DESC LIMIT 250';
+		$payment_sql = "SELECT p.id, p.payment_date, p.amount, p.payment_method, p.receipt_number, p.note, p.status, s.full_name, s.student_code FROM {$wpdb->prefix}advit_payments p LEFT JOIN {$wpdb->prefix}advit_students s ON s.id = p.student_id WHERE " . implode( ' AND ', $payment_where ) . ' ORDER BY p.payment_date DESC, p.id DESC LIMIT 250';
 		$expense_sql = "SELECT e.expense_date, e.title, e.category, e.amount, e.paid_to, e.voucher_number, e.description, e.status, u.display_name AS added_by FROM {$wpdb->prefix}advit_expenses e LEFT JOIN {$wpdb->users} u ON u.ID = e.added_by WHERE " . implode( ' AND ', $expense_where ) . ' ORDER BY e.expense_date DESC, e.id DESC LIMIT 250';
 		$payments = $payment_params ? $wpdb->get_results( $wpdb->prepare( $payment_sql, ...$payment_params ) ) : $wpdb->get_results( $payment_sql );
 		$expenses = $expense_params ? $wpdb->get_results( $wpdb->prepare( $expense_sql, ...$expense_params ) ) : $wpdb->get_results( $expense_sql );
@@ -2512,7 +2512,20 @@ class Advit_Portals {
 			<?php else : ?>
 				<div class="advit-portal-table-wrap"><table class="advit-portal-table"><thead><tr><th><?php esc_html_e( 'Date', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Purpose / note', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Receipt', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Method / status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Amount', 'advit-ems' ); ?></th></tr></thead><tbody>
 				<?php foreach ( $payments as $payment ) : ?>
-					<tr><td><?php echo esc_html( (string) $payment->payment_date ); ?></td><td><?php echo esc_html( (string) $payment->full_name . ' (' . (string) $payment->student_code . ')' ); ?></td><td><?php echo esc_html( (string) $payment->note ); ?></td><td><?php echo esc_html( (string) $payment->receipt_number ); ?></td><td><?php echo esc_html( ucfirst( (string) $payment->payment_method ) . ' / ' . ucfirst( (string) $payment->status ) ); ?></td><td><?php echo esc_html( self::money( $payment->amount ) ); ?></td></tr>
+					<?php
+					$receipt_attachment = get_posts(
+						array(
+							'post_type'      => 'attachment',
+							'post_status'    => 'private',
+							'posts_per_page' => 1,
+							'fields'         => 'ids',
+							'meta_key'       => '_advit_payment_receipt_payment_id',
+							'meta_value'     => (int) $payment->id,
+							'no_found_rows'  => true,
+						)
+					);
+					?>
+					<tr><td><?php echo esc_html( (string) $payment->payment_date ); ?></td><td><?php echo esc_html( (string) $payment->full_name . ' (' . (string) $payment->student_code . ')' ); ?></td><td><?php echo esc_html( (string) $payment->note ); ?></td><td><?php echo esc_html( (string) $payment->receipt_number ); ?><?php if ( ! empty( $receipt_attachment ) ) : ?><br><a href="<?php echo esc_url( (string) get_edit_post_link( (int) $receipt_attachment[0], 'raw' ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View receipt photo', 'advit-ems' ); ?></a><?php endif; ?></td><td><?php echo esc_html( ucfirst( (string) $payment->payment_method ) . ' / ' . ucfirst( (string) $payment->status ) ); ?></td><td><?php echo esc_html( self::money( $payment->amount ) ); ?></td></tr>
 				<?php endforeach; ?>
 				</tbody></table></div>
 			<?php endif; ?>
@@ -2586,6 +2599,7 @@ class Advit_Portals {
 				<label><?php esc_html_e( 'Amount (NPR)', 'advit-ems' ); ?><input type="number" name="amount" min="0.01" step="0.01" required></label>
 				<label><?php esc_html_e( 'Payment method', 'advit-ems' ); ?><select name="method"><?php foreach ( Advit_Payments::METHODS as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>" <?php selected( 'cash', $key ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
 				<label><?php esc_html_e( 'Note / transaction reference', 'advit-ems' ); ?><input name="note" maxlength="240" placeholder="<?php esc_attr_e( 'Hand cash receipt / voucher number', 'advit-ems' ); ?>"></label>
+				<label><?php esc_html_e( 'Receipt photo (JPG, PNG or WebP, max 5 MB)', 'advit-ems' ); ?><input type="file" name="payment_receipt" accept="image/jpeg,image/png,image/webp"></label>
 				<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Record verified income', 'advit-ems' ); ?></button>
 			</form>
 		</div>
@@ -2595,6 +2609,37 @@ class Advit_Portals {
 	public static function handle_add_payment(): void {
 		Advit_Roles::require_capability( 'payments', 'add' );
 		check_admin_referer( 'advit_portal_add_payment' );
+		$receipt_attachment_id = 0;
+		if ( ! empty( $_FILES['payment_receipt']['name'] ) ) {
+			$file = $_FILES['payment_receipt'];
+			if ( ! isset( $file['error'] ) || UPLOAD_ERR_OK !== (int) $file['error'] || (int) ( $file['size'] ?? 0 ) <= 0 || (int) $file['size'] > 5 * 1024 * 1024 ) {
+				wp_die( esc_html__( 'The receipt photo must be JPG, PNG or WebP and 5 MB or smaller.', 'advit-ems' ), '', array( 'response' => 400 ) );
+			}
+			$allowed_mimes = array( 'jpg|jpeg|jpe' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp' );
+			$check = wp_check_filetype_and_ext( (string) $file['tmp_name'], (string) $file['name'], $allowed_mimes );
+			if ( empty( $check['type'] ) || ! in_array( $check['type'], array_values( $allowed_mimes ), true ) ) {
+				wp_die( esc_html__( 'Upload a JPG, PNG or WebP receipt photo.', 'advit-ems' ), '', array( 'response' => 400 ) );
+			}
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+			$uploaded = wp_handle_upload( $file, array( 'test_form' => false, 'mimes' => $allowed_mimes ) );
+			if ( ! is_array( $uploaded ) || isset( $uploaded['error'] ) ) {
+				wp_die( esc_html__( 'The receipt photo could not be uploaded.', 'advit-ems' ), '', array( 'response' => 400 ) );
+			}
+			$receipt_attachment_id = (int) wp_insert_attachment(
+				array(
+					'post_mime_type' => (string) $uploaded['type'],
+					'post_title'     => sanitize_text_field( 'Payment receipt ' . current_time( 'Ymd-His' ) ),
+					'post_status'    => 'private',
+				),
+				(string) $uploaded['file']
+			);
+			if ( ! $receipt_attachment_id ) {
+				@unlink( (string) $uploaded['file'] );
+				wp_die( esc_html__( 'The receipt photo could not be saved.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
+		}
 		$result = Advit_Payments::add_payment(
 			absint( $_POST['student_id'] ?? 0 ),
 			(float) ( $_POST['amount'] ?? 0 ),
@@ -2602,7 +2647,13 @@ class Advit_Portals {
 			sanitize_text_field( wp_unslash( $_POST['note'] ?? '' ) )
 		);
 		if ( is_wp_error( $result ) ) {
+			if ( $receipt_attachment_id > 0 ) {
+				wp_delete_attachment( $receipt_attachment_id, true );
+			}
 			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 400 ) );
+		}
+		if ( $receipt_attachment_id > 0 ) {
+			update_post_meta( $receipt_attachment_id, '_advit_payment_receipt_payment_id', (int) $result );
 		}
 		$redirect = wp_get_referer() ?: home_url( '/' );
 		wp_safe_redirect( add_query_arg( 'advit_payment_notice', 'saved', $redirect ) );
