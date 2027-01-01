@@ -1,5 +1,53 @@
 # Changelog — ADVIT Education Management
 
+## [1.9.126]
+### Added
+- Support optional payment screenshot uploads (`JPG`/`PNG`/`WebP`, max 5 MB) in Student QR Payments with private authenticated viewing (`advit_view_payment_proof`) and an extensible `advit_verify_payment_proof` hook for real OCR/gateway verification (no fake auto-approvals; unverified screenshots prompt students to contact ADVIT admin for full access approval).
+- Add admin **Approve download / Lock to view only** controls per study material (`advit_learning_toggle_material_download`).
+- Display course + section labels, access status badge, and **Received date** on every study material card.
+
+### Fixed
+- Move `.advit-student-material-library` modal initialization outside `[data-advit-print].forEach()` in `portal.js` so clicking PDF, image, video, audio, and linked/blog materials opens properly inside the Student Portal viewer.
+- Enforce `_advit_material_download_allowed` server-side (view-only by default until explicitly approved by admin).
+- Harden protected material and linked-document previews against right-click, copy, selection, drag, `Ctrl+P/S/C/U/A/X`, print CSS, and `PrintScreen`/tab-blur deterrence.
+
+### Changed
+- Tighten typography hierarchy and spacing in `portal.css` for cleaner, more compact dashboards across all roles.
+
+## [1.9.125]
+### Added
+- Enable the collapsible **`+` / `−`** toggle button on every Student Portal card, including all Study Abroad / Consultation sections (`My applications`, `Universities`, `Documents`, `Book counselling`, `Upcoming events`, `Services for your journey`), while keeping eyebrow labels visible above collapsed headings.
+- Add a dynamic course/class catalog (`advit_course_catalog`) in `Advit_Students` with defaults for **IELTS Academic**, **IELTS General**, **PTE Academic**, **PTE Core**, **Duolingo English Test**, **TOEFL iBT**, **English Foundation**, **Spoken English**, legacy slugs, and an inline **+ Add class / course** form in the **Classes & Batches** panel so future classes and batches can be added without code changes.
+
+### Changed
+- Reorder Student Portal sections and sidebar menu to match 1:1 from top to bottom: Education / IELTS / PTE / Classes, Leave, and Payments first; Consultation / Study Abroad sections last; Utility (`Notifications`, `Dashboard guide`, `My profile`, `Settings`) at the bottom.
+
+## [1.9.124]
+### Added
+- Show Fee, Paid, and Due balances directly in the **Payment access** column of **ADVIT EMS → Student Accounts**.
+- Add a direct **+ Record payment** inline form (pre-filled with the exact remaining due balance) using the real `Advit_Payments::add_payment()` ledger so manual cash, bank, eSewa, Khalti, Card, Cheque, or QR payments are verified and immediately unlock **Full access**.
+- Add a direct **Pending QR → Approve** banner and per-student link whenever website QR submissions are awaiting verification.
+- Add an inline **Edit fee / mode** form in **Student Accounts** to update course fees or switch between Paid and Free access.
+
+## [1.9.123]
+### Fixed
+- Move the Student QR Payment URL input inside `.advit-payment-qr-upload` and persist `qr_image_id` alongside `qr_image_url` so uploaded QR images stay saved and visible as thumbnails after reload.
+- Update admin media picker JavaScript to enable/disable the Remove button cleanly and update QR thumbnail previews when entering a URL directly.
+- Enforce master QR ON/OFF and per-area visibility toggles on Booking Payments and Voucher Orders (previously Booking Payments ignored the `enabled` toggle).
+
+### Added
+- Granular admin ON/OFF switches in **Student QR Payments** for Student Fee Payments, Voucher Orders, and Booking Payments, plus audit logging on settings save.
+
+## [1.9.122]
+### Added
+- Allow students to sign in using their Student ID/code (e.g., `ADV-2026-0003`) in addition to email or username.
+- Add **Reactivate** action for closed student accounts (with safe restoration of archived email addresses when still available).
+- Add **Delete account** action in **ADVIT EMS → Student Accounts** to delete student login accounts while archiving and preserving student and payment records.
+
+### Fixed
+- Allow student logins submitted from the Student Portal login page to open the Student Dashboard instead of being blocked by the generic `wp-login.php` restriction, and show clear error notices for closed, suspended, or pending student accounts.
+- Select `id`, `total_fee`, and `total_paid` in **Student Accounts** so payment-access badges calculate accurately without PHP warnings.
+
 ## [1.9.121]
 ### Changed
 - Student sign-in icon layout moved beside the access title.

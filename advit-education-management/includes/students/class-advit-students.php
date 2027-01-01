@@ -30,7 +30,12 @@ class Advit_Students {
 	 *
 	 * @var string[]
 	 */
-	public const COURSES = array( 'ielts', 'pte', 'toefl', 'duolingo', 'english_foundation', 'other' );
+	public const COURSES = array( 'ielts_academic', 'ielts_general', 'pte_academic', 'pte_core', 'duolingo', 'toefl', 'english_foundation', 'spoken_english', 'ielts', 'pte', 'other' );
+
+	/**
+	 * Option key storing admin-added custom courses/classes.
+	 */
+	public const COURSE_CATALOG_OPTION = 'advit_course_catalog';
 
 	public const EXAM_TYPES = array(
 		'ielts_academic' => 'IELTS Academic',
@@ -40,22 +45,101 @@ class Advit_Students {
 		'toefl_ibt' => 'TOEFL iBT',
 		'duolingo_english_test' => 'Duolingo English Test',
 		'english_foundation' => 'English Foundation',
+		'spoken_english' => 'Spoken English',
 		'other' => 'Other',
 	);
 
 	/**
-	 * Course display labels keyed by slug.
+	 * Built-in default course labels keyed by slug.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function get_default_course_labels(): array {
+		return array(
+			'ielts_academic'     => __( 'IELTS Academic', 'advit-ems' ),
+			'ielts_general'      => __( 'IELTS General', 'advit-ems' ),
+			'pte_academic'       => __( 'PTE Academic', 'advit-ems' ),
+			'pte_core'           => __( 'PTE Core', 'advit-ems' ),
+			'duolingo'           => __( 'Duolingo English Test', 'advit-ems' ),
+			'toefl'              => __( 'TOEFL iBT', 'advit-ems' ),
+			'english_foundation' => __( 'English Foundation', 'advit-ems' ),
+			'spoken_english'     => __( 'Spoken English', 'advit-ems' ),
+			'ielts'              => __( 'IELTS', 'advit-ems' ),
+			'pte'                => __( 'PTE', 'advit-ems' ),
+			'other'              => __( 'Other', 'advit-ems' ),
+		);
+	}
+
+	/**
+	 * Course display labels keyed by slug (built-in defaults + admin-added custom classes).
 	 *
 	 * @return array<string, string>
 	 */
 	public static function get_course_labels(): array {
+		$labels = self::get_default_course_labels();
+		if ( function_exists( 'get_option' ) ) {
+			$custom = get_option( self::COURSE_CATALOG_OPTION, array() );
+			if ( is_array( $custom ) ) {
+				foreach ( $custom as $slug => $label ) {
+					$safe_slug = sanitize_key( str_replace( '-', '_', (string) $slug ) );
+					$safe_label = sanitize_text_field( (string) $label );
+					if ( '' !== $safe_slug && '' !== $safe_label && ! isset( $labels[ $safe_slug ] ) ) {
+						$labels[ $safe_slug ] = $safe_label;
+					}
+				}
+			}
+		}
+		return $labels;
+	}
+
+	/**
+	 * Check whether a course slug exists in built-in or custom courses.
+	 *
+	 * @param string $slug Course slug.
+	 * @return bool
+	 */
+	public static function is_valid_course( string $slug ): bool {
+		$slug = sanitize_key( str_replace( '-', '_', $slug ) );
+		return '' !== $slug && array_key_exists( $slug, self::get_course_labels() );
+	}
+
+	/**
+	 * Add a new custom class/course so batches and students can use it immediately.
+	 *
+	 * @param string $label Display name (e.g., "SAT Preparation", "Japanese JLPT N5").
+	 * @param string $slug  Optional explicit slug.
+	 * @return array{slug: string, label: string}|WP_Error
+	 */
+	public static function add_custom_course( string $label, string $slug = '' ): array|WP_Error {
+		$clean_label = trim( sanitize_text_field( $label ) );
+		if ( '' === $clean_label || strlen( $clean_label ) > 80 ) {
+			return new WP_Error( 'invalid_course_label', __( 'Enter a class/course name (1–80 characters).', 'advit-ems' ) );
+		}
+		$raw_slug = '' !== trim( $slug ) ? $slug : strtolower( $clean_label );
+		$clean_slug = preg_replace( '/[^a-z0-9]+/', '_', strtolower( $raw_slug ) );
+		$clean_slug = trim( (string) $clean_slug, '_' );
+		$clean_slug = substr( $clean_slug, 0, 48 );
+		if ( '' === $clean_slug ) {
+			return new WP_Error( 'invalid_course_slug', __( 'Enter a valid class/course code using letters or numbers.', 'advit-ems' ) );
+		}
+
+		$all_courses = self::get_course_labels();
+		if ( isset( $all_courses[ $clean_slug ] ) ) {
+			return new WP_Error( 'duplicate_course', __( 'That class/course already exists.', 'advit-ems' ) );
+		}
+
+		$custom = get_option( self::COURSE_CATALOG_OPTION, array() );
+		$custom = is_array( $custom ) ? $custom : array();
+		$custom[ $clean_slug ] = $clean_label;
+		update_option( self::COURSE_CATALOG_OPTION, $custom, false );
+
+		if ( function_exists( 'advit_audit' ) ) {
+			advit_audit( 'course_added', 'courses', 0, array( 'slug' => $clean_slug, 'label' => $clean_label ) );
+		}
+
 		return array(
-			'ielts'          => __( 'IELTS', 'advit-ems' ),
-			'pte'            => __( 'PTE', 'advit-ems' ),
-			'toefl'          => __( 'TOEFL iBT', 'advit-ems' ),
-			'duolingo'       => __( 'Duolingo English Test', 'advit-ems' ),
-			'english_foundation' => __( 'English Foundation', 'advit-ems' ),
-			'other'          => __( 'Other', 'advit-ems' ),
+			'slug'  => $clean_slug,
+			'label' => $clean_label,
 		);
 	}
 
@@ -174,7 +258,7 @@ class Advit_Students {
 			$params[]  = $like;
 		}
 
-		if ( '' !== $course && in_array( $course, self::COURSES, true ) ) {
+		if ( '' !== $course && self::is_valid_course( $course ) ) {
 			$where[]  = 'course_slug = %s';
 			$params[] = $course;
 		}
@@ -788,8 +872,8 @@ class Advit_Students {
 			$errors[] = __( 'Invalid email address.', 'advit-ems' );
 		}
 
-		$course_slug = sanitize_key( wp_unslash( $data['course_slug'] ?? $data['course'] ?? '' ) );
-		if ( '' !== $course_slug && ! in_array( $course_slug, self::COURSES, true ) ) {
+		$course_slug = sanitize_key( str_replace( '-', '_', (string) wp_unslash( $data['course_slug'] ?? $data['course'] ?? '' ) ) );
+		if ( '' !== $course_slug && ! self::is_valid_course( $course_slug ) ) {
 			$errors[] = __( 'Invalid course selection.', 'advit-ems' );
 		}
 		$exam_preferences = self::sanitize_exam_preferences( $data );

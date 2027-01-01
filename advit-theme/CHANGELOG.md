@@ -1,5 +1,10 @@
 # Changelog — ADVIT Global Education Theme
 
+## [1.9.82]
+### Fixed
+- Route the Student Login form through `advit_portal_login` (`portal=student`) so student accounts open the Student Dashboard directly without hitting the generic `wp-login.php` redirect.
+- Update the login label to accept Email, Username, or Student ID, and display clear alerts for closed, suspended, pending, or invalid logins.
+
 ## [1.9.81]
 ### Changed
 - Student sign-in icon now sits beside the access eyebrow and title, matching the role-card layout.

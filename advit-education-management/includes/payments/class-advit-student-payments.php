@@ -17,6 +17,7 @@ class Advit_Student_Payments {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin_assets' ) );
 		add_action( 'admin_post_advit_submit_student_payment', array( __CLASS__, 'handle_submission' ) );
+		add_action( 'admin_post_advit_view_payment_proof', array( __CLASS__, 'handle_view_proof' ) );
 		add_action( 'admin_post_advit_save_student_payment_settings', array( __CLASS__, 'handle_save_settings' ) );
 		add_action( 'admin_post_advit_review_student_payment', array( __CLASS__, 'handle_review' ) );
 	}
@@ -65,26 +66,32 @@ class Advit_Student_Payments {
 			<h2><?php esc_html_e( 'Pay by QR and submit transaction reference', 'advit-ems' ); ?></h2>
 			<p><?php printf( esc_html__( 'Remaining balance: NPR %s. Staff will verify the payment before your portal access is updated.', 'advit-ems' ), esc_html( number_format_i18n( max( 0, (float) $student->total_fee - (float) $student->total_paid ), 2 ) ) ); ?></p>
 			<?php if ( 'submitted' === $status ) : ?>
-				<p class="advit-portal-notice" role="status"><?php esc_html_e( 'Your payment reference was submitted and is waiting for staff verification.', 'advit-ems' ); ?></p>
+				<p class="advit-portal-notice" role="status"><?php esc_html_e( 'Your payment reference and screenshot were submitted and are waiting for ADVIT verification.', 'advit-ems' ); ?></p>
+			<?php elseif ( 'contact_admin' === $status ) : ?>
+				<p class="advit-portal-error" role="alert"><?php esc_html_e( 'We could not automatically confirm that the payment went to the official ADVIT account. Please contact ADVIT Admin for full access approval.', 'advit-ems' ); ?></p>
+			<?php elseif ( 'verified' === $status ) : ?>
+				<p class="advit-portal-notice" role="status"><?php esc_html_e( 'Payment verified! Your full portal access is now active.', 'advit-ems' ); ?></p>
 			<?php elseif ( 'error' === $status ) : ?>
-				<p class="advit-portal-error" role="alert"><?php esc_html_e( 'We could not submit that payment reference. Check the amount and reference, then try again or contact ADVIT.', 'advit-ems' ); ?></p>
+				<p class="advit-portal-error" role="alert"><?php esc_html_e( 'We could not submit that payment reference. Check the amount, reference, and screenshot (JPG/PNG/WebP up to 5 MB), then try again or contact ADVIT.', 'advit-ems' ); ?></p>
 			<?php endif; ?>
 			<?php if ( $latest_submission ) : ?>
 				<p><?php echo Advit_Admin::status_badge( (string) $latest_submission->status ); ?> <?php printf( esc_html__( 'Latest payment: NPR %1$s · reference %2$s · %3$s', 'advit-ems' ), esc_html( number_format_i18n( (float) $latest_submission->amount, 2 ) ), esc_html( $latest_submission->transaction_reference ), esc_html( $latest_submission->submitted_at ) ); ?></p>
 			<?php endif; ?>
 			<?php if ( $latest_submission && 'pending' === (string) $latest_submission->status ) : ?>
-				<p><?php esc_html_e( 'This payment is waiting for staff verification. You can submit another payment after the current one is reviewed.', 'advit-ems' ); ?></p>
-			<?php elseif ( empty( $settings['enabled'] ) || '' === $settings['qr_image_url'] ) : ?>
+				<p><?php esc_html_e( 'This payment is waiting for verification. If you uploaded a screenshot and need immediate activation, please contact ADVIT Admin for full access approval.', 'advit-ems' ); ?></p>
+			<?php elseif ( empty( $settings['enabled'] ) || empty( $settings['show_student_qr'] ) || '' === $settings['qr_image_url'] ) : ?>
 				<p><?php esc_html_e( 'Online QR payment is not configured yet. Please contact the ADVIT office to arrange payment.', 'advit-ems' ); ?></p>
 			<?php else : ?>
-				<?php if ( '' !== $settings['account_name'] ) : ?><p><strong><?php esc_html_e( 'Account:', 'advit-ems' ); ?></strong> <?php echo esc_html( $settings['account_name'] ); ?></p><?php endif; ?>
+				<?php if ( '' !== $settings['account_name'] ) : ?><p><strong><?php esc_html_e( 'Official ADVIT account:', 'advit-ems' ); ?></strong> <?php echo esc_html( $settings['account_name'] ); ?></p><?php endif; ?>
 				<figure class="advit-student-payment-qr"><img src="<?php echo esc_url( $settings['qr_image_url'] ); ?>" alt="<?php esc_attr_e( 'ADVIT payment QR code', 'advit-ems' ); ?>" loading="lazy"></figure>
 				<?php if ( '' !== $settings['instructions'] ) : ?><p><?php echo nl2br( esc_html( $settings['instructions'] ) ); ?></p><?php endif; ?>
-				<form class="advit-portal-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<form class="advit-portal-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<?php wp_nonce_field( 'advit_submit_student_payment' ); ?>
 					<input type="hidden" name="action" value="advit_submit_student_payment">
 					<label><?php esc_html_e( 'Amount paid (NPR)', 'advit-ems' ); ?><input type="number" name="amount" min="0.01" max="<?php echo esc_attr( (string) max( 0, (float) $student->total_fee - (float) $student->total_paid ) ); ?>" step="0.01" required></label>
 					<label><?php esc_html_e( 'Transaction reference / ID', 'advit-ems' ); ?><input name="transaction_reference" minlength="4" maxlength="120" autocomplete="off" required></label>
+					<label><?php esc_html_e( 'Payment screenshot (JPG, PNG, or WebP, max 5 MB)', 'advit-ems' ); ?><input type="file" name="payment_proof" accept="image/jpeg,image/png,image/webp"></label>
+					<p class="description"><?php esc_html_e( 'Upload a clear screenshot showing the recipient account name and amount. Only verified payments to the official ADVIT account unlock full portal access.', 'advit-ems' ); ?></p>
 					<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Submit payment for verification', 'advit-ems' ); ?></button>
 				</form>
 			<?php endif; ?>
@@ -102,7 +109,7 @@ class Advit_Student_Payments {
 			wp_die( esc_html__( 'Only approved, verified students may submit payment references.', 'advit-ems' ), '', array( 'response' => 403 ) );
 		}
 		$settings = self::get_settings();
-		if ( empty( $settings['enabled'] ) || '' === $settings['qr_image_url'] ) {
+		if ( empty( $settings['enabled'] ) || empty( $settings['show_student_qr'] ) || '' === $settings['qr_image_url'] ) {
 			wp_die( esc_html__( 'QR payments are not currently enabled. Contact ADVIT for payment instructions.', 'advit-ems' ), '', array( 'response' => 409 ) );
 		}
 
@@ -132,24 +139,195 @@ class Advit_Student_Payments {
 		if ( $pending_count > 0 ) {
 			self::redirect_student( 'error' );
 		}
+		$proof_attachment_id = 0;
+		if ( ! empty( $_FILES['payment_proof']['name'] ) && isset( $_FILES['payment_proof']['error'] ) && UPLOAD_ERR_NO_FILE !== (int) $_FILES['payment_proof']['error'] ) {
+			$proof_result = self::handle_proof_upload( $_FILES['payment_proof'], (int) $user->ID );
+			if ( is_wp_error( $proof_result ) ) {
+				self::redirect_student( 'error' );
+			}
+			$proof_attachment_id = (int) $proof_result;
+		}
+
 		$inserted = $wpdb->insert(
 			$wpdb->prefix . 'advit_payment_submissions',
 			array(
-				'student_id' => (int) $student->id,
-				'amount' => $amount,
+				'student_id'            => (int) $student->id,
+				'amount'                => $amount,
 				'transaction_reference' => $reference,
-				'status' => 'pending',
-				'submitted_by' => (int) $user->ID,
-				'submitted_at' => current_time( 'mysql' ),
+				'proof_attachment_id'   => $proof_attachment_id,
+				'status'                => 'pending',
+				'submitted_by'          => (int) $user->ID,
+				'submitted_at'          => current_time( 'mysql' ),
 			),
-			array( '%d', '%f', '%s', '%s', '%d', '%s' )
+			array( '%d', '%f', '%s', '%d', '%s', '%d', '%s' )
 		);
 		if ( false === $inserted ) {
+			if ( $proof_attachment_id > 0 && function_exists( 'wp_delete_attachment' ) ) {
+				wp_delete_attachment( $proof_attachment_id, true );
+			}
 			error_log( 'ADVIT QR payment reference could not be saved: ' . $wpdb->last_error );
 			self::redirect_student( 'error' );
 		}
-		advit_audit( 'student_qr_payment_submitted', 'payments', (int) $wpdb->insert_id, array( 'student_id' => (int) $student->id, 'amount' => $amount ) );
-		self::redirect_student( 'submitted' );
+		$submission_id = (int) $wpdb->insert_id;
+
+		// Optional external OCR/gateway verification hook. Never auto-approve without an explicit trusted verifier confirming account match.
+		$verification = apply_filters(
+			'advit_verify_payment_proof',
+			null,
+			array(
+				'submission_id'         => $submission_id,
+				'student_id'            => (int) $student->id,
+				'amount'                => $amount,
+				'transaction_reference' => $reference,
+				'proof_attachment_id'   => $proof_attachment_id,
+			),
+			$settings
+		);
+
+		$redirect_status = 'submitted';
+		if ( is_array( $verification ) ) {
+			$verified_flag   = ! empty( $verification['verified'] );
+			$account_matched = ! empty( $verification['account_matched'] );
+			if ( $verified_flag && $account_matched ) {
+				$payment_id = self::record_verified_submission( $submission_id, (int) $student->id, $amount, $reference, 0 );
+				if ( ! is_wp_error( $payment_id ) ) {
+					advit_audit( 'student_qr_payment_auto_verified', 'payments', $submission_id, array( 'student_id' => (int) $student->id, 'payment_id' => (int) $payment_id ) );
+					self::redirect_student( 'verified' );
+				}
+			} elseif ( ! $account_matched ) {
+				$redirect_status = 'contact_admin';
+			}
+		} elseif ( $proof_attachment_id > 0 ) {
+			// No automated OCR/gateway verifier configured: require manual admin approval to prevent forged screenshots.
+			$redirect_status = 'contact_admin';
+		}
+
+		advit_audit( 'student_qr_payment_submitted', 'payments', $submission_id, array( 'student_id' => (int) $student->id, 'amount' => $amount, 'has_proof' => $proof_attachment_id > 0 ) );
+		self::redirect_student( $redirect_status );
+	}
+
+	/**
+	 * Store a student's uploaded payment proof image securely in the media library (JPG/PNG/WebP, max 5 MB).
+	 *
+	 * @param array<string, mixed> $file    Uploaded file entry.
+	 * @param int                  $user_id Student user ID.
+	 * @return int|WP_Error
+	 */
+	private static function handle_proof_upload( array $file, int $user_id ): int|WP_Error {
+		if ( ! isset( $file['error'] ) || UPLOAD_ERR_OK !== (int) $file['error'] ) {
+			return new WP_Error( 'upload_error', __( 'Payment screenshot could not be uploaded.', 'advit-ems' ) );
+		}
+		if ( (int) ( $file['size'] ?? 0 ) <= 0 || (int) $file['size'] > 5 * 1024 * 1024 ) {
+			return new WP_Error( 'invalid_size', __( 'Payment screenshot must be 5 MB or smaller.', 'advit-ems' ) );
+		}
+		$allowed_mimes = array(
+			'jpg|jpeg|jpe' => 'image/jpeg',
+			'png'          => 'image/png',
+			'webp'         => 'image/webp',
+		);
+		$check = wp_check_filetype_and_ext( (string) $file['tmp_name'], (string) $file['name'], $allowed_mimes );
+		if ( empty( $check['type'] ) || ! in_array( $check['type'], array_values( $allowed_mimes ), true ) ) {
+			return new WP_Error( 'invalid_type', __( 'Upload a JPG, PNG, or WebP payment screenshot.', 'advit-ems' ) );
+		}
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$uploaded = wp_handle_upload(
+			$file,
+			array(
+				'test_form' => false,
+				'mimes'     => $allowed_mimes,
+			)
+		);
+		if ( ! is_array( $uploaded ) || isset( $uploaded['error'] ) ) {
+			return new WP_Error( 'upload_failed', __( 'Payment screenshot upload failed.', 'advit-ems' ) );
+		}
+		$attachment_id = wp_insert_attachment(
+			array(
+				'post_mime_type' => (string) $uploaded['type'],
+				'post_title'     => sanitize_text_field( 'Payment proof #' . $user_id . ' ' . current_time( 'Ymd-His' ) ),
+				'post_content'   => '',
+				'post_status'    => 'private',
+			),
+			(string) $uploaded['file']
+		);
+		if ( is_wp_error( $attachment_id ) || ! $attachment_id ) {
+			@unlink( (string) $uploaded['file'] );
+			return new WP_Error( 'attachment_failed', __( 'Payment screenshot could not be saved.', 'advit-ems' ) );
+		}
+		update_post_meta( (int) $attachment_id, '_advit_payment_proof_owner', $user_id );
+		return (int) $attachment_id;
+	}
+
+	/**
+	 * Stream a payment proof screenshot only to authorized admins or the owning student.
+	 *
+	 * @return void
+	 */
+	public static function handle_view_proof(): void {
+		if ( ! is_user_logged_in() ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$submission_id = absint( $_GET['submission_id'] ?? 0 );
+		check_admin_referer( 'advit_view_payment_proof_' . $submission_id );
+		global $wpdb;
+		$submission = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT proof_attachment_id, submitted_by FROM {$wpdb->prefix}advit_payment_submissions WHERE id = %d LIMIT 1",
+				$submission_id
+			)
+		);
+		if ( ! $submission || (int) $submission->proof_attachment_id <= 0 ) {
+			wp_die( esc_html__( 'Payment screenshot not found.', 'advit-ems' ), '', array( 'response' => 404 ) );
+		}
+		$is_owner = (int) $submission->submitted_by === get_current_user_id();
+		if ( ! self::can_manage() && ! $is_owner ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$file_path = get_attached_file( (int) $submission->proof_attachment_id );
+		$mime = (string) get_post_mime_type( (int) $submission->proof_attachment_id );
+		if ( ! is_string( $file_path ) || ! is_file( $file_path ) || ! is_readable( $file_path ) || ! in_array( $mime, array( 'image/jpeg', 'image/png', 'image/webp' ), true ) ) {
+			wp_die( esc_html__( 'Payment screenshot file is unavailable.', 'advit-ems' ), '', array( 'response' => 404 ) );
+		}
+		nocache_headers();
+		header( 'Content-Type: ' . $mime );
+		header( 'Content-Disposition: inline; filename="payment-proof"' );
+		header( 'X-Content-Type-Options: nosniff' );
+		header( 'Content-Length: ' . (string) filesize( $file_path ) );
+		readfile( $file_path );
+		exit;
+	}
+
+	/**
+	 * Record a verified payment inside the ledger and mark the submission verified.
+	 *
+	 * @return int|WP_Error
+	 */
+	private static function record_verified_submission( int $submission_id, int $student_id, float $amount, string $reference, int $reviewer_id ): int|WP_Error {
+		global $wpdb;
+		$table = $wpdb->prefix . 'advit_payment_submissions';
+		$payment_id = Advit_Payments::add_payment(
+			$student_id,
+			$amount,
+			'qr_payment',
+			sprintf( 'Student QR transaction reference: %s', $reference )
+		);
+		if ( is_wp_error( $payment_id ) ) {
+			return $payment_id;
+		}
+		$wpdb->update(
+			$table,
+			array(
+				'status'      => 'verified',
+				'payment_id'  => (int) $payment_id,
+				'reviewed_by' => $reviewer_id,
+				'reviewed_at' => current_time( 'mysql' ),
+			),
+			array( 'id' => $submission_id ),
+			array( '%s', '%d', '%d', '%s' ),
+			array( '%d' )
+		);
+		return (int) $payment_id;
 	}
 
 	public static function render_admin_page(): void {
@@ -162,6 +340,8 @@ class Advit_Student_Payments {
 			"SELECT p.*, s.full_name, s.student_code FROM {$wpdb->prefix}advit_payment_submissions p LEFT JOIN {$wpdb->prefix}advit_students s ON s.id = p.student_id ORDER BY p.submitted_at DESC LIMIT 100"
 		);
 		$notice = isset( $_GET['payment_reviewed'] ) && is_string( $_GET['payment_reviewed'] ) ? sanitize_key( wp_unslash( $_GET['payment_reviewed'] ) ) : '';
+		$qr_preview_url = self::resolve_qr_preview_url( $settings );
+		$has_qr_image = '' !== $qr_preview_url;
 		?>
 		<div class="wrap advit-ems-wrap">
 			<h1><?php esc_html_e( 'Student QR Payments', 'advit-ems' ); ?></h1>
@@ -170,24 +350,29 @@ class Advit_Student_Payments {
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="advit-ems-card">
 				<?php wp_nonce_field( 'advit_save_student_payment_settings' ); ?>
 				<input type="hidden" name="action" value="advit_save_student_payment_settings">
-				<p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $settings['enabled'] ) ); ?>> <?php esc_html_e( 'Enable student QR payment submissions', 'advit-ems' ); ?></label></p>
-				<p><label for="advit-payment-qr-url"><?php esc_html_e( 'QR image URL (optional)', 'advit-ems' ); ?></label><br><input id="advit-payment-qr-url" name="qr_image_url" type="url" class="regular-text advit-media-url" value="<?php echo esc_attr( $settings['qr_image_url'] ); ?>"></p>
+				<p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $settings['enabled'] ) ); ?>> <strong><?php esc_html_e( 'Enable student QR payment submissions', 'advit-ems' ); ?></strong></label></p>
+				<p style="margin:0 0 12px 24px;display:flex;flex-direction:column;gap:6px;">
+					<label><input type="checkbox" name="show_student_qr" value="1" <?php checked( ! empty( $settings['show_student_qr'] ) ); ?>> <?php esc_html_e( 'Show QR code on Student Fee Payments', 'advit-ems' ); ?></label>
+					<label><input type="checkbox" name="show_voucher_qr" value="1" <?php checked( ! empty( $settings['show_voucher_qr'] ) ); ?>> <?php esc_html_e( 'Show QR code on Voucher Orders', 'advit-ems' ); ?></label>
+					<label><input type="checkbox" name="show_booking_qr" value="1" <?php checked( ! empty( $settings['show_booking_qr'] ) ); ?>> <?php esc_html_e( 'Show QR code on Booking Payments', 'advit-ems' ); ?></label>
+				</p>
 				<div class="advit-payment-qr-upload">
+					<p style="margin-top:0;"><label for="advit-payment-qr-url"><?php esc_html_e( 'QR image URL (optional)', 'advit-ems' ); ?></label><br><input id="advit-payment-qr-url" name="qr_image_url" type="url" class="regular-text advit-media-url" value="<?php echo esc_attr( $settings['qr_image_url'] ); ?>"></p>
 					<div class="advit-media-picker">
-						<input type="hidden" class="advit-media-id" value="0">
+						<input type="hidden" name="qr_image_id" class="advit-media-id" value="<?php echo esc_attr( (string) $settings['qr_image_id'] ); ?>">
 						<div class="advit-media-preview" aria-live="polite">
-							<?php if ( '' !== $settings['qr_image_url'] ) : ?>
-								<img src="<?php echo esc_url( $settings['qr_image_url'] ); ?>" alt="<?php esc_attr_e( 'Payment QR code preview', 'advit-ems' ); ?>">
+							<?php if ( $has_qr_image ) : ?>
+								<img src="<?php echo esc_url( $qr_preview_url ); ?>" alt="<?php esc_attr_e( 'Payment QR code preview', 'advit-ems' ); ?>">
 							<?php else : ?>
 								<span class="advit-media-placeholder"><?php esc_html_e( 'No QR image selected', 'advit-ems' ); ?></span>
 							<?php endif; ?>
 						</div>
 						<div class="advit-payment-qr-actions">
 							<button type="button" class="button advit-media-select"><?php esc_html_e( 'Upload / Select QR Image', 'advit-ems' ); ?></button>
-							<button type="button" class="button advit-media-clear" <?php disabled( '' === $settings['qr_image_url'] ); ?>><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
+							<button type="button" class="button advit-media-clear" <?php disabled( ! $has_qr_image ); ?>><?php esc_html_e( 'Remove', 'advit-ems' ); ?></button>
 						</div>
 					</div>
-					<p class="description advit-payment-qr-status" data-advit-media-status role="status"><?php echo '' !== $settings['qr_image_url'] ? esc_html__( 'Uploaded', 'advit-ems' ) : esc_html__( 'No QR image uploaded', 'advit-ems' ); ?></p>
+					<p class="description advit-payment-qr-status<?php echo $has_qr_image ? ' is-uploaded' : ''; ?>" data-advit-media-status role="status"><?php echo $has_qr_image ? esc_html__( 'Saved QR thumbnail ready', 'advit-ems' ) : esc_html__( 'No QR image uploaded', 'advit-ems' ); ?></p>
 					<p class="description"><?php esc_html_e( 'Upload or choose a QR image from the Media Library. Remove clears it from payment settings but does not delete the file from the Media Library. Save settings to apply changes.', 'advit-ems' ); ?></p>
 				</div>
 				<p><label for="advit-payment-account"><?php esc_html_e( 'Payment account name / wallet', 'advit-ems' ); ?></label><br><input id="advit-payment-account" name="account_name" type="text" class="regular-text" maxlength="120" value="<?php echo esc_attr( $settings['account_name'] ); ?>"></p>
@@ -199,13 +384,38 @@ class Advit_Student_Payments {
 				<p><?php esc_html_e( 'No student payment references have been submitted.', 'advit-ems' ); ?></p>
 			<?php else : ?>
 				<table class="wp-list-table widefat fixed striped">
-					<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Amount', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Transaction reference', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Submitted', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Decision', 'advit-ems' ); ?></th></tr></thead>
+					<thead><tr><th><?php esc_html_e( 'Student', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Amount', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Transaction reference / Proof', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Submitted', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Status', 'advit-ems' ); ?></th><th><?php esc_html_e( 'Decision', 'advit-ems' ); ?></th></tr></thead>
 					<tbody>
 						<?php foreach ( $submissions as $item ) : ?>
+							<?php
+							$proof_id = isset( $item->proof_attachment_id ) ? (int) $item->proof_attachment_id : 0;
+							$proof_url = $proof_id > 0
+								? wp_nonce_url(
+									add_query_arg(
+										array(
+											'action'        => 'advit_view_payment_proof',
+											'submission_id' => (int) $item->id,
+										),
+										admin_url( 'admin-post.php' )
+									),
+									'advit_view_payment_proof_' . (int) $item->id
+								)
+								: '';
+							?>
 							<tr>
 								<td><?php echo esc_html( $item->student_code . ' — ' . $item->full_name ); ?></td>
 								<td><?php echo esc_html( 'NPR ' . number_format_i18n( (float) $item->amount, 2 ) ); ?></td>
-								<td><code><?php echo esc_html( $item->transaction_reference ); ?></code></td>
+								<td>
+									<code><?php echo esc_html( $item->transaction_reference ); ?></code>
+									<?php if ( '' !== $proof_url ) : ?>
+										<div style="margin-top:4px;">
+											<a href="<?php echo esc_url( $proof_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-small"><?php esc_html_e( 'View screenshot', 'advit-ems' ); ?></a>
+											<?php if ( '' !== $settings['account_name'] ) : ?>
+												<br><small><?php echo esc_html( sprintf( __( 'Verify account: %s', 'advit-ems' ), $settings['account_name'] ) ); ?></small>
+											<?php endif; ?>
+										</div>
+									<?php endif; ?>
+								</td>
 								<td><?php echo esc_html( $item->submitted_at ); ?></td>
 								<td>
 									<?php echo Advit_Admin::status_badge( (string) $item->status ); ?>
@@ -240,22 +450,56 @@ class Advit_Student_Payments {
 		}
 		check_admin_referer( 'advit_save_student_payment_settings' );
 		$raw_url = $_POST['qr_image_url'] ?? '';
-		$url = is_string( $raw_url ) ? esc_url_raw( wp_unslash( $raw_url ) ) : '';
+		$raw_url = is_string( $raw_url ) ? trim( wp_unslash( $raw_url ) ) : '';
+		$url = '' !== $raw_url ? esc_url_raw( $raw_url, array( 'http', 'https' ) ) : '';
 		if ( '' !== $raw_url && '' === $url ) {
 			wp_die( esc_html__( 'Enter a valid HTTP or HTTPS QR image URL.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
+
+		$qr_image_id = absint( $_POST['qr_image_id'] ?? 0 );
+		if ( $qr_image_id > 0 ) {
+			$mime = function_exists( 'get_post_mime_type' ) ? (string) get_post_mime_type( $qr_image_id ) : '';
+			$is_allowed_image = function_exists( 'wp_attachment_is_image' )
+				? wp_attachment_is_image( $qr_image_id ) && ! str_contains( strtolower( $mime ), 'svg' )
+				: true;
+			if ( ! $is_allowed_image ) {
+				wp_die( esc_html__( 'Select a valid PNG, JPG, GIF, or WebP QR image (SVG files are not allowed).', 'advit-ems' ), '', array( 'response' => 400 ) );
+			}
+			if ( '' === $url && function_exists( 'wp_get_attachment_url' ) ) {
+				$attachment_url = wp_get_attachment_url( $qr_image_id );
+				if ( is_string( $attachment_url ) && '' !== $attachment_url ) {
+					$url = esc_url_raw( $attachment_url, array( 'http', 'https' ) );
+				}
+			}
+		}
+
 		$raw_account_name = $_POST['account_name'] ?? '';
 		$raw_instructions = $_POST['instructions'] ?? '';
-		update_option(
-			self::SETTINGS_OPTION,
-			array(
-				'enabled' => isset( $_POST['enabled'] ),
-				'qr_image_url' => $url,
-				'account_name' => is_string( $raw_account_name ) ? sanitize_text_field( wp_unslash( $raw_account_name ) ) : '',
-				'instructions' => is_string( $raw_instructions ) ? sanitize_textarea_field( wp_unslash( $raw_instructions ) ) : '',
-			),
-			false
+		$new_settings = array(
+			'enabled'         => isset( $_POST['enabled'] ),
+			'show_student_qr' => isset( $_POST['show_student_qr'] ),
+			'show_voucher_qr' => isset( $_POST['show_voucher_qr'] ),
+			'show_booking_qr' => isset( $_POST['show_booking_qr'] ),
+			'qr_image_id'     => $qr_image_id,
+			'qr_image_url'    => $url,
+			'account_name'    => is_string( $raw_account_name ) ? sanitize_text_field( wp_unslash( $raw_account_name ) ) : '',
+			'instructions'    => is_string( $raw_instructions ) ? sanitize_textarea_field( wp_unslash( $raw_instructions ) ) : '',
 		);
+		update_option( self::SETTINGS_OPTION, $new_settings, false );
+		if ( function_exists( 'advit_audit' ) ) {
+			advit_audit(
+				'student_qr_settings_updated',
+				'payments',
+				0,
+				array(
+					'enabled'         => $new_settings['enabled'],
+					'show_student_qr' => $new_settings['show_student_qr'],
+					'show_voucher_qr' => $new_settings['show_voucher_qr'],
+					'show_booking_qr' => $new_settings['show_booking_qr'],
+					'has_qr_image'    => '' !== $new_settings['qr_image_url'] || $new_settings['qr_image_id'] > 0,
+				)
+			);
+		}
 		wp_safe_redirect( add_query_arg( 'payment_reviewed', 'saved', admin_url( 'admin.php?page=advit-student-payments' ) ) );
 		exit;
 	}
@@ -343,12 +587,35 @@ class Advit_Student_Payments {
 	private static function get_settings(): array {
 		$settings = get_option( self::SETTINGS_OPTION, array() );
 		$settings = is_array( $settings ) ? $settings : array();
+		$qr_image_id = isset( $settings['qr_image_id'] ) ? absint( $settings['qr_image_id'] ) : 0;
+		$qr_image_url = isset( $settings['qr_image_url'] ) ? esc_url_raw( (string) $settings['qr_image_url'], array( 'http', 'https' ) ) : '';
+		if ( '' === $qr_image_url && $qr_image_id > 0 && function_exists( 'wp_get_attachment_url' ) ) {
+			$resolved_url = wp_get_attachment_url( $qr_image_id );
+			if ( is_string( $resolved_url ) ) {
+				$qr_image_url = esc_url_raw( $resolved_url, array( 'http', 'https' ) );
+			}
+		}
 		return array(
-			'enabled' => ! empty( $settings['enabled'] ),
-			'qr_image_url' => isset( $settings['qr_image_url'] ) ? esc_url_raw( (string) $settings['qr_image_url'] ) : '',
-			'account_name' => isset( $settings['account_name'] ) ? sanitize_text_field( (string) $settings['account_name'] ) : '',
-			'instructions' => isset( $settings['instructions'] ) ? sanitize_textarea_field( (string) $settings['instructions'] ) : '',
+			'enabled'         => ! empty( $settings['enabled'] ),
+			'show_student_qr' => array_key_exists( 'show_student_qr', $settings ) ? ! empty( $settings['show_student_qr'] ) : true,
+			'show_voucher_qr' => array_key_exists( 'show_voucher_qr', $settings ) ? ! empty( $settings['show_voucher_qr'] ) : true,
+			'show_booking_qr' => array_key_exists( 'show_booking_qr', $settings ) ? ! empty( $settings['show_booking_qr'] ) : true,
+			'qr_image_id'     => $qr_image_id,
+			'qr_image_url'    => $qr_image_url,
+			'account_name'    => isset( $settings['account_name'] ) ? sanitize_text_field( (string) $settings['account_name'] ) : '',
+			'instructions'    => isset( $settings['instructions'] ) ? sanitize_textarea_field( (string) $settings['instructions'] ) : '',
 		);
+	}
+
+	private static function resolve_qr_preview_url( array $settings ): string {
+		$qr_image_id = isset( $settings['qr_image_id'] ) ? absint( $settings['qr_image_id'] ) : 0;
+		if ( $qr_image_id > 0 && function_exists( 'wp_get_attachment_image_url' ) ) {
+			$thumb = wp_get_attachment_image_url( $qr_image_id, 'medium' );
+			if ( is_string( $thumb ) && '' !== $thumb ) {
+				return esc_url_raw( $thumb, array( 'http', 'https' ) );
+			}
+		}
+		return isset( $settings['qr_image_url'] ) ? esc_url_raw( (string) $settings['qr_image_url'], array( 'http', 'https' ) ) : '';
 	}
 
 	public static function get_settings_for_student(): array {

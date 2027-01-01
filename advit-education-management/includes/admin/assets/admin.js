@@ -356,16 +356,24 @@
 				}
 				idInput.value = String(attachment.id || 0);
 				if (urlInput) urlInput.value = attachment.url || '';
-				const imgUrl = (attachment.sizes && attachment.sizes.thumbnail && attachment.sizes.thumbnail.url) || attachment.url;
+				const imgUrl = (attachment.sizes && attachment.sizes.medium && attachment.sizes.medium.url)
+					|| (attachment.sizes && attachment.sizes.thumbnail && attachment.sizes.thumbnail.url)
+					|| attachment.url;
 				preview.innerHTML = '';
 				const img = document.createElement('img');
 				img.src = imgUrl;
 				img.alt = '';
-				img.style.maxHeight = '60px';
-				img.style.borderRadius = '4px';
+				if (!picker.closest('.advit-payment-qr-upload')) {
+					img.style.maxHeight = '60px';
+					img.style.borderRadius = '4px';
+				}
 				preview.appendChild(img);
+				const clearButton = picker.querySelector('.advit-media-clear');
+				if (clearButton) {
+					clearButton.disabled = false;
+				}
 				if (uploadStatus) {
-					uploadStatus.textContent = 'Uploaded';
+					uploadStatus.textContent = 'QR image selected. Save settings to keep it.';
 					uploadStatus.classList.add('is-uploaded');
 				}
 				isDirty = true;
@@ -383,13 +391,55 @@
 			const urlInput = wrapper.querySelector('.advit-media-url');
 			const uploadStatus = wrapper.querySelector('[data-advit-media-status]');
 			if (urlInput) urlInput.value = '';
-			picker.querySelector('.advit-media-preview').innerHTML = '<span class="advit-media-placeholder">No image selected</span>';
+			picker.querySelector('.advit-media-preview').innerHTML = '<span class="advit-media-placeholder">No QR image selected</span>';
+			clearBtn.disabled = true;
 			if (uploadStatus) {
 				uploadStatus.textContent = 'Image removed. Save settings to apply.';
 				uploadStatus.classList.remove('is-uploaded');
 			}
 			isDirty = true;
 		}
+	});
+
+	document.addEventListener('input', function (e) {
+		const urlInput = e.target.closest('.advit-payment-qr-upload .advit-media-url');
+		if (!urlInput) {
+			return;
+		}
+		const wrapper = urlInput.closest('.advit-payment-qr-upload');
+		const picker = wrapper ? wrapper.querySelector('.advit-media-picker') : null;
+		const preview = picker ? picker.querySelector('.advit-media-preview') : null;
+		const idInput = picker ? picker.querySelector('.advit-media-id') : null;
+		const clearButton = picker ? picker.querySelector('.advit-media-clear') : null;
+		const uploadStatus = wrapper ? wrapper.querySelector('[data-advit-media-status]') : null;
+		const value = urlInput.value.trim();
+
+		if (idInput) idInput.value = '0';
+		if (preview) {
+			preview.innerHTML = '';
+			if (/^https?:\/\/\S+$/i.test(value)) {
+				const img = document.createElement('img');
+				img.src = value;
+				img.alt = 'Payment QR code preview';
+				preview.appendChild(img);
+				if (clearButton) clearButton.disabled = false;
+				if (uploadStatus) {
+					uploadStatus.textContent = 'QR URL entered. Save settings to keep it.';
+					uploadStatus.classList.add('is-uploaded');
+				}
+			} else {
+				const placeholder = document.createElement('span');
+				placeholder.className = 'advit-media-placeholder';
+				placeholder.textContent = 'No QR image selected';
+				preview.appendChild(placeholder);
+				if (clearButton) clearButton.disabled = '' === value;
+				if (uploadStatus) {
+					uploadStatus.textContent = 'No QR image uploaded';
+					uploadStatus.classList.remove('is-uploaded');
+				}
+			}
+		}
+		isDirty = true;
 	});
 
 	document.addEventListener('change', function (e) {

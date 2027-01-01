@@ -579,7 +579,7 @@ class Advit_Booking_Payments {
 
 	private static function render_qr_instructions(): void {
 		$settings = class_exists( 'Advit_Student_Payments' ) ? Advit_Student_Payments::get_settings_for_student() : array();
-		if ( ! empty( $settings['qr_image_url'] ) ) {
+		if ( ! empty( $settings['enabled'] ) && ! empty( $settings['show_booking_qr'] ) && ! empty( $settings['qr_image_url'] ) ) {
 			?>
 			<?php if ( ! empty( $settings['account_name'] ) ) : ?><p><strong><?php esc_html_e( 'Account:', 'advit-ems' ); ?></strong> <?php echo esc_html( (string) $settings['account_name'] ); ?></p><?php endif; ?>
 			<figure class="advit-student-payment-qr"><img src="<?php echo esc_url( (string) $settings['qr_image_url'] ); ?>" alt="<?php esc_attr_e( 'ADVIT payment QR code', 'advit-ems' ); ?>" loading="lazy"></figure>

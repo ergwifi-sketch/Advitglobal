@@ -508,6 +508,7 @@ class Advit_Install {
 			student_id bigint(20) unsigned NOT NULL,
 			amount decimal(12,2) NOT NULL,
 			transaction_reference varchar(120) NOT NULL,
+			proof_attachment_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			status varchar(20) NOT NULL DEFAULT 'pending',
 			payment_id bigint(20) unsigned DEFAULT NULL,
 			submitted_by bigint(20) unsigned NOT NULL,

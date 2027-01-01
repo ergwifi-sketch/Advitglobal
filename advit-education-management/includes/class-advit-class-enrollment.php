@@ -862,12 +862,18 @@ class Advit_Class_Enrollment {
 	}
 
 	private static function course_label( string $course ): string {
-		$labels = array(
-			'pte' => __( 'PTE Academic', 'advit-ems' ),
-			'ielts' => __( 'IELTS', 'advit-ems' ),
-			'duolingo' => __( 'Duolingo English Test', 'advit-ems' ),
-			'other' => __( 'Other coaching', 'advit-ems' ),
-		);
+		$labels = class_exists( 'Advit_Students' )
+			? Advit_Students::get_course_labels()
+			: array(
+				'ielts_academic' => __( 'IELTS Academic', 'advit-ems' ),
+				'ielts_general'  => __( 'IELTS General', 'advit-ems' ),
+				'pte_academic'   => __( 'PTE Academic', 'advit-ems' ),
+				'pte_core'       => __( 'PTE Core', 'advit-ems' ),
+				'pte'            => __( 'PTE Academic', 'advit-ems' ),
+				'ielts'          => __( 'IELTS', 'advit-ems' ),
+				'duolingo'       => __( 'Duolingo English Test', 'advit-ems' ),
+				'other'          => __( 'Other coaching', 'advit-ems' ),
+			);
 		return $labels[ $course ] ?? __( 'Course', 'advit-ems' );
 	}
 

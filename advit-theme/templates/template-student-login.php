@@ -24,6 +24,7 @@ $advit_reg_status = isset( $_GET['reg_status'] ) ? sanitize_key( wp_unslash( $_G
 $advit_reg_msg    = isset( $_GET['advit_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['advit_msg'] ) ) : '';
 $advit_reset_status = isset( $_GET['reset_status'] ) ? sanitize_key( wp_unslash( $_GET['reset_status'] ) ) : '';
 $advit_account_status = isset( $_GET['account_status'] ) ? sanitize_key( wp_unslash( $_GET['account_status'] ) ) : '';
+$advit_login_error = isset( $_GET['advit_login_error'] ) ? sanitize_key( wp_unslash( $_GET['advit_login_error'] ) ) : '';
 $advit_requested_redirect = isset( $_GET['redirect_to'] ) && is_string( $_GET['redirect_to'] ) ? wp_validate_redirect( wp_unslash( $_GET['redirect_to'] ), '' ) : '';
 $advit_login_redirect = '' !== $advit_requested_redirect ? $advit_requested_redirect : home_url( '/student-dashboard/' );
 $advit_register_url = add_query_arg( 'auth', 'register', get_permalink() );
@@ -92,6 +93,16 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 					</div>
 				<?php elseif ( 'suspended' === $advit_account_status || 'closed' === $advit_account_status ) : ?>
 					<div class="advit-alert advit-alert-error"><?php esc_html_e( 'This student account does not currently have portal access. Please contact ADVIT Global Education.', 'advit-theme' ); ?></div>
+				<?php elseif ( 'failed' === $advit_login_error ) : ?>
+					<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'The email, username, Student ID, or password was not accepted. Please try again.', 'advit-theme' ); ?></div>
+				<?php elseif ( 'closed' === $advit_login_error ) : ?>
+					<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'This student account is closed. Please ask an ADVIT administrator to reactivate it.', 'advit-theme' ); ?></div>
+				<?php elseif ( 'suspended' === $advit_login_error ) : ?>
+					<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'This student account is temporarily suspended. Please contact ADVIT Global Education.', 'advit-theme' ); ?></div>
+				<?php elseif ( 'pending' === $advit_login_error ) : ?>
+					<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Please verify your email or wait for ADVIT administrator approval before signing in.', 'advit-theme' ); ?></div>
+				<?php elseif ( 'role' === $advit_login_error ) : ?>
+					<div class="advit-alert advit-alert-error" role="alert"><?php esc_html_e( 'Please sign in through the portal matching your account role.', 'advit-theme' ); ?></div>
 				<?php elseif ( 'verification_error' === $advit_reg_status ) : ?>
 					<div class="advit-alert advit-alert-error"><?php esc_html_e( 'That activation link is invalid or expired. Please contact ADVIT to request a new link.', 'advit-theme' ); ?></div>
 				<?php elseif ( 'error' === $advit_reg_status ) : ?>
@@ -109,16 +120,37 @@ $advit_google_client_id = (string) ( advit_theme_get_brand_data()['google_client
 						</div>
 					</div>
 					<p><?php esc_html_e( 'Open your approved student account and learning dashboard.', 'advit-theme' ); ?></p>
-					<?php
-					wp_login_form(
-						array(
-							'redirect'       => $advit_login_redirect,
-							'label_username' => __( 'Email or Username', 'advit-theme' ),
-							'label_password' => __( 'Password', 'advit-theme' ),
-							'label_log_in'   => __( 'Sign In', 'advit-theme' ),
-						)
-					);
-					?>
+					<?php if ( class_exists( 'Advit_Portals' ) ) : ?>
+						<form name="loginform" id="loginform" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+							<?php wp_nonce_field( 'advit_portal_login', 'advit_portal_login_nonce' ); ?>
+							<input type="hidden" name="action" value="advit_portal_login" />
+							<input type="hidden" name="portal" value="student" />
+							<input type="hidden" name="redirect_to" value="<?php echo esc_url( $advit_login_redirect ); ?>" />
+							<p class="login-username">
+								<label for="user_login"><?php esc_html_e( 'Email, Username, or Student ID', 'advit-theme' ); ?></label>
+								<input type="text" name="log" id="user_login" autocomplete="username" class="input" value="" size="20" required />
+							</p>
+							<p class="login-password">
+								<label for="user_pass"><?php esc_html_e( 'Password', 'advit-theme' ); ?></label>
+								<input type="password" name="pwd" id="user_pass" autocomplete="current-password" spellcheck="false" class="input" value="" size="20" required />
+							</p>
+							<p class="login-remember"><label><input name="rememberme" type="checkbox" id="rememberme" value="1" /> <?php esc_html_e( 'Remember Me', 'advit-theme' ); ?></label></p>
+							<p class="login-submit">
+								<input type="submit" name="wp-submit" id="wp-submit" class="button button-primary" value="<?php esc_attr_e( 'Sign In', 'advit-theme' ); ?>" />
+							</p>
+						</form>
+					<?php else : ?>
+						<?php
+						wp_login_form(
+							array(
+								'redirect'       => $advit_login_redirect,
+								'label_username' => __( 'Email, Username, or Student ID', 'advit-theme' ),
+								'label_password' => __( 'Password', 'advit-theme' ),
+								'label_log_in'   => __( 'Sign In', 'advit-theme' ),
+							)
+						);
+						?>
+					<?php endif; ?>
 					<p style="margin-top:12px;margin-bottom:0;">
 						<a href="<?php echo esc_url( wp_lostpassword_url( get_permalink() ) ); ?>"><?php esc_html_e( 'Forgot password?', 'advit-theme' ); ?></a>
 					</p>

@@ -61,7 +61,7 @@ class Advit_Vouchers {
 			<h2><?php esc_html_e( 'Voucher store', 'advit-ems' ); ?></h2>
 			<p><?php esc_html_e( 'Order available practice or service vouchers. Payment references are manually checked by ADVIT staff; codes are issued only after verification.', 'advit-ems' ); ?></p>
 			<?php if ( 'submitted' === $status ) : ?><p class="advit-portal-notice" role="status"><?php esc_html_e( 'Your voucher order is awaiting payment verification.', 'advit-ems' ); ?></p><?php elseif ( 'error' === $status ) : ?><p class="advit-portal-error" role="alert"><?php esc_html_e( 'The voucher order could not be submitted. Check stock, amount, and transaction reference.', 'advit-ems' ); ?></p><?php endif; ?>
-			<?php if ( empty( $qr_settings['enabled'] ) || '' === $qr_settings['qr_image_url'] ) : ?>
+			<?php if ( empty( $qr_settings['enabled'] ) || empty( $qr_settings['show_voucher_qr'] ) || '' === $qr_settings['qr_image_url'] ) : ?>
 				<p><?php esc_html_e( 'Voucher ordering is temporarily unavailable because QR payment instructions are not configured.', 'advit-ems' ); ?></p>
 			<?php elseif ( empty( $vouchers ) ) : ?>
 				<p><?php esc_html_e( 'No vouchers are currently in stock.', 'advit-ems' ); ?></p>
@@ -227,7 +227,7 @@ class Advit_Vouchers {
 			wp_die( esc_html__( 'Only approved, verified students may order vouchers.', 'advit-ems' ), '', array( 'response' => 403 ) );
 		}
 		$qr_settings = Advit_Student_Payments::get_settings_for_student();
-		if ( empty( $qr_settings['enabled'] ) || '' === $qr_settings['qr_image_url'] ) {
+		if ( empty( $qr_settings['enabled'] ) || empty( $qr_settings['show_voucher_qr'] ) || '' === $qr_settings['qr_image_url'] ) {
 			wp_die( esc_html__( 'Voucher payments are not currently enabled.', 'advit-ems' ), '', array( 'response' => 409 ) );
 		}
 		$voucher_id = absint( $_POST['voucher_id'] ?? 0 );

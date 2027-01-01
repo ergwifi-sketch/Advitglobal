@@ -11,60 +11,106 @@
 			}
 			window.print();
 		});
+	});
 
-		document.querySelectorAll('.advit-student-material-library').forEach(function (library) {
-			const modal = document.createElement('div');
-			modal.className = 'advit-material-viewer';
+	// Protected in-portal study material viewer (PDF, image, video, audio, linked/blog resources).
+	document.querySelectorAll('.advit-student-material-library').forEach(function (library) {
+		const modal = document.createElement('div');
+		modal.className = 'advit-material-viewer';
+		modal.hidden = true;
+		modal.innerHTML = '<div class="advit-material-viewer__backdrop"></div><section class="advit-material-viewer__panel" role="dialog" aria-modal="true" aria-labelledby="advit-material-viewer-title"><header><div><span>ADVIT STUDY MATERIAL</span><h2 id="advit-material-viewer-title"></h2></div><button type="button" class="advit-material-viewer__close" aria-label="Close material">&times;</button></header><div class="advit-material-viewer__body"></div><footer class="advit-material-viewer__footer"></footer></section>';
+		document.body.appendChild(modal);
+		const close = function () {
 			modal.hidden = true;
-			modal.innerHTML = '<div class="advit-material-viewer__backdrop"></div><section class="advit-material-viewer__panel" role="dialog" aria-modal="true" aria-labelledby="advit-material-viewer-title"><header><div><span>ADVIT STUDY MATERIAL</span><h2 id="advit-material-viewer-title"></h2></div><button type="button" class="advit-material-viewer__close" aria-label="Close material">&times;</button></header><div class="advit-material-viewer__body"></div><footer>Portal preview only · Download, copy, print and external saving are disabled.</footer></section>';
-			document.body.appendChild(modal);
-			const close = function () {
-				modal.hidden = true;
-				modal.querySelector('.advit-material-viewer__body').replaceChildren();
-				document.body.classList.remove('advit-material-viewer-open');
-			};
-			modal.querySelector('.advit-material-viewer__close').addEventListener('click', close);
-			modal.querySelector('.advit-material-viewer__backdrop').addEventListener('click', close);
-			modal.addEventListener('contextmenu', function (event) { event.preventDefault(); });
-			modal.addEventListener('dragstart', function (event) { event.preventDefault(); });
-			library.querySelectorAll('[data-material-preview]').forEach(function (button) {
-				button.addEventListener('click', function () {
-					const body = modal.querySelector('.advit-material-viewer__body');
-					const type = button.dataset.materialType;
-					const url = button.dataset.materialPreview;
-					body.replaceChildren();
-					modal.querySelector('#advit-material-viewer-title').textContent = button.dataset.materialTitle || 'Study material';
-					if (type === 'image') {
-						const image = document.createElement('img');
-						image.src = url;
-						image.alt = button.dataset.materialTitle || '';
-						body.appendChild(image);
-					} else if (type === 'video') {
-						const video = document.createElement('video');
-						video.controls = true;
-						video.controlsList = 'nodownload noremoteplayback';
-						video.disablePictureInPicture = true;
-						video.preload = 'metadata';
-						if (button.dataset.materialPoster) video.poster = button.dataset.materialPoster;
-						const source = document.createElement('source');
-						source.src = url;
-						video.appendChild(source);
-						body.appendChild(video);
-					} else {
-						const frame = document.createElement('iframe');
-						frame.src = url + (url.includes('?') ? '&' : '?') + 'toolbar=0&navpanes=0&scrollbar=1';
-						frame.title = button.dataset.materialTitle || 'Study material';
-						body.appendChild(frame);
+			modal.classList.remove('is-shielded');
+			modal.querySelector('.advit-material-viewer__body').replaceChildren();
+			document.body.classList.remove('advit-material-viewer-open');
+		};
+		let isApproved = false;
+		modal.querySelector('.advit-material-viewer__close').addEventListener('click', close);
+		modal.querySelector('.advit-material-viewer__backdrop').addEventListener('click', close);
+		modal.addEventListener('contextmenu', function (event) { if (!isApproved) event.preventDefault(); });
+		modal.addEventListener('dragstart', function (event) { if (!isApproved) event.preventDefault(); });
+		modal.addEventListener('copy', function (event) { if (!isApproved) event.preventDefault(); });
+		modal.addEventListener('selectstart', function (event) { if (!isApproved) event.preventDefault(); });
+		library.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+		library.addEventListener('copy', function (event) { event.preventDefault(); });
+		library.addEventListener('dragstart', function (event) { event.preventDefault(); });
+		library.querySelectorAll('[data-material-preview]').forEach(function (button) {
+			button.addEventListener('click', function () {
+				const body = modal.querySelector('.advit-material-viewer__body');
+				const footer = modal.querySelector('.advit-material-viewer__footer');
+				const type = button.dataset.materialType;
+				const url = button.dataset.materialPreview;
+				isApproved = button.dataset.materialApproved === '1';
+				modal.classList.toggle('is-protected', !isApproved);
+				modal.classList.remove('is-shielded');
+				body.replaceChildren();
+				modal.querySelector('#advit-material-viewer-title').textContent = button.dataset.materialTitle || 'Study material';
+				if (footer) {
+					footer.textContent = isApproved
+						? 'Download approved by ADVIT administrator.'
+						: 'Protected portal preview · Copy, download, save, right-click, and print are disabled until approved by ADVIT admin.';
+				}
+				if (type === 'image') {
+					const image = document.createElement('img');
+					image.src = url;
+					image.alt = button.dataset.materialTitle || '';
+					image.draggable = false;
+					body.appendChild(image);
+				} else if (type === 'video') {
+					const video = document.createElement('video');
+					video.controls = true;
+					video.controlsList = isApproved ? '' : 'nodownload noremoteplayback';
+					video.disablePictureInPicture = !isApproved;
+					video.preload = 'metadata';
+					if (button.dataset.materialPoster) video.poster = button.dataset.materialPoster;
+					const source = document.createElement('source');
+					source.src = url;
+					video.appendChild(source);
+					body.appendChild(video);
+				} else if (type === 'audio') {
+					const audio = document.createElement('audio');
+					audio.controls = true;
+					audio.controlsList = isApproved ? '' : 'nodownload';
+					audio.src = url;
+					body.appendChild(audio);
+				} else {
+					const frame = document.createElement('iframe');
+					const params = type === 'pdf'
+						? (url.includes('?') ? '&' : '?') + 'toolbar=0&navpanes=0&scrollbar=1'
+						: '';
+					frame.src = url + params;
+					frame.title = button.dataset.materialTitle || 'Study material';
+					if (type === 'link') {
+						frame.setAttribute('referrerpolicy', 'no-referrer');
 					}
-					modal.hidden = false;
-					document.body.classList.add('advit-material-viewer-open');
-					modal.querySelector('.advit-material-viewer__close').focus();
-				});
+					body.appendChild(frame);
+				}
+				modal.hidden = false;
+				document.body.classList.add('advit-material-viewer-open');
+				modal.querySelector('.advit-material-viewer__close').focus();
 			});
-			document.addEventListener('keydown', function (event) {
-				if (!modal.hidden && event.key === 'Escape') close();
-				if (!modal.hidden && ((event.ctrlKey || event.metaKey) && ['c', 'a', 'p', 's', 'u'].includes(event.key.toLowerCase()))) event.preventDefault();
-			});
+		});
+		document.addEventListener('keydown', function (event) {
+			if (modal.hidden) return;
+			if (event.key === 'Escape') {
+				close();
+				return;
+			}
+			if (!isApproved && event.key === 'PrintScreen') {
+				event.preventDefault();
+				modal.classList.add('is-shielded');
+				window.setTimeout(function () { modal.classList.remove('is-shielded'); }, 1800);
+			}
+			if (!isApproved && ((event.ctrlKey || event.metaKey) && ['c', 'a', 'p', 's', 'u', 'x'].includes(event.key.toLowerCase()))) {
+				event.preventDefault();
+			}
+		});
+		document.addEventListener('visibilitychange', function () {
+			if (!modal.hidden && !isApproved) {
+				modal.classList.toggle('is-shielded', document.hidden);
+			}
 		});
 	});
 
@@ -424,18 +470,23 @@
 
 	document.querySelectorAll('.advit-portal-dashboard .advit-dashboard-main').forEach(function (dashboard) {
 		if (dashboard.closest('.advit-dashboard-section-disclosures')) {
-			const cards = dashboard.querySelectorAll('.advit-portal-card');
+			const cards = dashboard.querySelectorAll('.advit-portal-card, .advit-abroad-section');
 			let disclosureIndex = 0;
 
 			cards.forEach(function (card) {
-				const header = Array.from(card.children).find(function (child) {
-					return child.matches('.advit-management-heading, .advit-teacher-dashboard-panel-heading, h2');
-				});
 				if (
-					!header
-					|| card.classList.contains('advit-dashboard-profile-card')
+					card.classList.contains('advit-dashboard-profile-card')
 					|| card.classList.contains('advit-dashboard-section-ready')
+					|| card.classList.contains('advit-payment-lock-card')
 				) return;
+				const header = Array.from(card.children).find(function (child) {
+					return child.matches('.advit-management-heading, .advit-teacher-dashboard-panel-heading, .advit-abroad-section-heading, h2');
+				});
+				if (!header) return;
+
+				const eyebrow = (header.matches('h2') && header.previousElementSibling && header.previousElementSibling.matches('.advit-portal-eyebrow, .advit-management-eyebrow'))
+					? header.previousElementSibling
+					: null;
 
 				disclosureIndex += 1;
 				const body = document.createElement('div');
@@ -452,7 +503,7 @@
 				header.appendChild(toggle);
 
 				Array.from(card.childNodes).forEach(function (child) {
-					if (child !== header) body.appendChild(child);
+					if (child !== header && child !== eyebrow) body.appendChild(child);
 				});
 				card.appendChild(body);
 				card.classList.add('advit-dashboard-section-ready');

@@ -2204,9 +2204,18 @@
 
 .advit-dashboard-section-disclosures .advit-dashboard-main .advit-dashboard-section-ready > .advit-management-heading,
 .advit-dashboard-section-disclosures .advit-dashboard-main .advit-dashboard-section-ready > .advit-dashboard-section-heading,
+.advit-dashboard-section-disclosures .advit-dashboard-main .advit-dashboard-section-ready > .advit-abroad-section-heading,
 .advit-dashboard-section-disclosures .advit-dashboard-main .advit-dashboard-section-ready > h2 {
 	position: relative;
 	padding-right: 52px;
+}
+
+.advit-dashboard-section-disclosures .advit-dashboard-main .advit-abroad-section.advit-dashboard-section-ready > .advit-dashboard-section-body {
+	margin-top: 12px;
+}
+
+.advit-dashboard-section-disclosures .advit-dashboard-main .advit-abroad-section.advit-dashboard-section-ready > .advit-abroad-section-heading {
+	margin-bottom: 0;
 }
 
 .advit-student-material-library {
@@ -2406,6 +2415,107 @@
 
 .advit-dashboard-section-body[hidden] {
 	display: none;
+}
+
+/* Compact, clean dashboard typography & material protection polish */
+.advit-portal-dashboard .advit-dashboard-main {
+	gap: 14px;
+}
+
+.advit-portal-dashboard .advit-portal-card,
+.advit-portal-dashboard .advit-abroad-section {
+	padding: 16px 18px;
+}
+
+.advit-portal-dashboard .advit-portal-eyebrow,
+.advit-portal-dashboard .advit-management-eyebrow,
+.advit-portal-dashboard .advit-abroad-kicker {
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	margin-bottom: 3px;
+}
+
+.advit-portal-dashboard .advit-portal-card h2,
+.advit-portal-dashboard .advit-abroad-section-heading h3 {
+	font-size: 1.06rem;
+	font-weight: 750;
+	line-height: 1.25;
+	margin: 0;
+}
+
+.advit-portal-dashboard .advit-portal-card p,
+.advit-portal-dashboard .advit-abroad-section p {
+	font-size: 0.86rem;
+	line-height: 1.45;
+	margin: 6px 0 0;
+}
+
+.advit-portal-dashboard .advit-portal-table th,
+.advit-portal-dashboard .advit-portal-table td {
+	padding: 8px 10px;
+	font-size: 0.83rem;
+}
+
+.advit-portal-dashboard .advit-dashboard-nav a,
+.advit-portal-dashboard .advit-dashboard-nav button {
+	padding: 8px 12px;
+	font-size: 0.85rem;
+}
+
+.advit-material-card-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+}
+
+.advit-material-access-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+}
+
+.advit-material-access-badge.is-view-only {
+	background: #fef3c7;
+	color: #92400e;
+}
+
+.advit-material-access-badge.is-approved {
+	background: #dcfce7;
+	color: #166534;
+}
+
+.advit-material-received {
+	font-size: 0.76rem !important;
+	color: #64748b;
+}
+
+.advit-material-card-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.advit-material-viewer.is-protected {
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.advit-material-viewer.is-shielded .advit-material-viewer__body {
+	filter: blur(22px);
+}
+
+@media print {
+	body.advit-material-viewer-open .advit-material-viewer.is-protected {
+		display: none !important;
+	}
 }
 
 .advit-dashboard-nav-count {
@@ -5002,6 +5112,156 @@
 .advit-portal-dashboard .advit-portal-table-wrap {
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
+}
+
+.advit-portal-dashboard .advit-overview-summary {
+	display: grid;
+	gap: 14px;
+	margin: 0 0 18px;
+}
+
+.advit-portal-dashboard .advit-overview-exam {
+	padding: 18px 22px;
+	border: 1px solid rgba(185, 140, 62, .42);
+	border-radius: 18px;
+	background: linear-gradient(145deg, #fffdf7, #f5ead4);
+	box-shadow: inset 0 1px 0 #fff, 0 7px 18px rgba(74, 52, 33, .09);
+}
+
+.advit-portal-dashboard .advit-overview-exam h2 {
+	margin: 3px 0 5px;
+	color: #493024;
+	font-size: clamp(1.25rem, 2vw, 1.65rem);
+}
+
+.advit-portal-dashboard .advit-overview-exam p {
+	margin: 0;
+	color: #806c57;
+	font-size: .82rem;
+}
+
+.advit-portal-dashboard .advit-overview-card-row {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.advit-portal-dashboard .advit-overview-info-card {
+	display: flex;
+	min-width: 0;
+	min-height: 154px;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 16px 12px;
+	border: 1px solid rgba(185, 140, 62, .38);
+	border-radius: 18px;
+	background: linear-gradient(145deg, #fffefa, #f8f1e3);
+	box-shadow: inset 0 1px 0 #fff, 0 7px 18px rgba(74, 52, 33, .08);
+	text-align: center;
+}
+
+.advit-portal-dashboard .advit-overview-icon {
+	display: inline-flex;
+	width: 44px;
+	height: 44px;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 10px;
+	border-radius: 50%;
+	background: linear-gradient(145deg, #efaa45, #d78b27);
+	box-shadow: 0 4px 9px rgba(137, 82, 20, .22);
+	color: #fff;
+}
+
+.advit-portal-dashboard .advit-overview-icon svg {
+	width: 21px;
+	height: 21px;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.8;
+}
+
+.advit-portal-dashboard .advit-overview-label {
+	margin-bottom: 5px;
+	color: #806c57;
+	font-size: .72rem;
+	font-weight: 700;
+}
+
+.advit-portal-dashboard .advit-overview-info-card > strong {
+	max-width: 100%;
+	color: #493024;
+	font-size: clamp(.78rem, 1vw, .95rem);
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+
+.advit-portal-dashboard .advit-overview-countdown {
+	padding-inline: 8px;
+}
+
+.advit-portal-dashboard .advit-overview-countdown .advit-exam-countdown-timer {
+	display: flex;
+	width: 100%;
+	align-items: flex-start;
+	justify-content: center;
+	gap: clamp(3px, .45vw, 7px);
+}
+
+.advit-portal-dashboard .advit-overview-countdown .advit-exam-countdown-timer span {
+	display: flex;
+	min-width: 0;
+	flex: 1 1 0;
+	flex-direction: column;
+	align-items: center;
+}
+
+.advit-portal-dashboard .advit-overview-countdown .advit-exam-countdown-timer strong {
+	color: #493024;
+	font-size: clamp(.72rem, 1vw, .92rem);
+}
+
+.advit-portal-dashboard .advit-overview-countdown .advit-exam-countdown-timer small {
+	color: #806c57;
+	font-size: clamp(.48rem, .58vw, .58rem);
+	line-height: 1.2;
+}
+
+.advit-portal-dashboard .advit-overview-countdown-empty {
+	font-size: .75rem !important;
+}
+
+@media (max-width: 980px) {
+	.advit-portal-dashboard .advit-overview-card-row {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 620px) {
+	.advit-portal-dashboard .advit-overview-card-row {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.advit-portal-dashboard .advit-overview-countdown {
+	grid-column: 1 / -1;
+	}
+
+	.advit-portal-dashboard .advit-overview-info-card {
+		min-height: 145px;
+	}
+}
+
+@media (max-width: 390px) {
+	.advit-portal-dashboard .advit-overview-card-row {
+		grid-template-columns: 1fr;
+	}
+
+	.advit-portal-dashboard .advit-overview-countdown {
+		grid-column: auto;
+	}
 }
 
 .advit-portal-dashboard .advit-finance-section-heading {

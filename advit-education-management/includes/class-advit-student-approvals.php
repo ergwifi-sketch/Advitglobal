@@ -16,6 +16,8 @@ class Advit_Student_Approvals {
 		add_action( 'admin_post_advit_review_student', array( __CLASS__, 'handle_review' ) );
 		add_action( 'admin_post_advit_manage_student_account', array( __CLASS__, 'handle_account_management' ) );
 		add_action( 'admin_post_advit_update_student_course_end', array( __CLASS__, 'handle_update_course_end' ) );
+		add_action( 'admin_post_advit_quick_record_student_payment', array( __CLASS__, 'handle_quick_record_payment' ) );
+		add_action( 'admin_post_advit_update_student_billing', array( __CLASS__, 'handle_update_student_billing' ) );
 		add_filter( 'wp_authenticate_user', array( __CLASS__, 'block_unapproved_login' ) );
 		add_action( 'init', array( __CLASS__, 'enforce_account_status' ), 1 );
 		add_action( 'init', array( __CLASS__, 'block_expired_course_actions' ), 2 );
@@ -56,27 +58,68 @@ class Advit_Student_Approvals {
 			)
 		);
 		$student_records = array();
+		$pending_qr_map = array();
+		$total_pending_qr = 0;
 		if ( ! empty( $users ) ) {
 			global $wpdb;
 			$user_ids = array_map( 'absint', wp_list_pluck( $users, 'ID' ) );
 			$placeholders = implode( ', ', array_fill( 0, count( $user_ids ), '%d' ) );
 			$records = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT user_id, course_end_date, email FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND user_id IN ({$placeholders})",
+					"SELECT id, user_id, course_end_date, email, total_fee, total_paid, billing_mode FROM {$wpdb->prefix}advit_students WHERE archived = 0 AND user_id IN ({$placeholders})",
 					$user_ids
 				)
 			);
+			$student_ids = array();
 			foreach ( is_array( $records ) ? $records : array() as $record ) {
 				$student_records[ (int) $record->user_id ] = $record;
+				$student_ids[] = (int) $record->id;
+			}
+			if ( ! empty( $student_ids ) ) {
+				$sid_placeholders = implode( ', ', array_fill( 0, count( $student_ids ), '%d' ) );
+				$pending_rows = $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT student_id, COUNT(*) AS pending_count, SUM(amount) AS pending_amount FROM {$wpdb->prefix}advit_payment_submissions WHERE status = 'pending' AND student_id IN ({$sid_placeholders}) GROUP BY student_id",
+						$student_ids
+					)
+				);
+				foreach ( is_array( $pending_rows ) ? $pending_rows : array() as $prow ) {
+					$pending_qr_map[ (int) $prow->student_id ] = array(
+						'count'  => (int) $prow->pending_count,
+						'amount' => (float) $prow->pending_amount,
+					);
+					$total_pending_qr += (int) $prow->pending_count;
+				}
 			}
 		}
+		$can_record_payment = current_user_can( 'manage_options' ) || ( function_exists( 'advit_user_can' ) && advit_user_can( 'payments', 'add' ) );
+		$can_edit_billing = current_user_can( 'manage_options' ) || current_user_can( 'advit_manage_staff' );
+		$payment_methods = class_exists( 'Advit_Payments' ) ? Advit_Payments::METHODS : array( 'cash' => 'Cash', 'bank_transfer' => 'Bank Transfer', 'qr_payment' => 'QR Payment', 'esewa' => 'eSewa', 'khalti' => 'Khalti' );
 		$notice = isset( $_GET['account_updated'] ) && is_string( $_GET['account_updated'] ) ? sanitize_key( wp_unslash( $_GET['account_updated'] ) ) : '';
+		$email_kept = ! empty( $_GET['email_kept'] );
+		$paid_amount_notice = isset( $_GET['paid_amount'] ) && is_scalar( $_GET['paid_amount'] ) ? (float) wp_unslash( $_GET['paid_amount'] ) : 0.0;
 		?>
 		<div class="wrap advit-ems-wrap">
 			<h1><?php esc_html_e( 'Student Accounts', 'advit-ems' ); ?></h1>
-			<p><?php esc_html_e( 'Suspend an account temporarily or close portal access while preserving its student and payment records. Set or extend a course end date here; course access is blocked after that date. Payment access is Full only after the complete course fee is verified. Reopening is available for suspended accounts.', 'advit-ems' ); ?></p>
-			<?php if ( 'suspended' === $notice || 'closed' === $notice || 'active' === $notice ) : ?>
+			<p><?php esc_html_e( 'Suspend an account temporarily, close portal access, reactivate suspended or closed accounts, or permanently delete a student login while archiving and preserving its student and payment records. Record manual cash, bank, eSewa, Khalti, or QR payments directly in Payment access to approve payments and unlock Full portal access immediately.', 'advit-ems' ); ?></p>
+			<?php if ( $total_pending_qr > 0 ) : ?>
+				<div class="notice notice-warning inline">
+					<p>
+						<?php echo esc_html( sprintf( _n( '%d website QR payment reference is waiting for verification.', '%d website QR payment references are waiting for verification.', $total_pending_qr, 'advit-ems' ), $total_pending_qr ) ); ?>
+						<a class="button button-small" style="margin-left:8px;" href="<?php echo esc_url( admin_url( 'admin.php?page=advit-student-payments' ) ); ?>"><?php esc_html_e( 'Review & Approve QR Payments', 'advit-ems' ); ?></a>
+					</p>
+				</div>
+			<?php endif; ?>
+			<?php if ( 'active' === $notice ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Student account reactivated.', 'advit-ems' ); ?><?php if ( $email_kept ) : ?> <?php esc_html_e( 'The original email address is already used by another account, so the archived email was kept.', 'advit-ems' ); ?><?php endif; ?></p></div>
+			<?php elseif ( 'suspended' === $notice || 'closed' === $notice ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Student account status updated.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'deleted' === $notice ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Student login account deleted. Associated student and payment records (if any) were archived and preserved.', 'advit-ems' ); ?></p></div>
+			<?php elseif ( 'payment_recorded' === $notice ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php echo esc_html( sprintf( __( 'Verified payment of NPR %s recorded. Student balance and portal access updated immediately.', 'advit-ems' ), number_format( max( 0.0, $paid_amount_notice ), 2 ) ) ); ?></p></div>
+			<?php elseif ( 'billing_saved' === $notice ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Student billing mode and course fee updated.', 'advit-ems' ); ?></p></div>
 			<?php elseif ( 'course_date_saved' === $notice ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Student course end date saved. Access will be available through that date.', 'advit-ems' ); ?></p></div>
 			<?php endif; ?>
@@ -103,19 +146,25 @@ class Advit_Student_Approvals {
 									)
 								);
 							}
+							$billing_mode = $student_record && isset( $student_record->billing_mode ) ? (string) $student_record->billing_mode : 'free';
 							$course_fee = $student_record ? (float) $student_record->total_fee : 0.0;
-							$payment_access = 'No fee set';
-							$payment_access_status = 'pending';
-							if ( $course_fee > 0 ) {
+							$due_amount = max( 0.0, $course_fee - $effective_paid );
+							$pending_qr = $student_record ? ( $pending_qr_map[ (int) $student_record->id ] ?? null ) : null;
+							$payment_access = __( 'No fee set', 'advit-ems' );
+							$payment_access_badge = 'pending';
+							if ( 'free' === $billing_mode ) {
+								$payment_access = __( 'Full access (Free)', 'advit-ems' );
+								$payment_access_badge = 'approved';
+							} elseif ( $course_fee > 0 ) {
 								if ( $effective_paid >= $course_fee ) {
-									$payment_access = 'Full access';
-									$payment_access_status = 'approved';
+									$payment_access = __( 'Full access', 'advit-ems' );
+									$payment_access_badge = 'approved';
 								} elseif ( $effective_paid > 0 ) {
-									$payment_access = 'Partial access';
-									$payment_access_status = 'pending';
+									$payment_access = __( 'Partial access', 'advit-ems' );
+									$payment_access_badge = 'pending';
 								} else {
-									$payment_access = 'Payment due';
-									$payment_access_status = 'rejected';
+									$payment_access = __( 'Payment due', 'advit-ems' );
+									$payment_access_badge = 'rejected';
 								}
 							}
 							$student_email = $student_record && is_email( (string) $student_record->email )
@@ -130,7 +179,75 @@ class Advit_Student_Approvals {
 								<td><?php echo esc_html( (string) get_user_meta( $user->ID, 'advit_student_code', true ) ); ?></td>
 								<td><?php echo Advit_Admin::status_badge( $account_status ); ?></td>
 								<td><?php echo Advit_Admin::status_badge( '' !== $portal_status ? $portal_status : 'legacy_account' ); ?></td>
-								<td><span class="advit-management-badge is-<?php echo esc_attr( $payment_access_status ); ?>"><?php echo esc_html( __( $payment_access, 'advit-ems' ) ); ?></span></td>
+								<td>
+									<?php
+									$badge_tone = 'approved' === $payment_access_badge ? 'success' : ( 'rejected' === $payment_access_badge ? 'danger' : 'pending' );
+									$badge_icon = 'success' === $badge_tone ? '✓' : ( 'danger' === $badge_tone ? '!' : '…' );
+									?>
+									<span class="advit-status-badge is-<?php echo esc_attr( $badge_tone ); ?>"><span aria-hidden="true"><?php echo esc_html( $badge_icon ); ?></span> <?php echo esc_html( $payment_access ); ?></span>
+									<?php if ( $student_record ) : ?>
+										<div style="margin-top:4px;font-size:12px;line-height:1.4;color:#475569;">
+											<?php if ( 'paid' === $billing_mode || $course_fee > 0 || $effective_paid > 0 ) : ?>
+												<?php echo esc_html( sprintf( __( 'Fee: NPR %s', 'advit-ems' ), number_format( $course_fee, 0 ) ) ); ?><br>
+												<?php echo esc_html( sprintf( __( 'Paid: NPR %s', 'advit-ems' ), number_format( $effective_paid, 0 ) ) ); ?><br>
+												<?php if ( $due_amount > 0 ) : ?>
+													<strong style="color:#b42318;"><?php echo esc_html( sprintf( __( 'Due: NPR %s', 'advit-ems' ), number_format( $due_amount, 0 ) ) ); ?></strong>
+												<?php endif; ?>
+											<?php endif; ?>
+										</div>
+										<?php if ( $pending_qr ) : ?>
+											<div style="margin-top:5px;">
+												<a class="button button-small" href="<?php echo esc_url( admin_url( 'admin.php?page=advit-student-payments' ) ); ?>"><?php echo esc_html( sprintf( __( 'Pending QR: NPR %s → Approve', 'advit-ems' ), number_format( (float) $pending_qr['amount'], 0 ) ) ); ?></a>
+											</div>
+										<?php endif; ?>
+										<?php if ( $can_record_payment && 'paid' === $billing_mode && $due_amount > 0 ) : ?>
+											<details style="margin-top:6px;">
+												<summary class="button button-primary button-small" style="cursor:pointer;"><?php esc_html_e( '+ Record payment', 'advit-ems' ); ?></summary>
+												<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:6px;padding:8px;border:1px solid #dcdcde;border-radius:4px;background:#fff;display:flex;flex-direction:column;gap:6px;min-width:170px;">
+													<?php wp_nonce_field( 'advit_quick_record_student_payment_' . (int) $user->ID ); ?>
+													<input type="hidden" name="action" value="advit_quick_record_student_payment">
+													<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
+													<input type="hidden" name="student_id" value="<?php echo esc_attr( (string) $student_record->id ); ?>">
+													<label style="font-size:11px;font-weight:600;"><?php esc_html_e( 'Amount (NPR)', 'advit-ems' ); ?>
+														<input type="number" name="amount" min="0.01" max="<?php echo esc_attr( (string) $due_amount ); ?>" step="0.01" value="<?php echo esc_attr( number_format( $due_amount, 2, '.', '' ) ); ?>" style="width:100%;" required>
+													</label>
+													<label style="font-size:11px;font-weight:600;"><?php esc_html_e( 'Method', 'advit-ems' ); ?>
+														<select name="payment_method" style="width:100%;">
+															<?php foreach ( $payment_methods as $method_key => $method_label ) : ?>
+																<option value="<?php echo esc_attr( $method_key ); ?>" <?php selected( $method_key, 'cash' ); ?>><?php echo esc_html( $method_label ); ?></option>
+															<?php endforeach; ?>
+														</select>
+													</label>
+													<label style="font-size:11px;font-weight:600;"><?php esc_html_e( 'Note (optional)', 'advit-ems' ); ?>
+														<input type="text" name="note" maxlength="200" placeholder="<?php esc_attr_e( 'e.g. Hand cash received', 'advit-ems' ); ?>" style="width:100%;">
+													</label>
+													<button type="submit" class="button button-primary button-small"><?php esc_html_e( 'Save & approve payment', 'advit-ems' ); ?></button>
+												</form>
+											</details>
+										<?php endif; ?>
+										<?php if ( $can_edit_billing ) : ?>
+											<details style="margin-top:5px;">
+												<summary style="cursor:pointer;font-size:11px;color:#2271b1;"><?php esc_html_e( 'Edit fee / mode', 'advit-ems' ); ?></summary>
+												<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:6px;padding:8px;border:1px solid #dcdcde;border-radius:4px;background:#fff;display:flex;flex-direction:column;gap:6px;min-width:170px;">
+													<?php wp_nonce_field( 'advit_update_student_billing_' . (int) $user->ID ); ?>
+													<input type="hidden" name="action" value="advit_update_student_billing">
+													<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
+													<input type="hidden" name="student_id" value="<?php echo esc_attr( (string) $student_record->id ); ?>">
+													<label style="font-size:11px;font-weight:600;"><?php esc_html_e( 'Mode', 'advit-ems' ); ?>
+														<select name="billing_mode" style="width:100%;">
+															<option value="paid" <?php selected( $billing_mode, 'paid' ); ?>><?php esc_html_e( 'Paid (fee required)', 'advit-ems' ); ?></option>
+															<option value="free" <?php selected( $billing_mode, 'free' ); ?>><?php esc_html_e( 'Free (full access)', 'advit-ems' ); ?></option>
+														</select>
+													</label>
+													<label style="font-size:11px;font-weight:600;"><?php esc_html_e( 'Course fee (NPR)', 'advit-ems' ); ?>
+														<input type="number" name="total_fee" min="0" step="0.01" value="<?php echo esc_attr( number_format( $course_fee, 2, '.', '' ) ); ?>" style="width:100%;">
+													</label>
+													<button type="submit" class="button button-small"><?php esc_html_e( 'Save fee / mode', 'advit-ems' ); ?></button>
+												</form>
+											</details>
+										<?php endif; ?>
+									<?php endif; ?>
+								</td>
 								<td>
 									<?php if ( $student_record && 'approved' === $portal_status ) : ?>
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -148,7 +265,13 @@ class Advit_Student_Approvals {
 								</td>
 								<td>
 									<?php if ( 'closed' === $account_status ) : ?>
-										<span class="description"><?php esc_html_e( 'Portal access is closed.', 'advit-ems' ); ?></span>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin:0 6px 6px 0">
+											<?php wp_nonce_field( 'advit_manage_student_account_' . $user->ID ); ?>
+											<input type="hidden" name="action" value="advit_manage_student_account">
+											<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
+											<input type="hidden" name="account_action" value="reactivate">
+											<button type="submit" class="button button-primary"><?php esc_html_e( 'Reactivate', 'advit-ems' ); ?></button>
+										</form>
 									<?php else : ?>
 										<?php if ( 'approved' === $portal_status ) : ?>
 											<?php foreach ( array( 'suspend' => __( 'Suspend', 'advit-ems' ), 'reactivate' => __( 'Reactivate', 'advit-ems' ) ) as $action => $label ) : ?>
@@ -164,12 +287,21 @@ class Advit_Student_Approvals {
 												</form>
 											<?php endforeach; ?>
 										<?php endif; ?>
-										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin:0 6px 6px 0" onsubmit="return confirm('<?php echo esc_js( __( 'Close this student account and remove portal access?', 'advit-ems' ) ); ?>');">
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin:0 6px 6px 0" onsubmit="return confirm('<?php echo esc_js( __( 'Close this student account and remove portal access? You can reactivate it later.', 'advit-ems' ) ); ?>');">
 											<?php wp_nonce_field( 'advit_manage_student_account_' . $user->ID ); ?>
 											<input type="hidden" name="action" value="advit_manage_student_account">
 											<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
 											<input type="hidden" name="account_action" value="close">
-											<button type="submit" class="button button-link-delete"><?php esc_html_e( 'Close account', 'advit-ems' ); ?></button>
+											<button type="submit" class="button"><?php esc_html_e( 'Close account', 'advit-ems' ); ?></button>
+										</form>
+									<?php endif; ?>
+									<?php if ( self::can_delete_student_account( $user ) ) : ?>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin:0 6px 6px 0" onsubmit="return confirm('<?php echo esc_js( __( 'Permanently delete this student login account? Historical student and payment records will be archived and preserved.', 'advit-ems' ) ); ?>');">
+											<?php wp_nonce_field( 'advit_manage_student_account_' . $user->ID ); ?>
+											<input type="hidden" name="action" value="advit_manage_student_account">
+											<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
+											<input type="hidden" name="account_action" value="delete">
+											<button type="submit" class="button button-link-delete"><?php esc_html_e( 'Delete account', 'advit-ems' ); ?></button>
 										</form>
 									<?php endif; ?>
 								</td>
@@ -227,6 +359,156 @@ class Advit_Student_Approvals {
 		exit;
 	}
 
+	/**
+	 * Record a verified manual payment directly from Student Accounts to update balance and unlock portal access.
+	 *
+	 * @return void
+	 */
+	public static function handle_quick_record_payment(): void {
+		if ( ! current_user_can( 'manage_options' ) && ( ! function_exists( 'advit_user_can' ) || ! advit_user_can( 'payments', 'add' ) ) ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$user_id = absint( $_POST['user_id'] ?? 0 );
+		$student_id = absint( $_POST['student_id'] ?? 0 );
+		check_admin_referer( 'advit_quick_record_student_payment_' . $user_id );
+
+		$raw_amount = $_POST['amount'] ?? '';
+		$amount = is_scalar( $raw_amount ) && is_numeric( $raw_amount ) ? round( (float) $raw_amount, 2 ) : 0.0;
+		$method = isset( $_POST['payment_method'] ) && is_string( $_POST['payment_method'] ) ? sanitize_key( wp_unslash( $_POST['payment_method'] ) ) : 'cash';
+		$note = isset( $_POST['note'] ) && is_string( $_POST['note'] ) ? sanitize_text_field( wp_unslash( $_POST['note'] ) ) : '';
+		if ( '' === $note ) {
+			$note = __( 'Recorded & approved from Student Accounts', 'advit-ems' );
+		}
+		if ( $student_id <= 0 || ! is_finite( $amount ) || $amount <= 0 ) {
+			wp_die( esc_html__( 'Enter a valid payment amount greater than zero.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+
+		global $wpdb;
+		$student = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT id, user_id, total_fee, total_paid, billing_mode FROM {$wpdb->prefix}advit_students WHERE id = %d AND user_id = %d AND archived = 0 LIMIT 1",
+				$student_id,
+				$user_id
+			)
+		);
+		if ( ! $student ) {
+			wp_die( esc_html__( 'Active student record not found.', 'advit-ems' ), '', array( 'response' => 404 ) );
+		}
+
+		$result = Advit_Payments::add_payment( $student_id, $amount, $method, $note );
+		if ( is_wp_error( $result ) ) {
+			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 400 ) );
+		}
+
+		if ( $user_id > 0 && method_exists( $wpdb, 'insert' ) ) {
+			$wpdb->insert(
+				$wpdb->prefix . 'advit_notifications',
+				array(
+					'user_id'    => $user_id,
+					'title'      => __( 'Payment verified', 'advit-ems' ),
+					'message'    => sprintf( __( 'Your payment of NPR %s has been verified and recorded.', 'advit-ems' ), number_format( $amount, 2 ) ),
+					'link'       => 'student-dashboard/#advit-dashboard-fees',
+					'type'       => 'payment_verified',
+					'is_read'    => 0,
+					'created_at' => current_time( 'mysql' ),
+				),
+				array( '%d', '%s', '%s', '%s', '%s', '%d', '%s' )
+			);
+		}
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'account_updated' => 'payment_recorded',
+					'paid_amount'     => number_format( $amount, 2, '.', '' ),
+				),
+				admin_url( 'admin.php?page=advit-student-accounts' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Update a student's billing mode (paid/free) and total course fee directly from Student Accounts.
+	 *
+	 * @return void
+	 */
+	public static function handle_update_student_billing(): void {
+		if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'advit_manage_staff' ) ) {
+			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
+		}
+		$user_id = absint( $_POST['user_id'] ?? 0 );
+		$student_id = absint( $_POST['student_id'] ?? 0 );
+		check_admin_referer( 'advit_update_student_billing_' . $user_id );
+
+		$billing_mode = isset( $_POST['billing_mode'] ) && is_string( $_POST['billing_mode'] ) ? sanitize_key( wp_unslash( $_POST['billing_mode'] ) ) : 'paid';
+		$raw_fee = $_POST['total_fee'] ?? '0';
+		$total_fee = is_scalar( $raw_fee ) && is_numeric( $raw_fee ) ? round( (float) $raw_fee, 2 ) : -1.0;
+
+		if ( ! in_array( $billing_mode, array( 'free', 'paid' ), true ) || ! is_finite( $total_fee ) || $total_fee < 0 ) {
+			wp_die( esc_html__( 'Invalid billing mode or course fee.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+		if ( 'paid' === $billing_mode && $total_fee <= 0 ) {
+			wp_die( esc_html__( 'Enter a course fee greater than zero for a Paid student, or choose Free for full access.', 'advit-ems' ), '', array( 'response' => 400 ) );
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'advit_students';
+		$student = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT id, billing_mode, total_fee FROM {$table} WHERE id = %d AND user_id = %d AND archived = 0 LIMIT 1",
+				$student_id,
+				$user_id
+			)
+		);
+		if ( ! $student ) {
+			wp_die( esc_html__( 'Active student record not found.', 'advit-ems' ), '', array( 'response' => 404 ) );
+		}
+
+		$updated = $wpdb->update(
+			$table,
+			array(
+				'billing_mode' => $billing_mode,
+				'total_fee'    => 'free' === $billing_mode ? 0.0 : $total_fee,
+				'updated_at'   => current_time( 'mysql' ),
+			),
+			array( 'id' => $student_id ),
+			array( '%s', '%f', '%s' ),
+			array( '%d' )
+		);
+		if ( false === $updated ) {
+			wp_die( esc_html__( 'Student billing settings could not be updated. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+		}
+
+		advit_audit(
+			'student_billing_updated',
+			'students',
+			$student_id,
+			array(
+				'user_id'          => $user_id,
+				'old_billing_mode' => (string) $student->billing_mode,
+				'new_billing_mode' => $billing_mode,
+				'old_total_fee'    => (float) $student->total_fee,
+				'new_total_fee'    => 'free' === $billing_mode ? 0.0 : $total_fee,
+			)
+		);
+
+		wp_safe_redirect( add_query_arg( 'account_updated', 'billing_saved', admin_url( 'admin.php?page=advit-student-accounts' ) ) );
+		exit;
+	}
+
+	public static function can_delete_student_account( $user ): bool {
+		if ( ! ( $user instanceof WP_User ) ) {
+			return false;
+		}
+		$roles = (array) $user->roles;
+		return in_array( 'advit_student', $roles, true )
+			&& (int) $user->ID !== get_current_user_id()
+			&& empty( array_diff( $roles, array( 'advit_student' ) ) )
+			&& ! user_can( $user, 'manage_options' )
+			&& ! user_can( $user, 'advit_manage_staff' );
+	}
+
 	public static function handle_account_management(): void {
 		if ( ! current_user_can( 'advit_manage_staff' ) && ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Forbidden', 'advit-ems' ), '', array( 'response' => 403 ) );
@@ -236,17 +518,122 @@ class Advit_Student_Approvals {
 		$action = sanitize_key( wp_unslash( $_POST['account_action'] ?? '' ) );
 		$user = get_user_by( 'id', $user_id );
 		$portal_status = (string) get_user_meta( $user_id, 'advit_portal_status', true );
-		if ( ! $user || ! in_array( 'advit_student', (array) $user->roles, true ) || ! in_array( $action, array( 'suspend', 'reactivate', 'close' ), true ) || ( 'close' !== $action && 'approved' !== $portal_status ) ) {
+		$current_status = (string) get_user_meta( $user_id, 'advit_account_status', true );
+		$current_status = in_array( $current_status, array( 'suspended', 'closed' ), true ) ? $current_status : 'active';
+
+		if (
+			! $user
+			|| ! in_array( 'advit_student', (array) $user->roles, true )
+			|| ! in_array( $action, array( 'suspend', 'reactivate', 'close', 'delete' ), true )
+			|| ( 'suspend' === $action && 'approved' !== $portal_status )
+			|| ( 'reactivate' === $action && 'closed' !== $current_status && 'approved' !== $portal_status )
+		) {
 			wp_die( esc_html__( 'Invalid student account action.', 'advit-ems' ), '', array( 'response' => 400 ) );
 		}
-		$current_status = (string) get_user_meta( $user_id, 'advit_account_status', true );
-		if ( 'closed' === $current_status || ( 'suspend' === $action && 'suspended' === $current_status ) || ( 'reactivate' === $action && 'suspended' !== $current_status ) || ( 'close' === $action && 'closed' === $current_status ) ) {
+
+		if ( 'delete' === $action ) {
+			if ( ! self::can_delete_student_account( $user ) ) {
+				wp_die( esc_html__( 'This account cannot be deleted here. Admin, staff, and your current account are protected.', 'advit-ems' ), '', array( 'response' => 403 ) );
+			}
+			global $wpdb;
+			$table = $wpdb->prefix . 'advit_students';
+			$student_code = (string) get_user_meta( $user_id, 'advit_student_code', true );
+			$user_email = (string) $user->user_email;
+			$archived_email = (string) get_user_meta( $user_id, 'advit_archived_student_email', true );
+			if ( is_email( $archived_email ) ) {
+				$user_email = $archived_email;
+			}
+			$linked_rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT id FROM {$table} WHERE user_id = %d",
+					$user_id
+				)
+			);
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+			$deleted = wp_delete_user( $user_id, get_current_user_id() );
+			if ( ! $deleted ) {
+				error_log( 'ADVIT student account deletion failed for user ID ' . $user_id );
+				advit_audit( 'student_account_delete_failed', 'students', $user_id, array( 'email' => $user_email ) );
+				wp_die( esc_html__( 'The student account could not be deleted. Please try again.', 'advit-ems' ), '', array( 'response' => 500 ) );
+			}
+			$archived_count = 0;
+			if ( is_array( $linked_rows ) && ! empty( $linked_rows ) ) {
+				$now = current_time( 'mysql' );
+				$updated = $wpdb->query(
+					$wpdb->prepare(
+						"UPDATE {$table} SET archived = 1, status = %s, user_id = NULL, updated_at = %s WHERE user_id = %d",
+						'archived',
+						$now,
+						$user_id
+					)
+				);
+				if ( false === $updated ) {
+					error_log( 'ADVIT student records could not be archived after deleting user ID ' . $user_id . ': ' . $wpdb->last_error );
+				} else {
+					$archived_count = (int) $updated;
+				}
+			}
+			clean_user_cache( $user_id );
+			advit_audit(
+				'student_account_deleted',
+				'students',
+				$user_id,
+				array(
+					'email'                    => $user_email,
+					'student_code'             => $student_code,
+					'student_records_archived' => $archived_count,
+				)
+			);
+			wp_safe_redirect( add_query_arg( 'account_updated', 'deleted', admin_url( 'admin.php?page=advit-student-accounts' ) ) );
+			exit;
+		}
+
+		if (
+			( 'suspend' === $action && 'active' !== $current_status )
+			|| ( 'reactivate' === $action && ! in_array( $current_status, array( 'suspended', 'closed' ), true ) )
+			|| ( 'close' === $action && 'closed' === $current_status )
+		) {
 			wp_die( esc_html__( 'This account has already changed to that status. Refresh the page and try again.', 'advit-ems' ), '', array( 'response' => 409 ) );
 		}
+
 		$new_status = 'suspend' === $action ? 'suspended' : ( 'close' === $action ? 'closed' : 'active' );
 		update_user_meta( $user_id, 'advit_account_status', $new_status );
-		advit_audit( 'student_account_' . $new_status, 'students', $user_id, array( 'email' => $user->user_email ) );
-		wp_safe_redirect( add_query_arg( 'account_updated', $new_status, admin_url( 'admin.php?page=advit-student-accounts' ) ) );
+
+		$redirect_args = array( 'account_updated' => $new_status );
+		$restored_email = false;
+		if ( 'reactivate' === $action && 'closed' === $current_status ) {
+			$archived_email = (string) get_user_meta( $user_id, 'advit_archived_student_email', true );
+			$current_email = (string) $user->user_email;
+			if ( is_email( $archived_email ) && str_ends_with( strtolower( $current_email ), '@advit.invalid' ) ) {
+				$email_owner = email_exists( $archived_email );
+				if ( ! $email_owner || (int) $email_owner === $user_id ) {
+					$updated_user = wp_update_user(
+						array(
+							'ID'         => $user_id,
+							'user_email' => $archived_email,
+						)
+					);
+					if ( ! is_wp_error( $updated_user ) && $updated_user ) {
+						delete_user_meta( $user_id, 'advit_archived_student_email' );
+						$restored_email = true;
+					}
+				} else {
+					$redirect_args['email_kept'] = '1';
+				}
+			}
+		}
+
+		advit_audit(
+			'student_account_' . $new_status,
+			'students',
+			$user_id,
+			array(
+				'email'          => $user->user_email,
+				'previous'       => $current_status,
+				'restored_email' => $restored_email,
+			)
+		);
+		wp_safe_redirect( add_query_arg( $redirect_args, admin_url( 'admin.php?page=advit-student-accounts' ) ) );
 		exit;
 	}
 
