@@ -2155,20 +2155,18 @@ body.advit-template-study-open {
 }
 
 .advit-dashboard-user .advit-dashboard-user-code {
-	display: inline-flex;
+	display: block;
 	width: fit-content;
 	max-width: 100%;
-	align-items: center;
-	overflow: visible;
-	padding: 3px 8px;
-	border: 1px solid #E5CCA0;
-	border-radius: 999px;
-	background: #FFF7DE;
-	color: #4B2B1B;
-	font-size: .68rem;
-	font-weight: 800;
-	letter-spacing: .02em;
-	text-overflow: clip;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: #718096;
+	font-size: .76rem;
+	font-weight: 600;
+	letter-spacing: normal;
+	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 

@@ -1258,7 +1258,7 @@ class Advit_Portals {
 				<div class="advit-dashboard-user-details">
 					<strong><?php echo esc_html( $user->display_name ); ?></strong>
 					<?php if ( $is_student && $student && '' !== (string) ( $student->student_code ?? '' ) ) : ?>
-						<small class="advit-dashboard-user-code"><?php esc_html_e( 'Student Code:', 'advit-ems' ); ?> <?php echo esc_html( (string) $student->student_code ); ?></small>
+						<small class="advit-dashboard-user-code"><?php echo esc_html( (string) $student->student_code ); ?></small>
 					<?php endif; ?>
 					<?php if ( '' !== $address ) : ?>
 						<small class="advit-dashboard-user-address" title="<?php echo esc_attr( $address ); ?>"><?php echo esc_html( $address ); ?></small>
