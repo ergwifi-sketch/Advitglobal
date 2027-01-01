@@ -2122,6 +2122,24 @@ body.advit-template-study-open {
 	font-size: .76rem;
 }
 
+.advit-dashboard-user .advit-dashboard-user-code {
+	display: inline-flex;
+	width: fit-content;
+	max-width: 100%;
+	align-items: center;
+	overflow: visible;
+	padding: 3px 8px;
+	border: 1px solid #E5CCA0;
+	border-radius: 999px;
+	background: #FFF7DE;
+	color: #4B2B1B;
+	font-size: .68rem;
+	font-weight: 800;
+	letter-spacing: .02em;
+	text-overflow: clip;
+	white-space: nowrap;
+}
+
 .advit-dashboard-user .advit-dashboard-user-address {
 	display: -webkit-box;
 	overflow: hidden;
@@ -5675,6 +5693,7 @@ body.advit-template-study-open {
 }
 
 .advit-portal-dashboard .advit-overview-exam {
+	position: relative;
 	padding: 18px 22px;
 	border: 1px solid rgba(217, 154, 0, .72);
 	border-radius: 18px;
@@ -5701,6 +5720,21 @@ body.advit-template-study-open {
 
 .advit-portal-dashboard .advit-overview-exam p strong {
 	color: #fff;
+}
+
+.advit-portal-dashboard .advit-overview-target-score {
+	position: absolute;
+	top: 50%;
+	right: 24px;
+	transform: translateY(-50%);
+	color: #F0C75A;
+	font-size: clamp(2.5rem, 5vw, 4.5rem);
+	line-height: 1;
+	text-shadow: 0 5px 16px rgba(0, 0, 0, .22);
+}
+
+.advit-portal-dashboard .advit-overview-exam:has(.advit-overview-target-score) {
+	padding-right: 112px;
 }
 
 .advit-portal-dashboard .advit-overview-card-row {
@@ -5827,6 +5861,11 @@ body.advit-template-study-open {
 @media (max-width: 980px) {
 	.advit-portal-dashboard .advit-overview-highlight-row {
 		grid-template-columns: 1fr;
+	}
+
+	.advit-portal-dashboard .advit-overview-target-score {
+		right: 22px;
+		font-size: clamp(2.35rem, 8vw, 4rem);
 	}
 
 	.advit-portal-dashboard .advit-overview-card-row {

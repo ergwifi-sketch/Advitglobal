@@ -866,11 +866,12 @@ class Advit_Portals {
 							<span class="advit-portal-eyebrow"><?php esc_html_e( 'MY EXAM', 'advit-ems' ); ?></span>
 							<h2><?php echo esc_html( self::exam_type_label( (string) $row->exam_type ) ); ?></h2>
 							<p>
-								<?php echo esc_html( $row->target_score ?: __( 'Target score not set yet', 'advit-ems' ) ); ?>
-								<span aria-hidden="true"> · </span>
 								<?php esc_html_e( 'Destination:', 'advit-ems' ); ?>
 								<strong><?php echo esc_html( $row->target_country ?: __( 'Not selected', 'advit-ems' ) ); ?></strong>
 							</p>
+							<?php if ( '' !== (string) ( $row->target_score ?? '' ) ) : ?>
+								<strong class="advit-overview-target-score" aria-label="<?php esc_attr_e( 'Target score', 'advit-ems' ); ?>"><?php echo esc_html( (string) $row->target_score ); ?></strong>
+							<?php endif; ?>
 						</div>
 					</div>
 
