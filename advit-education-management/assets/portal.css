@@ -1074,6 +1074,18 @@
 	gap: 12px;
 }
 
+.advit-portal-dashboard .advit-testimonial-submit__header > div {
+	min-width: 0;
+}
+
+.advit-portal-dashboard .advit-testimonial-submit__header h2 {
+	display: flex;
+	width: fit-content;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 8px;
+}
+
 .advit-portal-dashboard [data-advit-collapsible] .advit-collapsible-toggle {
 	display: inline-flex;
 	width: 32px;
