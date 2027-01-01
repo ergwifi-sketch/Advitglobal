@@ -90,7 +90,7 @@ class Advit_Student_Payments {
 					<input type="hidden" name="action" value="advit_submit_student_payment">
 					<label><?php esc_html_e( 'Amount paid (NPR)', 'advit-ems' ); ?><input type="number" name="amount" min="0.01" max="<?php echo esc_attr( (string) max( 0, (float) $student->total_fee - (float) $student->total_paid ) ); ?>" step="0.01" required></label>
 					<label><?php esc_html_e( 'Transaction reference / ID', 'advit-ems' ); ?><input name="transaction_reference" minlength="4" maxlength="120" autocomplete="off" required></label>
-					<label><?php esc_html_e( 'Payment screenshot (JPG, PNG, or WebP, max 5 MB)', 'advit-ems' ); ?><input type="file" name="payment_proof" accept="image/jpeg,image/png,image/webp"></label>
+					<label><?php esc_html_e( 'Payment screenshot (JPG, PNG, or WebP, max 5 MB)', 'advit-ems' ); ?><input type="file" name="payment_proof" accept="image/jpeg,image/png,image/webp" required></label>
 					<p class="description"><?php esc_html_e( 'Upload a clear screenshot showing the recipient account name and amount. Only verified payments to the official ADVIT account unlock full portal access.', 'advit-ems' ); ?></p>
 					<button class="advit-portal-button" type="submit"><?php esc_html_e( 'Submit payment for verification', 'advit-ems' ); ?></button>
 				</form>
@@ -140,13 +140,14 @@ class Advit_Student_Payments {
 			self::redirect_student( 'error' );
 		}
 		$proof_attachment_id = 0;
-		if ( ! empty( $_FILES['payment_proof']['name'] ) && isset( $_FILES['payment_proof']['error'] ) && UPLOAD_ERR_NO_FILE !== (int) $_FILES['payment_proof']['error'] ) {
-			$proof_result = self::handle_proof_upload( $_FILES['payment_proof'], (int) $user->ID );
-			if ( is_wp_error( $proof_result ) ) {
-				self::redirect_student( 'error' );
-			}
-			$proof_attachment_id = (int) $proof_result;
+		if ( empty( $_FILES['payment_proof']['name'] ) || ! isset( $_FILES['payment_proof']['error'] ) || UPLOAD_ERR_OK !== (int) $_FILES['payment_proof']['error'] ) {
+			self::redirect_student( 'error' );
 		}
+		$proof_result = self::handle_proof_upload( $_FILES['payment_proof'], (int) $user->ID );
+		if ( is_wp_error( $proof_result ) ) {
+			self::redirect_student( 'error' );
+		}
+		$proof_attachment_id = (int) $proof_result;
 
 		$inserted = $wpdb->insert(
 			$wpdb->prefix . 'advit_payment_submissions',
