@@ -265,20 +265,6 @@ class Advit_Learning {
 			<h2><?php esc_html_e( 'Batch chat & documents', 'advit-ems' ); ?></h2>
 			<?php self::render_batch_chat( $batch_code, $student_id, false ); ?>
 		</div>
-		<?php if ( $batch_schedule ) : ?>
-			<?php $batch_teacher = $batch_schedule->teacher_id ? get_userdata( (int) $batch_schedule->teacher_id ) : false; ?>
-			<div class="advit-portal-card">
-				<h2><?php esc_html_e( 'My class batch and schedule', 'advit-ems' ); ?></h2>
-				<p><strong><?php echo esc_html( (string) $batch_schedule->name ); ?></strong><?php if ( $batch_teacher ) : ?> · <?php echo esc_html( $batch_teacher->display_name ); ?><?php endif; ?></p>
-				<p><?php echo esc_html( (string) $batch_schedule->class_days . ' · ' . self::format_datetime( (string) ( current_time( 'Y-m-d' ) . ' ' . $batch_schedule->start_time ) ) ); ?>
-					<?php if ( $batch_schedule->start_date || $batch_schedule->end_date ) : ?><br><?php echo esc_html( (string) $batch_schedule->start_date . ' – ' . (string) $batch_schedule->end_date ); ?><?php endif; ?></p>
-				<?php if ( 'online' === $batch_schedule->delivery_mode && '' !== (string) $batch_schedule->join_url ) : ?>
-					<a class="advit-portal-button" href="<?php echo esc_url( (string) $batch_schedule->join_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join online class', 'advit-ems' ); ?></a>
-				<?php elseif ( 'classroom' === $batch_schedule->delivery_mode && '' !== (string) $batch_schedule->location ) : ?>
-					<p><?php esc_html_e( 'Classroom:', 'advit-ems' ); ?> <?php echo esc_html( (string) $batch_schedule->location ); ?></p>
-				<?php endif; ?>
-			</div>
-		<?php endif; ?>
 		<div class="advit-portal-card">
 			<h2><?php esc_html_e( 'Learning progress by module', 'advit-ems' ); ?></h2>
 			<?php if ( empty( $module_progress ) ) : ?>
