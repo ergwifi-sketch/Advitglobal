@@ -388,13 +388,22 @@ class Advit_Learning {
 			<?php endif; ?>
 		</div>
 
-		<div class="advit-portal-card">
-			<h2><?php esc_html_e( 'Exam templates & practice guides', 'advit-ems' ); ?></h2>
-			<p><?php esc_html_e( 'Open a template card to preview the instructor’s guide. Your course materials appear here when published by ADVIT staff.', 'advit-ems' ); ?></p>
+		<div class="advit-portal-card advit-lesson-template-library" data-advit-template-carousel>
+			<div class="advit-lesson-template-heading">
+				<div>
+					<h2><?php esc_html_e( 'Exam templates & practice guides', 'advit-ems' ); ?></h2>
+					<p><?php esc_html_e( 'Open a template card to preview the instructor’s guide. Your course materials appear here when published by ADVIT staff.', 'advit-ems' ); ?></p>
+				</div>
+				<div class="advit-lesson-template-arrows" aria-label="<?php esc_attr_e( 'Template carousel navigation', 'advit-ems' ); ?>">
+					<button type="button" data-template-prev aria-label="<?php esc_attr_e( 'Previous templates', 'advit-ems' ); ?>"><span aria-hidden="true">‹</span></button>
+					<button type="button" data-template-next aria-label="<?php esc_attr_e( 'Next templates', 'advit-ems' ); ?>"><span aria-hidden="true">›</span></button>
+				</div>
+			</div>
 			<?php if ( empty( $lesson_templates ) ) : ?>
 				<p><?php esc_html_e( 'No exam templates have been published for your course yet.', 'advit-ems' ); ?></p>
 			<?php else : ?>
-				<div class="advit-lesson-template-grid">
+				<div class="advit-lesson-template-viewport">
+					<div class="advit-lesson-template-track" data-template-track>
 					<?php foreach ( $lesson_templates as $lesson_template ) : ?>
 						<?php
 						$template_type = (string) get_post_meta( $lesson_template->ID, '_advit_template_type', true );
@@ -404,6 +413,7 @@ class Advit_Learning {
 						if ( '' === $template_excerpt ) {
 							$template_excerpt = wp_trim_words( wp_strip_all_tags( (string) $lesson_template->post_content ), 24 );
 						}
+						$template_category = ucwords( str_replace( array( '_', '-' ), ' ', $template_type ?: 'Practice guide' ) );
 						?>
 						<article class="advit-lesson-template-card">
 							<?php if ( has_post_thumbnail( $lesson_template->ID ) ) : ?>
@@ -412,19 +422,27 @@ class Advit_Learning {
 								<div class="advit-lesson-template-image advit-lesson-template-placeholder" aria-hidden="true"><span><?php echo esc_html( strtoupper( substr( $template_type ?: 'guide', 0, 2 ) ) ); ?></span></div>
 							<?php endif; ?>
 							<div class="advit-lesson-template-content">
-								<span class="advit-lesson-template-tag"><?php echo esc_html( ucwords( str_replace( array( '_', '-' ), ' ', $template_type ?: 'Practice guide' ) ) ); ?></span>
+								<span class="advit-lesson-template-tag"><?php echo esc_html( $template_category ); ?></span>
 								<h3><?php echo esc_html( get_the_title( $lesson_template ) ); ?></h3>
 								<p><?php echo esc_html( $template_excerpt ); ?></p>
-								<details class="advit-lesson-template-preview">
-									<summary><?php esc_html_e( 'Preview template', 'advit-ems' ); ?></summary>
-									<div><?php echo wp_kses_post( apply_filters( 'the_content', (string) $lesson_template->post_content ) ); ?></div>
-									<?php if ( '' !== $resource_url ) : ?>
-										<a class="advit-portal-button" href="<?php echo esc_url( $resource_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open linked lesson', 'advit-ems' ); ?></a>
-									<?php endif; ?>
-								</details>
+								<button type="button" class="advit-lesson-template-preview-button" data-template-study="<?php echo esc_attr( 'advit-template-study-' . (int) $lesson_template->ID ); ?>"><?php esc_html_e( 'Preview template', 'advit-ems' ); ?></button>
 								<?php if ( '' !== $template_course ) : ?><span class="advit-lesson-template-course"><?php echo esc_html( 'all' === $template_course ? __( 'All courses', 'advit-ems' ) : ucfirst( str_replace( '_', ' ', $template_course ) ) ); ?></span><?php endif; ?>
 							</div>
 						</article>
+					<?php endforeach; ?>
+					</div>
+				</div>
+				<div class="advit-lesson-template-dots" data-template-dots aria-label="<?php esc_attr_e( 'Template carousel pages', 'advit-ems' ); ?>"></div>
+				<div class="advit-lesson-template-study-sources" hidden>
+					<?php foreach ( $lesson_templates as $lesson_template ) : ?>
+						<?php
+						$template_type = (string) get_post_meta( $lesson_template->ID, '_advit_template_type', true );
+						$template_category = ucwords( str_replace( array( '_', '-' ), ' ', $template_type ?: 'Practice guide' ) );
+						$resource_url = (string) get_post_meta( $lesson_template->ID, '_advit_template_url', true );
+						?>
+						<div id="<?php echo esc_attr( 'advit-template-study-' . (int) $lesson_template->ID ); ?>" data-template-title="<?php echo esc_attr( get_the_title( $lesson_template ) ); ?>" data-template-category="<?php echo esc_attr( $template_category ); ?>"<?php echo '' !== $resource_url ? ' data-template-resource="' . esc_attr( $resource_url ) . '"' : ''; ?>>
+							<?php echo wp_kses_post( apply_filters( 'the_content', (string) $lesson_template->post_content ) ); ?>
+						</div>
 					<?php endforeach; ?>
 				</div>
 			<?php endif; ?>

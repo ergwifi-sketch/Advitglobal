@@ -16,6 +16,169 @@
 		});
 	});
 
+	document.querySelectorAll('[data-advit-template-carousel]').forEach(function (carousel) {
+		const track = carousel.querySelector('[data-template-track]');
+		const cards = Array.from(track ? track.querySelectorAll('.advit-lesson-template-card') : []);
+		const dotsContainer = carousel.querySelector('[data-template-dots]');
+		const previousButton = carousel.querySelector('[data-template-prev]');
+		const nextButton = carousel.querySelector('[data-template-next]');
+		if (!track || !cards.length) {
+			return;
+		}
+
+		let page = 0;
+		let visibleCards = 3;
+		let touchStartX = 0;
+		let touchStartY = 0;
+
+		const visibleCount = function () {
+			if (window.innerWidth <= 620) {
+				return 1;
+			}
+			if (window.innerWidth <= 980) {
+				return 2;
+			}
+			return 3;
+		};
+
+		const pageCount = function () {
+			return Math.max(1, Math.ceil(cards.length / visibleCards));
+		};
+
+		const updateCarousel = function () {
+			visibleCards = visibleCount();
+			const maxPage = pageCount() - 1;
+			page = Math.max(0, Math.min(page, maxPage));
+			const gap = parseFloat(window.getComputedStyle(track).gap) || 0;
+			const cardWidth = cards[0].getBoundingClientRect().width;
+			const offset = page * visibleCards * (cardWidth + gap);
+			track.style.transform = 'translateX(-' + offset + 'px)';
+
+			if (previousButton) {
+				previousButton.disabled = page === 0;
+			}
+			if (nextButton) {
+				nextButton.disabled = page >= maxPage;
+			}
+
+			if (dotsContainer) {
+				dotsContainer.replaceChildren();
+				for (let index = 0; index <= maxPage; index += 1) {
+					const dot = document.createElement('button');
+					dot.type = 'button';
+					dot.className = index === page ? 'is-active' : '';
+					dot.setAttribute('aria-label', 'Go to template page ' + (index + 1));
+					dot.setAttribute('aria-current', index === page ? 'true' : 'false');
+					dot.addEventListener('click', function () {
+						page = index;
+						updateCarousel();
+					});
+					dotsContainer.appendChild(dot);
+				}
+			}
+		};
+
+		if (previousButton) {
+			previousButton.addEventListener('click', function () {
+				page = Math.max(0, page - 1);
+				updateCarousel();
+			});
+		}
+		if (nextButton) {
+			nextButton.addEventListener('click', function () {
+				page = Math.min(pageCount() - 1, page + 1);
+				updateCarousel();
+			});
+		}
+
+		const viewport = carousel.querySelector('.advit-lesson-template-viewport');
+		if (viewport) {
+			viewport.addEventListener('touchstart', function (event) {
+				touchStartX = event.changedTouches[0].clientX;
+				touchStartY = event.changedTouches[0].clientY;
+			}, { passive: true });
+			viewport.addEventListener('touchend', function (event) {
+				const deltaX = event.changedTouches[0].clientX - touchStartX;
+				const deltaY = event.changedTouches[0].clientY - touchStartY;
+				if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY)) {
+					page = deltaX < 0 ? Math.min(pageCount() - 1, page + 1) : Math.max(0, page - 1);
+					updateCarousel();
+				}
+			}, { passive: true });
+		}
+
+		window.addEventListener('resize', updateCarousel);
+		updateCarousel();
+
+		const studyView = document.createElement('section');
+		studyView.className = 'advit-template-study-view';
+		studyView.hidden = true;
+		studyView.setAttribute('role', 'dialog');
+		studyView.setAttribute('aria-modal', 'true');
+		studyView.innerHTML = '<header class="advit-template-study-header"><button type="button" class="advit-template-study-back">‹ Back to Templates</button><div class="advit-template-study-heading"><h2></h2><span></span></div><button type="button" class="advit-template-study-fullscreen">Fullscreen</button></header><main class="advit-template-study-body"><article class="advit-template-study-content"></article></main>';
+		document.body.appendChild(studyView);
+
+		const studyTitle = studyView.querySelector('.advit-template-study-heading h2');
+		const studyCategory = studyView.querySelector('.advit-template-study-heading span');
+		const studyContent = studyView.querySelector('.advit-template-study-content');
+		const backButton = studyView.querySelector('.advit-template-study-back');
+		const fullscreenButton = studyView.querySelector('.advit-template-study-fullscreen');
+
+		const closeStudyView = function () {
+			studyView.hidden = true;
+			document.body.classList.remove('advit-template-study-open');
+			if (document.fullscreenElement) {
+				document.exitFullscreen();
+			}
+		};
+
+		cards.forEach(function (card) {
+			const previewButton = card.querySelector('[data-template-study]');
+			if (!previewButton) {
+				return;
+			}
+			previewButton.addEventListener('click', function () {
+				const source = document.getElementById(previewButton.dataset.templateStudy);
+				if (!source) {
+					return;
+				}
+				studyTitle.textContent = source.dataset.templateTitle || '';
+				studyCategory.textContent = source.dataset.templateCategory || '';
+				studyContent.replaceChildren();
+				Array.from(source.childNodes).forEach(function (node) {
+					studyContent.appendChild(node.cloneNode(true));
+				});
+				if (source.dataset.templateResource) {
+					const resourceLink = document.createElement('a');
+					resourceLink.className = 'advit-template-study-resource';
+					resourceLink.href = source.dataset.templateResource;
+					resourceLink.target = '_blank';
+					resourceLink.rel = 'noopener noreferrer';
+					resourceLink.textContent = 'Open linked lesson';
+					studyContent.appendChild(resourceLink);
+				}
+				studyView.hidden = false;
+				document.body.classList.add('advit-template-study-open');
+				studyView.querySelector('.advit-template-study-body').scrollTop = 0;
+				backButton.focus();
+			});
+		});
+
+		backButton.addEventListener('click', closeStudyView);
+		fullscreenButton.addEventListener('click', function () {
+			if (document.fullscreenElement) {
+				document.exitFullscreen();
+			} else if (studyView.requestFullscreen) {
+				studyView.requestFullscreen();
+			}
+		});
+		document.addEventListener('keydown', function (event) {
+			if (event.key === 'Escape' && !studyView.hidden) {
+				closeStudyView();
+			}
+		});
+	});
+
 	document.querySelectorAll('[data-advit-print]').forEach(function (button) {
 		button.addEventListener('click', function () {
 			if (button.dataset.advitPrint === 'followups') {
