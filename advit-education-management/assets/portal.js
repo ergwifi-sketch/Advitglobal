@@ -6,6 +6,10 @@
 		if (!heading) {
 			return;
 		}
+		const existingToggle = heading.querySelector('.advit-collapsible-toggle');
+		if (existingToggle) {
+			return;
+		}
 		const toggle = document.createElement('button');
 		toggle.type = 'button';
 		toggle.className = 'advit-collapsible-toggle';
