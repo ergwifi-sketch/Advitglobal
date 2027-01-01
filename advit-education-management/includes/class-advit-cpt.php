@@ -532,8 +532,11 @@ class Advit_CPT {
 				<td><input type="url" id="advit_template_url" name="advit_template_url" value="<?php echo esc_attr( $url ); ?>" class="large-text" placeholder="https://..."></td>
 			</tr>
 			<tr>
-				<th><?php esc_html_e( 'Student download access', 'advit-ems' ); ?></th>
-				<td><label><input type="checkbox" name="advit_template_download_allowed" value="1" <?php checked( $download_allowed ); ?>> <?php esc_html_e( 'Allow approved students to copy, print, save, or open the linked template resource.', 'advit-ems' ); ?></label><p class="description"><?php esc_html_e( 'Keep disabled for protected study-only templates.', 'advit-ems' ); ?></p></td>
+				<th><?php esc_html_e( 'Student access', 'advit-ems' ); ?></th>
+				<td>
+					<label><input type="checkbox" name="advit_template_download_allowed" value="1" <?php checked( $download_allowed ); ?>> <?php esc_html_e( 'Allow approved students to copy, save, print, or open the linked resource.', 'advit-ems' ); ?></label>
+					<p class="description"><?php esc_html_e( 'Leave unchecked to protect the guide in the full-screen study view. Browser-based screenshot prevention is limited and cannot block device-level screenshots.', 'advit-ems' ); ?></p>
+				</td>
 			</tr>
 		</table>
 		<?php
