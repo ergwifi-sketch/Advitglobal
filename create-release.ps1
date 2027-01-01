@@ -19,6 +19,30 @@ function Get-RequiredVersion {
 	return $Matches[1]
 }
 
+function Update-PatchVersion {
+	param(
+		[string] $Path,
+		[string] $Pattern,
+		[string] $Label
+	)
+
+	$content = Get-Content -LiteralPath $Path -Raw
+	$match = [regex]::Match($content, $Pattern)
+	if (-not $match.Success) {
+		throw "Could not read the $Label version from $Path."
+	}
+
+	$currentVersion = [version] $match.Groups[1].Value
+	$versionParts = $currentVersion.ToString(3).Split('.')
+	$versionParts[2] = ([int] $versionParts[2] + 1).ToString()
+	$newVersion = $versionParts -join '.'
+	$updatedText = $match.Value.Replace($match.Groups[1].Value, $newVersion)
+	$content = $content.Remove($match.Index, $match.Length).Insert($match.Index, $updatedText)
+	Set-Content -LiteralPath $Path -Value $content -NoNewline
+
+	Write-Host ("Bumped $Label version: $($currentVersion.ToString(3)) -> $newVersion")
+}
+
 function Assert-ZipEntries {
 	param(
 		[string] $Path,
@@ -69,6 +93,11 @@ function New-InstallZip {
 		$archive.Dispose()
 	}
 }
+
+Update-PatchVersion (Join-Path $themeRoot 'style.css') '(?m)^Version:\s*(\S+)' 'theme header'
+Update-PatchVersion (Join-Path $themeRoot 'functions.php') "define\(\s*'ADVIT_THEME_VERSION',\s*'([^']+)'" 'theme constant'
+Update-PatchVersion (Join-Path $pluginRoot 'advit-education-management.php') '(?m)^\s*\*\s*Version:\s*(\S+)' 'plugin header'
+Update-PatchVersion (Join-Path $pluginRoot 'advit-education-management.php') "define\(\s*'ADVIT_EMS_VERSION',\s*'([^']+)'" 'plugin constant'
 
 $themeHeaderVersion = Get-RequiredVersion (Join-Path $themeRoot 'style.css') '(?m)^Version:\s*(\S+)' 'theme header'
 $themeCodeVersion = Get-RequiredVersion (Join-Path $themeRoot 'functions.php') "define\(\s*'ADVIT_THEME_VERSION',\s*'([^']+)'" 'theme constant'
