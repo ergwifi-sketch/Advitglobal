@@ -436,6 +436,7 @@ class Advit_Learning {
 						$template_type = (string) get_post_meta( $lesson_template->ID, '_advit_template_type', true );
 						$template_course = (string) get_post_meta( $lesson_template->ID, '_advit_template_course', true );
 						$resource_url = (string) get_post_meta( $lesson_template->ID, '_advit_template_url', true );
+						$download_allowed = '1' === (string) get_post_meta( $lesson_template->ID, '_advit_template_download_allowed', true );
 						$template_excerpt = trim( (string) $lesson_template->post_excerpt );
 						if ( '' === $template_excerpt ) {
 							$template_excerpt = wp_trim_words( wp_strip_all_tags( (string) $lesson_template->post_content ), 24 );
@@ -452,7 +453,7 @@ class Advit_Learning {
 								<span class="advit-lesson-template-tag"><?php echo esc_html( $template_category ); ?></span>
 								<h3><?php echo esc_html( get_the_title( $lesson_template ) ); ?></h3>
 								<p><?php echo esc_html( $template_excerpt ); ?></p>
-								<button type="button" class="advit-lesson-template-preview-button" data-template-study="<?php echo esc_attr( 'advit-template-study-' . (int) $lesson_template->ID ); ?>"><?php esc_html_e( 'Preview template', 'advit-ems' ); ?></button>
+								<button type="button" class="advit-lesson-template-preview-button" data-template-study="<?php echo esc_attr( 'advit-template-study-' . (int) $lesson_template->ID ); ?>" data-template-download-approved="<?php echo $download_allowed ? '1' : '0'; ?>"><?php esc_html_e( 'Preview template', 'advit-ems' ); ?></button>
 								<?php if ( '' !== $template_course ) : ?><span class="advit-lesson-template-course"><?php echo esc_html( 'all' === $template_course ? __( 'All courses', 'advit-ems' ) : ucfirst( str_replace( '_', ' ', $template_course ) ) ); ?></span><?php endif; ?>
 							</div>
 						</article>
@@ -466,8 +467,9 @@ class Advit_Learning {
 						$template_type = (string) get_post_meta( $lesson_template->ID, '_advit_template_type', true );
 						$template_category = ucwords( str_replace( array( '_', '-' ), ' ', $template_type ?: 'Practice guide' ) );
 						$resource_url = (string) get_post_meta( $lesson_template->ID, '_advit_template_url', true );
+						$download_allowed = '1' === (string) get_post_meta( $lesson_template->ID, '_advit_template_download_allowed', true );
 						?>
-						<div id="<?php echo esc_attr( 'advit-template-study-' . (int) $lesson_template->ID ); ?>" data-template-title="<?php echo esc_attr( get_the_title( $lesson_template ) ); ?>" data-template-category="<?php echo esc_attr( $template_category ); ?>"<?php echo '' !== $resource_url ? ' data-template-resource="' . esc_attr( $resource_url ) . '"' : ''; ?>>
+						<div id="<?php echo esc_attr( 'advit-template-study-' . (int) $lesson_template->ID ); ?>" data-template-title="<?php echo esc_attr( get_the_title( $lesson_template ) ); ?>" data-template-category="<?php echo esc_attr( $template_category ); ?>" data-template-download-approved="<?php echo $download_allowed ? '1' : '0'; ?>"<?php echo '' !== $resource_url ? ' data-template-resource="' . esc_attr( $resource_url ) . '"' : ''; ?>>
 							<?php echo wp_kses_post( apply_filters( 'the_content', (string) $lesson_template->post_content ) ); ?>
 						</div>
 					<?php endforeach; ?>

@@ -493,6 +493,7 @@ class Advit_CPT {
 		$course = (string) get_post_meta( $post->ID, '_advit_template_course', true );
 		$type = (string) get_post_meta( $post->ID, '_advit_template_type', true );
 		$url = (string) get_post_meta( $post->ID, '_advit_template_url', true );
+		$download_allowed = '1' === (string) get_post_meta( $post->ID, '_advit_template_download_allowed', true );
 		$courses = array(
 			'all' => __( 'All courses', 'advit-ems' ),
 			'pte' => __( 'PTE', 'advit-ems' ),
@@ -529,6 +530,10 @@ class Advit_CPT {
 			<tr>
 				<th><label for="advit_template_url"><?php esc_html_e( 'Lesson or resource link', 'advit-ems' ); ?></label></th>
 				<td><input type="url" id="advit_template_url" name="advit_template_url" value="<?php echo esc_attr( $url ); ?>" class="large-text" placeholder="https://..."></td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Student download access', 'advit-ems' ); ?></th>
+				<td><label><input type="checkbox" name="advit_template_download_allowed" value="1" <?php checked( $download_allowed ); ?>> <?php esc_html_e( 'Allow approved students to copy, print, save, or open the linked template resource.', 'advit-ems' ); ?></label><p class="description"><?php esc_html_e( 'Keep disabled for protected study-only templates.', 'advit-ems' ); ?></p></td>
 			</tr>
 		</table>
 		<?php
@@ -843,6 +848,7 @@ class Advit_CPT {
 				}
 				update_post_meta( $post_id, '_advit_template_url', $url );
 			}
+			update_post_meta( $post_id, '_advit_template_download_allowed', isset( $_POST['advit_template_download_allowed'] ) ? '1' : '0' );
 		} elseif ( 'advit_class' === $post_type ) {
 			$frequency = isset( $_POST['advit_class_frequency'] ) ? sanitize_key( wp_unslash( $_POST['advit_class_frequency'] ) ) : 'weekly';
 			if ( ! in_array( $frequency, array( 'weekly', 'daily' ), true ) ) {

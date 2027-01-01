@@ -1732,6 +1732,26 @@
 	display: none;
 }
 
+.advit-template-study-view.is-protected,
+.advit-template-study-view.is-protected .advit-template-study-content {
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.advit-template-study-view.is-protected .advit-template-study-content {
+	-webkit-touch-callout: none;
+}
+
+.advit-template-study-view.is-protected .advit-template-study-content img,
+.advit-template-study-view.is-protected .advit-template-study-content video,
+.advit-template-study-view.is-protected .advit-template-study-content iframe {
+	pointer-events: none;
+}
+
+.advit-template-study-view.is-shielded .advit-template-study-body {
+	filter: blur(28px);
+}
+
 body.advit-template-study-open {
 	overflow: hidden;
 }

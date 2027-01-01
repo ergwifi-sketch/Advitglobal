@@ -143,14 +143,32 @@
 		const studyContent = studyView.querySelector('.advit-template-study-content');
 		const backButton = studyView.querySelector('.advit-template-study-back');
 		const fullscreenButton = studyView.querySelector('.advit-template-study-fullscreen');
+		let studyDownloadApproved = false;
 
 		const closeStudyView = function () {
 			studyView.hidden = true;
 			document.body.classList.remove('advit-template-study-open');
+			studyView.classList.remove('is-protected', 'is-shielded');
 			if (document.fullscreenElement) {
 				document.exitFullscreen();
 			}
 		};
+
+		studyView.addEventListener('contextmenu', function (event) {
+			if (!studyDownloadApproved) {
+				event.preventDefault();
+			}
+		});
+		studyView.addEventListener('dragstart', function (event) {
+			if (!studyDownloadApproved) {
+				event.preventDefault();
+			}
+		});
+		studyView.addEventListener('copy', function (event) {
+			if (!studyDownloadApproved) {
+				event.preventDefault();
+			}
+		});
 
 		cards.forEach(function (card) {
 			const previewButton = card.querySelector('[data-template-study]');
@@ -162,13 +180,15 @@
 				if (!source) {
 					return;
 				}
+				studyDownloadApproved = source.dataset.templateDownloadApproved === '1';
 				studyTitle.textContent = source.dataset.templateTitle || '';
 				studyCategory.textContent = source.dataset.templateCategory || '';
 				studyContent.replaceChildren();
 				Array.from(source.childNodes).forEach(function (node) {
 					studyContent.appendChild(node.cloneNode(true));
 				});
-				if (source.dataset.templateResource) {
+				studyView.classList.toggle('is-protected', !studyDownloadApproved);
+				if (studyDownloadApproved && source.dataset.templateResource) {
 					const resourceLink = document.createElement('a');
 					resourceLink.className = 'advit-template-study-resource';
 					resourceLink.href = source.dataset.templateResource;
@@ -195,6 +215,21 @@
 		document.addEventListener('keydown', function (event) {
 			if (event.key === 'Escape' && !studyView.hidden) {
 				closeStudyView();
+			}
+			if (!studyView.hidden && !studyDownloadApproved && event.key === 'PrintScreen') {
+				event.preventDefault();
+				studyView.classList.add('is-shielded');
+				window.setTimeout(function () {
+					studyView.classList.remove('is-shielded');
+				}, 1800);
+			}
+			if (!studyView.hidden && !studyDownloadApproved && (event.ctrlKey || event.metaKey) && ['c', 'a', 'p', 's', 'u', 'x'].includes(event.key.toLowerCase())) {
+				event.preventDefault();
+			}
+		});
+		document.addEventListener('visibilitychange', function () {
+			if (!studyView.hidden && !studyDownloadApproved) {
+				studyView.classList.toggle('is-shielded', document.hidden);
 			}
 		});
 	});
